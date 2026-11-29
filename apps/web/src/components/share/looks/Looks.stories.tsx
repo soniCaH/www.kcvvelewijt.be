@@ -83,6 +83,21 @@ const flat = (item: ShareItem) => {
   return { ...build(item, fieldsOf(item)), photo: FLAT_PHOTO };
 };
 
+/** A match moment, kickoff or full-time, on a flat photo. */
+const flatMatch = (template: "kickoff" | "full-time") => ({
+  ...buildMatchContent({
+    template,
+    matchName: "KCVV Elewijt — FC Opponent",
+    score: "2 - 1",
+    minute: "67",
+    mood: "win",
+    competition: "3de Provinciale B",
+    dateTime: "Zaterdag · 20:00",
+    squad: "A",
+  }),
+  photo: FLAT_PHOTO,
+});
+
 const meta = {
   title: "Features/Share/Looks",
   component: LookStory,
@@ -124,6 +139,20 @@ export const AfficheSquare: Story = {
 export const TicketStoryLicht: Story = {
   tags: ["vr"],
   args: { look: "ticket", content: flat(QUIZ) },
+};
+// The body's detail and hero row (#3924): the tightest case, a square.
+export const TicketSquareKickoff: Story = {
+  tags: ["vr"],
+  args: { look: "ticket", format: "square", content: flatMatch("kickoff") },
+};
+export const TicketSquareResultDonker: Story = {
+  tags: ["vr"],
+  args: {
+    look: "ticket",
+    format: "square",
+    theme: "donker",
+    content: flatMatch("full-time"),
+  },
 };
 
 // A match moment with a squad badge: the square card stacks the crest and its
