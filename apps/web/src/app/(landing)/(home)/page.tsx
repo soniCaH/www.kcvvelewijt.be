@@ -42,6 +42,9 @@ import {
   type BannerSlotVM,
 } from "@/lib/repositories/homepage.repository";
 import { TrackInView } from "@/components/analytics";
+import { BffService } from "@/lib/effect/services/BffService";
+import { degradeIfPermanent } from "@/lib/effect/degrade-if-permanent";
+import { SponsorRepository } from "@/lib/repositories/sponsor.repository";
 import {
   EventRepository,
   type EventVM,
@@ -62,6 +65,9 @@ import {
   SponsorsSection,
   UpcomingMatches,
   FirstTeamsBlock,
+  MatchbalBand,
+  pickMatchbalBand,
+  type MatchbalBandData,
   deriveFirstTeamVM,
   selectSeniorTeams,
   ClubshopBanner,
@@ -157,6 +163,7 @@ const HomePage = async () => {
     homepageResult,
     featuredEventResult,
     teamsResult,
+    matchbalBand,
   ] = await Promise.all([
     runPromise(
       degradeSection(
@@ -218,6 +225,35 @@ const HomePage = async () => {
         }),
         [] as TeamNavVM[],
         "[HomePage] teams read failed; falling back to an empty list.",
+      ),
+    ),
+    runPromise(
+      // The Matchbal band (#3918): the next coming match of any team that has
+      // a Matchbal. Date, time, team and "has it started" come from the cached
+      // coming-matches list only (#3920), never a live match detail call; a
+      // moved kick-off may lag by up to a day (Kevin, 2026-11-29). A failed
+      // read drops the band, nothing else.
+      degradeSection(
+        Effect.gen(function* () {
+          const bff = yield* BffService;
+          const sponsors = yield* SponsorRepository;
+          const [matches, matchbals] = yield* Effect.all(
+            [
+              // A permanent BFF failure (404, undecodable body) is classified
+              // and logged here; a transient one falls through to the
+              // section guard below, which drops the band rather than the
+              // page, as every other read on this page does.
+              degradeIfPermanent(bff.getUpcomingMatches(), null),
+              sponsors.findAllMatchbal(),
+            ],
+            { concurrency: "unbounded" },
+          );
+          return matches
+            ? pickMatchbalBand(matches, matchbals, new Date())
+            : null;
+        }),
+        null as MatchbalBandData | null,
+        "[HomePage] matchbal band read failed; no band.",
       ),
     ),
   ]);
@@ -355,12 +391,21 @@ const HomePage = async () => {
     key: "first-teams",
     bg: "transparent",
     content: (
-      <FirstTeamsBlock
-        teams={firstTeamVMs}
-        unavailable={firstTeamsReadFailed}
-        placeholder={placeholder}
-        now={now}
-      />
+      <>
+        <FirstTeamsBlock
+          teams={firstTeamVMs}
+          unavailable={firstTeamsReadFailed}
+          placeholder={placeholder}
+          now={now}
+        />
+        {/* #3918: right under "Eerste ploegen", before the identity band. */}
+        {matchbalBand && (
+          <MatchbalBand
+            sponsor={matchbalBand.sponsor}
+            fixture={matchbalBand.fixture}
+          />
+        )}
+      </>
     ),
     paddingTop: "pt-0",
     paddingBottom: "pb-0",

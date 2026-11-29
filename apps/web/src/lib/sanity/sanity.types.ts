@@ -2683,6 +2683,19 @@ export type MATCHBAL_BY_MATCH_QUERY_RESULT = {
   logoUrl: string | null;
 } | null;
 
+// Source: ../web/src/lib/repositories/sponsor.repository.ts
+// Variable: MATCHBALS_QUERY
+// Query: *[_type == "matchbal" && defined(matchId) && sponsor->active == true] | order(_updatedAt asc) {  matchId,  "sponsor": sponsor->{    "id": _id, "name": coalesce(name, ""), url,    "logoUrl": logo.asset->url + "?w=400&q=80&fm=webp&fit=max"  }}
+export type MATCHBALS_QUERY_RESULT = Array<{
+  matchId: string;
+  sponsor: {
+    id: string;
+    name: string | "";
+    url: string | null;
+    logoUrl: string | null;
+  } | null;
+}>;
+
 // Source: ../web/src/lib/repositories/staff.repository.ts
 // Variable: ORGANIGRAM_NODES_QUERY
 // Query: *[_type == "organigramNode" && active == true] | order(coalesce(sortOrder, 9999) asc, title asc) {  _id,  title,  description,  roleCode,  pillar,  department,  "parentId": select(defined(parentNode) && parentNode->active == true => parentNode->_id, null),  "members": members[@->archived != true]->{    "id": _id,    "name": coalesce(firstName, "") + " " + coalesce(lastName, ""),    "photoUrl": photo.asset->url + "?w=200&q=80&fm=webp&fit=max",    "psdImageUrl": psdImage.asset->url + "?w=200&q=80&fm=webp&fit=max",    email,    phone,    "psdId": psdId  }}
@@ -2948,6 +2961,7 @@ declare global {
     '*[_type == "shortLink" && defined(name) && defined(target)] | order(name asc) {\n  "name": coalesce(name, ""), "target": coalesce(target, "")\n}': SHORT_LINKS_QUERY_RESULT;
     '*[_type == "sponsor" && active == true] | order(name asc) {\n  "id": _id, "name": coalesce(name, ""), url, type, tier, "featured": coalesce(featured, false), description,\n  "logoUrl": logo.asset->url + "?w=400&q=80&fm=webp&fit=max"\n}': SPONSORS_QUERY_RESULT;
     '*[_type == "matchbal" && matchId == $matchId && sponsor->active == true] | order(_updatedAt desc)[0].sponsor->{\n  "id": _id, "name": coalesce(name, ""), url,\n  "logoUrl": logo.asset->url + "?w=400&q=80&fm=webp&fit=max"\n}': MATCHBAL_BY_MATCH_QUERY_RESULT;
+    '*[_type == "matchbal" && defined(matchId) && sponsor->active == true] | order(_updatedAt asc) {\n  matchId,\n  "sponsor": sponsor->{\n    "id": _id, "name": coalesce(name, ""), url,\n    "logoUrl": logo.asset->url + "?w=400&q=80&fm=webp&fit=max"\n  }\n}': MATCHBALS_QUERY_RESULT;
     '*[_type == "organigramNode" && active == true] | order(coalesce(sortOrder, 9999) asc, title asc) {\n  _id,\n  title,\n  description,\n  roleCode,\n  pillar,\n  department,\n  "parentId": select(defined(parentNode) && parentNode->active == true => parentNode->_id, null),\n  "members": members[@->archived != true]->{\n    "id": _id,\n    "name": coalesce(firstName, "") + " " + coalesce(lastName, ""),\n    "photoUrl": photo.asset->url + "?w=200&q=80&fm=webp&fit=max",\n    "psdImageUrl": psdImage.asset->url + "?w=200&q=80&fm=webp&fit=max",\n    email,\n    phone,\n    "psdId": psdId\n  }\n}': ORGANIGRAM_NODES_QUERY_RESULT;
     '*[_type == "organigramNode" && active == true && roleCode in $roleCodes]{\n  title,\n  roleCode,\n  "members": members[@->archived != true && defined(@->email)]->{\n    "name": coalesce(firstName, "") + " " + coalesce(lastName, ""),\n    email\n  }\n}[count(members) > 0] | order(title asc)': KEY_CONTACTS_QUERY_RESULT;
     '*[_type == "staffMember" && psdId == $psdId && archived != true][0] {\n  _id, psdId, firstName, lastName, email, phone, bio,\n  "photoUrl": photo.asset->url + "?w=600&q=80&fm=webp&fit=max",\n  "psdImageUrl": psdImage.asset->url + "?w=600&q=80&fm=webp&fit=max",\n  "organigramPositions": *[_type == "organigramNode" && ^._id in members[]._ref && active == true] | order(title asc, _id asc) { _id, title, roleCode, department },\n  // Reverse lookup: find responsibilities where this staff member is referenced through organigramNode members.\n  // primaryContact branch: ^.^ = staffMember (parent of responsibility filter, parent of organigramNode filter).\n  // steps branch: ^.^.^ = staffMember (extra caret level because steps[] adds a scope).\n  "responsibilityPaths": *[_type == "responsibility" && active == true && defined(slug.current) && slug.current != "" && (primaryContact.organigramNode._ref in *[_type == "organigramNode" && ^.^._id in members[]._ref]._id || count(steps[defined(contact.organigramNode._ref) && contact.organigramNode._ref in *[_type == "organigramNode" && ^.^.^._id in members[]._ref]._id]) > 0)] | order(title asc, _id asc) { title, "slug": slug.current, category, icon }\n}': STAFF_MEMBER_BY_PSD_ID_QUERY_RESULT;

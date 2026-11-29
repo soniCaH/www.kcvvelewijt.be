@@ -26,6 +26,7 @@ vi.mock("@/lib/repositories/sponsor.repository", async (importOriginal) => {
     SponsorRepositoryLive: Layer.succeed(mod.SponsorRepository, {
       findAll: mockFindAll,
       findMatchbal: () => Effect.die("not used by this suite"),
+      findAllMatchbal: () => Effect.die("not used by this suite"),
     }),
   };
 });

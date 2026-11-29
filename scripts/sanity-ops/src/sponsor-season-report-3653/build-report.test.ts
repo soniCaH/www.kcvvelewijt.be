@@ -51,6 +51,8 @@ describe("buildReport", () => {
         row("garage", "sponsor_click", "sponsors", 2),
         row("garage", "sponsor_impression", "match", 7),
         row("garage", "sponsor_click", "match", 1),
+        row("garage", "sponsor_impression", "matchbal", 4),
+        row("garage", "sponsor_click", "matchbal", 2),
       ],
     });
     expect(report.surfaces.map((s) => s.surface)).toEqual([
@@ -58,6 +60,7 @@ describe("buildReport", () => {
       "team",
       "sponsors",
       "match",
+      "matchbal",
     ]);
     expect(surface(report, "homepage")).toMatchObject({
       impressions: 40,
@@ -74,6 +77,10 @@ describe("buildReport", () => {
     expect(surface(report, "match")).toMatchObject({
       impressions: 7,
       clicks: 1,
+    });
+    expect(surface(report, "matchbal")).toMatchObject({
+      impressions: 4,
+      clicks: 2,
     });
     expect(report.hasData).toBe(true);
   });

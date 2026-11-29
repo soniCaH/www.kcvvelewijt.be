@@ -9,7 +9,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { Effect, Layer } from "effect";
-import { HttpBadGateway, type Match } from "@kcvv/api-contract";
+import { HttpBadGateway, HttpNotFound, type Match } from "@kcvv/api-contract";
 import type { ArticleVM } from "@/lib/repositories/article.repository";
 import type { TeamNavVM } from "@/lib/repositories/team.repository";
 import type { EventVM } from "@/lib/repositories/event.repository";
@@ -43,8 +43,30 @@ const { mockArticlesFindAll } = vi.hoisted(() => ({
   mockArticlesFindAll: vi.fn(),
 }));
 
+const { mockFindAllMatchbal } = vi.hoisted(() => ({
+  mockFindAllMatchbal: vi.fn(),
+}));
+
+// No Matchbal band unless a test opts one in (#3918).
 beforeEach(() => {
   mockArticlesFindAll.mockReturnValue(Effect.succeed([minimalArticle]));
+  mockGetUpcomingMatches.mockReturnValue(Effect.succeed([]));
+  mockFindAllMatchbal.mockReturnValue(Effect.succeed([]));
+});
+
+vi.mock("@/lib/repositories/sponsor.repository", async (importOriginal) => {
+  const mod =
+    await importOriginal<
+      typeof import("@/lib/repositories/sponsor.repository")
+    >();
+  return {
+    ...mod,
+    SponsorRepositoryLive: Layer.succeed(mod.SponsorRepository, {
+      findAll: () => Effect.die("not used by this suite"),
+      findMatchbal: () => Effect.die("not used by this suite"),
+      findAllMatchbal: mockFindAllMatchbal,
+    }),
+  };
 });
 
 vi.mock("@/lib/repositories/article.repository", async (importOriginal) => {
@@ -71,14 +93,17 @@ vi.mock("@/lib/repositories/article.repository", async (importOriginal) => {
   };
 });
 
-const { mockGetNextMatches, mockGetMatches } = vi.hoisted(() => ({
-  mockGetNextMatches: vi.fn(),
-  // Backs the per-senior-team fan-out (`getTeamMatches`, via `lib/server/
-  // match-data.ts`) — each describe block sets its own default in
-  // `beforeEach` and overrides it per-test to discriminate finding 3 from
-  // finding 1's combined `firstTeamsReadFailed`.
-  mockGetMatches: vi.fn(),
-}));
+const { mockGetNextMatches, mockGetMatches, mockGetUpcomingMatches } =
+  vi.hoisted(() => ({
+    mockGetNextMatches: vi.fn(),
+    // The cached "coming matches, all teams" list behind the Matchbal band (#3918).
+    mockGetUpcomingMatches: vi.fn(),
+    // Backs the per-senior-team fan-out (`getTeamMatches`, via `lib/server/
+    // match-data.ts`) — each describe block sets its own default in
+    // `beforeEach` and overrides it per-test to discriminate finding 3 from
+    // finding 1's combined `firstTeamsReadFailed`.
+    mockGetMatches: vi.fn(),
+  }));
 
 vi.mock("@/lib/effect/services/BffService", async (importOriginal) => {
   const mod =
@@ -89,7 +114,7 @@ vi.mock("@/lib/effect/services/BffService", async (importOriginal) => {
       getMatches: mockGetMatches,
       getNextMatches: mockGetNextMatches,
       getMatchesWindow: () => Effect.die("not used by this suite"),
-      getUpcomingMatches: () => Effect.die("not used by this suite"),
+      getUpcomingMatches: mockGetUpcomingMatches,
       getMatchDetail: () => Effect.die("not used by this suite"),
       getRanking: () => Effect.die("not used by this suite"),
       getRelated: () => Effect.die("not used by this suite"),
@@ -577,6 +602,115 @@ describe("/ — the featured-event band holds its shape on a failed read (#2944)
     ).not.toBeInTheDocument();
     expect(
       within(featuredEventRegion).getByRole("heading", { level: 2 }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("/ — the Matchbal band names the next Matchbal match of any team (#3918)", () => {
+  const matchbalSponsor = {
+    id: "sponsor-1",
+    name: "Alupoort",
+    url: "https://www.alupoort.be",
+    logoUrl: "https://cdn.sanity.io/images/p/d/logo.png",
+  };
+  // 15:00 Brussels on Sun 6 Dec 2026 (the BFF writes the wall clock as UTC).
+  const upcoming = (id: number, date: string) =>
+    ({
+      ...agendaMatch(id, 215, "Racing Mechelen"),
+      date: new Date(date),
+      time: "15:00",
+      kcvv_team_label: "U21",
+    }) as Match;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-04T09:00:00Z"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    mockGetHomepage.mockReturnValue(
+      Effect.succeed({
+        banners: { bannerSlotA: null, bannerSlotB: null, bannerSlotC: null },
+        placeholder: null,
+      }),
+    );
+    mockTeamsFindAll.mockReturnValue(Effect.succeed([]));
+    mockGetNextMatches.mockReturnValue(Effect.succeed([]));
+    mockFindNextFeatured.mockReturnValue(Effect.succeed(null));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("shows the band for a coming match that has a Matchbal, with its team in the tag", async () => {
+    mockGetUpcomingMatches.mockReturnValue(
+      Effect.succeed([upcoming(900, "2026-12-06T15:00:00Z")]),
+    );
+    mockFindAllMatchbal.mockReturnValue(
+      Effect.succeed([{ matchId: "900", sponsor: matchbalSponsor }]),
+    );
+
+    render(await HomePage());
+
+    const band = screen.getByTestId("matchbal-band");
+    expect(within(band).getByText("U21")).toBeInTheDocument();
+    expect(
+      within(band).getByText("Matchbal · Zo 6 december · 15:00"),
+    ).toBeInTheDocument();
+    expect(within(band).getByText(/aangeboden door/)).toHaveTextContent(
+      "Alupoort",
+    );
+  });
+
+  it("shows no band once that match has started", async () => {
+    mockGetUpcomingMatches.mockReturnValue(
+      Effect.succeed([upcoming(900, "2026-12-04T10:00:00Z")]), // 10:00 Brussels, now 10:00+
+    );
+    mockFindAllMatchbal.mockReturnValue(
+      Effect.succeed([{ matchId: "900", sponsor: matchbalSponsor }]),
+    );
+    vi.setSystemTime(new Date("2026-12-04T09:30:00Z"));
+
+    render(await HomePage());
+
+    expect(screen.queryByTestId("matchbal-band")).not.toBeInTheDocument();
+  });
+
+  it("shows no band when no coming match has a Matchbal", async () => {
+    mockGetUpcomingMatches.mockReturnValue(
+      Effect.succeed([upcoming(900, "2026-12-06T15:00:00Z")]),
+    );
+
+    render(await HomePage());
+
+    expect(screen.queryByTestId("matchbal-band")).not.toBeInTheDocument();
+  });
+
+  it("shows no band when the match list is permanently unavailable (HttpNotFound)", async () => {
+    mockGetUpcomingMatches.mockReturnValue(
+      Effect.fail(new HttpNotFound({ error: "no such list" })),
+    );
+    mockFindAllMatchbal.mockReturnValue(
+      Effect.succeed([{ matchId: "900", sponsor: matchbalSponsor }]),
+    );
+
+    render(await HomePage());
+
+    expect(screen.queryByTestId("matchbal-band")).not.toBeInTheDocument();
+  });
+
+  it("keeps the page and shows no band when the match list read fails", async () => {
+    mockGetUpcomingMatches.mockReturnValue(
+      Effect.fail(new HttpBadGateway({ error: "upstream is down" })),
+    );
+    mockFindAllMatchbal.mockReturnValue(
+      Effect.succeed([{ matchId: "900", sponsor: matchbalSponsor }]),
+    );
+
+    render(await HomePage());
+
+    expect(screen.queryByTestId("matchbal-band")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Nog geen wedstrijden ingepland."),
     ).toBeInTheDocument();
   });
 });

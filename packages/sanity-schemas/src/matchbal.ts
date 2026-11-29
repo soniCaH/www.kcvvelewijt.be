@@ -35,7 +35,7 @@ export const matchbal = defineType({
       type: 'reference',
       to: [{type: 'sponsor'}],
       description:
-        'De sponsor die de matchbal aanbiedt. De wedstrijdpagina toont zijn naam en logo.',
+        'De sponsor die de matchbal aanbiedt. De wedstrijdpagina en, tot de wedstrijd begint, de homepage tonen zijn naam en logo.',
       validation: (r) =>
         r.required().error('Verplicht. Zonder sponsor toont de wedstrijdpagina niets.'),
     }),
