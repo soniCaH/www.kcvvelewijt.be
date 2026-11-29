@@ -1,6 +1,10 @@
 import type React from "react";
 import { createContext, useContext } from "react";
 import {
+  SponsorStrip,
+  useStripHeight,
+} from "../prototype-sponsor/PrototypeSponsor";
+import {
   BODY_FONT,
   DISPLAY_FONT,
   GRAIN_DATA_URL,
@@ -145,18 +149,31 @@ export const Canvas = ({
   bg: string;
   children: React.ReactNode;
 }) => {
+  const strip = useStripHeight(format === "square");
   return (
     <div
       style={{
         width: W,
         height: H[format],
-        position: "relative",
+        display: "flex",
+        flexDirection: "column",
         overflow: "hidden",
         background: bg,
         fontFamily: BODY_FONT,
       }}
     >
-      {children}
+      {/* PROTOTYPE #3657: the look shrinks by the strip; the card keeps its size */}
+      <div
+        style={{
+          height: H[format] - strip,
+          position: "relative",
+          overflow: "hidden",
+          flexShrink: 0,
+        }}
+      >
+        {children}
+      </div>
+      <SponsorStrip square={format === "square"} />
     </div>
   );
 };

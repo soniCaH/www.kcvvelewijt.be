@@ -1,3 +1,4 @@
+import { FootSponsor } from "../prototype-sponsor/PrototypeSponsor";
 import type { CSSProperties } from "react";
 import { MONO_FONT, TOKENS } from "../constants";
 import {
@@ -145,17 +146,23 @@ export const KaartLook = ({
             zIndex: PINNED_Z,
           }}
         >
-          <span
-            style={{
-              fontFamily: MONO_FONT,
-              fontWeight: 700,
-              fontSize: 28,
-              letterSpacing: "0.16em",
-              color: TOKENS.inkMuted,
-            }}
-          >
-            KCVV ELEWIJT
-          </span>
+          <FootSponsor
+            size={sq ? 72 : 100}
+            bare
+            fallback={
+              <span
+                style={{
+                  fontFamily: MONO_FONT,
+                  fontWeight: 700,
+                  fontSize: 28,
+                  letterSpacing: "0.16em",
+                  color: TOKENS.inkMuted,
+                }}
+              >
+                KCVV ELEWIJT
+              </span>
+            }
+          />
           <Cta color={TOKENS.ink} size={sq ? 24 : 30} />
         </div>
       </div>

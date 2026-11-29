@@ -1,3 +1,4 @@
+import { FootSponsor } from "../prototype-sponsor/PrototypeSponsor";
 import { MONO_FONT, TOKENS } from "../constants";
 import {
   accentOf,
@@ -196,9 +197,13 @@ export const TicketLook = ({
               display: "flex",
               justifyContent: "flex-end",
               alignItems: "center",
+              gap: 24,
               zIndex: PINNED_Z,
             }}
           >
+            <span style={{ marginRight: "auto", display: "flex" }}>
+              <FootSponsor size={sq ? 56 : 84} bare />
+            </span>
             <Cta color={tText} size={sq ? 20 : 28} />
           </div>
         </div>

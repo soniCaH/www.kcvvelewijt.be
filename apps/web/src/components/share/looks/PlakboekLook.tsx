@@ -1,3 +1,4 @@
+import { FootSponsor } from "../prototype-sponsor/PrototypeSponsor";
 import { MONO_FONT, TOKENS } from "../constants";
 import {
   accentOf,
@@ -150,6 +151,9 @@ export const PlakboekLook = ({
             >
               <Crest size={64} squad={content.squad} />
               <Cta color={accent} size={20} />
+              <span style={{ marginLeft: "auto", display: "flex" }}>
+                <FootSponsor size={56} bare />
+              </span>
             </div>
           </div>
         </div>
@@ -220,6 +224,9 @@ export const PlakboekLook = ({
               <Detail content={content} color={accent} size={0.7} />
             )}
           </Block>
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <FootSponsor size={104} />
+          </div>
           <div style={{ zIndex: PINNED_Z }}>
             <RuleKicker
               text="Meer op kcvvelewijt.be"

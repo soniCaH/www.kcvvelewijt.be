@@ -1,3 +1,4 @@
+import { FootSponsor } from "../prototype-sponsor/PrototypeSponsor";
 import { MONO_FONT, TOKENS } from "../constants";
 import {
   accentOf,
@@ -175,17 +176,22 @@ export const AfficheLook = ({
           zIndex: PINNED_Z,
         }}
       >
-        <span
-          style={{
-            fontFamily: MONO_FONT,
-            fontWeight: 700,
-            fontSize: sq ? 22 : 28,
-            letterSpacing: "0.16em",
-            color: TOKENS.cream,
-          }}
-        >
-          KCVV ELEWIJT
-        </span>
+        <FootSponsor
+          size={sq ? 56 : 80}
+          fallback={
+            <span
+              style={{
+                fontFamily: MONO_FONT,
+                fontWeight: 700,
+                fontSize: sq ? 22 : 28,
+                letterSpacing: "0.16em",
+                color: TOKENS.cream,
+              }}
+            >
+              KCVV ELEWIJT
+            </span>
+          }
+        />
         <Cta color={TOKENS.cream} size={sq ? 22 : 28} />
       </div>
     </Canvas>
