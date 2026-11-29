@@ -15,15 +15,22 @@ export const SPONSOR_VARIANTS: { id: SponsorVariant; name: string }[] = [
   { id: "drie", name: "C · Eigen strook, 3 logo's" },
 ];
 
+export type TicketLayout = "huidig" | "rij" | "stapel";
+
 export const PrototypeSponsorContext = createContext<{
   variant: SponsorVariant;
   sponsors: ProtoSponsor[];
+  ticket: TicketLayout;
 } | null>(null);
 
 /** Set by the W frame so its footer plate can shrink on a square. */
 export const ProtoSquareContext = createContext(false);
 
 const useProto = () => useContext(PrototypeSponsorContext);
+
+/** Ticket body layout under test; "huidig" outside the prototype. */
+export const useTicketLayout = (): TicketLayout =>
+  useProto()?.ticket ?? "huidig";
 
 /** True when variant B draws a logo in the look's footer. */
 export const useFootSponsor = (): boolean => {

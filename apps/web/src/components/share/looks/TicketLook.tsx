@@ -1,4 +1,7 @@
-import { FootSponsor } from "../prototype-sponsor/PrototypeSponsor";
+import {
+  FootSponsor,
+  useTicketLayout,
+} from "../prototype-sponsor/PrototypeSponsor";
 import { MONO_FONT, TOKENS } from "../constants";
 import {
   accentOf,
@@ -42,6 +45,8 @@ export const TicketLook = ({
   const tText = dark ? TOKENS.cream : TOKENS.ink;
   const accent = accentOf(theme);
   const block = unclash(content, ticket);
+  const layout = useTicketLayout();
+  const storyPhotoMin = layout === "stapel" ? 560 : 700;
 
   return (
     <Canvas format={format} bg={ground}>
@@ -93,7 +98,7 @@ export const TicketLook = ({
           <div
             style={{
               flex: 1,
-              minHeight: sq ? 300 : 700,
+              minHeight: sq ? 300 : storyPhotoMin,
               borderBottom: `5px solid ${TOKENS.ink}`,
               position: "relative",
             }}
@@ -105,49 +110,176 @@ export const TicketLook = ({
               fallbackIndex={fallbackIndex}
             />
           </div>
-          <div
-            style={{
-              display: "flex",
-              gap: sq ? 28 : 40,
-              padding: sq ? "28px 36px" : "48px 48px 40px",
-              alignItems: "flex-start",
-            }}
-          >
-            {content.detail !== "none" && (
-              <Block id="detail" blocks={blocks} style={{ display: "flex" }}>
-                {content.detail === "dateblock" ? (
-                  <DateBlock
-                    content={content}
-                    color={block.onFill}
-                    background={block.fill}
-                    size={sq ? 0.8 : 1.27}
-                  />
-                ) : (
-                  <Detail
-                    content={content}
-                    color={accent}
-                    size={sq ? 0.4 : 0.6}
-                  />
+          {/* PROTOTYPE #3657: Ticket body layouts (huidig = as on main) */}
+          {layout === "huidig" ? (
+            <>
+              <div
+                style={{
+                  display: "flex",
+                  gap: sq ? 28 : 40,
+                  padding: sq ? "28px 36px" : "48px 48px 40px",
+                  alignItems: "flex-start",
+                }}
+              >
+                {content.detail !== "none" && (
+                  <Block
+                    id="detail"
+                    blocks={blocks}
+                    style={{ display: "flex" }}
+                  >
+                    {content.detail === "dateblock" ? (
+                      <DateBlock
+                        content={content}
+                        color={block.onFill}
+                        background={block.fill}
+                        size={sq ? 0.8 : 1.27}
+                      />
+                    ) : (
+                      <Detail
+                        content={content}
+                        color={accent}
+                        size={sq ? 0.4 : 0.6}
+                      />
+                    )}
+                  </Block>
                 )}
-              </Block>
-            )}
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: sq ? 12 : 20,
+                    flex: 1,
+                    minWidth: 0,
+                  }}
+                >
+                  {content.hero && (
+                    <Block id="hero" blocks={blocks}>
+                      <Hero
+                        content={content}
+                        color={tText}
+                        size={sq ? 0.42 : 0.6}
+                      />
+                    </Block>
+                  )}
+                  <Block
+                    id="tekst"
+                    blocks={blocks}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: sq ? 12 : 20,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontFamily: MONO_FONT,
+                        fontWeight: 700,
+                        fontSize: sq ? 22 : 30,
+                        letterSpacing: "0.18em",
+                        textTransform: "uppercase",
+                        color: accent,
+                      }}
+                    >
+                      {content.kicker}
+                    </span>
+                    <Title
+                      runs={content.title}
+                      size={sq ? 54 : 84}
+                      color={tText}
+                      accent={accent}
+                    />
+                    <Info
+                      lines={content.info}
+                      color={dark ? "rgba(245,241,230,0.86)" : TOKENS.inkSoft}
+                      size={sq ? 20 : 28}
+                    />
+                  </Block>
+                </div>
+              </div>
+            </>
+          ) : (
             <div
               style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: sq ? 12 : 20,
-                flex: 1,
-                minWidth: 0,
+                gap: sq ? 16 : 28,
+                padding: sq ? "28px 36px" : "48px 48px 40px",
               }}
             >
-              {content.hero && (
-                <Block id="hero" blocks={blocks}>
-                  <Hero
-                    content={content}
-                    color={tText}
-                    size={sq ? 0.42 : 0.6}
-                  />
-                </Block>
+              {layout === "rij" ? (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: sq ? 24 : 36,
+                  }}
+                >
+                  {content.detail !== "none" && (
+                    <Block
+                      id="detail"
+                      blocks={blocks}
+                      style={{ display: "flex" }}
+                    >
+                      {content.detail === "dateblock" ? (
+                        <DateBlock
+                          content={content}
+                          color={block.onFill}
+                          background={block.fill}
+                          size={sq ? 0.8 : 1.27}
+                        />
+                      ) : (
+                        <Detail
+                          content={content}
+                          color={accent}
+                          size={sq ? 0.4 : 0.6}
+                        />
+                      )}
+                    </Block>
+                  )}
+                  {content.hero && (
+                    <Block id="hero" blocks={blocks}>
+                      <Hero
+                        content={content}
+                        color={tText}
+                        size={sq ? 0.42 : 0.6}
+                      />
+                    </Block>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {content.detail !== "none" && (
+                    <Block
+                      id="detail"
+                      blocks={blocks}
+                      style={{ display: "flex" }}
+                    >
+                      {content.detail === "dateblock" ? (
+                        <DateBlock
+                          content={content}
+                          color={block.onFill}
+                          background={block.fill}
+                          size={sq ? 0.8 : 1.27}
+                        />
+                      ) : (
+                        <Detail
+                          content={content}
+                          color={accent}
+                          size={sq ? 0.4 : 0.6}
+                        />
+                      )}
+                    </Block>
+                  )}
+                  {content.hero && (
+                    <Block id="hero" blocks={blocks}>
+                      <Hero
+                        content={content}
+                        color={tText}
+                        size={sq ? 0.42 : 0.6}
+                      />
+                    </Block>
+                  )}
+                </>
               )}
               <Block
                 id="tekst"
@@ -183,7 +315,7 @@ export const TicketLook = ({
                 />
               </Block>
             </div>
-          </div>
+          )}
           <div
             style={{
               height: 0,

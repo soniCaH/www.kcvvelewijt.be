@@ -20,6 +20,7 @@ import {
   PrototypeSponsorContext,
   SPONSOR_VARIANTS,
   type SponsorVariant,
+  type TicketLayout,
 } from "./PrototypeSponsor";
 
 const MOMENTS: { id: TemplateId; name: string; square: boolean }[] = [
@@ -81,6 +82,14 @@ export const SponsorGrid = ({
   const ids = SPONSOR_VARIANTS.map((v) => v.id);
   const raw = params.get("variant") as SponsorVariant | null;
   const variant: SponsorVariant = raw && ids.includes(raw) ? raw : "voet";
+  const ticketRaw = params.get("ticket");
+  const ticket: TicketLayout =
+    ticketRaw === "huidig" || ticketRaw === "stapel" ? ticketRaw : "rij";
+  const setTicket = (t: TicketLayout) => {
+    const next = new URLSearchParams(params);
+    next.set("ticket", t);
+    router.replace(`?${next.toString()}`, { scroll: false });
+  };
   const [theme, setTheme] = useState<ShareTheme>("licht");
   const [scale, setScale] = useState(SCALES[0]!);
   const [first, setFirst] = useState(0);
@@ -107,7 +116,9 @@ export const SponsorGrid = ({
   const label = SPONSOR_VARIANTS.find((v) => v.id === variant)!.name;
 
   return (
-    <PrototypeSponsorContext.Provider value={{ variant, sponsors: picked }}>
+    <PrototypeSponsorContext.Provider
+      value={{ variant, sponsors: picked, ticket }}
+    >
       <div className="bg-cream min-h-screen p-6 pb-32">
         <div className="mb-6 flex flex-wrap items-center gap-6 font-mono text-sm">
           <strong>PROTOTYPE #3657 · sponsor op /share</strong>
@@ -132,6 +143,20 @@ export const SponsorGrid = ({
                 type="button"
                 aria-pressed={theme === t}
                 onClick={() => setTheme(t)}
+                className="border-ink aria-pressed:bg-ink aria-pressed:text-cream border-2 px-2 py-1"
+              >
+                {t}
+              </button>
+            ))}
+          </span>
+          <span className="flex items-center gap-2">
+            Ticket
+            {(["huidig", "rij", "stapel"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={ticket === t}
+                onClick={() => setTicket(t)}
                 className="border-ink aria-pressed:bg-ink aria-pressed:text-cream border-2 px-2 py-1"
               >
                 {t}
