@@ -39,35 +39,39 @@ export const MatchbalBand = ({ sponsor, fixture }: MatchbalBandProps) => {
           <p className="font-display text-ink mt-1 text-2xl font-bold">
             {fixture.teams}
           </p>
-          <p className="text-ink-muted mt-1">
-            aangeboden door{" "}
-            <span className="text-ink font-semibold">{sponsor.name}</span>
-          </p>
+          {sponsor.name && (
+            <p className="text-ink-muted mt-1">
+              aangeboden door{" "}
+              <span className="text-ink font-semibold">{sponsor.name}</span>
+            </p>
+          )}
         </div>
-        {(sponsor.url || sponsor.logoUrl) && (
-          <SponsorWallTracker source="matchbal">
-            <Frame
-              {...(sponsor.url && {
-                href: sponsor.url,
-                target: "_blank",
-                rel: "noopener noreferrer",
-              })}
-              data-sponsor-id={sponsor.id}
-              className="bg-cream border-ink shadow-paper-sm block border-2 px-6 py-4"
-            >
-              {sponsor.logoUrl && (
-                <SanityImage
-                  src={sponsor.logoUrl}
-                  alt={formatSponsorAlt(sponsor.name)}
-                  width={200}
-                  height={100}
-                  className="h-auto max-h-[88px] w-auto max-w-[260px] object-contain"
-                  sizes="260px"
-                />
-              )}
-            </Frame>
-          </SponsorWallTracker>
-        )}
+        <SponsorWallTracker source="matchbal">
+          <Frame
+            {...(sponsor.url && {
+              href: sponsor.url,
+              target: "_blank",
+              rel: "noopener noreferrer",
+            })}
+            data-sponsor-id={sponsor.id}
+            className="bg-cream border-ink shadow-paper-sm block border-2 px-6 py-4"
+          >
+            {sponsor.logoUrl ? (
+              <SanityImage
+                src={sponsor.logoUrl}
+                alt={formatSponsorAlt(sponsor.name)}
+                width={200}
+                height={100}
+                className="h-auto max-h-[88px] w-auto max-w-[260px] object-contain"
+                sizes="260px"
+              />
+            ) : (
+              <span className="font-display text-ink text-xl italic">
+                {sponsor.name}
+              </span>
+            )}
+          </Frame>
+        </SponsorWallTracker>
       </div>
     </section>
   );

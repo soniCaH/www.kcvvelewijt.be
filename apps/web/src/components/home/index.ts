@@ -50,7 +50,7 @@ export type { FirstTeamsBlockProps, FirstTeamVM } from "./FirstTeamsBlock";
 export { IdentityBand } from "./IdentityBand";
 
 export { MatchbalBand, pickMatchbalBand } from "./MatchbalBand";
-export type { MatchbalBandProps, MatchbalBandData } from "./MatchbalBand";
+export type { MatchbalBandData } from "./MatchbalBand";
 
 export { YouthSection, YouthBackdrop } from "./YouthSection";
 export type { YouthSectionProps } from "./YouthSection";

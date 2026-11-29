@@ -43,6 +43,7 @@ import {
 } from "@/lib/repositories/homepage.repository";
 import { TrackInView } from "@/components/analytics";
 import { BffService } from "@/lib/effect/services/BffService";
+import { degradeIfPermanent } from "@/lib/effect/degrade-if-permanent";
 import { SponsorRepository } from "@/lib/repositories/sponsor.repository";
 import {
   EventRepository,
@@ -237,10 +238,19 @@ const HomePage = async () => {
           const bff = yield* BffService;
           const sponsors = yield* SponsorRepository;
           const [matches, matchbals] = yield* Effect.all(
-            [bff.getUpcomingMatches(), sponsors.findAllMatchbal()],
+            [
+              // A permanent BFF failure (404, undecodable body) is classified
+              // and logged here; a transient one falls through to the
+              // section guard below, which drops the band rather than the
+              // page, as every other read on this page does.
+              degradeIfPermanent(bff.getUpcomingMatches(), null),
+              sponsors.findAllMatchbal(),
+            ],
             { concurrency: "unbounded" },
           );
-          return pickMatchbalBand(matches, matchbals, new Date());
+          return matches
+            ? pickMatchbalBand(matches, matchbals, new Date())
+            : null;
         }),
         null as MatchbalBandData | null,
         "[HomePage] matchbal band read failed; no band.",

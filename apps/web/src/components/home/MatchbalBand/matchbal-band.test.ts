@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { Match } from "@/lib/effect/schemas";
-import { pickMatchbalBand, type MatchbalEntry } from "./matchbal-band";
+import type { MatchbalEntryVM } from "@/lib/repositories/sponsor.repository";
+import { pickMatchbalBand } from "./matchbal-band";
 
 // The BFF date "…T15:00:00Z" is 15:00 Brussels: 14:00Z in winter.
 const NOW = new Date("2026-12-04T09:00:00Z");
@@ -12,6 +13,8 @@ const match = (p: {
   label?: string;
   time?: string;
   placeholder?: boolean;
+  tournament?: boolean;
+  isHome?: boolean;
 }): Match =>
   ({
     id: p.id,
@@ -22,6 +25,8 @@ const match = (p: {
     status: p.status ?? "scheduled",
     kcvv_team_label: p.label,
     is_placeholder: p.placeholder,
+    competitionType: p.tournament ? "tournament" : undefined,
+    is_home: p.isHome,
   }) as unknown as Match;
 
 const sponsor = {
@@ -30,7 +35,7 @@ const sponsor = {
   url: "https://www.alupoort.be",
   logoUrl: "https://cdn.sanity.io/images/p/d/logo.png",
 };
-const entry = (matchId: number, overrides = {}): MatchbalEntry => ({
+const entry = (matchId: number, overrides = {}): MatchbalEntryVM => ({
   matchId: String(matchId),
   sponsor: { ...sponsor, ...overrides },
 });
@@ -89,6 +94,43 @@ describe("pickMatchbalBand", () => {
       NOW,
     );
     expect(band?.sponsor.name).toBe("Nieuw");
+  });
+
+  it("names an upcoming tournament fixture too", () => {
+    const band = pickMatchbalBand(
+      [
+        match({
+          id: 7,
+          date: "2026-12-06T15:00:00Z",
+          label: "U13",
+          tournament: true,
+        }),
+      ],
+      [entry(7)],
+      NOW,
+    );
+    expect(band?.fixture.team).toBe("U13");
+  });
+
+  it("tags a KCVV-vs-KCVV match with the home side's label, whatever the feed order", () => {
+    const home = match({
+      id: 7,
+      date: "2026-12-06T15:00:00Z",
+      label: "U21",
+      isHome: true,
+    });
+    const away = match({
+      id: 7,
+      date: "2026-12-06T15:00:00Z",
+      label: "U17",
+      isHome: false,
+    });
+    expect(pickMatchbalBand([away, home], [entry(7)], NOW)?.fixture.team).toBe(
+      "U21",
+    );
+    expect(pickMatchbalBand([home, away], [entry(7)], NOW)?.fixture.team).toBe(
+      "U21",
+    );
   });
 
   it("is null without a Matchbal on any upcoming match", () => {

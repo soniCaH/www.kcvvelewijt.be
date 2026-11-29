@@ -59,16 +59,47 @@ describe("MatchbalBand", () => {
     });
   });
 
-  it("leaves out the tag without a team, and the link and logo without a url or logo", () => {
+  it("leaves out the tag without a team", () => {
     render(
       <MatchbalBand
-        sponsor={{ ...sponsor, url: null, logoUrl: null }}
+        sponsor={sponsor}
         fixture={{ teams: fixture.teams, when: fixture.when }}
       />,
     );
     expect(screen.queryByText("U21")).toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("names the Sponsor inside the link when there is a url but no logo", () => {
+    render(
+      <MatchbalBand
+        sponsor={{ ...sponsor, logoUrl: null }}
+        fixture={fixture}
+      />,
+    );
     expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByText(/aangeboden door/)).toHaveTextContent("Alupoort");
+    expect(screen.getByRole("link", { name: "Alupoort" })).toHaveAttribute(
+      "href",
+      "https://www.alupoort.be",
+    );
+  });
+
+  it("still carries the sponsor marker, as no link, without a url or logo", () => {
+    const { container } = render(
+      <MatchbalBand
+        sponsor={{ ...sponsor, url: null, logoUrl: null }}
+        fixture={fixture}
+      />,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(
+      container.querySelector('[data-sponsor-id="sponsor-1"]'),
+    ).toHaveTextContent("Alupoort");
+  });
+
+  it("drops the 'aangeboden door' line when the Sponsor has no name", () => {
+    render(
+      <MatchbalBand sponsor={{ ...sponsor, name: "" }} fixture={fixture} />,
+    );
+    expect(screen.queryByText(/aangeboden door/)).toBeNull();
   });
 });

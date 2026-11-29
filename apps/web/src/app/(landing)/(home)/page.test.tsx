@@ -9,7 +9,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { Effect, Layer } from "effect";
-import { HttpBadGateway, type Match } from "@kcvv/api-contract";
+import { HttpBadGateway, HttpNotFound, type Match } from "@kcvv/api-contract";
 import type { ArticleVM } from "@/lib/repositories/article.repository";
 import type { TeamNavVM } from "@/lib/repositories/team.repository";
 import type { EventVM } from "@/lib/repositories/event.repository";
@@ -678,6 +678,19 @@ describe("/ — the Matchbal band names the next Matchbal match of any team (#39
   it("shows no band when no coming match has a Matchbal", async () => {
     mockGetUpcomingMatches.mockReturnValue(
       Effect.succeed([upcoming(900, "2026-12-06T15:00:00Z")]),
+    );
+
+    render(await HomePage());
+
+    expect(screen.queryByTestId("matchbal-band")).not.toBeInTheDocument();
+  });
+
+  it("shows no band when the match list is permanently unavailable (HttpNotFound)", async () => {
+    mockGetUpcomingMatches.mockReturnValue(
+      Effect.fail(new HttpNotFound({ error: "no such list" })),
+    );
+    mockFindAllMatchbal.mockReturnValue(
+      Effect.succeed([{ matchId: "900", sponsor: matchbalSponsor }]),
     );
 
     render(await HomePage());
