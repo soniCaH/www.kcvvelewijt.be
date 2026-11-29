@@ -71,13 +71,16 @@ const QUIZ: ShareItem = {
   cover: null,
 };
 
+const FLAT_PHOTO = {
+  src: FLAT,
+  source: "own" as const,
+  focal: { x: 0.5, y: 0.5 },
+};
+
 const flat = (item: ShareItem) => {
   const build =
     item.kind === "article" ? buildArticleContent : buildEventContent;
-  return {
-    ...build(item, fieldsOf(item)),
-    photo: { src: FLAT, source: "own" as const, focal: { x: 0.5, y: 0.5 } },
-  };
+  return { ...build(item, fieldsOf(item)), photo: FLAT_PHOTO };
 };
 
 const meta = {
@@ -135,7 +138,7 @@ const SQUARE_MATCH = {
     competition: "3de Provinciale B",
     squad: "A",
   }),
-  photo: { src: FLAT, source: "own" as const, focal: { x: 0.5, y: 0.5 } },
+  photo: FLAT_PHOTO,
 };
 export const PlakboekSquareLicht: Story = {
   tags: ["vr"],
