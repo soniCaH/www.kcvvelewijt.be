@@ -74,11 +74,15 @@ export const PlakboekLook = ({
         flexShrink: 0,
       }}
     >
-      <Tape color={TOKENS.warm} rotate={-8} style={{ top: -26, left: 40 }} />
+      <Tape
+        color={TOKENS.warm}
+        rotate={-8}
+        style={{ top: -26, left: 40, ...(sq && { width: 150 }) }}
+      />
       <Tape
         color={TOKENS.creamDeep}
         rotate={6}
-        style={{ top: -26, right: 40 }}
+        style={{ top: -26, right: 40, ...(sq && { width: 150 }) }}
       />
       <div style={{ position: "relative", width: "100%", height: "100%" }}>
         <LookPhoto
@@ -142,7 +146,7 @@ export const PlakboekLook = ({
             <div
               style={{
                 display: "flex",
-                alignItems: "center",
+                flexDirection: "column",
                 gap: 16,
                 marginTop: 12,
                 zIndex: PINNED_Z,
