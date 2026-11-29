@@ -131,12 +131,12 @@ export const PlakboekLook = ({
             >
               <div style={{ alignSelf: "flex-start" }}>{label}</div>
               {(content.hero || content.detail !== "none") && (
-                <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
                   {content.hero && (
                     <Hero content={content} color={text} size={0.45} />
                   )}
                   {content.detail !== "none" && (
-                    <Detail content={content} color={accent} size={0.55} />
+                    <Detail content={content} color={accent} size={0.47} />
                   )}
                 </div>
               )}
