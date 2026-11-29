@@ -123,17 +123,20 @@ export const TicketStoryLicht: Story = {
   args: { look: "ticket", content: flat(QUIZ) },
 };
 
-// A match moment with a squad badge: the row under the text holds the crest,
-// the badge and the CTA (#3923). No logos or photo, per the VR rule above.
-const SQUARE_MATCH = buildMatchContent({
-  template: "full-time",
-  matchName: "KCVV Elewijt — FC Opponent",
-  score: "2 - 1",
-  minute: "90",
-  mood: "win",
-  competition: "3de Provinciale B",
-  squad: "A",
-});
+// A match moment with a squad badge: the square card stacks the crest and its
+// badge above the CTA (#3923). Flat photo, per the VR rule above.
+const SQUARE_MATCH = {
+  ...buildMatchContent({
+    template: "full-time",
+    matchName: "KCVV Elewijt — FC Opponent",
+    score: "2 - 1",
+    minute: "90",
+    mood: "win",
+    competition: "3de Provinciale B",
+    squad: "A",
+  }),
+  photo: { src: FLAT, source: "own" as const, focal: { x: 0.5, y: 0.5 } },
+};
 export const PlakboekSquareLicht: Story = {
   tags: ["vr"],
   args: { look: "plakboek", format: "square", content: SQUARE_MATCH },
