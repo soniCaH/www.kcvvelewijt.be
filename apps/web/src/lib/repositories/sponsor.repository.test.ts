@@ -139,4 +139,43 @@ describe("SponsorRepository", () => {
       expect(await find("3415")).toBeNull();
     });
   });
+
+  describe("findAllMatchbal", () => {
+    const findAll = () =>
+      runWithRepo(
+        Effect.gen(function* () {
+          const repo = yield* SponsorRepository;
+          return yield* repo.findAllMatchbal();
+        }),
+      );
+
+    it("lists every Matchbal with its active Sponsor, oldest first, tagged matchbal and sponsors", async () => {
+      const rows = [
+        {
+          matchId: "3414",
+          sponsor: {
+            id: "sponsor-1",
+            name: "Alupoort",
+            url: null,
+            logoUrl: null,
+          },
+        },
+      ];
+      mockFetch.mockResolvedValueOnce(rows);
+
+      expect(await findAll()).toEqual(rows);
+      expect(mockFetch).toHaveBeenLastCalledWith(
+        expect.stringMatching(
+          /_type == "matchbal"[\s\S]*sponsor->active == true[\s\S]*order\(_updatedAt asc\)/,
+        ),
+        {},
+        { next: { revalidate: 60 * 60 * 24, tags: ["matchbal", "sponsors"] } },
+      );
+    });
+
+    it("drops a Matchbal whose Sponsor reference dangles", async () => {
+      mockFetch.mockResolvedValueOnce([{ matchId: "1", sponsor: null }]);
+      expect(await findAll()).toEqual([]);
+    });
+  });
 });

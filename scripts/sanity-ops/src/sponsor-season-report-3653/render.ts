@@ -12,6 +12,7 @@ const SURFACE_LABEL: Record<Surface, string> = {
   team: "Ploegpagina's",
   sponsors: "Sponsorpagina",
   match: "Wedstrijdpagina (matchbal)",
+  matchbal: "Homepage (matchbal)",
 };
 
 const escapeHtml = (text: string) =>

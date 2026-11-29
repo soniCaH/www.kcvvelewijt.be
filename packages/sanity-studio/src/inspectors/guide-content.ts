@@ -155,7 +155,7 @@ export const guideContent: Record<string, GuideEntry> = {
     intro:
       'Een Matchbal koppelt één wedstrijd aan de sponsor die de matchbal aanbiedt. Per wedstrijd kan er maar één Matchbal zijn.',
     placement:
-      'De wedstrijdpagina `/wedstrijd/{id}` toont onder het scorebord "Matchbal aangeboden door", met de naam en het logo van de sponsor. Dat blijft staan na de wedstrijd.',
+      'De wedstrijdpagina `/wedstrijd/{id}` toont onder het scorebord "Matchbal aangeboden door", met de naam en het logo van de sponsor. Dat blijft staan na de wedstrijd. De homepage toont onder "Eerste ploegen" een band voor de eerstvolgende wedstrijd van een ploeg met een Matchbal, tot die begint.',
     tips: [
       'Kopieer het wedstrijd-id uit de link van de wedstrijdpagina: kcvvelewijt.be/wedstrijd/3414 geeft 3414.',
       'Een sponsor die op "Active" uit staat, toont niet op de wedstrijdpagina.',
