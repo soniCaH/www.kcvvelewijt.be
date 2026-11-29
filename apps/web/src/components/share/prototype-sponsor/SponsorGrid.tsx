@@ -80,7 +80,7 @@ export const SponsorGrid = ({
   const params = useSearchParams();
   const ids = SPONSOR_VARIANTS.map((v) => v.id);
   const raw = params.get("variant") as SponsorVariant | null;
-  const variant: SponsorVariant = raw && ids.includes(raw) ? raw : "strook";
+  const variant: SponsorVariant = raw && ids.includes(raw) ? raw : "voet";
   const [theme, setTheme] = useState<ShareTheme>("licht");
   const [scale, setScale] = useState(SCALES[0]!);
   const [first, setFirst] = useState(0);

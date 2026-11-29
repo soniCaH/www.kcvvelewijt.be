@@ -147,7 +147,7 @@ export const KaartLook = ({
           }}
         >
           <FootSponsor
-            size={sq ? 72 : 100}
+            size={sq ? 88 : 112}
             bare
             fallback={
               <span

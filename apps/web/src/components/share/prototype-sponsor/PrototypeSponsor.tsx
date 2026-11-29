@@ -20,7 +20,16 @@ export const PrototypeSponsorContext = createContext<{
   sponsors: ProtoSponsor[];
 } | null>(null);
 
+/** Set by the W frame so its footer plate can shrink on a square. */
+export const ProtoSquareContext = createContext(false);
+
 const useProto = () => useContext(PrototypeSponsorContext);
+
+/** True when variant B draws a logo in the look's footer. */
+export const useFootSponsor = (): boolean => {
+  const p = useProto();
+  return p?.variant === "voet" && p.sponsors.length > 0;
+};
 
 /** Height the strip takes from the bottom of the card; 0 without one. */
 export const useStripHeight = (square: boolean): number => {
@@ -115,11 +124,12 @@ export const WithFootSponsor = ({
   children: React.ReactNode;
 }) => {
   const p = useProto();
+  const square = useContext(ProtoSquareContext);
   const s = p?.sponsors[0];
   if (p?.variant !== "voet" || !s) return <>{children}</>;
   return (
     <span style={{ display: "flex", alignItems: "center", gap: 32 }}>
-      <SponsorPlate s={s} size={size} />
+      <SponsorPlate s={s} size={square ? size * 0.8 : size} bare={square} />
       {children}
     </span>
   );

@@ -202,7 +202,7 @@ export const TicketLook = ({
             }}
           >
             <span style={{ marginRight: "auto", display: "flex" }}>
-              <FootSponsor size={sq ? 56 : 84} bare />
+              <FootSponsor size={sq ? 68 : 92} bare />
             </span>
             <Cta color={tText} size={sq ? 20 : 28} />
           </div>

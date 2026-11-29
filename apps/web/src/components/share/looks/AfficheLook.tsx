@@ -1,4 +1,7 @@
-import { FootSponsor } from "../prototype-sponsor/PrototypeSponsor";
+import {
+  FootSponsor,
+  useFootSponsor,
+} from "../prototype-sponsor/PrototypeSponsor";
 import { MONO_FONT, TOKENS } from "../constants";
 import {
   accentOf,
@@ -34,7 +37,8 @@ export const AfficheLook = ({
 }: LookProps) => {
   const dark = theme === "donker";
   const sq = format === "square";
-  const footH = sq ? 88 : 120;
+  const footExtra = sq ? 24 : 40;
+  const footH = (sq ? 88 : 120) + (useFootSponsor() ? footExtra : 0);
   const text = dark ? TOKENS.cream : TOKENS.ink;
   const showDetail = content.detail !== "none" && content.detail !== "quote";
 
@@ -177,7 +181,8 @@ export const AfficheLook = ({
         }}
       >
         <FootSponsor
-          size={sq ? 56 : 80}
+          size={sq ? 64 : 80}
+          bare={sq}
           fallback={
             <span
               style={{

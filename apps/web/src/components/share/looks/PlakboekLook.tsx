@@ -143,17 +143,24 @@ export const PlakboekLook = ({
             <div
               style={{
                 display: "flex",
-                alignItems: "center",
+                flexDirection: "column",
                 gap: 16,
                 marginTop: 12,
                 zIndex: PINNED_Z,
               }}
             >
-              <Crest size={64} squad={content.squad} />
-              <Cta color={accent} size={20} />
-              <span style={{ marginLeft: "auto", display: "flex" }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 16,
+                }}
+              >
+                <Crest size={64} squad={content.squad} />
                 <FootSponsor size={56} bare />
-              </span>
+              </div>
+              <Cta color={accent} size={20} />
             </div>
           </div>
         </div>
