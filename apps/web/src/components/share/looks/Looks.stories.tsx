@@ -140,6 +140,24 @@ const SQUARE_MATCH = {
   }),
   photo: FLAT_PHOTO,
 };
+// The kickoff row: crest and time block side by side. One crest, no logos.
+const SQUARE_KICKOFF = {
+  ...buildMatchContent({
+    template: "kickoff",
+    matchName: "KCVV Elewijt B — Sporting Hasselt-Kermt",
+    score: "",
+    minute: "",
+    mood: "win",
+    competition: "3de Provinciale B",
+    dateTime: "Zaterdag · 20:00",
+    squad: "B",
+  }),
+  photo: FLAT_PHOTO,
+};
+export const PlakboekSquareKickoffLicht: Story = {
+  tags: ["vr"],
+  args: { look: "plakboek", format: "square", content: SQUARE_KICKOFF },
+};
 export const PlakboekSquareLicht: Story = {
   tags: ["vr"],
   args: { look: "plakboek", format: "square", content: SQUARE_MATCH },

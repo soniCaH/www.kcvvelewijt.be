@@ -136,7 +136,11 @@ export const PlakboekLook = ({
                     <Hero content={content} color={text} size={0.45} />
                   )}
                   {content.detail !== "none" && (
-                    <Detail content={content} color={accent} size={0.47} />
+                    <Detail
+                      content={content}
+                      color={accent}
+                      size={content.hero ? 0.47 : 0.55}
+                    />
                   )}
                 </div>
               )}
