@@ -4,6 +4,7 @@ import { H, W, type LookId, type LookProps } from "./look-parts";
 import {
   buildArticleContent,
   buildEventContent,
+  buildMatchContent,
   fieldsOf,
 } from "./share-content";
 import type { ShareItem } from "./share-content";
@@ -70,13 +71,16 @@ const QUIZ: ShareItem = {
   cover: null,
 };
 
+const FLAT_PHOTO = {
+  src: FLAT,
+  source: "own" as const,
+  focal: { x: 0.5, y: 0.5 },
+};
+
 const flat = (item: ShareItem) => {
   const build =
     item.kind === "article" ? buildArticleContent : buildEventContent;
-  return {
-    ...build(item, fieldsOf(item)),
-    photo: { src: FLAT, source: "own" as const, focal: { x: 0.5, y: 0.5 } },
-  };
+  return { ...build(item, fieldsOf(item)), photo: FLAT_PHOTO };
 };
 
 const meta = {
@@ -99,7 +103,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// ── The six VR baselines (#3535 Testing Decisions) ─────────────────────────
+// ── The VR baselines (#3535 Testing Decisions, #3923) ──────────────────────
 export const KaartStoryLicht: Story = { tags: ["vr"] };
 export const PlakboekStoryLicht: Story = {
   tags: ["vr"],
@@ -120,6 +124,52 @@ export const AfficheSquare: Story = {
 export const TicketStoryLicht: Story = {
   tags: ["vr"],
   args: { look: "ticket", content: flat(QUIZ) },
+};
+
+// A match moment with a squad badge: the square card stacks the crest and its
+// badge above the CTA (#3923). Flat photo, per the VR rule above.
+const SQUARE_MATCH = {
+  ...buildMatchContent({
+    template: "full-time",
+    matchName: "KCVV Elewijt — FC Opponent",
+    score: "2 - 1",
+    minute: "90",
+    mood: "win",
+    competition: "3de Provinciale B",
+    squad: "A",
+  }),
+  photo: FLAT_PHOTO,
+};
+// The kickoff row: crest and time block side by side. One crest, no logos.
+const SQUARE_KICKOFF = {
+  ...buildMatchContent({
+    template: "kickoff",
+    matchName: "KCVV Elewijt B — Sporting Hasselt-Kermt",
+    score: "",
+    minute: "",
+    mood: "win",
+    competition: "3de Provinciale B",
+    dateTime: "Zaterdag · 20:00",
+    squad: "B",
+  }),
+  photo: FLAT_PHOTO,
+};
+export const PlakboekSquareKickoffLicht: Story = {
+  tags: ["vr"],
+  args: { look: "plakboek", format: "square", content: SQUARE_KICKOFF },
+};
+export const PlakboekSquareLicht: Story = {
+  tags: ["vr"],
+  args: { look: "plakboek", format: "square", content: SQUARE_MATCH },
+};
+export const PlakboekSquareDonker: Story = {
+  tags: ["vr"],
+  args: {
+    look: "plakboek",
+    format: "square",
+    content: SQUARE_MATCH,
+    theme: "donker",
+  },
 };
 
 // ── Not screenshotted: for tuning by eye ───────────────────────────────────

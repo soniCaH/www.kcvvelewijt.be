@@ -60,6 +60,9 @@ export const PlakboekLook = ({
     </span>
   );
 
+  // Two 220px tapes touch on the 500px square print.
+  const narrowTape = sq && { width: 150 };
+
   // `h` "100%" = the print takes the room the story's text leaves.
   const print = (w: number, h: number | "100%", rotate: number) => (
     <div
@@ -74,11 +77,15 @@ export const PlakboekLook = ({
         flexShrink: 0,
       }}
     >
-      <Tape color={TOKENS.warm} rotate={-8} style={{ top: -26, left: 40 }} />
+      <Tape
+        color={TOKENS.warm}
+        rotate={-8}
+        style={{ top: -26, left: 40, ...narrowTape }}
+      />
       <Tape
         color={TOKENS.creamDeep}
         rotate={6}
-        style={{ top: -26, right: 40 }}
+        style={{ top: -26, right: 40, ...narrowTape }}
       />
       <div style={{ position: "relative", width: "100%", height: "100%" }}>
         <LookPhoto
@@ -123,12 +130,18 @@ export const PlakboekLook = ({
               style={{ display: "flex", flexDirection: "column", gap: 28 }}
             >
               <div style={{ alignSelf: "flex-start" }}>{label}</div>
-              {content.hero && (
-                <Hero content={content} color={text} size={0.45} />
-              )}
-              {content.detail !== "none" && (
-                <div style={{ alignSelf: "flex-start" }}>
-                  <Detail content={content} color={accent} size={0.55} />
+              {(content.hero || content.detail !== "none") && (
+                <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+                  {content.hero && (
+                    <Hero content={content} color={text} size={0.45} />
+                  )}
+                  {content.detail !== "none" && (
+                    <Detail
+                      content={content}
+                      color={accent}
+                      size={content.hero ? 0.47 : 0.55}
+                    />
+                  )}
                 </div>
               )}
               <Title
@@ -142,7 +155,7 @@ export const PlakboekLook = ({
             <div
               style={{
                 display: "flex",
-                alignItems: "center",
+                flexDirection: "column",
                 gap: 16,
                 marginTop: 12,
                 zIndex: PINNED_Z,
