@@ -163,20 +163,29 @@ export const PlakboekLook = ({
                 zIndex: PINNED_Z,
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 16,
-                }}
-              >
-                <Crest size={64} squad={content.squad} />
-                <SponsorPlate size={56} square />
-              </div>
+              {!sponsor && <Crest size={64} squad={content.squad} />}
               <Cta color={accent} size={20} />
             </div>
           </div>
+          {sponsor && (
+            // The text column is too narrow for crest, squad and plate in one
+            // row: with a Matchbal they move to a strip across the bottom.
+            <div
+              style={{
+                position: "absolute",
+                left: 64,
+                right: 64,
+                bottom: 48,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                zIndex: PINNED_Z,
+              }}
+            >
+              <Crest size={64} squad={content.squad} />
+              <SponsorPlate size={64} square />
+            </div>
+          )}
         </div>
       </Canvas>
     );
