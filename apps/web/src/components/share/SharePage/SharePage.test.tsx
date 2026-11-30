@@ -2009,6 +2009,36 @@ describe("SharePage", () => {
       ).toBeGreaterThan(0);
     });
 
+    it("a news story never carries the plate, even after a Matchbal match was picked", async () => {
+      const news: ShareItem = {
+        kind: "article",
+        slug: "verslag",
+        type: "announcement",
+        title: "Clubnieuws van de week",
+        spans: [{ text: "Clubnieuws van de week", accent: false }],
+        date: "vrijdag 17 oktober",
+        time: "",
+        location: "",
+        day: "17",
+        month: "okt",
+        cover: null,
+      };
+      const user = userEvent.setup();
+      render(
+        <SharePage
+          matches={MATCHBAL_MATCHES}
+          players={PLAYERS}
+          articles={[news]}
+        />,
+      );
+      await pickMatch(user, MATCHBAL_MATCHES[0]!);
+      await user.click(screen.getByRole("button", { name: "Nieuws" }));
+      await user.click(screen.getByRole("button", { name: news.title }));
+
+      expect(screen.queryByText(/^Matchbal:/)).not.toBeInTheDocument();
+      expect(screen.queryByTestId("share-sponsor")).not.toBeInTheDocument();
+    });
+
     it("a match without a Matchbal has no line and no plate", async () => {
       const user = userEvent.setup();
       render(<SharePage matches={MATCHBAL_MATCHES} players={PLAYERS} />);
