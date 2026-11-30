@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { KickoffTemplate } from "./KickoffTemplate";
-import { ShareSponsorContext } from "../shared/ShareSponsor";
-import { STORY_MATCHBAL } from "../shared/share-sponsor.fixtures";
+import { withMatchbal } from "../shared/share-sponsor.fixtures";
 
 const meta = {
   title: "Features/Share/KickoffTemplate",
@@ -54,17 +53,8 @@ export const AwayMatch: Story = {
   },
 };
 
-// The Matchbal plate beside the wordmark (#3925).
-const withMatchbal: Story["decorators"] = [
-  (Story) => (
-    <ShareSponsorContext.Provider value={STORY_MATCHBAL}>
-      <Story />
-    </ShareSponsorContext.Provider>
-  ),
-];
-
 export const NoImageMatchbal: Story = {
-  decorators: withMatchbal,
+  decorators: [withMatchbal()],
   args: {
     matchName: "KCVV Elewijt — Eppegem",
     competition: "2e Provinciale",

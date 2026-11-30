@@ -2,16 +2,14 @@ import type React from "react";
 import { createContext, useContext } from "react";
 import { DISPLAY_FONT, MONO_FONT, TOKENS } from "../constants";
 import { toSameOriginImage } from "./theme";
+import { formatSponsorAlt } from "@/components/sponsors/formatSponsorAlt";
+import type { MatchbalSponsorVM } from "@/lib/repositories/sponsor.repository";
 
 /**
  * The Matchbal sponsor of the picked match (#3925, decided in #3657). `/share`
  * provides it for a match story only; news and event stories never get one.
  */
-export type ShareSponsor = {
-  id: string;
-  name: string;
-  logoUrl: string | null;
-};
+export type ShareSponsor = Pick<MatchbalSponsorVM, "id" | "name" | "logoUrl">;
 
 export const ShareSponsorContext = createContext<ShareSponsor | null>(null);
 
@@ -71,7 +69,7 @@ export const SponsorPlate = ({
           // Same-origin route + sanitizer at the sink, like the crests: the
           // PNG capture can only read a same-origin image.
           src={toSameOriginImage(sponsor.logoUrl, 384)}
-          alt={sponsor.name}
+          alt={formatSponsorAlt(sponsor.name)}
           crossOrigin="anonymous"
           // Sanity logos are 2:1 canvases with white space around the mark.
           style={{ height: size, maxWidth: size * 5, objectFit: "contain" }}

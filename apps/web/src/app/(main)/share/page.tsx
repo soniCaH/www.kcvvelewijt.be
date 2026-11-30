@@ -8,7 +8,7 @@ import { BffService } from "@/lib/effect/services/BffService";
 import { PlayerRepository } from "@/lib/repositories/player.repository";
 import {
   SponsorRepository,
-  type MatchbalEntryVM,
+  type MatchbalSponsorVM,
 } from "@/lib/repositories/sponsor.repository";
 import {
   ArticleRepository,
@@ -48,7 +48,7 @@ const formatDateTime = (match: Match): string | undefined => {
 
 const toMatchOption = (
   match: Match,
-  matchbals: ReadonlyMap<string, MatchbalEntryVM["sponsor"]>,
+  matchbals: ReadonlyMap<string, MatchbalSponsorVM>,
 ): MatchOption => {
   const home = match.home_team.name;
   const away = match.away_team.name;

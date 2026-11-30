@@ -29,7 +29,7 @@ describe("SponsorPlate (#3925)", () => {
   it("a story plate says Matchbal before the logo, through the same-origin image route", () => {
     plate(BAKKER);
     expect(screen.getByText("Matchbal")).toBeInTheDocument();
-    const logo = screen.getByRole("img", { name: "Bakkerij Peeters" });
+    const logo = screen.getByRole("img", { name: /Bakkerij Peeters/ });
     expect(logo.getAttribute("src")).toMatch(/^\/_next\/image\?url=/);
     expect(screen.queryByText("KCVV")).not.toBeInTheDocument();
   });
@@ -38,7 +38,7 @@ describe("SponsorPlate (#3925)", () => {
     plate(BAKKER, true);
     expect(screen.queryByText("Matchbal")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("img", { name: "Bakkerij Peeters" }),
+      screen.getByRole("img", { name: /Bakkerij Peeters/ }),
     ).toBeInTheDocument();
   });
 
