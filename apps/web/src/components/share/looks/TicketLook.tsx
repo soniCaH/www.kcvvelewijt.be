@@ -107,81 +107,85 @@ export const TicketLook = ({
           <div
             style={{
               display: "flex",
-              gap: sq ? 28 : 40,
+              flexDirection: "column",
+              gap: sq ? 16 : 28,
               padding: sq ? "28px 36px" : "48px 48px 40px",
-              alignItems: "flex-start",
             }}
           >
-            {content.detail !== "none" && (
-              <Block id="detail" blocks={blocks} style={{ display: "flex" }}>
-                {content.detail === "dateblock" ? (
-                  <DateBlock
-                    content={content}
-                    color={block.onFill}
-                    background={block.fill}
-                    size={sq ? 0.8 : 1.27}
-                  />
-                ) : (
-                  <Detail
-                    content={content}
-                    color={accent}
-                    size={sq ? 0.4 : 0.6}
-                  />
+            {(content.detail !== "none" || content.hero) && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: sq ? 24 : 36,
+                }}
+              >
+                {content.detail !== "none" && (
+                  <Block
+                    id="detail"
+                    blocks={blocks}
+                    style={{ display: "flex" }}
+                  >
+                    {content.detail === "dateblock" ? (
+                      <DateBlock
+                        content={content}
+                        color={block.onFill}
+                        background={block.fill}
+                        size={sq ? 0.8 : 1.27}
+                      />
+                    ) : (
+                      <Detail
+                        content={content}
+                        color={accent}
+                        size={sq ? 0.4 : 0.6}
+                      />
+                    )}
+                  </Block>
                 )}
-              </Block>
+                {content.hero && (
+                  <Block id="hero" blocks={blocks}>
+                    <Hero
+                      content={content}
+                      color={tText}
+                      size={sq ? 0.42 : 0.6}
+                    />
+                  </Block>
+                )}
+              </div>
             )}
-            <div
+            <Block
+              id="tekst"
+              blocks={blocks}
               style={{
                 display: "flex",
                 flexDirection: "column",
                 gap: sq ? 12 : 20,
-                flex: 1,
-                minWidth: 0,
               }}
             >
-              {content.hero && (
-                <Block id="hero" blocks={blocks}>
-                  <Hero
-                    content={content}
-                    color={tText}
-                    size={sq ? 0.42 : 0.6}
-                  />
-                </Block>
-              )}
-              <Block
-                id="tekst"
-                blocks={blocks}
+              <span
                 style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: sq ? 12 : 20,
+                  fontFamily: MONO_FONT,
+                  fontWeight: 700,
+                  fontSize: sq ? 22 : 30,
+                  letterSpacing: "0.18em",
+                  textTransform: "uppercase",
+                  color: accent,
                 }}
               >
-                <span
-                  style={{
-                    fontFamily: MONO_FONT,
-                    fontWeight: 700,
-                    fontSize: sq ? 22 : 30,
-                    letterSpacing: "0.18em",
-                    textTransform: "uppercase",
-                    color: accent,
-                  }}
-                >
-                  {content.kicker}
-                </span>
-                <Title
-                  runs={content.title}
-                  size={sq ? 54 : 84}
-                  color={tText}
-                  accent={accent}
-                />
-                <Info
-                  lines={content.info}
-                  color={dark ? "rgba(245,241,230,0.86)" : TOKENS.inkSoft}
-                  size={sq ? 20 : 28}
-                />
-              </Block>
-            </div>
+                {content.kicker}
+              </span>
+              <Title
+                runs={content.title}
+                size={sq ? 54 : 84}
+                color={tText}
+                accent={accent}
+              />
+              <Info
+                lines={content.info}
+                color={dark ? "rgba(245,241,230,0.86)" : TOKENS.inkSoft}
+                size={sq ? 20 : 28}
+              />
+            </Block>
           </div>
           <div
             style={{
