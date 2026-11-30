@@ -40,6 +40,7 @@ import type { ComponentType } from "react";
 import { LOOKS } from "../looks/looks";
 import { ShareSkeleton } from "./ShareSkeleton";
 import { trackShareImageSaved } from "../share-analytics";
+import { type ShareSponsor, ShareSponsorContext } from "../shared/ShareSponsor";
 import { clubToday } from "@/lib/utils/dates";
 import {
   fallbackCount,
@@ -102,6 +103,8 @@ export interface MatchOption {
   /** Raw `Match.kcvv_team_label` (`"A-Ploeg"`, `"U21"`, …) — reduced to its
    *  compact badge form via `shortSquadLabel` before it prefills Ploeg. */
   kcvvTeamLabel?: string;
+  /** The match's Matchbal sponsor (#3925): its plate goes on every match card. */
+  matchbal?: ShareSponsor;
 }
 
 interface TemplateMeta {
@@ -767,6 +770,8 @@ const ShareTool = ({
     (selectedMatchId != null &&
       matches.find((m) => m.id === selectedMatchId)) ||
     matches.find((m) => m.matchName === matchName);
+  // News and event stories never carry the plate (#3925).
+  const matchbal = (mode === "match" && selectedMatch?.matchbal) || null;
 
   // Prefill competition + kickoff line + squad when a known match is picked
   // (handled in the change event, not an effect — the data flows from one
@@ -1024,6 +1029,7 @@ const ShareTool = ({
       coverMode: showOmslag ? coverMode : null,
       blocks: blocks[aspect],
       fallbackUsed: !!content && !isW && usesFallback(content, coverMode),
+      sponsorId: matchbal?.id ?? null,
     });
     const at = fittingLooks.findIndex((l) => l.id === activeLook);
     setLook(fittingLooks[(at + 1) % fittingLooks.length]!.id);
@@ -1289,7 +1295,12 @@ const ShareTool = ({
     : matches;
 
   /** One look drawn with this story: the preview and every thumbnail. */
-  const drawLook = (id: AnyLook, blockLayout: BlockLayout | null) => {
+  const drawLook = (id: AnyLook, blockLayout: BlockLayout | null) => (
+    <ShareSponsorContext.Provider value={matchbal}>
+      {drawCard(id, blockLayout)}
+    </ShareSponsorContext.Provider>
+  );
+  const drawCard = (id: AnyLook, blockLayout: BlockLayout | null) => {
     const look = LOOKS.find((l) => l.id === id);
     if (look) {
       return (
@@ -1395,6 +1406,11 @@ const ShareTool = ({
                 </button>
               ))}
             </div>
+            {matchbal && (
+              <p className="text-ink-muted mt-2 font-mono text-sm">
+                Matchbal: {matchbal.name}
+              </p>
+            )}
           </div>
 
           <div role="group" aria-labelledby="template-picker-label">

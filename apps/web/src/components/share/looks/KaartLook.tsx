@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { MONO_FONT, TOKENS } from "../constants";
+import { SponsorPlate } from "../shared/ShareSponsor";
 import {
   accentOf,
   Block,
@@ -141,21 +142,28 @@ export const KaartLook = ({
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
+            gap: 24,
             position: "relative",
             zIndex: PINNED_Z,
           }}
         >
-          <span
-            style={{
-              fontFamily: MONO_FONT,
-              fontWeight: 700,
-              fontSize: 28,
-              letterSpacing: "0.16em",
-              color: TOKENS.inkMuted,
-            }}
-          >
-            KCVV ELEWIJT
-          </span>
+          <SponsorPlate
+            size={sq ? 88 : 80}
+            square={sq}
+            fallback={
+              <span
+                style={{
+                  fontFamily: MONO_FONT,
+                  fontWeight: 700,
+                  fontSize: 28,
+                  letterSpacing: "0.16em",
+                  color: TOKENS.inkMuted,
+                }}
+              >
+                KCVV ELEWIJT
+              </span>
+            }
+          />
           <Cta color={TOKENS.ink} size={sq ? 24 : 30} />
         </div>
       </div>

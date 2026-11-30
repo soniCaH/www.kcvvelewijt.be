@@ -1,4 +1,5 @@
 import { SQUARE_SIZE } from "../constants";
+import { useShareSponsor } from "../shared/ShareSponsor";
 import {
   ShareFrame,
   ShareFoot,
@@ -44,6 +45,8 @@ export const SquareResultTemplate = ({
   imageUrl,
 }: SquareResultTemplateProps) => {
   const m = resolveResultMood(mood);
+  // The Matchbal plate in the footer needs the room (#3925).
+  const scoreSize = useShareSponsor() ? 236 : 286;
   const hasImage = Boolean(imageUrl);
   const crests = resolveCrests(matchName, homeLogo, awayLogo);
 
@@ -69,7 +72,7 @@ export const SquareResultTemplate = ({
         <Scoreline
           // Over a photo the face owns the top 60%; the full-size stack ran
           // straight across the eyes, so it shrinks to fit the bottom band.
-          fontSize={hasImage ? 170 : 286}
+          fontSize={hasImage ? 170 : scoreSize}
           style={{
             marginTop: "14px",
             textShadow: hasImage ? "8px 12px 0 rgba(0,0,0,0.45)" : undefined,

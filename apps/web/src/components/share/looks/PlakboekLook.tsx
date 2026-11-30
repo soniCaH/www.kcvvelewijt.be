@@ -1,4 +1,5 @@
 import { MONO_FONT, TOKENS } from "../constants";
+import { SponsorPlate, useShareSponsor } from "../shared/ShareSponsor";
 import {
   accentOf,
   Block,
@@ -32,6 +33,7 @@ export const PlakboekLook = ({
 }: LookProps) => {
   const dark = theme === "donker";
   const sq = format === "square";
+  const sponsor = useShareSponsor();
   const ground = dark ? TOKENS.jerseyDeepDark : TOKENS.cream;
   const text = dark ? TOKENS.cream : TOKENS.ink;
   const soft = dark ? "rgba(245,241,230,0.86)" : TOKENS.inkSoft;
@@ -161,7 +163,17 @@ export const PlakboekLook = ({
                 zIndex: PINNED_Z,
               }}
             >
-              <Crest size={64} squad={content.squad} />
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 16,
+                }}
+              >
+                <Crest size={64} squad={content.squad} />
+                <SponsorPlate size={56} square />
+              </div>
               <Cta color={accent} size={20} />
             </div>
           </div>
@@ -233,6 +245,11 @@ export const PlakboekLook = ({
               <Detail content={content} color={accent} size={0.7} />
             )}
           </Block>
+          {sponsor && (
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <SponsorPlate size={104} square={false} />
+            </div>
+          )}
           <div style={{ zIndex: PINNED_Z }}>
             <RuleKicker
               text="Meer op kcvvelewijt.be"
