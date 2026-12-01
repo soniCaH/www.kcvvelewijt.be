@@ -23,7 +23,7 @@ type ArticleType = NonNullable<Article["articleType"]>;
  * source into this shape.
  */
 
-/** A match moment: today's 11 templates, the key of every match story. */
+/** A match moment: the 9 templates, the key of every match story. */
 export const TEMPLATE_IDS = [
   "goal-kcvv",
   "goal-opponent",
@@ -34,8 +34,6 @@ export const TEMPLATE_IDS = [
   "red-card-opponent",
   "yellow-card-kcvv",
   "yellow-card-opponent",
-  "square-pre-game",
-  "square-result",
 ] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
@@ -419,10 +417,8 @@ const MOMENT_OF: Record<
   (mood: ResultMood) => keyof typeof MOMENT_STYLE
 > = {
   kickoff: () => "kickoff",
-  "square-pre-game": () => "kickoff",
   halftime: () => "halftime",
   "full-time": (mood) => (mood === "win" ? "win" : "result"),
-  "square-result": (mood) => (mood === "win" ? "win" : "result"),
   "goal-kcvv": () => "goal",
   "goal-opponent": () => "against",
   "yellow-card-kcvv": () => "yellow",

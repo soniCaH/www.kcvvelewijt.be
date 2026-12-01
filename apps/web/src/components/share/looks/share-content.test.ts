@@ -59,10 +59,8 @@ describe("buildMatchContent", () => {
   // The spec's first-pass moment table (#3535): one row per TemplateId.
   it.each([
     ["kickoff", "Aftrap", TOKENS.jerseyDeepDark, "dateblock"],
-    ["square-pre-game", "Aftrap", TOKENS.jerseyDeepDark, "dateblock"],
     ["halftime", "Rust", TOKENS.inkSoft, "halftime"],
     ["full-time", "Eindstand", TOKENS.warm, "whistle"],
-    ["square-result", "Eindstand", TOKENS.warm, "whistle"],
     ["goal-kcvv", "Goal", TOKENS.jerseyDeep, "minuteBall"],
     ["goal-opponent", "Tegengoal", TOKENS.cream, "minute"],
     ["yellow-card-kcvv", "Gele kaart", TOKENS.warm, "card"],
@@ -86,8 +84,7 @@ describe("buildMatchContent", () => {
       buildMatchContent({ ...base, template: "full-time", mood: "draw" }).fill,
     ).toBe(TOKENS.ink);
     expect(
-      buildMatchContent({ ...base, template: "square-result", mood: "loss" })
-        .fill,
+      buildMatchContent({ ...base, template: "full-time", mood: "loss" }).fill,
     ).toBe(TOKENS.ink);
   });
 

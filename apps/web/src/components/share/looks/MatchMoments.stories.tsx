@@ -27,8 +27,6 @@ const MOMENTS: TemplateId[] = [
   "yellow-card-opponent",
   "red-card-kcvv",
   "red-card-opponent",
-  "square-pre-game",
-  "square-result",
 ];
 
 const MomentTable = ({

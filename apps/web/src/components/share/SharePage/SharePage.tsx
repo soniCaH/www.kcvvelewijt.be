@@ -112,7 +112,6 @@ interface TemplateMeta {
   label: string;
   icon: ComponentType<RedesignIconProps>;
   iconClassName?: string;
-  aspect: Aspect;
   requiresPlayer: boolean;
   requiresScore: boolean;
   requiresMinute: boolean;
@@ -136,7 +135,6 @@ const meta = (
   id: TemplateId,
   label: string,
   icon: ComponentType<RedesignIconProps>,
-  aspect: Aspect,
   flags: Partial<typeof F>,
   iconClassName?: string,
 ): TemplateMeta => {
@@ -146,7 +144,6 @@ const meta = (
     label,
     icon,
     iconClassName,
-    aspect,
     requiresPlayer: f.player,
     requiresScore: f.score,
     requiresMinute: f.minute,
@@ -158,28 +155,28 @@ const meta = (
 };
 
 const TEMPLATES: TemplateMeta[] = [
-  meta("goal-kcvv", "Goal KCVV", SoccerBall, "story", {
+  meta("goal-kcvv", "Goal KCVV", SoccerBall, {
     player: true,
     score: true,
     minute: true,
     image: true,
   }),
-  meta("goal-opponent", "Goal Teg.", SoccerBall, "story", {
+  meta("goal-opponent", "Goal Teg.", SoccerBall, {
     score: true,
     minute: true,
     competition: true,
   }),
-  meta("kickoff", "Aftrap", Play, "story", {
+  meta("kickoff", "Aftrap", Play, {
     competition: true,
     dateTime: true,
     image: true,
   }),
-  meta("halftime", "Rust", Timer, "story", {
+  meta("halftime", "Rust", Timer, {
     score: true,
     competition: true,
     image: true,
   }),
-  meta("full-time", "Eindstand", Flag, "story", {
+  meta("full-time", "Eindstand", Flag, {
     score: true,
     mood: true,
     competition: true,
@@ -189,7 +186,7 @@ const TEMPLATES: TemplateMeta[] = [
     "red-card-kcvv",
     "Rode Kaart KCVV",
     Square,
-    "story",
+
     { player: true, minute: true },
     "fill-card-red text-card-red",
   ),
@@ -197,7 +194,7 @@ const TEMPLATES: TemplateMeta[] = [
     "red-card-opponent",
     "Rode Kaart Teg.",
     Square,
-    "story",
+
     { minute: true },
     "fill-card-red text-card-red",
   ),
@@ -205,7 +202,7 @@ const TEMPLATES: TemplateMeta[] = [
     "yellow-card-kcvv",
     "Gele Kaart KCVV",
     Square,
-    "story",
+
     { player: true, minute: true },
     "fill-warm text-warm",
   ),
@@ -213,22 +210,14 @@ const TEMPLATES: TemplateMeta[] = [
     "yellow-card-opponent",
     "Gele Kaart Teg.",
     Square,
-    "story",
+
     { minute: true },
     "fill-warm text-warm",
   ),
-  meta("square-pre-game", "Pre-game", Play, "square", {
-    competition: true,
-    dateTime: true,
-    image: true,
-  }),
-  meta("square-result", "Eindstand 1:1", Flag, "square", {
-    score: true,
-    mood: true,
-    competition: true,
-    image: true,
-  }),
 ];
+
+/** The moments look W also draws on a square canvas: its two square cards. */
+const SQUARE_W_MOMENTS: TemplateId[] = ["kickoff", "full-time"];
 
 export interface SharePageProps {
   matches: MatchOption[];
@@ -384,6 +373,8 @@ interface RenderOpts {
   homeLogo?: string;
   awayLogo?: string;
   imageUrl?: string;
+  /** Look W draws Aftrap and Eindstand as their square cards on a square canvas. */
+  aspect: Aspect;
 }
 
 const renderTemplate = (id: TemplateId, o: RenderOpts): React.ReactNode => {
@@ -417,6 +408,16 @@ const renderTemplate = (id: TemplateId, o: RenderOpts): React.ReactNode => {
         />
       );
     case "kickoff":
+      if (o.aspect === "square")
+        return (
+          <SquarePreGameTemplate
+            matchName={o.matchName}
+            competition={o.competition}
+            dateTime={o.dateTime}
+            imageUrl={o.imageUrl}
+            {...crests}
+          />
+        );
       return (
         <KickoffTemplate
           matchName={o.matchName}
@@ -437,6 +438,17 @@ const renderTemplate = (id: TemplateId, o: RenderOpts): React.ReactNode => {
         />
       );
     case "full-time":
+      if (o.aspect === "square")
+        return (
+          <SquareResultTemplate
+            matchName={o.matchName}
+            score={o.score}
+            mood={o.mood}
+            competition={o.competition}
+            imageUrl={o.imageUrl}
+            {...crests}
+          />
+        );
       return (
         <FullTimeTemplate
           matchName={o.matchName}
@@ -485,27 +497,6 @@ const renderTemplate = (id: TemplateId, o: RenderOpts): React.ReactNode => {
           side="opponent"
           matchName={o.matchName}
           minute={o.minute}
-        />
-      );
-    case "square-pre-game":
-      return (
-        <SquarePreGameTemplate
-          matchName={o.matchName}
-          competition={o.competition}
-          dateTime={o.dateTime}
-          imageUrl={o.imageUrl}
-          {...crests}
-        />
-      );
-    case "square-result":
-      return (
-        <SquareResultTemplate
-          matchName={o.matchName}
-          score={o.score}
-          mood={o.mood}
-          competition={o.competition}
-          imageUrl={o.imageUrl}
-          {...crests}
         />
       );
   }
@@ -748,20 +739,22 @@ const ShareTool = ({
   };
 
   const currentTemplate = TEMPLATES.find((t) => t.id === selectedTemplateId)!;
-  // Looks that can draw the story: A–E draw everything; W only matches, and
-  // only in its own format (9 story templates, 2 square ones).
+  // Looks that can draw the story: A–E draw everything; W only matches: all
+  // 9 moments in story format, and Aftrap and Eindstand in square.
   const fittingLooks = ALL_LOOKS.filter(
     (l) =>
       l.id !== "wedstrijd" ||
-      (mode === "match" && currentTemplate.aspect === aspect),
+      (mode === "match" &&
+        (aspect === "story" || SQUARE_W_MOMENTS.includes(selectedTemplateId))),
   );
   const activeLook = fittingLooks.some((l) => l.id === look)
     ? look
     : fittingLooks[0]!.id;
   const isW = activeLook === "wedstrijd";
-  const visibleTemplates = isW
-    ? TEMPLATES.filter((t) => t.aspect === aspect)
-    : TEMPLATES;
+  const visibleTemplates =
+    isW && aspect === "square"
+      ? TEMPLATES.filter((t) => SQUARE_W_MOMENTS.includes(t.id))
+      : TEMPLATES;
   const selectedPlayer = players.find((p) => p.id === selectedPlayerId);
   // An id from an unambiguous datalist pick wins over the (possibly
   // colliding) matchName lookup; free-typed input has no id, so it falls
@@ -844,11 +837,14 @@ const ShareTool = ({
   const handleAspectChange = (next: Aspect) => {
     if (next === aspect) return;
     setAspect(next);
-    // A–E draw every template in both formats; W keeps today's swap.
-    if (isW) {
-      setSelectedTemplateId(
-        next === "square" ? "square-pre-game" : "goal-kcvv",
-      );
+    // A–E draw every moment in both formats; W draws two on a square, so a
+    // W story on another moment moves to Aftrap.
+    if (
+      isW &&
+      next === "square" &&
+      !SQUARE_W_MOMENTS.includes(selectedTemplateId)
+    ) {
+      setSelectedTemplateId("kickoff");
       setBlocks(NO_BLOCKS);
       resetTemplateFields();
     } else {
@@ -1333,6 +1329,7 @@ const ShareTool = ({
             homeLogo: selectedMatch?.homeLogo,
             awayLogo: selectedMatch?.awayLogo,
             imageUrl: resolvedImageUrl,
+            aspect,
           })}
         </ShareBlocksContext.Provider>
       </ShareBadgeContext.Provider>
