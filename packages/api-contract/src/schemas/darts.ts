@@ -12,12 +12,18 @@ export const DARTS_TEAM_LIMIT = 24;
 export class DartsSignupRequest extends S.Class<DartsSignupRequest>(
   "DartsSignupRequest",
 )({
-  teamName: S.Trim.pipe(S.minLength(1), S.maxLength(100)),
-  captainName: S.Trim.pipe(S.minLength(1), S.maxLength(100)),
+  teamName: S.Trim.pipe(S.check(S.isMinLength(1)), S.check(S.isMaxLength(100))),
+  captainName: S.Trim.pipe(
+    S.check(S.isMinLength(1)),
+    S.check(S.isMaxLength(100)),
+  ),
   captainEmail: EmailAddress,
-  captainPhone: S.Trim.pipe(S.minLength(1), S.maxLength(30)),
+  captainPhone: S.Trim.pipe(
+    S.check(S.isMinLength(1)),
+    S.check(S.isMaxLength(30)),
+  ),
   /** Free remark — longer than 1000 is a 400, never a silent cut. */
-  remark: S.optional(S.Trim.pipe(S.maxLength(1000))),
+  remark: S.optional(S.Trim.pipe(S.check(S.isMaxLength(1000)))),
   /** "Ik ken het reglement" — a literal `true` rejects anything else at decode. */
   rulesAccepted: S.Literal(true),
   /** "Inschrijving is pas definitief na betaling" — same literal rule. */
@@ -40,5 +46,8 @@ export class DartsSignupResponse extends S.Class<DartsSignupResponse>(
 export class DartsSpotsResponse extends S.Class<DartsSpotsResponse>(
   "DartsSpotsResponse",
 )({
-  spotsLeft: S.Finite.pipe(S.int(), S.greaterThanOrEqualTo(0)),
+  spotsLeft: S.Finite.pipe(
+    S.check(S.isInt()),
+    S.check(S.isGreaterThanOrEqualTo(0)),
+  ),
 }) {}

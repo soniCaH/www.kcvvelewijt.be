@@ -1,5 +1,5 @@
 import { Effect, Option, Schema as S } from "effect";
-import { HttpApiBuilder } from "@effect/platform";
+import { HttpApiBuilder } from "effect/http-api";
 import {
   EMAIL_PATTERN,
   isMinorOn,
@@ -35,7 +35,7 @@ const resolveRouting = (role: MembershipRole) =>
     // A cached value that fails the decode is a miss: refetch.
     const fromCache = cached
       ? Option.getOrNull(
-          S.decodeUnknownOption(S.parseJson(FormRoutingConfig))(cached),
+          S.decodeUnknownOption(S.fromJsonString(FormRoutingConfig))(cached),
         )
       : null;
 
@@ -165,7 +165,7 @@ export const handleMembership = (payload: MembershipRequest) =>
         transport
           .dispatchEmail(message)
           .pipe(
-            Effect.catchAll((err) =>
+            Effect.catch((err) =>
               Effect.logError(
                 `[membership] email dispatch failed: ${String(err)}`,
               ),

@@ -18,12 +18,11 @@ const message: EmailMessage = {
 
 const dispatch = (env: Partial<TestEnv>, msg: EmailMessage = message) => {
   const logs: { level: string; message: string }[] = [];
-  const logger = Logger.replace(
-    Logger.defaultLogger,
+  const logger = Logger.layer([
     Logger.make(({ logLevel, message }) => {
-      logs.push({ level: logLevel._tag, message: String(message) });
+      logs.push({ level: logLevel, message: String(message) });
     }),
-  );
+  ]);
   const exit = Effect.runPromiseExit(
     Effect.flatMap(EmailTransport, (t) => t.dispatchEmail(msg)).pipe(
       Effect.provide(EmailTransportLive),
@@ -121,7 +120,7 @@ describe("EmailTransportLive.dispatchEmail (#3464)", () => {
 
     const result = await exit;
     expect(result._tag).toBe("Failure");
-    const error = Cause.failureOption(
+    const error = Cause.findErrorOption(
       (result as Exit.Failure<void, EmailDeliveryError>).cause,
     );
     expect(Option.getOrThrow(error).resend).toEqual({

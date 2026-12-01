@@ -227,7 +227,7 @@ describe("/club/[slug] page", () => {
       'script[type="application/ld+json"]',
     );
     const data = S.decodeUnknownSync(
-      S.parseJson(
+      S.fromJsonString(
         S.Struct({ itemListElement: S.Array(S.Struct({ name: S.String })) }),
       ),
     )(script?.innerHTML ?? "{}");

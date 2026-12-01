@@ -1,12 +1,11 @@
-import { Context, Effect, Layer, type Cause } from "effect";
+import { Context, Effect, Layer, type Cause, type Schema } from "effect";
 import {
-  HttpApiClient,
   FetchHttpClient,
   HttpClient,
   HttpClientRequest,
-} from "@effect/platform";
-import type { HttpApiError, HttpClientError } from "@effect/platform";
-import type { ParseError } from "effect/ParseResult";
+  type HttpClientError,
+} from "effect/http";
+import { HttpApiClient } from "effect/http-api";
 import {
   PsdApi,
   type Match,
@@ -25,14 +24,13 @@ import { readBffEnvOrThrow } from "@/lib/env/server";
 
 export type BffError =
   | HttpClientError.HttpClientError
-  | ParseError
-  | HttpApiError.HttpApiDecodeError
-  | Cause.TimeoutException
+  | Schema.SchemaError
+  | Cause.TimeoutError
   | HttpServiceUnavailable
   | HttpBadGateway
   | HttpNotFound;
 
-export class BffService extends Context.Tag("BffService")<
+export class BffService extends Context.Service<
   BffService,
   {
     getMatches: (teamId: number) => Effect.Effect<readonly Match[], BffError>;
@@ -55,7 +53,7 @@ export class BffService extends Context.Tag("BffService")<
       memberId: number,
     ) => Effect.Effect<PlayerSeasonStats, BffError>;
   }
->() {}
+>()("BffService") {}
 
 const DEFAULT_TIMEOUT = "30 seconds";
 
@@ -107,7 +105,7 @@ export const BffServiceLive = Layer.effect(
     return {
       getMatches: (teamId: number) =>
         client.matches
-          .getMatchesByTeam({ path: { teamId } })
+          .getMatchesByTeam({ params: { teamId } })
           .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
       getNextMatches: () =>
         client.matches.getNextMatches({}).pipe(Effect.timeout(DEFAULT_TIMEOUT)),
@@ -121,23 +119,23 @@ export const BffServiceLive = Layer.effect(
           .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
       getMatchDetail: (matchId: number) =>
         client.matches
-          .getMatchDetail({ path: { matchId } })
+          .getMatchDetail({ params: { matchId } })
           .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
       getRanking: (teamId: number) =>
         client.ranking
-          .getRanking({ path: { teamId } })
+          .getRanking({ params: { teamId } })
           .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
       getRelated: (id: string, limit?: number) =>
         client.related
-          .getRelated({ urlParams: { id, limit } })
+          .getRelated({ query: { id, limit } })
           .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
       getOpponentHistory: (teamId: number, clubId: number) =>
         client.opponent
-          .getOpponentHistory({ path: { teamId, clubId } })
+          .getOpponentHistory({ params: { teamId, clubId } })
           .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
       getPlayerStats: (memberId: number) =>
         client.matches
-          .getPlayerStats({ path: { memberId } })
+          .getPlayerStats({ params: { memberId } })
           .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
     };
   }),

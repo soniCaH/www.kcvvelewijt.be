@@ -22,7 +22,7 @@ import type { BffError } from "@/lib/effect/services/BffService";
  * `Cause.squash` (what `isPermanentBffFailure` uses) unwraps either shape to
  * the same tagged value — verified empirically — but a test that only
  * exercised `Effect.fail` would stay green through a future refactor to a
- * `Fail`-only extractor (e.g. `Cause.failureOption`) that silently broke
+ * `Fail`-only extractor (e.g. `Cause.findErrorOption`) that silently broke
  * this classification against production's real `Die`-shaped rejection.
  */
 const runAndCatch = async (tag: BffError["_tag"]): Promise<unknown> => {

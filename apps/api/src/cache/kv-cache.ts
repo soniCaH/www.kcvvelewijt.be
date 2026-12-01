@@ -1,7 +1,7 @@
 import {
   Context,
   Effect,
-  Either,
+  Result,
   Layer,
   Option,
   Ref,
@@ -259,10 +259,10 @@ export const makeDurableKv = (kv: KVNamespace): DurableKv => {
   };
 };
 
-export class KvCacheService extends Context.Tag("KvCacheService")<
+export class KvCacheService extends Context.Service<
   KvCacheService,
   KvCacheInterface
->() {}
+>()("KvCacheService") {}
 
 /** Default hard TTL: 7 days — safety net for stale-on-error */
 export const HARD_TTL_DEFAULT = 60 * 60 * 24 * 7;
@@ -274,12 +274,12 @@ const negKey = (key: string): string => `neg:${key}`;
 const budgetAlertKey = (day: string): string => `psd:budget-alert:${day}`;
 
 /** What a not-found marker stores in place of a value (#3468). */
-const NotFoundMarker = S.parseJson(
+const NotFoundMarker = S.fromJsonString(
   S.Struct({
     notFound: S.Struct({
       message: S.String,
       resourceType: S.String,
-      resourceId: S.Union(S.String, S.Number),
+      resourceId: S.Union([S.String, S.Number]),
     }),
   }),
 );
@@ -298,7 +298,7 @@ const statusOf = (e: unknown): number | undefined => {
 };
 
 export const TypedKvCache = <A, I>(
-  schema: S.Schema<A, I>,
+  schema: S.Codec<A, I>,
   options?: {
     /**
      * Whether a refresh through this cache instance may report to the
@@ -343,12 +343,12 @@ export const TypedKvCache = <A, I>(
       catch: (e) => new Error(String(e)),
     }).pipe(
       Effect.flatMap((parsed) =>
-        S.decodeUnknown(WrapperSchema)(parsed).pipe(
-          Effect.catchAll(() =>
-            S.decodeUnknown(schema)(parsed).pipe(
+        S.decodeUnknownEffect(WrapperSchema)(parsed).pipe(
+          Effect.catch(() =>
+            S.decodeUnknownEffect(schema)(parsed).pipe(
               Effect.map((value) => ({ value, fetchedAt: 0 })),
-              Effect.catchAll((legacyErr) =>
-                Effect.zipRight(
+              Effect.catch((legacyErr) =>
+                Effect.andThen(
                   Effect.logWarning(
                     `TypedKvCache: cache decode failed for key "${key}": ${String(legacyErr)}`,
                   ),
@@ -426,13 +426,13 @@ export const TypedKvCache = <A, I>(
         // Persist a fresh value and clear the negative and stale-since markers:
         // every successful write (refresh or cold fetch) ends the drift clock.
         const persist = (value: A) =>
-          Effect.zipRight(
+          Effect.andThen(
             cache.set(
               key,
               wrap(value, options?.isPartial?.(value) ?? false),
               effectiveHardTtl,
             ),
-            Effect.zipRight(
+            Effect.andThen(
               cache.delete(negKey(key)),
               cache.delete(staleSinceKey(key)),
             ),
@@ -529,8 +529,8 @@ export const TypedKvCache = <A, I>(
 
         // Store a fresh value (schema-validated) and clear any negative marker.
         const storeFresh = (value: A) =>
-          Effect.zipRight(
-            S.decodeUnknown(schema)(value).pipe(Effect.orDie),
+          Effect.andThen(
+            S.decodeUnknownEffect(schema)(value).pipe(Effect.orDie),
             persist(value),
           );
 
@@ -551,7 +551,7 @@ export const TypedKvCache = <A, I>(
               // marker, no log, no nudge, and every next request re-forks the
               // same doomed refresh while the value drifts toward the cliff.
               const outcome = yield* fetch.pipe(
-                Effect.either,
+                Effect.result,
                 Effect.timeoutOption(backgroundTimeoutMs),
               );
               if (Option.isNone(outcome)) {
@@ -566,27 +566,27 @@ export const TypedKvCache = <A, I>(
                 );
               }
               const result = outcome.value;
-              if (Either.isLeft(result)) {
-                if (!shouldServeStale(result.left)) {
+              if (Result.isFailure(result)) {
+                if (!shouldServeStale(result.failure)) {
                   // Non-outage failure (decode) → keep stale, plain WARN.
                   return yield* keepStale(
-                    `background refresh failed (${String(result.left)})`,
+                    `background refresh failed (${String(result.failure)})`,
                   );
                 }
                 return yield* failAndKeepStale(
-                  result.left,
+                  result.failure,
                   fetchedAt,
                   staleSince,
                   "background refresh failed",
                 );
               }
               yield* report({ ok: true, key });
-              const valid = S.decodeUnknownOption(schema)(result.right);
+              const valid = S.decodeUnknownOption(schema)(result.success);
               yield* Option.isSome(valid)
-                ? persist(result.right).pipe(
-                    Effect.zipRight(
+                ? persist(result.success).pipe(
+                    Effect.andThen(
                       landed
-                        ? Ref.set(landed, Option.some(result.right))
+                        ? Ref.set(landed, Option.some(result.success))
                         : Effect.void,
                     ),
                   )
@@ -760,7 +760,7 @@ export const TypedKvCache = <A, I>(
             // Capped as a whole, under the lease (#3467). A timeout reports
             // nothing: a slow fan-out is not proof PSD is down.
             const timed = yield* fetch.pipe(
-              Effect.either,
+              Effect.result,
               Effect.timeoutOption(fetchTimeoutMs),
             );
             if (Option.isNone(timed)) {
@@ -771,13 +771,13 @@ export const TypedKvCache = <A, I>(
               );
             }
             const result = timed.value;
-            if (Either.isRight(result)) {
+            if (Result.isSuccess(result)) {
               yield* report({ ok: true, key });
-              yield* storeFresh(result.right);
-              return result.right;
+              yield* storeFresh(result.success);
+              return result.success;
             }
-            if (result.left instanceof ResourceNotFoundError) {
-              const { message, resourceType, resourceId } = result.left;
+            if (result.failure instanceof ResourceNotFoundError) {
+              const { message, resourceType, resourceId } = result.failure;
               yield* cache.set(
                 key,
                 JSON.stringify({
@@ -788,15 +788,15 @@ export const TypedKvCache = <A, I>(
             }
             // Never-cached miss failure: report a transient PSD outage so the
             // incident alert still fires on a cold start, then surface it.
-            if (shouldServeStale(result.left)) {
+            if (shouldServeStale(result.failure)) {
               yield* report({
                 ok: false,
                 key,
-                status: statusOf(result.left),
-                error: String(result.left),
+                status: statusOf(result.failure),
+                error: String(result.failure),
               });
             }
-            return yield* Effect.fail(result.left);
+            return yield* Effect.fail(result.failure);
           }),
           Effect.gen(function* () {
             const afterWait = yield* cache.get(key);

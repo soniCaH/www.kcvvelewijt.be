@@ -255,7 +255,7 @@ describe("BffService", () => {
           Effect.catchTag("HttpServiceUnavailable", () =>
             Effect.succeed("typed-survived" as const),
           ),
-          Effect.catchAll(() => Effect.succeed("flattened" as const)),
+          Effect.catch(() => Effect.succeed("flattened" as const)),
         );
       }).pipe(Effect.provide(BffServiceLive)),
     );
@@ -287,7 +287,7 @@ describe("BffService", () => {
           Effect.catchTag("ResponseError", () =>
             Effect.succeed("untyped-response-error" as const),
           ),
-          Effect.catchAll(() => Effect.succeed("flattened" as const)),
+          Effect.catch(() => Effect.succeed("flattened" as const)),
         );
       }).pipe(Effect.provide(BffServiceLive)),
     );
@@ -317,7 +317,7 @@ describe("BffService", () => {
           Effect.catchTag("HttpNotFound", () =>
             Effect.succeed("not-found" as const),
           ),
-          Effect.catchAll(() => Effect.succeed("flattened" as const)),
+          Effect.catch(() => Effect.succeed("flattened" as const)),
         );
       }).pipe(Effect.provide(BffServiceLive)),
     );

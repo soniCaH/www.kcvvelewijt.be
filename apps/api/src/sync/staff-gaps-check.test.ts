@@ -19,7 +19,7 @@ const run = (
 ) => {
   const getStaffGaps = vi.fn(() => Effect.succeed(gaps));
   const promise = Effect.runPromise(
-    Effect.either(
+    Effect.result(
       runStaffGapsCheck.pipe(
         Effect.provide(
           Layer.merge(
@@ -46,7 +46,7 @@ describe("runStaffGapsCheck", () => {
       ...NONE,
       noPhoto: [{ id: "s1", name: "An Smet" }],
     });
-    expect((await promise)._tag).toBe("Right");
+    expect((await promise)._tag).toBe("Success");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [
       string,
@@ -60,7 +60,7 @@ describe("runStaffGapsCheck", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const { promise, getStaffGaps } = run(NONE);
-    expect((await promise)._tag).toBe("Right");
+    expect((await promise)._tag).toBe("Success");
     expect(getStaffGaps).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -72,7 +72,7 @@ describe("runStaffGapsCheck", () => {
       { ...NONE, noPhoto: [{ id: "s1", name: "X" }] },
       {},
     );
-    expect((await promise)._tag).toBe("Right");
+    expect((await promise)._tag).toBe("Success");
     expect(getStaffGaps).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -84,6 +84,6 @@ describe("runStaffGapsCheck", () => {
       vi.fn(async () => new Response("no", { status: 500 })),
     );
     const { promise } = run({ ...NONE, noPhoto: [{ id: "s1", name: "X" }] });
-    expect((await promise)._tag).toBe("Left");
+    expect((await promise)._tag).toBe("Failure");
   });
 });

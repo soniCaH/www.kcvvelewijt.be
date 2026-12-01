@@ -148,12 +148,11 @@ const seedStaleSince = (
 /** Collect every log entry emitted while the returned layer is provided. */
 const captureLogs = () => {
   const entries: { level: string; message: string }[] = [];
-  const layer = Logger.replace(
-    Logger.defaultLogger,
+  const layer = Logger.layer([
     Logger.make(({ logLevel, message }) => {
-      entries.push({ level: logLevel.label, message: String(message) });
+      entries.push({ level: logLevel, message: String(message) });
     }),
-  );
+  ]);
   return { entries, layer };
 };
 
@@ -1184,7 +1183,7 @@ describe("TypedKvCache — non-PSD-backed caches never speak for PSD incident st
         TypedKvCache(TestSchema, { psdBacked: false })
           .getOrFetch("vec:1:max", fetchEffect, 60)
           .pipe(
-            Effect.either,
+            Effect.result,
             Effect.provide(KvCacheLive),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(mockKv)),
@@ -1778,12 +1777,12 @@ describe("makeDurableKv (#2873)", () => {
     const durable = makeDurableKv(mockKv as unknown as KVNamespace);
 
     const result = await Effect.runPromise(
-      durable.get("some:key").pipe(Effect.either),
+      durable.get("some:key").pipe(Effect.result),
     );
 
-    expect(result._tag).toBe("Left");
+    expect(result._tag).toBe("Failure");
     expect(
-      (result as Extract<typeof result, { _tag: "Left" }>).left,
+      (result as Extract<typeof result, { _tag: "Failure" }>).failure,
     ).toBeInstanceOf(KvError);
   });
 
@@ -1795,12 +1794,12 @@ describe("makeDurableKv (#2873)", () => {
     const durable = makeDurableKv(mockKv as unknown as KVNamespace);
 
     const result = await Effect.runPromise(
-      durable.list({ prefix: "x:" }).pipe(Effect.either),
+      durable.list({ prefix: "x:" }).pipe(Effect.result),
     );
 
-    expect(result._tag).toBe("Left");
+    expect(result._tag).toBe("Failure");
     expect(
-      (result as Extract<typeof result, { _tag: "Left" }>).left,
+      (result as Extract<typeof result, { _tag: "Failure" }>).failure,
     ).toBeInstanceOf(KvError);
   });
 
@@ -1815,14 +1814,14 @@ describe("makeDurableKv (#2873)", () => {
     const durable = makeDurableKv(mockKv as unknown as KVNamespace);
 
     const [setResult, foreverResult, deleteResult] = await Promise.all([
-      Effect.runPromise(durable.set("k", "v", 60).pipe(Effect.either)),
-      Effect.runPromise(durable.setForever("k", "v").pipe(Effect.either)),
-      Effect.runPromise(durable.delete("k").pipe(Effect.either)),
+      Effect.runPromise(durable.set("k", "v", 60).pipe(Effect.result)),
+      Effect.runPromise(durable.setForever("k", "v").pipe(Effect.result)),
+      Effect.runPromise(durable.delete("k").pipe(Effect.result)),
     ]);
 
-    expect(setResult._tag).toBe("Left");
-    expect(foreverResult._tag).toBe("Left");
-    expect(deleteResult._tag).toBe("Left");
+    expect(setResult._tag).toBe("Failure");
+    expect(foreverResult._tag).toBe("Failure");
+    expect(deleteResult._tag).toBe("Failure");
   });
 
   it("list drains every page in order until list_complete", async () => {
@@ -1979,16 +1978,16 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
             60,
           )
           .pipe(
-            Effect.either,
+            Effect.result,
             Effect.provide(KvCacheLive),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(makeMockKv(), budgetEnv)),
           ),
       );
 
-    expect((await run())._tag).toBe("Right");
+    expect((await run())._tag).toBe("Success");
     await logic.acquireToken(); // one PSD call elsewhere takes the day to 100
-    expect((await run())._tag).toBe("Left");
+    expect((await run())._tag).toBe("Failure");
   });
 
   it("a cold miss under the budget still fetches", async () => {
@@ -2119,16 +2118,16 @@ describe("TypedKvCache — whole-fetch cap on the cold-miss leader (#3467)", () 
           fetchTimeoutMs: 20,
         })
         .pipe(
-          Effect.either,
+          Effect.result,
           Effect.provide(KvCacheLive),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left).toBeInstanceOf(UpstreamUnavailableError);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure).toBeInstanceOf(UpstreamUnavailableError);
     }
     // The flight ended with the failure, so the next reader can lead.
     expect(logic.isInFlight("test-key")).toBe(false);

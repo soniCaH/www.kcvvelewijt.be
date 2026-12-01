@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { CLIENT_IP_HEADER } from "@kcvv/api-contract";
-import { Either } from "effect";
+import { Result } from "effect";
 import { readBffEnv } from "@/lib/env/server";
 import { bffKeyHeader } from "./bff-key";
 
@@ -19,14 +19,14 @@ const parseBody = (text: string): unknown => {
  */
 export const proxyPostToBff = async (request: NextRequest, path: string) => {
   const env = readBffEnv();
-  if (Either.isLeft(env)) {
+  if (Result.isFailure(env)) {
     return NextResponse.json(
       { error: "Search service not configured" },
       { status: 503 },
     );
   }
 
-  const { KCVV_API_URL: bffUrl, BFF_SHARED_SECRET: secret } = env.right;
+  const { KCVV_API_URL: bffUrl, BFF_SHARED_SECRET: secret } = env.success;
   try {
     const body = (await request.json()) as unknown;
     // The worker rate-limits per visitor (#3468) but only sees Vercel's IP.

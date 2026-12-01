@@ -68,10 +68,10 @@ export interface PageRepositoryInterface {
   ) => Effect.Effect<PageVM | null, SanityReadError>;
 }
 
-export class PageRepository extends Context.Tag("PageRepository")<
+export class PageRepository extends Context.Service<
   PageRepository,
   PageRepositoryInterface
->() {}
+>()("PageRepository") {}
 
 export const PageRepositoryLive = Layer.succeed(PageRepository, {
   findAll: () => fetchGroq<PAGES_QUERY_RESULT>(PAGES_QUERY),

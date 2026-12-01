@@ -60,7 +60,7 @@ vi.mock("react", async (importOriginal) => {
 // ArticleRepository's related-articles read and SponsorsSection's own
 // SponsorRepository read are left real: both degrade to `[]` through their
 // own section-level catch (`degradeSection` / `SponsorsSection`'s inline
-// `Effect.catchAll`), so mocking them adds nothing this suite needs.
+// `Effect.catch`), so mocking them adds nothing this suite needs.
 vi.mock("@/lib/sanity/client", () => ({
   sanityClient: {
     fetch: vi.fn(() => Promise.reject(new Error("Sanity is unreachable"))),

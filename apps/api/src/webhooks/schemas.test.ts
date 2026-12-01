@@ -3,7 +3,7 @@ import { Schema as S } from "effect";
 import { WebhookPayload } from "./schemas";
 
 describe("WebhookPayload schema", () => {
-  const decode = S.decodeUnknownEither(WebhookPayload);
+  const decode = S.decodeUnknownResult(WebhookPayload);
 
   it("decodes a valid payload with _id and _type", () => {
     const result = decode({ _id: "doc-1", _type: "article" });

@@ -312,9 +312,7 @@ const fetchStandings = async (
     }).pipe(
       Effect.catchTags({
         HttpNotFound: () => Effect.succeed([] as readonly RankingTable[]),
-        ParseError: (error) => warnAndDegradeRankingRead("ParseError", error),
-        HttpApiDecodeError: (error) =>
-          warnAndDegradeRankingRead("HttpApiDecodeError", error),
+        SchemaError: (error) => warnAndDegradeRankingRead("SchemaError", error),
       }),
       // The remaining (transient) BFF errors are meant to bubble/reject
       // unchanged (see this function's own docblock) — `Effect.orDie` only
@@ -349,10 +347,7 @@ const fetchStandings = async (
 /** Shared warn-and-degrade for `fetchStandings`'s two genuine-failure tags —
  *  `ParseError`/`HttpApiDecodeError` mean this deploy cannot read what PSD
  *  sent, unlike `HttpNotFound` (handled inline above; see the docblock). */
-const warnAndDegradeRankingRead = (
-  tag: "ParseError" | "HttpApiDecodeError",
-  error: unknown,
-) => {
+const warnAndDegradeRankingRead = (tag: "SchemaError", error: unknown) => {
   console.warn(
     `[fetchStandings] "${tag}" classified as permanent; degrading instead of retrying.`,
     { error },
@@ -377,7 +372,7 @@ const MatchPage = async ({ params }: MatchPageProps) => {
       const repo = yield* SponsorRepository;
       return yield* repo.findMatchbal(matchId);
     }).pipe(
-      Effect.catchAllCause((cause) => {
+      Effect.catchCause((cause) => {
         console.warn(
           "[wedstrijd/[matchId]] matchbal lookup failed; rendering without the matchday sponsor.",
           { cause },
@@ -404,7 +399,7 @@ const MatchPage = async ({ params }: MatchPageProps) => {
           const repo = yield* PlayerRepository;
           return yield* repo.findKeeperPsdIds();
         }).pipe(
-          Effect.catchAllCause((cause) => {
+          Effect.catchCause((cause) => {
             console.warn(
               "[wedstrijd/[matchId]] Sanity keeper lookup failed, " +
                 "falling back to jersey-#1 heuristic on both sides.",
@@ -423,7 +418,7 @@ const MatchPage = async ({ params }: MatchPageProps) => {
           const repo = yield* ArticleRepository;
           return yield* repo.findByLinkedMatch(matchId);
         }).pipe(
-          Effect.catchAllCause((cause) => {
+          Effect.catchCause((cause) => {
             console.warn(
               "[wedstrijd/[matchId]] linked-article lookup failed; " +
                 "rendering without the article link card.",
@@ -441,7 +436,7 @@ const MatchPage = async ({ params }: MatchPageProps) => {
           const repo = yield* PhotoGalleryRepository;
           return yield* repo.findByLinkedMatch(matchId);
         }).pipe(
-          Effect.catchAllCause((cause) => {
+          Effect.catchCause((cause) => {
             console.warn(
               "[wedstrijd/[matchId]] gallery lookup failed; rendering without galleries.",
               { cause },
@@ -462,7 +457,7 @@ const MatchPage = async ({ params }: MatchPageProps) => {
           const repo = yield* TeamRepository;
           return yield* repo.findAll();
         }).pipe(
-          Effect.catchAllCause((cause) => {
+          Effect.catchCause((cause) => {
             console.warn(
               "[wedstrijd/[matchId]] team lookup failed; rendering without the RelatedRow team card.",
               { cause },

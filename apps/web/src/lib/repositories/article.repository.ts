@@ -553,10 +553,10 @@ export interface ArticleRepositoryInterface {
   >;
 }
 
-export class ArticleRepository extends Context.Tag("ArticleRepository")<
+export class ArticleRepository extends Context.Service<
   ArticleRepository,
   ArticleRepositoryInterface
->() {}
+>()("ArticleRepository") {}
 
 const findRelated = (documentId: string) =>
   fetchGroq<RELATED_ARTICLES_QUERY_RESULT>(

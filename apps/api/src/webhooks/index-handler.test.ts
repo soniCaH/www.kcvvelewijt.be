@@ -371,7 +371,7 @@ describe("handleIndexWebhook", () => {
         // marker recording) — resolved here without widening WebhookLayer's
         // declared output (EmbeddingService | VectorizeService only).
         Layer.provide(KvCacheLive),
-        Layer.provide(makeTestEnvLayer(env)),
+        Layer.provideMerge(makeTestEnvLayer(env)),
       );
     };
 

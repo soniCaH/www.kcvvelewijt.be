@@ -150,7 +150,7 @@ const fetchTeamMatches = async (
 ): Promise<TeamMatches[]> => {
   // Intentional try/catch around runPromise: sitemap generation must degrade
   // gracefully rather than fail entirely. Inner Effect.catchTag("HttpNotFound")
-  // silently handles missing teams; the inner Effect.catchAll logs unexpected
+  // silently handles missing teams; the inner Effect.catch logs unexpected
   // errors per team while allowing other teams to succeed. This outer try/catch
   // is a last-resort fallback for catastrophic failures (e.g. import errors,
   // runtime misconfiguration) — returns a partial sitemap instead of crashing.
@@ -173,7 +173,7 @@ const fetchTeamMatches = async (
         // `degradeIfPermanent` classifier (`ParseError`/`HttpApiDecodeError`
         // alongside `HttpNotFound`). This `catchTag` resolves an expected
         // 404 (a team with no matches) to `[]` *before* it ever reaches the
-        // `Effect.catchAll` below — that's what keeps routine per-team 404s
+        // `Effect.catch` below — that's what keeps routine per-team 404s
         // out of its `[sitemap] Failed to fetch matches for team N` error
         // log (see the block comment above this function). Both branches
         // already resolve the sitemap output to the same `[]` either way, so
@@ -183,7 +183,7 @@ const fetchTeamMatches = async (
         // `console.error`, the only signal this path has for BFF contract
         // drift during sitemap generation.
         Effect.catchTag("HttpNotFound", () => Effect.succeed([] as const)),
-        Effect.catchAll((error) => {
+        Effect.catch((error) => {
           console.error(
             `[sitemap] Failed to fetch matches for team ${teamId}:`,
             error,

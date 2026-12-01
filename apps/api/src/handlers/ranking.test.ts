@@ -94,7 +94,7 @@ describe("getRankingHandler", () => {
 
   it("fails with ResourceNotFoundError when the team publishes no table", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         getRankingHandler(1).pipe(
           Effect.provide(
             Layer.succeed(
@@ -110,9 +110,9 @@ describe("getRankingHandler", () => {
         ),
       ),
     );
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("ResourceNotFound");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("ResourceNotFound");
     }
   });
 
@@ -150,7 +150,7 @@ describe("getRankingHandler", () => {
       const [first, second] = await Effect.runPromise(
         Effect.gen(function* () {
           const cache = makeMemoryCache();
-          const run = Effect.either(
+          const run = Effect.result(
             getRankingHandler(1).pipe(
               Effect.provide(Layer.succeed(PsdService, service)),
               Effect.provide(Layer.succeed(KvCacheService, cache)),
@@ -165,9 +165,9 @@ describe("getRankingHandler", () => {
       expect(psdCalls).toHaveBeenCalledTimes(1);
       // The wire contract does not move: both reads still answer 404.
       for (const result of [first, second]) {
-        expect(result._tag).toBe("Left");
-        if (result._tag === "Left") {
-          expect(result.left._tag).toBe("ResourceNotFound");
+        expect(result._tag).toBe("Failure");
+        if (result._tag === "Failure") {
+          expect(result.failure._tag).toBe("ResourceNotFound");
         }
       }
     },
@@ -209,7 +209,7 @@ describe("getRankingHandler", () => {
     });
     const read = () =>
       Effect.runPromise(
-        Effect.either(
+        Effect.result(
           getRankingHandler(1).pipe(
             Effect.provide(layers),
             Effect.provide(runner),
@@ -217,7 +217,7 @@ describe("getRankingHandler", () => {
         ),
       );
 
-    expect((await read())._tag).toBe("Right");
+    expect((await read())._tag).toBe("Success");
     served.answer = [];
     vi.setSystemTime(Date.now() + 25 * 60 * 60 * 1000); // past TTL.RANKING
     const stale = await read();
@@ -227,9 +227,9 @@ describe("getRankingHandler", () => {
     const after = await read();
 
     for (const result of [stale, after]) {
-      expect(result._tag).toBe("Right");
-      if (result._tag === "Right") {
-        expect(result.right[0]?.competition_id).toBe(222464);
+      expect(result._tag).toBe("Success");
+      if (result._tag === "Success") {
+        expect(result.success[0]?.competition_id).toBe(222464);
       }
     }
     expect(store.has("ranking:none:team:1")).toBe(false);
@@ -246,7 +246,7 @@ describe("getRankingHandler", () => {
     };
     const read = () =>
       Effect.runPromise(
-        Effect.either(
+        Effect.result(
           getRankingHandler(1).pipe(
             Effect.provide(
               Layer.succeed(
@@ -265,7 +265,7 @@ describe("getRankingHandler", () => {
         ),
       );
 
-    expect((await read())._tag).toBe("Right");
+    expect((await read())._tag).toBe("Success");
     served.answer = [];
     vi.setSystemTime(Date.now() + 25 * 60 * 60 * 1000); // past TTL.RANKING
     await read(); // inline refresh answers empty
@@ -286,7 +286,7 @@ describe("getRankingHandler", () => {
       getRanking: PsdServiceInterface["getRanking"],
     ) =>
       Effect.runPromise(
-        Effect.either(
+        Effect.result(
           getRankingHandler(1).pipe(
             Effect.provide(
               Layer.succeed(PsdService, makeServiceMock({ getRanking })),
@@ -309,9 +309,9 @@ describe("getRankingHandler", () => {
         );
       });
       expect(psdCalls).toHaveBeenCalledTimes(1); // it did try PSD first
-      expect(result._tag).toBe("Left");
-      if (result._tag === "Left") {
-        expect(result.left._tag).toBe("ResourceNotFound");
+      expect(result._tag).toBe("Failure");
+      if (result._tag === "Failure") {
+        expect(result.failure._tag).toBe("ResourceNotFound");
       }
     });
 
@@ -319,7 +319,7 @@ describe("getRankingHandler", () => {
       const result = await readWith(expiredNote(), () =>
         Effect.succeed(rankingTables),
       );
-      expect(result._tag).toBe("Right");
+      expect(result._tag).toBe("Success");
     });
 
     it("still reports PSD being down when there was never a note", async () => {
@@ -328,16 +328,16 @@ describe("getRankingHandler", () => {
           new UpstreamUnavailableError({ message: "HTTP 429", status: 429 }),
         ),
       );
-      expect(result._tag).toBe("Left");
-      if (result._tag === "Left") {
-        expect(result.left._tag).toBe("UpstreamUnavailable");
+      expect(result._tag).toBe("Failure");
+      if (result._tag === "Failure") {
+        expect(result.failure._tag).toBe("UpstreamUnavailable");
       }
     });
   });
 
   it("propagates UpstreamUnavailableError from service", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         getRankingHandler(1).pipe(
           Effect.provide(
             Layer.succeed(
@@ -359,9 +359,9 @@ describe("getRankingHandler", () => {
         ),
       ),
     );
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
   });
 });

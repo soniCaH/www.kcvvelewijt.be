@@ -74,10 +74,9 @@ export const withFlight = <A, E, R, E2, R2>(
     }
   });
 
-export class PsdGateService extends Context.Tag("PsdGateService")<
-  PsdGateService,
-  PsdGate
->() {}
+export class PsdGateService extends Context.Service<PsdGateService, PsdGate>()(
+  "PsdGateService",
+) {}
 
 /** Structural view of the DO stub's RPC surface (see PsdGate in gate-do.ts). */
 interface PsdGateStub {

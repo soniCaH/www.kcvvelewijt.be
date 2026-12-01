@@ -6,7 +6,7 @@ describe("RelatedItem", () => {
   it("rejects responsibility type (responsibility paths are excluded from related items)", async () => {
     await expect(
       Effect.runPromise(
-        S.decodeUnknown(RelatedItem)({
+        S.decodeUnknownEffect(RelatedItem)({
           id: "doc-abc",
           slug: "blessure-melden",
           type: "responsibility",
@@ -20,7 +20,7 @@ describe("RelatedItem", () => {
 
   it("accepts article type", async () => {
     const result = await Effect.runPromise(
-      S.decodeUnknown(RelatedItem)({
+      S.decodeUnknownEffect(RelatedItem)({
         id: "doc-def",
         slug: "nieuws-artikel",
         type: "article",
@@ -34,7 +34,7 @@ describe("RelatedItem", () => {
 
   it("accepts gallery type", async () => {
     const result = await Effect.runPromise(
-      S.decodeUnknown(RelatedItem)({
+      S.decodeUnknownEffect(RelatedItem)({
         id: "doc-gal",
         slug: "stage-mierlo",
         type: "gallery",

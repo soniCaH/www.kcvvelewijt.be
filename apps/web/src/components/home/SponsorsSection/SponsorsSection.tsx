@@ -18,7 +18,7 @@ export const SponsorsSection = async ({
   className,
 }: SponsorsSectionProps) => {
   const sponsors = await runPromise(
-    // `degradeSection`, not `Effect.catchAll` — `SponsorRepository.findAll()`
+    // `degradeSection`, not `Effect.catch` — `SponsorRepository.findAll()`
     // carries a typed `SanityReadError` (#2864), and a `catchAll` would only
     // catch that channel, not a stray defect elsewhere in the same
     // `Effect.gen` (#2505 round-3 review finding M1).

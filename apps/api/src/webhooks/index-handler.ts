@@ -276,7 +276,7 @@ const webhookEffect = (request: Request) =>
     });
 
     // 4. Validate payload via Effect Schema
-    const payload = yield* S.decodeUnknown(WebhookPayload)(parsed).pipe(
+    const payload = yield* S.decodeUnknownEffect(WebhookPayload)(parsed).pipe(
       Effect.mapError(
         () =>
           new WebhookParseError("invalid_shape", "schema validation failed"),
@@ -437,8 +437,8 @@ export const handleIndexWebhook = async (
           }
         }),
       ),
-      Effect.catchAll((error) => Effect.succeed(toErrorResponse(error))),
-      Effect.catchAllDefect(() =>
+      Effect.catch((error) => Effect.succeed(toErrorResponse(error))),
+      Effect.catchDefect(() =>
         Effect.succeed(
           Response.json(
             { ok: false, error: "internal error", code: "internal" },

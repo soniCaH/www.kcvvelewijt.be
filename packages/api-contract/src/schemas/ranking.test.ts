@@ -89,7 +89,11 @@ describe("RankingTableArray schema", () => {
   it("decodes the two tables a youth team ends the season with", () => {
     const result = S.decodeUnknownSync(RankingTableArray)([
       validTable,
-      { ...validTable, competition_id: 217486, competition_name: "Gewestelijk U13 BJ" },
+      {
+        ...validTable,
+        competition_id: 217486,
+        competition_name: "Gewestelijk U13 BJ",
+      },
     ]);
     expect(result).toHaveLength(2);
     expect(result[1].competition_id).toBe(217486);

@@ -7,12 +7,11 @@ type Level = "Error" | "Warning";
 
 const run = (env: Partial<TestEnv>) => {
   const logs: { level: string; message: string }[] = [];
-  const logger = Logger.replace(
-    Logger.defaultLogger,
+  const logger = Logger.layer([
     Logger.make(({ logLevel, message }) => {
-      logs.push({ level: logLevel._tag, message: String(message) });
+      logs.push({ level: logLevel, message: String(message) });
     }),
-  );
+  ]);
   const result = Effect.runPromise(
     verifyTurnstile("tok").pipe(
       Effect.provide(makeTestEnvLayer(env)),

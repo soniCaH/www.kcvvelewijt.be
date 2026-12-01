@@ -182,7 +182,7 @@ const HomePage = async () => {
     runPromise(
       // Banners + the off-season placeholder share one `homePage` document
       // read (#2858 — folded from two independent round-trips). `degradeSection`,
-      // not `Effect.catchAll` — a Sanity read's `SanityReadError` (#2864,
+      // not `Effect.catch` — a Sanity read's `SanityReadError` (#2864,
       // `fetch-groq.ts`) is a typed failure, but `catchAll` only catches
       // failures in that channel, not a defect elsewhere in the same
       // `Effect.gen`; `degradeSection`'s `catchAllCause` covers both (review

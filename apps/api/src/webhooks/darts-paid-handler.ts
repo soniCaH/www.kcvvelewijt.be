@@ -1,5 +1,5 @@
 import { createClient } from "@sanity/client";
-import { Either, Effect, Layer, Redacted, Schema as S } from "effect";
+import { Result, Effect, Layer, Redacted, Schema as S } from "effect";
 import { EmailAddress } from "@kcvv/api-contract";
 import { WorkerEnvLive, type WorkerEnv } from "../env";
 import { sanityWebhookSecret, dieOnConfigError } from "../config";
@@ -83,7 +83,9 @@ const webhookEffect = (request: Request) =>
       try: () => JSON.parse(rawBody) as unknown,
       catch: () => new WebhookParseError("invalid_json", "malformed JSON body"),
     });
-    const { _id, _type } = yield* S.decodeUnknown(WebhookPayload)(parsed).pipe(
+    const { _id, _type } = yield* S.decodeUnknownEffect(WebhookPayload)(
+      parsed,
+    ).pipe(
       Effect.mapError(
         () =>
           new WebhookParseError("invalid_shape", "schema validation failed"),
@@ -110,15 +112,15 @@ const webhookEffect = (request: Request) =>
     });
 
     // A document written past Studio validation must not reach Resend.
-    const decoded = S.decodeUnknownEither(S.NullOr(DartsSignupDoc))(raw);
-    if (Either.isLeft(decoded)) {
+    const decoded = S.decodeUnknownResult(S.NullOr(DartsSignupDoc))(raw);
+    if (Result.isFailure(decoded)) {
       // A retry cannot fix a bad document: answer 200 so Sanity stops.
       console.error(
-        `[webhook:darts-paid] invalid_doc: ${_id}: ${parseErrorPaths(decoded.left)}`,
+        `[webhook:darts-paid] invalid_doc: ${_id}: ${parseErrorPaths(decoded.failure)}`,
       );
       return Response.json({ ok: true, action: "skipped_invalid_doc" });
     }
-    const doc = decoded.right;
+    const doc = decoded.success;
 
     // A draft id reads as null from the published perspective: nothing to do.
     if (!doc) return Response.json({ ok: true, action: "skipped_not_found" });
@@ -132,7 +134,7 @@ const webhookEffect = (request: Request) =>
         idempotencyKey: `darts-paid-${doc._id}`,
       })
       .pipe(
-        Effect.catchAll((err) =>
+        Effect.catch((err) =>
           // Same key, different payload: an earlier attempt was accepted by
           // Resend (its answer got lost) and the team name changed since. The
           // mail is out, so only the record below is still owed.
@@ -183,7 +185,7 @@ export const handleDartsPaidWebhook = async (
 ): Promise<Response> => {
   const envLayer = WorkerEnvLive(env);
   const serviceLayer =
-    layer ?? EmailTransportLive.pipe(Layer.provide(envLayer));
+    layer ?? EmailTransportLive.pipe(Layer.provideMerge(envLayer));
 
   return await Effect.runPromise(
     webhookEffect(request).pipe(
@@ -198,8 +200,8 @@ export const handleDartsPaidWebhook = async (
           }
         }),
       ),
-      Effect.catchAll((error) => Effect.succeed(toErrorResponse(error))),
-      Effect.catchAllDefect(() =>
+      Effect.catch((error) => Effect.succeed(toErrorResponse(error))),
+      Effect.catchDefect(() =>
         Effect.succeed(
           Response.json({ ok: false, code: "internal" }, { status: 500 }),
         ),

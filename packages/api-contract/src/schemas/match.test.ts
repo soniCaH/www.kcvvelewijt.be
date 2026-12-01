@@ -2,7 +2,12 @@ import { describe, it, expect } from "vitest";
 import { Schema as S } from "effect";
 import { Match, MatchDetail, MatchesArray, MatchStatus } from "./match";
 
-const validMatchTeam = { id: 1, name: "KCVV Elewijt", logo: "/logo.png", score: 2 };
+const validMatchTeam = {
+  id: 1,
+  name: "KCVV Elewijt",
+  logo: "/logo.png",
+  score: 2,
+};
 const validAwayTeam = { id: 2, name: "FC Opponent", score: 1 };
 
 const validMatch = {
@@ -48,7 +53,10 @@ describe("Match schema", () => {
   });
 
   it("accepts a Date object for Match.date", () => {
-    const withDate = { ...validMatch, date: new Date("2026-03-15T15:00:00.000Z") };
+    const withDate = {
+      ...validMatch,
+      date: new Date("2026-03-15T15:00:00.000Z"),
+    };
     const result = S.decodeUnknownSync(Match)(withDate);
     expect(result.date).toBeInstanceOf(Date);
   });

@@ -1,5 +1,6 @@
 import { Effect, Option, Schema as S } from "effect";
-import { HttpApiBuilder, HttpServerRequest } from "@effect/platform";
+import { HttpServerRequest } from "effect/http";
+import { HttpApiBuilder } from "effect/http-api";
 import {
   CLIENT_IP_HEADER,
   PsdApi,
@@ -50,8 +51,10 @@ export const teamGuessCacheKey = (request: typeof TeamGuessRequest.Type) =>
     (hex) => `teamguess:v1:${hex}`,
   );
 
-const decodeCached = S.decodeUnknownOption(S.parseJson(SearchResponse));
-const decodeCachedGuess = S.decodeUnknownOption(S.parseJson(TeamGuessResponse));
+const decodeCached = S.decodeUnknownOption(S.fromJsonString(SearchResponse));
+const decodeCachedGuess = S.decodeUnknownOption(
+  S.fromJsonString(TeamGuessResponse),
+);
 
 const tooMany = () =>
   new HttpTooManyRequests({
@@ -63,7 +66,7 @@ const tooMany = () =>
 const allowed = (limiter: RateLimit, key: string) =>
   Effect.tryPromise(() => limiter.limit({ key })).pipe(
     Effect.map((outcome) => outcome.success),
-    Effect.catchAll((cause) =>
+    Effect.catch((cause) =>
       Effect.logWarning(`[search] rate limiter failed for "${key}"`, {
         cause,
       }).pipe(Effect.as(true)),

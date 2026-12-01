@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Schema as S, Either } from "effect";
+import { Schema as S, Result } from "effect";
 import {
   ageOn,
   isMinorOn,
@@ -19,47 +19,47 @@ const valid = {
   turnstileToken: "tok",
 };
 
-const decode = S.decodeUnknownEither(MembershipRequest);
+const decode = S.decodeUnknownResult(MembershipRequest);
 
 describe("MembershipRequest gender and municipality", () => {
   it("are optional", () => {
     const { gender: _g, municipality: _m, ...rest } = valid;
-    expect(Either.isRight(decode(rest))).toBe(true);
+    expect(Result.isSuccess(decode(rest))).toBe(true);
   });
 
   it("are still accepted when sent", () => {
-    expect(Either.isRight(decode(valid))).toBe(true);
+    expect(Result.isSuccess(decode(valid))).toBe(true);
   });
 
   it("still rejects an unknown gender", () => {
-    expect(Either.isLeft(decode({ ...valid, gender: "z" }))).toBe(true);
+    expect(Result.isFailure(decode({ ...valid, gender: "z" }))).toBe(true);
   });
 });
 
 describe("MembershipRequest.remark", () => {
   it("is optional", () => {
     const result = decode(valid);
-    expect(Either.isRight(result)).toBe(true);
-    if (Either.isRight(result)) expect(result.right.remark).toBeUndefined();
+    expect(Result.isSuccess(result)).toBe(true);
+    if (Result.isSuccess(result)) expect(result.success.remark).toBeUndefined();
   });
 
   it("is trimmed", () => {
     const result = decode({ ...valid, remark: "  Mijn zoon is keeper.  " });
-    expect(Either.isRight(result)).toBe(true);
-    if (Either.isRight(result))
-      expect(result.right.remark).toBe("Mijn zoon is keeper.");
+    expect(Result.isSuccess(result)).toBe(true);
+    if (Result.isSuccess(result))
+      expect(result.success.remark).toBe("Mijn zoon is keeper.");
   });
 
   it("accepts exactly 1000 characters", () => {
-    expect(Either.isRight(decode({ ...valid, remark: "a".repeat(1000) }))).toBe(
-      true,
-    );
+    expect(
+      Result.isSuccess(decode({ ...valid, remark: "a".repeat(1000) })),
+    ).toBe(true);
   });
 
   it("rejects more than 1000 characters instead of cutting them", () => {
-    expect(Either.isLeft(decode({ ...valid, remark: "a".repeat(1001) }))).toBe(
-      true,
-    );
+    expect(
+      Result.isFailure(decode({ ...valid, remark: "a".repeat(1001) })),
+    ).toBe(true);
   });
 });
 

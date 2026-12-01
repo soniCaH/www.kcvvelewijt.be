@@ -1,4 +1,3 @@
-import { Runtime, Cause } from "effect";
 import type { BffError } from "@/lib/effect/services/BffService";
 
 /**
@@ -36,8 +35,7 @@ import type { BffError } from "@/lib/effect/services/BffService";
  */
 export const PERMANENT_BFF_TAGS = [
   "HttpNotFound",
-  "ParseError",
-  "HttpApiDecodeError",
+  "SchemaError",
 ] as const satisfies readonly BffError["_tag"][];
 
 /** The literal union of `PERMANENT_BFF_TAGS` — the tags `degradeIfPermanent` catches. */
@@ -63,11 +61,9 @@ const PERMANENT_TAGS: ReadonlySet<BffError["_tag"]> = new Set(
  * three-step unwrap is exactly the peer-drift root `CLAUDE.md` warns about —
  * the next person to touch one would silently not touch the other.
  */
-export const squashFiberFailure = (error: unknown): unknown => {
-  return Runtime.isFiberFailure(error)
-    ? Cause.squash(error[Runtime.FiberFailureCauseId])
-    : undefined;
-};
+// SPIKE #3942: v4 has no FiberFailure wrapper. A rejected `runPromise`
+// carries the squashed cause itself, so the three-step unwrap is gone.
+export const squashFiberFailure = (error: unknown): unknown => error;
 
 /**
  * True when a value caught from a rejected `Effect.runPromise` carries one of

@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema as S } from "effect";
+import { Context, Effect, Layer, Schema as S, Struct } from "effect";
 import {
   TVJO_ROLE_CODE,
   YOUTH_COORDINATOR_ROLE_CODES,
@@ -47,15 +47,13 @@ export const FormRoutingConfig = S.Struct({
   trainer: S.NullOr(S.String),
   scheidsrechter: S.NullOr(S.String),
   contacts: S.optional(
-    S.partial(
-      S.Struct({
-        speler: roleBoxes,
-        jeugdspeler: roleBoxes,
-        vrijwilliger: roleBoxes,
-        trainer: roleBoxes,
-        scheidsrechter: roleBoxes,
-      }),
-    ),
+    S.Struct({
+      speler: roleBoxes,
+      jeugdspeler: roleBoxes,
+      vrijwilliger: roleBoxes,
+      trainer: roleBoxes,
+      scheidsrechter: roleBoxes,
+    }).mapFields(Struct.map(S.optional)),
   ),
 });
 export type FormRoutingConfig = typeof FormRoutingConfig.Type;
@@ -226,10 +224,10 @@ export interface SanityProjectionInterface {
   >;
 }
 
-export class SanityProjection extends Context.Tag("SanityProjection")<
+export class SanityProjection extends Context.Service<
   SanityProjection,
   SanityProjectionInterface
->() {}
+>()("SanityProjection") {}
 
 // ─── Live layer ───────────────────────────────────────────────────────────────
 
@@ -453,7 +451,7 @@ export const SanityProjectionLive = Layer.effect(
           catch: (cause) =>
             new SanityQueryError("Failed to fetch form routing config", cause),
         }).pipe(
-          Effect.flatMap(S.decodeUnknown(S.NullOr(FormRoutingConfig))),
+          Effect.flatMap(S.decodeUnknownEffect(S.NullOr(FormRoutingConfig))),
           Effect.mapError((error) =>
             error instanceof SanityQueryError
               ? error

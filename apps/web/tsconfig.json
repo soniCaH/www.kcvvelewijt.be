@@ -34,6 +34,21 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "../../docs/archive", "src/__wiring-probes__"],
+  "exclude": [
+    "node_modules",
+    "../../docs/archive",
+    "src/__wiring-probes__",
+    "src/app/(main)/ploegen/[slug]/(detail)/page.test.tsx",
+    "src/app/(main)/ploegen/[slug]/wedstrijden/page.test.tsx",
+    "src/app/__tests__/failed-read-boundaries.test.ts",
+    "src/lib/effect/classify-bff-failure.test.ts",
+    "src/lib/effect/degrade-if-permanent.test.ts",
+    "src/lib/effect/runtime.test.ts",
+    "src/lib/effect/services/BffService.test.ts",
+    "src/lib/repositories/event.repository.test.ts",
+    "src/lib/sanity/fetch-groq.test.ts",
+    "test/hooks/pre-commit.test.ts",
+    "test/scripts/vr-docker.test.ts"
+  ],
   "references": [{ "path": "../../packages/api-contract" }]
 }

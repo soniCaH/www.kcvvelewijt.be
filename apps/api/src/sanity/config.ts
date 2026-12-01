@@ -1,5 +1,5 @@
 import { createClient, type SanityClient } from "@sanity/client";
-import { Config, Effect, Either, Redacted } from "effect";
+import { Config, Effect, Result, Redacted } from "effect";
 import {
   logConfigError,
   sanityApiToken,
@@ -40,13 +40,13 @@ export const sanityClientConfig = Config.all({
  * its own `tryPromise`. The error is logged once per build.
  */
 export const makeSanityClient = Effect.map(
-  sanityClientConfig.pipe(Effect.tapError(logConfigError), Effect.either),
+  sanityClientConfig.pipe(Effect.tapError(logConfigError), Effect.result),
   (config) => {
     const holder: { client?: SanityClient } = {};
     return (): SanityClient => {
-      if (Either.isLeft(config)) throw config.left;
+      if (Result.isFailure(config)) throw config.failure;
       return (holder.client ??= createClient({
-        ...config.right,
+        ...config.success,
         useCdn: false,
       }));
     };

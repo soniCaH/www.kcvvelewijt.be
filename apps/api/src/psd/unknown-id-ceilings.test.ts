@@ -91,7 +91,7 @@ const run = <A, E>(
     Layer.provideMerge(base),
     Layer.provide(Layer.succeed(SanityProjection, sanity)),
   );
-  return Effect.runPromise(Effect.either(Effect.provide(effect, layer)));
+  return Effect.runPromise(Effect.result(Effect.provide(effect, layer)));
 };
 
 beforeEach(() => {
@@ -115,8 +115,8 @@ describe("an unknown id requested twice costs one PSD call (#3468)", () => {
     const first = await run(getMatchDetailHandler(UNKNOWN));
     const second = await run(getMatchDetailHandler(UNKNOWN));
     expect(callsTo(`/games/${UNKNOWN}/info`)).toBe(1);
-    expect(first).toMatchObject({ left: { _tag: "ResourceNotFound" } });
-    expect(second).toMatchObject({ left: { _tag: "ResourceNotFound" } });
+    expect(first).toMatchObject({ failure: { _tag: "ResourceNotFound" } });
+    expect(second).toMatchObject({ failure: { _tag: "ResourceNotFound" } });
   });
 
   it("/ranking/:teamId", async () => {
@@ -131,8 +131,8 @@ describe("an unknown id requested twice costs one PSD call (#3468)", () => {
     const first = await run(getPlayerStatsHandler(UNKNOWN));
     const second = await run(getPlayerStatsHandler(UNKNOWN));
     expect(callsTo(`/statistics/player/${UNKNOWN}/`)).toBe(1);
-    expect(first).toMatchObject({ left: { _tag: "ResourceNotFound" } });
-    expect(second).toMatchObject({ left: { _tag: "ResourceNotFound" } });
+    expect(first).toMatchObject({ failure: { _tag: "ResourceNotFound" } });
+    expect(second).toMatchObject({ failure: { _tag: "ResourceNotFound" } });
   });
 
   it("/matches/opponent/:teamId/:clubId", async () => {
@@ -142,7 +142,7 @@ describe("an unknown id requested twice costs one PSD call (#3468)", () => {
     // First: one games call per season; repeat: nothing at all.
     expect(callsTo(`/games/team/${UNKNOWN}/`)).toBe(seasons.length);
     expect(psd.mock.calls.length).toBe(afterFirst);
-    expect(second).toMatchObject({ left: { _tag: "ResourceNotFound" } });
+    expect(second).toMatchObject({ failure: { _tag: "ResourceNotFound" } });
   });
 });
 

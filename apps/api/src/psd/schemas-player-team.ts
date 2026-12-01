@@ -86,7 +86,7 @@ export class PsdMember extends S.Class<PsdMember>("PsdMember")({
   profilePictureURL: S.NullOr(S.String),
   keeper: S.Boolean,
   bestPosition: S.NullOr(
-    S.Union(S.String, S.Struct({ type: S.Struct({ name: S.String }) })),
+    S.Union([S.String, S.Struct({ type: S.Struct({ name: S.String }) })]),
   ),
   active: S.Boolean,
   status: S.String,

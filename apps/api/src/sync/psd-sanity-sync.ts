@@ -1,4 +1,4 @@
-import { Effect, Either, Ref } from "effect";
+import { Effect, Result, Ref, Semaphore } from "effect";
 import type {
   PsdClubStaffMember,
   PsdMember,
@@ -314,7 +314,7 @@ export const syncMemberImage = (
       );
       return yield* unset(psdId).pipe(
         Effect.as(true),
-        Effect.catchAll((e) =>
+        Effect.catch((e) =>
           Effect.log(
             `${kind} ${psdId}: image removal failed — ${e.message} | cause: ${String(e.cause)}`,
           ).pipe(Effect.as(false)),
@@ -338,7 +338,7 @@ export const syncMemberImage = (
     );
     return yield* upload(psdId, fetchImageUrl, stableImageUrl).pipe(
       Effect.as(true),
-      Effect.catchAll((e) =>
+      Effect.catch((e) =>
         Effect.log(
           `${kind} ${psdId}: image upload failed — ${e.message} | cause: ${String(e.cause)}`,
         ).pipe(Effect.as(false)),
@@ -621,7 +621,7 @@ export const runSync = Effect.gen(function* () {
   // Serializes checkpoint writes (#2900 review) so two flushes racing on the
   // network can never let a less-complete snapshot land after a
   // more-complete one — see the runSync doc comment.
-  const checkpointLock = yield* Effect.makeSemaphore(1);
+  const checkpointLock = yield* Semaphore.make(1);
   // 0, not Date.now(): the FIRST flush after a member completes must always
   // go through immediately (an "always debounced" clock would let a whole
   // truncation window pass with nothing written at all).
@@ -656,7 +656,7 @@ export const runSync = Effect.gen(function* () {
             } satisfies TeamCheckpoint),
           )
           .pipe(
-            Effect.catchAll((e) =>
+            Effect.catch((e) =>
               Effect.log(
                 `checkpoint write failed — a truncated run may re-walk more members: ${String(e)}`,
               ),
@@ -668,19 +668,19 @@ export const runSync = Effect.gen(function* () {
   // A team-level fetch failure must not pin the cursor on this team forever:
   // move on without accumulating it, fail at the end. The cycle-end guard
   // (a live team missing from the accumulator) keeps that safe (#3465).
-  const fetched = yield* Effect.either(
+  const fetched = yield* Effect.result(
     Effect.all([psd.getRawMembers(team.id), psd.getRawStaff(team.id)], {
       concurrency: 2,
     }),
   );
-  const fetchError = Either.isLeft(fetched) ? fetched.left : null;
+  const fetchError = Result.isFailure(fetched) ? fetched.failure : null;
   if (fetchError !== null) {
     yield* Effect.logError(
       `team ${team.id}: PSD member/staff fetch failed — skipping the team this pass: ${String(fetchError)}`,
     );
   }
-  const [members, rawStaff] = Either.isRight(fetched)
-    ? fetched.right
+  const [members, rawStaff] = Result.isSuccess(fetched)
+    ? fetched.success
     : [[] as readonly PsdMember[], [] as readonly PsdMember[]];
   const staffMembers = rawStaff.filter((m) => !isSyncExcludedStaff(m));
   const { players, unknown } = partitionMembers(members);
@@ -757,7 +757,7 @@ export const runSync = Effect.gen(function* () {
         if (imageOk) donePlayerIds.add(doc.psdId);
         yield* flushCheckpoint(false);
       }).pipe(
-        Effect.catchAll((e) => {
+        Effect.catch((e) => {
           failedPlayerIds.add(String(m.id));
           return Effect.logError(`player ${m.id}: sync failed — ${String(e)}`);
         }),
@@ -794,7 +794,7 @@ export const runSync = Effect.gen(function* () {
         if (imageOk) doneStaffIds.add(doc.psdId);
         yield* flushCheckpoint(false);
       }).pipe(
-        Effect.catchAll((e) => {
+        Effect.catch((e) => {
           failedStaffIds.add(String(m.id));
           return Effect.logError(`staff ${m.id}: sync failed — ${String(e)}`);
         }),
@@ -829,7 +829,7 @@ export const runSync = Effect.gen(function* () {
       yield* cache.durable
         .delete(rosterEmptyKey)
         .pipe(
-          Effect.catchAll((e) =>
+          Effect.catch((e) =>
             Effect.log(
               `team ${team.id}: failed to clear the empty-roster marker — harmless, it only makes the next empty roster trusted sooner: ${String(e)}`,
             ),
@@ -980,7 +980,7 @@ export const runSync = Effect.gen(function* () {
       yield* cache.durable
         .delete(ORPHAN_CAP_OVERRIDE_KEY)
         .pipe(
-          Effect.catchAll((e) =>
+          Effect.catch((e) =>
             Effect.log(
               `reconciliation: failed to clear the orphan-cap override key — it may still be active next cycle: ${String(e)}`,
             ),
@@ -1076,17 +1076,17 @@ export const runSync = Effect.gen(function* () {
       });
 
     const clubStaffResult = cycleComplete
-      ? yield* Effect.either(psd.getRawClubStaff())
+      ? yield* Effect.result(psd.getRawClubStaff())
       : null;
     if (clubStaffResult === null) {
       // incomplete cycle — staff archival skipped above
-    } else if (Either.isLeft(clubStaffResult)) {
+    } else if (Result.isFailure(clubStaffResult)) {
       skips.push({
         kind: "staff-fetch-failed",
-        error: String(clubStaffResult.left),
+        error: String(clubStaffResult.failure),
       });
       yield* Effect.log(
-        `reconciliation: SKIPPED staff archival — club-wide staff fetch failed: ${String(clubStaffResult.left)}`,
+        `reconciliation: SKIPPED staff archival — club-wide staff fetch failed: ${String(clubStaffResult.failure)}`,
       );
       if (orphanCapOverrideScopes.has("staff")) {
         yield* Effect.log(
@@ -1095,7 +1095,7 @@ export const runSync = Effect.gen(function* () {
       }
     } else {
       yield* reconcileStaffWithClubWide(
-        clubStaffResult.right,
+        clubStaffResult.success,
         ratioThresholdFor("staff"),
       );
     }
@@ -1139,7 +1139,7 @@ export const runSync = Effect.gen(function* () {
   yield* cache.durable
     .setForever(CURSOR_KEY, String(nextCursor))
     .pipe(
-      Effect.catchAll((e) =>
+      Effect.catch((e) =>
         nextCursor === 0
           ? Effect.fail(e)
           : Effect.log(
@@ -1163,7 +1163,7 @@ export const runSync = Effect.gen(function* () {
   yield* cache.durable
     .delete(CHECKPOINT_KEY)
     .pipe(
-      Effect.catchAll((e) =>
+      Effect.catch((e) =>
         Effect.log(
           `checkpoint delete failed — harmless, see comment: ${String(e)}`,
         ),

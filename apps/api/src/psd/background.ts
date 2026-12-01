@@ -51,6 +51,7 @@ export interface BackgroundRunner {
   ) => Effect.Effect<void>;
 }
 
-export class BackgroundRunnerService extends Context.Tag(
-  "BackgroundRunnerService",
-)<BackgroundRunnerService, BackgroundRunner>() {}
+export class BackgroundRunnerService extends Context.Service<
+  BackgroundRunnerService,
+  BackgroundRunner
+>()("BackgroundRunnerService") {}

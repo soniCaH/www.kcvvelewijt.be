@@ -1,5 +1,5 @@
-import { Effect } from "effect";
-import { HttpApiBuilder } from "@effect/platform";
+import { Effect, Schema as S } from "effect";
+import { HttpApiBuilder } from "effect/http-api";
 import {
   PsdApi,
   RankingTableArray,
@@ -56,7 +56,14 @@ export const getRankingHandler = (
     const service = yield* PsdService;
     const tables = yield* service.getRanking(teamId);
     if (tables.length === 0) return yield* noTable;
-    return tables;
+    // SPIKE #3942: v4 HttpApi encodes the answer with the contract schema, and
+    // a `S.Class` schema refuses a plain object ("Expected RankingTable" →
+    // 500). PSD transforms build plain objects, so a cold-cache answer broke.
+    // Smallest local fix: decode into instances here. The real choice
+    // (contract as `S.Struct`, or constructors in transforms) is for the spec.
+    return yield* S.decodeUnknownEffect(RankingTableArray)(tables).pipe(
+      Effect.orDie,
+    );
   });
 
   // The note holds when it was written and stays in KV for the 7-day hard
@@ -93,7 +100,7 @@ export const RankingApiLive = HttpApiBuilder.group(
   PsdApi,
   "ranking",
   (handlers) =>
-    handlers.handle("getRanking", ({ path: { teamId } }) =>
+    handlers.handle("getRanking", ({ params: { teamId } }) =>
       withErrorMapping(getRankingHandler(teamId)),
     ),
 );

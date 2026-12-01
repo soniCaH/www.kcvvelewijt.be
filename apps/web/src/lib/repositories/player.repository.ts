@@ -226,10 +226,10 @@ export interface PlayerRepositoryInterface {
   >;
 }
 
-export class PlayerRepository extends Context.Tag("PlayerRepository")<
+export class PlayerRepository extends Context.Service<
   PlayerRepository,
   PlayerRepositoryInterface
->() {}
+>()("PlayerRepository") {}
 
 export const PlayerRepositoryLive = Layer.succeed(PlayerRepository, {
   findAll: () =>

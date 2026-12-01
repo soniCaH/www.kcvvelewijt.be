@@ -1165,7 +1165,7 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
     await screen.findByText("Bedoel je deze ploeg?");
     expect(guessCalls()).toHaveLength(1);
     const body = S.decodeUnknownSync(
-      S.parseJson(S.Struct({ query: S.String, ages: S.Array(S.String) })),
+      S.fromJsonString(S.Struct({ query: S.String, ages: S.Array(S.String) })),
     )(String(guessCalls()[0][1]?.body));
     expect(body.query).toBe("mijn zoon speelt bij de pupillen");
     expect(body.ages).toContain("U9");

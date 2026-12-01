@@ -7,14 +7,9 @@
  * Per-request handler: env (KV namespace, secrets) is injected fresh each
  * request via WorkerEnvTag, so we build and dispose the runtime per-request.
  */
-import {
-  Etag,
-  FileSystem,
-  HttpApiBuilder,
-  HttpPlatform,
-  Path,
-} from "@effect/platform";
-import { Effect, Layer } from "effect";
+import { HttpRouter, HttpServer } from "effect/http";
+import { HttpApiBuilder } from "effect/http-api";
+import { ConfigProvider, Effect, Layer } from "effect";
 import { PsdApi } from "@kcvv/api-contract";
 import { WorkerEnvLive, type WorkerEnv } from "./env";
 import { workerConfigProvider } from "./config";
@@ -62,47 +57,44 @@ import { refuseUnlessBffKey } from "./auth/bff-key";
 export { PsdGate } from "./psd/gate-do";
 
 /**
- * Provides DefaultServices (HttpPlatform | Etag.Generator | FileSystem | Path)
- * required by HttpApiBuilder. We use no-op FileSystem since this Worker
- * never serves files — only JSON responses.
- */
-const WorkerPlatformLayer = Layer.mergeAll(
-  FileSystem.layerNoop({}),
-  Etag.layer,
-  Path.layer,
-  HttpPlatform.layer.pipe(Layer.provide(FileSystem.layerNoop({}))),
-);
-
-/**
  * Creates an application layer that builds the PsdApi runtime wired with live service implementations and the provided worker environment.
  *
  * @param env - The Worker environment (bindings such as KV namespaces and secrets) to supply to the runtime
  * @returns A Layer supplying the PsdApi implementation composed with live services (matches, ranking, search, embedding, vectorization, HTTP client, KV cache) and required platform services
  */
 const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
-  return HttpApiBuilder.api(PsdApi).pipe(
-    Layer.provide(MatchesApiLive),
-    Layer.provide(OpponentApiLive),
-    Layer.provide(RankingApiLive),
-    Layer.provide(RelatedApiLive),
-    Layer.provide(SearchApiLive),
-    Layer.provide(FormsApiLive),
-    Layer.provide(EmailTransportLive),
-    Layer.provide(EmbeddingServiceLive),
-    Layer.provide(VectorizeServiceLive),
-    Layer.provide(AiAnswerServiceLive),
-    Layer.provide(PsdServiceLive),
+  // SPIKE #3942: in v4 a service that a handler body yields is a per-request
+  // requirement; `Layer.provide` no longer discharges it. Way 1 of the three
+  // in the stack-fit research: hand the service layers to the router with
+  // `HttpRouter.provideRequest`. Handler bodies stay as they are.
+  const services = Layer.empty.pipe(
+    Layer.provideMerge(EmailTransportLive),
+    Layer.provideMerge(EmbeddingServiceLive),
+    Layer.provideMerge(VectorizeServiceLive),
+    Layer.provideMerge(AiAnswerServiceLive),
+    Layer.provideMerge(PsdServiceLive),
     // The SWR background runner keeps the read path fresh without storming
     // PSD (#2328).
-    Layer.provide(BackgroundRunnerLive(env, ctx)),
-    Layer.provide(SanityProjectionLive),
-    Layer.provide(SanityMutationLive),
+    Layer.provideMerge(BackgroundRunnerLive(env, ctx)),
+    Layer.provideMerge(SanityProjectionLive),
+    Layer.provideMerge(SanityMutationLive),
     // Global PSD gate (token bucket + single-flight). Below SanityMutationLive
     // on purpose: the portrait download takes a gate token too (#3469).
-    Layer.provide(PsdGateLive),
-    Layer.provide(KvCacheLive),
-    Layer.provide(WorkerEnvLive(env)),
-    Layer.provideMerge(WorkerPlatformLayer),
+    Layer.provideMerge(PsdGateLive),
+    Layer.provideMerge(KvCacheLive),
+    Layer.provideMerge(WorkerEnvLive(env)),
+  );
+  return HttpApiBuilder.layer(PsdApi).pipe(
+    Layer.provide([
+      MatchesApiLive,
+      OpponentApiLive,
+      RankingApiLive,
+      RelatedApiLive,
+      SearchApiLive,
+      FormsApiLive,
+    ]),
+    HttpRouter.provideRequest(services),
+    Layer.provide(HttpServer.layerServices),
   );
 };
 
@@ -166,12 +158,15 @@ export default {
     // No CORS middleware: no browser ever calls this worker.
     const refused = await Effect.runPromise(
       refuseUnlessBffKey(request).pipe(
-        Effect.withConfigProvider(workerConfigProvider(env)),
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          workerConfigProvider(env),
+        ),
       ),
     );
     if (refused) return refused;
 
-    const { handler, dispose } = HttpApiBuilder.toWebHandler(
+    const { handler, dispose } = HttpRouter.toWebHandler(
       buildAppLayer(env, ctx),
     );
     try {
@@ -195,7 +190,7 @@ export default {
     // console.error below, and it no-ops silently without
     // SLACK_ALERT_WEBHOOK_URL (staging).
     const jobAlertLayer = Layer.mergeAll(KvCacheLive, envLayer).pipe(
-      Layer.provide(envLayer),
+      Layer.provideMerge(envLayer),
     );
     // Settles a scheduled job into an outcome instead of throwing, so the
     // caller reports from a `const` rather than a `let` straddling a
@@ -256,7 +251,7 @@ export default {
         VectorizeServiceLive,
         KvCacheLive,
         envLayer,
-      ).pipe(Layer.provide(KvCacheLive), Layer.provide(envLayer));
+      ).pipe(Layer.provide(KvCacheLive), Layer.provideMerge(envLayer));
       // Awaited, not ctx.waitUntil() — same reason as the PSD sync below
       // (#2900): waitUntil() only buys the ~30s grace after the invocation
       // returns, which a full re-embed can outrun. Awaited, the ceiling is
@@ -309,7 +304,7 @@ export default {
         // The separate job-failure signal below (#2870) is independent of it.
         Layer.provide(PsdGateLive),
         Layer.provide(KvCacheLive),
-        Layer.provide(envLayer),
+        Layer.provideMerge(envLayer),
       );
       // Awaited, not ctx.waitUntil() (#2900). waitUntil() only buys the ~30s
       // Cloudflare grants after the invocation would otherwise end — nowhere
@@ -350,7 +345,7 @@ export default {
       // Slack POST, so it runs on its own cron instead of eating into the
       // nightly sync's 15-minute ceiling. Own job name in the job-alert state.
       const layer = Layer.mergeAll(SanityProjectionLive, envLayer).pipe(
-        Layer.provide(envLayer),
+        Layer.provideMerge(envLayer),
       );
       const outcome = await settleJob(STAFF_GAPS_JOB, () =>
         Effect.runPromise(Effect.provide(runStaffGapsCheck, layer)),
@@ -360,7 +355,7 @@ export default {
     } else if (event.cron === BIRTHDAY_CRON) {
       // Daily birthday post (#3570) — one Sanity read, at most two Slack POSTs.
       const layer = Layer.mergeAll(SanityProjectionLive, envLayer).pipe(
-        Layer.provide(envLayer),
+        Layer.provideMerge(envLayer),
       );
       const outcome = await settleJob(BIRTHDAY_JOB, () =>
         Effect.runPromise(

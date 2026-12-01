@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { HttpApiBuilder } from "@effect/platform";
+import { HttpApiBuilder } from "effect/http-api";
 import { PsdApi, OpponentHistory } from "@kcvv/api-contract";
 import { PsdService, isPartialFanout } from "../psd/service";
 import { shouldServeStale, type BffError } from "../psd/errors";
@@ -85,7 +85,7 @@ export const OpponentApiLive = HttpApiBuilder.group(
   PsdApi,
   "opponent",
   (handlers) =>
-    handlers.handle("getOpponentHistory", ({ path: { teamId, clubId } }) =>
+    handlers.handle("getOpponentHistory", ({ params: { teamId, clubId } }) =>
       withErrorMapping(getOpponentHistoryHandler(teamId, clubId)),
     ),
 );

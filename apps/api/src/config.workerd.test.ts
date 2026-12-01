@@ -12,17 +12,25 @@ import { psdApi, workerConfigProvider } from "./config";
 describe("config.ts against the real Worker env (workerd)", () => {
   it("reads a var and a secret through Config", async () => {
     const { baseUrl, apiKey } = await Effect.runPromise(
-      psdApi.pipe(Effect.withConfigProvider(workerConfigProvider(env))),
+      psdApi.pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          workerConfigProvider(env),
+        ),
+      ),
     );
     expect(baseUrl).toBe("https://clubapi.example.test");
     expect(Redacted.value(apiKey)).toBe("workerd-test-key");
     expect(String(apiKey)).not.toContain("workerd-test-key");
   });
 
-  it("reads them through ConfigProvider.fromJson(env) itself, bindings and all", async () => {
+  it("reads them through ConfigProvider.fromUnknown(env) itself, bindings and all", async () => {
     const apiKey = await Effect.runPromise(
-      Config.redacted("PSD_API_KEY").pipe(
-        Effect.withConfigProvider(ConfigProvider.fromJson(env)),
+      Config.Redacted("PSD_API_KEY").pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromUnknown(env),
+        ),
       ),
     );
     expect(Redacted.value(apiKey)).toBe("workerd-test-key");
@@ -30,9 +38,12 @@ describe("config.ts against the real Worker env (workerd)", () => {
 
   it("does not take a binding for a var", async () => {
     const error = await Effect.runPromise(
-      Config.string("PSD_CACHE").pipe(
+      Config.String("PSD_CACHE").pipe(
         Effect.flip,
-        Effect.withConfigProvider(workerConfigProvider(env)),
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          workerConfigProvider(env),
+        ),
       ),
     );
     expect(String(error)).toContain("PSD_CACHE");

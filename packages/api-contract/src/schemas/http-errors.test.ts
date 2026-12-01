@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { HttpApiSchema } from "@effect/platform";
+import type { Schema as S } from "effect";
+import { HttpApi } from "effect/http-api";
+import { PsdApi } from "../api";
 import {
   HttpServiceUnavailable,
   HttpBadGateway,
@@ -8,30 +10,34 @@ import {
   HttpTooManyRequests,
 } from "./http-errors";
 
-// `@effect/platform` reads the status @effect/platform actually serves from
-// a dedicated annotation set via `HttpApiSchema.annotations({ status })` —
-// not from a plain third-argument schema annotation. A bare `{ status }`
-// third argument to `S.TaggedError` type-checks but is inert: every error
-// class silently falls back to the default 500. `tsc` cannot see this, so
-// only a runtime assertion against `HttpApiSchema.getStatusError` pins it.
-describe("HTTP error classes declare their status for @effect/platform", () => {
-  it("HttpServiceUnavailable resolves to 503", () => {
-    expect(HttpApiSchema.getStatusError(HttpServiceUnavailable)).toBe(503);
-  });
+// SPIKE #3942: v4 has no `HttpApiSchema.getStatusError`. The status the
+// server will answer is read off the API itself: `HttpApi.reflect` groups
+// each endpoint's error schemas by status. A class with a wrong or missing
+// `httpApiStatus` lands under 500.
+// Keyed by name: the schema reflect hands back is not always the class
+// itself (HttpBadRequest comes back as a different object).
+const idOf = (schema: S.Top) => String(schema.ast.annotations?.identifier);
+const statusOf = new Map<string, Set<number>>();
+HttpApi.reflect(PsdApi, {
+  onGroup() {},
+  onEndpoint({ errors }) {
+    for (const [status, schemas] of errors)
+      for (const schema of schemas)
+        statusOf.set(
+          idOf(schema),
+          (statusOf.get(idOf(schema)) ?? new Set()).add(status),
+        );
+  },
+});
 
-  it("HttpBadGateway resolves to 502", () => {
-    expect(HttpApiSchema.getStatusError(HttpBadGateway)).toBe(502);
-  });
-
-  it("HttpNotFound resolves to 404", () => {
-    expect(HttpApiSchema.getStatusError(HttpNotFound)).toBe(404);
-  });
-
-  it("HttpBadRequest resolves to 400", () => {
-    expect(HttpApiSchema.getStatusError(HttpBadRequest)).toBe(400);
-  });
-
-  it("HttpTooManyRequests resolves to 429", () => {
-    expect(HttpApiSchema.getStatusError(HttpTooManyRequests)).toBe(429);
+describe("HTTP error classes declare their status", () => {
+  it.each([
+    ["HttpServiceUnavailable", HttpServiceUnavailable, 503],
+    ["HttpBadGateway", HttpBadGateway, 502],
+    ["HttpNotFound", HttpNotFound, 404],
+    ["HttpBadRequest", HttpBadRequest, 400],
+    ["HttpTooManyRequests", HttpTooManyRequests, 429],
+  ] as const)("%s resolves to its status", (_, errorClass, status) => {
+    expect([...(statusOf.get(idOf(errorClass)) ?? [])]).toEqual([status]);
   });
 });

@@ -6,4 +6,14 @@ import { Schema as S } from "effect";
  *   `new Date(NaN)` fail instead of decoding to an `Invalid Date`
  * - Encoding: Accepts Date, outputs ISO string
  */
-export const DateFromStringOrDate = S.Union(S.Date, S.ValidDateFromSelf);
+export const DateFromStringOrDate = S.Union([S.DateFromString, S.Date]);
+
+/**
+ * A numeric id in a URL path. SPIKE #3942: v4 `S.NumberFromString` reads `""`
+ * and `" "` as 0 and `"1e3"` as 1000, so the digits are checked first.
+ */
+export const PathId = S.String.pipe(
+  S.check(S.isPattern(/^\d+$/)),
+  S.decodeTo(S.NumberFromString),
+  S.check(S.isInt(), S.isGreaterThanOrEqualTo(0)),
+);

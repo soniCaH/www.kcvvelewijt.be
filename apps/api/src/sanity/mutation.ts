@@ -1,4 +1,4 @@
-import { Context, Effect, Either, Layer, Schema as S } from "effect";
+import { Context, Effect, Result, Layer, Schema as S } from "effect";
 import { dieOnConfigError, psdImageBaseUrl } from "../config";
 import { PsdGateService } from "../psd/gate";
 import { parseErrorPaths } from "../parse-error-paths";
@@ -232,10 +232,10 @@ export interface SanityMutationInterface {
   ) => Effect.Effect<void, SanityMutationError>;
 }
 
-export class SanityMutation extends Context.Tag("SanityMutation")<
+export class SanityMutation extends Context.Service<
   SanityMutation,
   SanityMutationInterface
->() {}
+>()("SanityMutation") {}
 
 // ─── Live layer ───────────────────────────────────────────────────────────────
 
@@ -338,7 +338,7 @@ export const SanityMutationLive = Layer.effect(
         },
         catch: (cause) => cause,
       }).pipe(
-        Effect.catchAll((cause) =>
+        Effect.catch((cause) =>
           Effect.logWarning(
             `[deleteAssetIfUnreferenced] ${assetId} not deleted — ${String(cause)}`,
           ),
@@ -541,15 +541,15 @@ export const SanityMutationLive = Layer.effect(
                     `Sanity upload failed: ${uploadRes.status} ${text}`,
                   );
                 }
-                const decoded = S.decodeUnknownEither(UploadResponse)(
+                const decoded = S.decodeUnknownResult(UploadResponse)(
                   await uploadRes.json(),
                 );
-                if (Either.isLeft(decoded)) {
+                if (Result.isFailure(decoded)) {
                   throw new Error(
-                    `Sanity upload response invalid at: ${parseErrorPaths(decoded.left)}`,
+                    `Sanity upload response invalid at: ${parseErrorPaths(decoded.failure)}`,
                   );
                 }
-                return decoded.right.document;
+                return decoded.success.document;
               } finally {
                 clearTimeout(sanityTimeout);
               }

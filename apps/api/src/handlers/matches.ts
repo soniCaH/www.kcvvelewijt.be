@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { HttpApiBuilder } from "@effect/platform";
+import { HttpApiBuilder } from "effect/http-api";
 import {
   PsdApi,
   MatchesArray,
@@ -441,7 +441,7 @@ export const MatchesApiLive = HttpApiBuilder.group(
   "matches",
   (handlers) =>
     handlers
-      .handle("getMatchesByTeam", ({ path: { teamId } }) =>
+      .handle("getMatchesByTeam", ({ params: { teamId } }) =>
         withErrorMapping(getMatchesByTeamHandler(teamId)),
       )
       .handle("getNextMatches", () => withErrorMapping(getNextMatchesHandler()))
@@ -451,10 +451,10 @@ export const MatchesApiLive = HttpApiBuilder.group(
       .handle("getUpcomingMatches", () =>
         withErrorMapping(getUpcomingMatchesHandler()),
       )
-      .handle("getMatchDetail", ({ path: { matchId } }) =>
+      .handle("getMatchDetail", ({ params: { matchId } }) =>
         withErrorMapping(getMatchDetailHandler(matchId)),
       )
-      .handle("getPlayerStats", ({ path: { memberId } }) =>
+      .handle("getPlayerStats", ({ params: { memberId } }) =>
         withErrorMapping(getPlayerStatsHandler(memberId)),
       ),
 );

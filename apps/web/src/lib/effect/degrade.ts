@@ -27,7 +27,7 @@ export const degradeSection = <A, E, R>(
   note: string,
 ): Effect.Effect<A, never, R> =>
   self.pipe(
-    Effect.catchAllCause((cause) => {
+    Effect.catchCause((cause) => {
       console.warn(note, { cause });
       return Effect.succeed(fallback);
     }),
@@ -46,7 +46,7 @@ export const READ_FAILED: unique symbol = Symbol("READ_FAILED");
  * `degradeSection`, always falling back to `READ_FAILED`. `E` is generic,
  * same as `degradeSection` above — a Sanity read's `SanityReadError`
  * (`lib/sanity/fetch-groq.ts`) included, since #2864 gave it a typed error
- * channel. Not a substitute for a BFF call's own `Effect.catchAll`/
+ * channel. Not a substitute for a BFF call's own `Effect.catch`/
  * `Effect.catchTags` — those classify permanent vs. transient first.
  */
 export const degradeSectionFlagged = <A, E, R>(

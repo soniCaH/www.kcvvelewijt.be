@@ -632,7 +632,7 @@ describe("GET /api/search", () => {
       const response = await GET(createRequest(url));
       expect(response.status).toBe(200);
       // The schema `SearchInterface` decodes with: route and client share it.
-      return S.decodeUnknownSync(S.parseJson(LexicalSearchResponse))(
+      return S.decodeUnknownSync(S.fromJsonString(LexicalSearchResponse))(
         await response.text(),
       );
     };

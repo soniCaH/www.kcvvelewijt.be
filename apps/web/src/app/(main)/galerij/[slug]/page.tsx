@@ -202,7 +202,7 @@ const GalleryDetailPage = async ({ params }: GalleryPageProps) => {
       return yield* bff.getRelated(gallery.id);
     }).pipe(
       Effect.map(mapBffRelatedItems),
-      Effect.catchAll(() => Effect.succeed<RelatedContentItem[]>([])),
+      Effect.catch(() => Effect.succeed<RelatedContentItem[]>([])),
     ),
   );
 

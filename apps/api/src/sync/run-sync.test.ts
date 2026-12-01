@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { Effect, Either, Layer, Logger, Schema as S } from "effect";
+import { Effect, Result, Layer, Logger, Schema as S } from "effect";
 import { runSync } from "./psd-sanity-sync";
 import type { SanityMutationInterface } from "../sanity/mutation";
 import { SanityMutation, SanityMutationError } from "../sanity/mutation";
@@ -1612,7 +1612,7 @@ describe("runSync", () => {
       const psdMock = makePsdTeamClientMock([ONE_TEAM], [ONE_PLAYER]);
 
       const result = await Effect.runPromise(
-        Effect.either(
+        Effect.result(
           runSync.pipe(
             Effect.provide(
               buildTestLayer(kvStub, writerMock, readerMock, psdMock),
@@ -1621,7 +1621,7 @@ describe("runSync", () => {
         ),
       );
 
-      expect(Either.isLeft(result)).toBe(true);
+      expect(Result.isFailure(result)).toBe(true);
       expect(upsertTeam).toHaveBeenCalledOnce();
       expect(kvStub.put).toHaveBeenCalledWith("sync:team-cursor", "0");
     });
@@ -1729,7 +1729,7 @@ describe("runSync", () => {
       );
 
       const result = await Effect.runPromise(
-        Effect.either(
+        Effect.result(
           runSync.pipe(
             Effect.provide(
               buildTestLayer(kvStub, writerMock, readerMock, psdMock),
@@ -1738,7 +1738,7 @@ describe("runSync", () => {
         ),
       );
 
-      expect(Either.isLeft(result)).toBe(true);
+      expect(Result.isFailure(result)).toBe(true);
       // 1 team → cursor wraps to 0, written even though the run fails.
       expect(await kvStub.get("sync:team-cursor")).toBe("0");
       // The cursor moved on, so a checkpoint naming this team would be read
@@ -1953,15 +1953,14 @@ describe("runSync", () => {
       env: Partial<TestEnv> = {},
     ) => {
       const logs: Array<{ level: string; text: string }> = [];
-      const capture = Logger.replace(
-        Logger.defaultLogger,
+      const capture = Logger.layer([
         Logger.make(({ logLevel, message }) => {
           const parts: unknown[] = Array.isArray(message) ? message : [message];
-          logs.push({ level: logLevel.label, text: parts.join(" ") });
+          logs.push({ level: logLevel, text: parts.join(" ") });
         }),
-      );
+      ]);
       const result = await Effect.runPromise(
-        Effect.either(
+        Effect.result(
           runSync.pipe(
             Effect.provide(
               Layer.mergeAll(
@@ -2063,10 +2062,10 @@ describe("runSync", () => {
         perTeamPsd([team(1), team(2), team(3)], { 3: [player(103)] }),
       );
 
-      expect(Either.isRight(result)).toBe(true);
+      expect(Result.isSuccess(result)).toBe(true);
       expect(mocks.archivePlayers).not.toHaveBeenCalled();
       expect(mocks.archiveStaff).not.toHaveBeenCalled();
-      expect(Either.isRight(result) && result.right.cleanup).toEqual({
+      expect(Result.isSuccess(result) && result.success.cleanup).toEqual({
         kind: "skipped",
         skips: [{ kind: "cycle-incomplete", missingTeamIds: ["2"] }],
       });
@@ -2095,7 +2094,7 @@ describe("runSync", () => {
           perTeamPsd([team(1), team(2)], { 1: [] }),
         );
 
-        expect(Either.isRight(result)).toBe(true);
+        expect(Result.isSuccess(result)).toBe(true);
         expect(mocks.upsertTeam).not.toHaveBeenCalled();
         expect(await idsIn(kvStub, "sync:cycle-player-ids")).toEqual([
           "501",
@@ -2181,8 +2180,9 @@ describe("runSync", () => {
           "503",
         ]);
         expect(await kvStub.get("sync:team-cursor")).toBe("1");
-        expect(Either.isLeft(result)).toBe(true);
-        if (Either.isLeft(result)) expect(String(result.left)).toContain("502");
+        expect(Result.isFailure(result)).toBe(true);
+        if (Result.isFailure(result))
+          expect(String(result.failure)).toContain("502");
       });
 
       it("keeps a failed EXISTING player in the team (its doc is there for the strong reference)", async () => {
@@ -2204,7 +2204,7 @@ describe("runSync", () => {
         expect(mocks.upsertTeam).toHaveBeenCalledWith(
           expect.objectContaining({ playerPsdIds: ["501", "502"] }),
         );
-        expect(Either.isLeft(result)).toBe(true);
+        expect(Result.isFailure(result)).toBe(true);
       });
 
       it("isolates staff the same way", async () => {
@@ -2231,8 +2231,9 @@ describe("runSync", () => {
           "602",
         ]);
         expect(await kvStub.get("sync:team-cursor")).toBe("1");
-        expect(Either.isLeft(result)).toBe(true);
-        if (Either.isLeft(result)) expect(String(result.left)).toContain("601");
+        expect(Result.isFailure(result)).toBe(true);
+        if (Result.isFailure(result))
+          expect(String(result.failure)).toContain("601");
       });
     });
 
@@ -2247,7 +2248,7 @@ describe("runSync", () => {
 
       const { result } = await once(kvStub, mocks, psd);
 
-      expect(Either.isLeft(result)).toBe(true);
+      expect(Result.isFailure(result)).toBe(true);
       expect(await kvStub.get("sync:team-cursor")).toBe("1");
       expect(mocks.upsertTeam).not.toHaveBeenCalled();
       expect(await idsIn(kvStub, "sync:cycle-team-ids")).toEqual([]);
@@ -2272,8 +2273,8 @@ describe("runSync", () => {
           { SYNC_MANUAL_RUN: "1" },
         );
 
-        expect(Either.isRight(result)).toBe(true);
-        expect(Either.isRight(result) && result.right.cleanup).toEqual({
+        expect(Result.isSuccess(result)).toBe(true);
+        expect(Result.isSuccess(result) && result.success.cleanup).toEqual({
           kind: "not-run",
         });
         expect(mocks.upsertTeam).toHaveBeenCalledOnce();
@@ -2339,5 +2340,7 @@ const TeamCheckpointShape = S.Struct({
   donePlayerIds: S.Array(S.String),
   doneStaffIds: S.Array(S.String),
 });
-const decodeCheckpoint = S.decodeUnknownSync(S.parseJson(TeamCheckpointShape));
-const decodeIds = S.decodeUnknownSync(S.parseJson(S.Array(S.String)));
+const decodeCheckpoint = S.decodeUnknownSync(
+  S.fromJsonString(TeamCheckpointShape),
+);
+const decodeIds = S.decodeUnknownSync(S.fromJsonString(S.Array(S.String)));

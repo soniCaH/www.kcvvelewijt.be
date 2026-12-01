@@ -175,7 +175,7 @@ describe("handleDartsSignup", () => {
     const exit = await signup({
       write: () => Effect.fail(new SanityMutationError("down")),
     });
-    expect(Exit.isFailure(exit) && Cause.failureOption(exit.cause)).toEqual(
+    expect(Exit.isFailure(exit) && Cause.findErrorOption(exit.cause)).toEqual(
       Option.some(expect.objectContaining({ _tag: "HttpServiceUnavailable" })),
     );
   });
@@ -229,7 +229,7 @@ describe("handleDartsSignup", () => {
       Effect.succeed(undefined),
     );
     const exit = await signup({ write, now: new Date("2026-12-20T09:00:00Z") });
-    expect(Exit.isFailure(exit) && Cause.failureOption(exit.cause)).toEqual(
+    expect(Exit.isFailure(exit) && Cause.findErrorOption(exit.cause)).toEqual(
       Option.some(expect.objectContaining({ _tag: "HttpBadRequest" })),
     );
     expect(write).not.toHaveBeenCalled();

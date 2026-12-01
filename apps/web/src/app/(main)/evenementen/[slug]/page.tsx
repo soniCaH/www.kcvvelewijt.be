@@ -157,7 +157,7 @@ const EventDetailPage = async ({ params }: EventPageProps) => {
       // a Sanity hiccup degrades to "no galleries" rather than failing the page.
       const galleries: GalleryCardVM[] = yield* PhotoGalleryRepository.pipe(
         Effect.flatMap((repo) => repo.findByLinkedEvent(event.id)),
-        Effect.catchAllCause(() => Effect.succeed<GalleryCardVM[]>([])),
+        Effect.catchCause(() => Effect.succeed<GalleryCardVM[]>([])),
       );
       return { upcoming, galleries };
     }).pipe(Effect.orDie),

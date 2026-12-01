@@ -12,12 +12,10 @@ const baseConfig: ReconcileOrphansConfig = { releaseLeverHint: HINT };
 const runCapturingLogs = async <A>(effect: Effect.Effect<A>) => {
   const messages: { level: string; message: string }[] = [];
   const TestLogger = Logger.make(({ logLevel, message }) => {
-    messages.push({ level: logLevel.label, message: String(message) });
+    messages.push({ level: logLevel, message: String(message) });
   });
   const result = await Effect.runPromise(
-    effect.pipe(
-      Effect.provide(Logger.replace(Logger.defaultLogger, TestLogger)),
-    ),
+    effect.pipe(Effect.provide(Logger.layer([TestLogger]))),
   );
   return { result, messages };
 };
