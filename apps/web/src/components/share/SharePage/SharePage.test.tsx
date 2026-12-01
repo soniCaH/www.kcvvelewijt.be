@@ -630,42 +630,127 @@ describe("SharePage", () => {
 
   // ─── Moments (Inhoud) and their fields (Tekst) ───────────────────────────
 
-  it("W offers its 9 story moments; A–E offer all 11", async () => {
+  const NINE = [
+    /goal kcvv/i,
+    /goal teg/i,
+    /aftrap/i,
+    /rust/i,
+    /eindstand/i,
+    /rode kaart kcvv/i,
+    /rode kaart teg/i,
+    /gele kaart kcvv/i,
+    /gele kaart teg/i,
+  ];
+  const momentButtons = () =>
+    within(screen.getByRole("group", { name: "Moment" })).getAllByRole(
+      "button",
+    );
+  const pickSquare = async (user: User) => {
+    await openTab(user, "Stijl");
+    await user.click(screen.getByRole("button", { name: /vierkant · 1:1/i }));
+  };
+
+  it("W and A–E each list the 9 moments once in story format", async () => {
     const user = userEvent.setup();
     render(<SharePage matches={MATCHES} players={PLAYERS} />);
     await openTab(user, "Inhoud");
-    expect(
-      screen.getByRole("button", { name: "Eindstand 1:1" }),
-    ).toBeInTheDocument();
+    expect(momentButtons()).toHaveLength(9);
     await pickW(user);
-    expect(screen.queryByRole("button", { name: "Eindstand 1:1" })).toBeNull();
-    for (const label of [
-      /goal kcvv/i,
-      /goal teg/i,
-      /aftrap/i,
-      /rust/i,
-      /eindstand/i,
-      /rode kaart kcvv/i,
-      /rode kaart teg/i,
-      /gele kaart kcvv/i,
-      /gele kaart teg/i,
-    ]) {
+    expect(momentButtons()).toHaveLength(9);
+    for (const label of NINE) {
       expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
     }
   });
 
-  it("in W, Vierkant shows only the two square moments", async () => {
+  it("A–E list 9 moments in square format too: no Pre-game, no Eindstand 1:1", async () => {
+    const user = userEvent.setup();
+    render(<SharePage matches={MATCHES} players={PLAYERS} />);
+    await pickSquare(user);
+    await openTab(user, "Inhoud");
+
+    expect(momentButtons()).toHaveLength(9);
+    expect(screen.queryByRole("button", { name: /pre-game/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Eindstand 1:1" })).toBeNull();
+  });
+
+  it("in W, Vierkant shows only the two square moments, named Aftrap and Eindstand", async () => {
     const user = userEvent.setup();
     render(<SharePage matches={MATCHES} players={PLAYERS} />);
     await pickW(user);
-
-    await openTab(user, "Stijl");
-    await user.click(screen.getByRole("button", { name: /vierkant · 1:1/i }));
+    await pickSquare(user);
     await openTab(user, "Inhoud");
 
-    expect(screen.getByRole("button", { name: /pre-game/i })).toBeVisible();
-    expect(screen.queryByRole("button", { name: /goal kcvv/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /rust/i })).toBeNull();
+    expect(momentButtons().map((b) => b.textContent)).toEqual([
+      "Aftrap",
+      "Eindstand",
+    ]);
+    expect(screen.getByRole("button", { name: "Aftrap" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  describe("look W on a square canvas", () => {
+    const squareCanvas = async (user: User, moment: string) => {
+      await pickSquare(user);
+      await pickMoment(user, moment);
+    };
+
+    it("offers W for Aftrap and draws the square pre-game card", async () => {
+      const user = userEvent.setup();
+      render(<SharePage matches={MATCHES} players={PLAYERS} />);
+      await squareCanvas(user, "Aftrap");
+      expect(preview().innerHTML).not.toContain("Vandaag");
+
+      await pickW(user);
+
+      expect(preview().innerHTML).toContain("Vandaag");
+    });
+
+    it("offers W for Eindstand and draws the square result card", async () => {
+      const user = userEvent.setup();
+      render(<SharePage matches={MATCHES} players={PLAYERS} />);
+      await squareCanvas(user, "Eindstand");
+      expect(preview().innerHTML).toContain("share-fallback");
+
+      await pickW(user);
+
+      // W draws its own no-photo poster, A–E a fallback picture.
+      expect(preview().innerHTML).not.toContain("share-fallback");
+      expect(preview().innerHTML).toContain("Eindstand");
+    });
+
+    it.each(["Rust", "Goal KCVV", "Gele Kaart Teg."])(
+      "does not offer W for %s",
+      async (moment) => {
+        const user = userEvent.setup();
+        render(<SharePage matches={MATCHES} players={PLAYERS} />);
+        await squareCanvas(user, moment);
+
+        expect(
+          screen.queryByRole("button", { name: "W · Wedstrijd" }),
+        ).toBeNull();
+      },
+    );
+
+    it("keeps the moment and the typed fields over a switch between W and A–E", async () => {
+      const user = userEvent.setup();
+      render(<SharePage matches={MATCHES} players={PLAYERS} />);
+      await squareCanvas(user, "Eindstand");
+      await openTab(user, "Tekst");
+      await user.type(screen.getByPlaceholderText("2 - 0"), "3 - 1");
+
+      await pickW(user);
+      await user.click(screen.getByRole("button", { name: "Kaart" }));
+
+      await openTab(user, "Inhoud");
+      expect(screen.getByRole("button", { name: "Eindstand" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await openTab(user, "Tekst");
+      expect(screen.getByPlaceholderText("2 - 0")).toHaveValue("3 - 1");
+    });
   });
 
   it("starts on Goal KCVV and Story; tapping the active moment or format changes nothing", async () => {
@@ -1406,6 +1491,48 @@ describe("SharePage", () => {
       await openTab(user, "Stijl");
       expect(pressed("Donker")).toBe("true");
     });
+
+    it.each([
+      ["square-pre-game", "Aftrap"],
+      ["square-result", "Eindstand"],
+    ])(
+      "a stored story from before the merge (%s) opens on %s, edits kept",
+      async (template, moment) => {
+        localStorage.setItem(
+          KEY,
+          JSON.stringify({
+            look: "wedstrijd",
+            fallbackNext: {},
+            story: {
+              day: clubToday(),
+              mode: "match",
+              template,
+              format: "square",
+              theme: "licht",
+              wash: "normaal",
+              coverMode: "foto",
+              match: { name: "KCVV Elewijt — FC Opponent" },
+              itemSlug: null,
+              fields: null,
+              blocks: { story: {}, square: {} },
+            },
+          }),
+        );
+        const user = userEvent.setup();
+        renderTool();
+
+        await openTab(user, "Inhoud");
+        expect(screen.getByRole("button", { name: moment })).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        expect(pressed("W · Wedstrijd")).toBe("true");
+        await openTab(user, "Tekst");
+        expect(screen.getByPlaceholderText(/fc tegenstander/i)).toHaveValue(
+          "KCVV Elewijt — FC Opponent",
+        );
+      },
+    );
 
     it("a news story's edited fields come back after a reload; another article clears them", async () => {
       const user = userEvent.setup();
@@ -2245,6 +2372,43 @@ describe("SharePage", () => {
       expect(payload()).toMatchObject({
         template: "square_pregame",
         format: "square",
+      });
+    });
+
+    it.each([
+      ["Aftrap", "wedstrijd", "square_pregame"],
+      ["Eindstand", "wedstrijd", "square_result"],
+      ["Aftrap", "kaart", "kickoff"],
+      ["Eindstand", "kaart", "full_time"],
+    ])(
+      "a square %s saved from %s reports %s",
+      async (moment, look, template) => {
+        const user = userEvent.setup();
+        render(<SharePage matches={MATCHES} players={PLAYERS} />);
+        await openTab(user, "Stijl");
+        await user.click(
+          screen.getByRole("button", { name: /vierkant · 1:1/i }),
+        );
+        await pickMoment(user, moment);
+        if (look === "wedstrijd") await pickW(user);
+
+        await save(user);
+
+        expect(payload()).toMatchObject({ template, format: "square" });
+      },
+    );
+
+    it("a story-format Aftrap reports kickoff in W and A–E alike", async () => {
+      const user = userEvent.setup();
+      render(<SharePage matches={MATCHES} players={PLAYERS} />);
+      await pickMoment(user, "Aftrap");
+      await pickW(user);
+
+      await save(user);
+
+      expect(payload()).toMatchObject({
+        template: "kickoff",
+        look: "wedstrijd",
       });
     });
 
