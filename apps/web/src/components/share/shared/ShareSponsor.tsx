@@ -82,7 +82,11 @@ export const SponsorPlate = ({
             fontSize: size * 0.45,
             lineHeight: 1,
             color: TOKENS.ink,
-            whiteSpace: "nowrap",
+            // A long name wraps inside the logo's width limit, so the plate
+            // never grows past the footer it sits in.
+            maxWidth: size * 5,
+            overflowWrap: "anywhere",
+            textWrap: "balance",
           }}
         >
           {sponsor.name}

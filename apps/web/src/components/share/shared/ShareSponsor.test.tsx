@@ -49,4 +49,12 @@ describe("SponsorPlate (#3925)", () => {
       "Bakkerij Peeters",
     );
   });
+
+  it("a long name without a logo wraps inside the logo's width limit", () => {
+    const name = "Garage en Carrosserie Van den Broeck-Vanderstraeten";
+    plate({ ...BAKKER, name, logoUrl: null });
+    const text = screen.getByText(name);
+    expect(text.style.maxWidth).toBe("400px");
+    expect(text.style.whiteSpace).not.toBe("nowrap");
+  });
 });
