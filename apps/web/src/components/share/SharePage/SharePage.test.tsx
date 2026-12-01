@@ -10,6 +10,7 @@ import {
 import type { PlayerForShare, MatchOption } from "./SharePage";
 import type { ShareItem } from "../looks/share-content";
 import { clubToday } from "@/lib/utils/dates";
+import { hashMemberId } from "@/lib/analytics/hash-member-id";
 
 // Mock html-to-image — browser canvas API not available in happy-dom
 vi.mock("html-to-image", () => ({
@@ -121,6 +122,19 @@ const MATCHES: MatchOption[] = [
     matchName: "FC Home — KCVV Elewijt",
     kcvvTeamLabel: "B-Ploeg",
   },
+];
+
+// #3925: the first match has a Matchbal, the second none.
+const MATCHBAL_MATCHES: MatchOption[] = [
+  {
+    ...MATCHES[0]!,
+    matchbal: {
+      id: "sponsor-1",
+      name: "Bakkerij Peeters",
+      logoUrl: "https://cdn.sanity.io/images/p/d/logo.png?w=400",
+    },
+  },
+  MATCHES[1]!,
 ];
 
 // Two squads meeting the same opponent (or two pitch-reservation placeholders)
@@ -1968,6 +1982,73 @@ describe("SharePage", () => {
     });
   });
 
+  // ─── Matchbal plate (#3925) ──────────────────────────────────────────────
+
+  describe("Matchbal plate (#3925)", () => {
+    it("a picked match with a Matchbal names it in the controls and puts the plate on the card", async () => {
+      const user = userEvent.setup();
+      render(<SharePage matches={MATCHBAL_MATCHES} players={PLAYERS} />);
+      await pickMatch(user, MATCHBAL_MATCHES[0]!);
+
+      expect(
+        screen.getByText("Matchbal: Bakkerij Peeters"),
+      ).toBeInTheDocument();
+      expect(
+        within(preview()).getAllByTestId("share-sponsor").length,
+      ).toBeGreaterThan(0);
+    });
+
+    it("the plate shows in look W too", async () => {
+      const user = userEvent.setup();
+      render(<SharePage matches={MATCHBAL_MATCHES} players={PLAYERS} />);
+      await pickW(user);
+      await pickMatch(user, MATCHBAL_MATCHES[0]!);
+
+      expect(
+        within(preview()).getAllByTestId("share-sponsor").length,
+      ).toBeGreaterThan(0);
+    });
+
+    it("a news story never carries the plate, even after a Matchbal match was picked", async () => {
+      const news: ShareItem = {
+        kind: "article",
+        slug: "verslag",
+        type: "announcement",
+        title: "Clubnieuws van de week",
+        spans: [{ text: "Clubnieuws van de week", accent: false }],
+        date: "vrijdag 17 oktober",
+        time: "",
+        location: "",
+        day: "17",
+        month: "okt",
+        cover: null,
+      };
+      const user = userEvent.setup();
+      render(
+        <SharePage
+          matches={MATCHBAL_MATCHES}
+          players={PLAYERS}
+          articles={[news]}
+        />,
+      );
+      await pickMatch(user, MATCHBAL_MATCHES[0]!);
+      await user.click(screen.getByRole("button", { name: "Nieuws" }));
+      await user.click(screen.getByRole("button", { name: news.title }));
+
+      expect(screen.queryByText(/^Matchbal:/)).not.toBeInTheDocument();
+      expect(screen.queryByTestId("share-sponsor")).not.toBeInTheDocument();
+    });
+
+    it("a match without a Matchbal has no line and no plate", async () => {
+      const user = userEvent.setup();
+      render(<SharePage matches={MATCHBAL_MATCHES} players={PLAYERS} />);
+      await pickMatch(user, MATCHBAL_MATCHES[1]!);
+
+      expect(screen.queryByText(/^Matchbal:/)).not.toBeInTheDocument();
+      expect(screen.queryByTestId("share-sponsor")).not.toBeInTheDocument();
+    });
+  });
+
   // ─── Analytics (#3539) ───────────────────────────────────────────────────
 
   describe("share_image_saved (#3539)", () => {
@@ -2110,6 +2191,29 @@ describe("SharePage", () => {
         fallback_used: true,
       });
       expectNoIdentity(QUIZ.title, QUIZ.slug, QUIZ.location);
+    });
+
+    it("a card with the Matchbal plate sends the hashed sponsor id, never its name or raw id (#3925)", async () => {
+      const user = userEvent.setup();
+      render(<SharePage matches={MATCHBAL_MATCHES} players={PLAYERS} />);
+      await pickMatch(user, MATCHBAL_MATCHES[0]!);
+
+      await save(user);
+
+      expect(payload()).toMatchObject({
+        sponsor_id: hashMemberId("sponsor-1"),
+      });
+      expectNoIdentity("Bakkerij Peeters", '"sponsor-1"', "cdn.sanity.io");
+    });
+
+    it("a match without a Matchbal sends no sponsor_id (#3925)", async () => {
+      const user = userEvent.setup();
+      render(<SharePage matches={MATCHBAL_MATCHES} players={PLAYERS} />);
+      await pickMatch(user, MATCHBAL_MATCHES[1]!);
+
+      await save(user);
+
+      expect(payload()).not.toHaveProperty("sponsor_id");
     });
 
     it("look W sends no theme and no wash", async () => {

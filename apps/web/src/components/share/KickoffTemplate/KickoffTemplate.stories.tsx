@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { KickoffTemplate } from "./KickoffTemplate";
+import { withMatchbal } from "../shared/share-sponsor.fixtures";
 
 const meta = {
   title: "Features/Share/KickoffTemplate",
@@ -49,5 +50,15 @@ export const AwayMatch: Story = {
     competition: "Beker van Vlaanderen",
     dateTime: "Zondag · 15:00",
     homeLogo: OPPONENT_CREST,
+  },
+};
+
+export const NoImageMatchbal: Story = {
+  decorators: [withMatchbal()],
+  args: {
+    matchName: "KCVV Elewijt — Eppegem",
+    competition: "2e Provinciale",
+    dateTime: "Zaterdag · 20:00 · Terrein A",
+    awayLogo: OPPONENT_CREST,
   },
 };

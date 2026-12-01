@@ -26,6 +26,7 @@ import {
   type ShareSentiment,
 } from "./theme";
 import { SharePaletteContext, useSharePalette } from "./sharePalette";
+import { ShareSquareContext, WithSponsorPlate } from "./ShareSponsor";
 
 /**
  * How the image register paints its photo. `"portrait"` — a player photo in
@@ -114,106 +115,110 @@ export const ShareFrame = ({
       <SharePhotoContext.Provider
         value={register === "image" && photoUrl ? photoLayout : null}
       >
-        <div
-          style={{
-            width: `${width}px`,
-            height: `${height}px`,
-            position: "relative",
-            overflow: "hidden",
-            background: register === "image" ? TOKENS.jerseyDeepDark : surface,
-            backgroundImage: register === "image" ? undefined : GRAIN_DATA_URL,
-            fontFamily: BODY_FONT,
-            color: palette.text,
-          }}
-        >
-          {register === "image" && photoUrl && (
-            <>
-              <img
-                // Route + sanitize at the sink: remote CDN images go through the
-                // same-origin Next optimizer (so html-to-image can read them),
-                // every path runs through a recognized sanitizer (js/xss-through-dom).
-                src={toSameOriginImage(photoUrl, 1080)}
-                alt=""
-                aria-hidden="true"
-                crossOrigin="anonymous"
-                // A portrait owns the TOP of the frame and fades into the dark
-                // ground; the text sits below it (ShareMid). Full-bleed, a
-                // square player portrait put the eyes at ~40% height — right
-                // where the score and headline land. A story frame gets a square
-                // box (eyes at ~20%), a square frame the top 62%.
-                // A backdrop holds no face: it covers the whole canvas, unmasked.
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  width: "100%",
-                  objectFit: "cover",
-                  filter: "sepia(0.32) saturate(0.85) contrast(1.05)",
-                  zIndex: 0,
-                  ...(photoLayout === "backdrop"
-                    ? { height: "100%", objectPosition: "50% 50%" }
-                    : {
-                        height: height > width ? `${width}px` : "62%",
-                        objectPosition: "50% 15%",
-                        maskImage:
-                          "linear-gradient(180deg, #000 70%, transparent)",
-                        WebkitMaskImage:
-                          "linear-gradient(180deg, #000 70%, transparent)",
-                      }),
-                }}
-              />
-              {/* paper-grain over the photo */}
-              <div
-                aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  backgroundImage: GRAIN_DATA_URL,
-                  mixBlendMode: "multiply",
-                  zIndex: 0,
-                }}
-              />
-              {/* jersey-deep gradient overlay keeps text legible */}
-              <div
-                aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  background: overlayGradient(overlay),
-                  zIndex: 1,
-                }}
-              />
-            </>
-          )}
-
-          {decor && (
-            <div
-              aria-hidden="true"
-              style={{
-                position: "absolute",
-                inset: 0,
-                zIndex: 0,
-                overflow: "hidden",
-              }}
-            >
-              {decor}
-            </div>
-          )}
-
+        <ShareSquareContext.Provider value={width === height}>
           <div
             style={{
+              width: `${width}px`,
+              height: `${height}px`,
               position: "relative",
-              zIndex: 2,
-              height: "100%",
-              display: "flex",
-              flexDirection: "column",
-              padding,
+              overflow: "hidden",
+              background:
+                register === "image" ? TOKENS.jerseyDeepDark : surface,
+              backgroundImage:
+                register === "image" ? undefined : GRAIN_DATA_URL,
+              fontFamily: BODY_FONT,
               color: palette.text,
             }}
           >
-            {children}
+            {register === "image" && photoUrl && (
+              <>
+                <img
+                  // Route + sanitize at the sink: remote CDN images go through the
+                  // same-origin Next optimizer (so html-to-image can read them),
+                  // every path runs through a recognized sanitizer (js/xss-through-dom).
+                  src={toSameOriginImage(photoUrl, 1080)}
+                  alt=""
+                  aria-hidden="true"
+                  crossOrigin="anonymous"
+                  // A portrait owns the TOP of the frame and fades into the dark
+                  // ground; the text sits below it (ShareMid). Full-bleed, a
+                  // square player portrait put the eyes at ~40% height — right
+                  // where the score and headline land. A story frame gets a square
+                  // box (eyes at ~20%), a square frame the top 62%.
+                  // A backdrop holds no face: it covers the whole canvas, unmasked.
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    width: "100%",
+                    objectFit: "cover",
+                    filter: "sepia(0.32) saturate(0.85) contrast(1.05)",
+                    zIndex: 0,
+                    ...(photoLayout === "backdrop"
+                      ? { height: "100%", objectPosition: "50% 50%" }
+                      : {
+                          height: height > width ? `${width}px` : "62%",
+                          objectPosition: "50% 15%",
+                          maskImage:
+                            "linear-gradient(180deg, #000 70%, transparent)",
+                          WebkitMaskImage:
+                            "linear-gradient(180deg, #000 70%, transparent)",
+                        }),
+                  }}
+                />
+                {/* paper-grain over the photo */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    backgroundImage: GRAIN_DATA_URL,
+                    mixBlendMode: "multiply",
+                    zIndex: 0,
+                  }}
+                />
+                {/* jersey-deep gradient overlay keeps text legible */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: overlayGradient(overlay),
+                    zIndex: 1,
+                  }}
+                />
+              </>
+            )}
+
+            {decor && (
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  zIndex: 0,
+                  overflow: "hidden",
+                }}
+              >
+                {decor}
+              </div>
+            )}
+
+            <div
+              style={{
+                position: "relative",
+                zIndex: 2,
+                height: "100%",
+                display: "flex",
+                flexDirection: "column",
+                padding,
+                color: palette.text,
+              }}
+            >
+              {children}
+            </div>
           </div>
-        </div>
+        </ShareSquareContext.Provider>
       </SharePhotoContext.Provider>
     </SharePaletteContext.Provider>
   );
@@ -406,7 +411,9 @@ export const ShareFoot = ({
           flexShrink: 0,
         }}
       >
-        <span style={base}>KCVVELEWIJT.BE</span>
+        <WithSponsorPlate size={96}>
+          <span style={base}>KCVVELEWIJT.BE</span>
+        </WithSponsorPlate>
       </div>
     );
   }
@@ -435,7 +442,9 @@ export const ShareFoot = ({
         >
           {left}
         </span>
-        <span style={base}>KCVVELEWIJT.BE</span>
+        <WithSponsorPlate size={96}>
+          <span style={base}>KCVVELEWIJT.BE</span>
+        </WithSponsorPlate>
       </div>
     );
   }
@@ -462,7 +471,9 @@ export const ShareFoot = ({
       >
         {left}
       </span>
-      <span style={{ ...base, alignSelf: "flex-end" }}>KCVVELEWIJT.BE</span>
+      <WithSponsorPlate size={96} alignSelf="flex-end">
+        <span style={{ ...base, alignSelf: "flex-end" }}>KCVVELEWIJT.BE</span>
+      </WithSponsorPlate>
     </div>
   );
 };

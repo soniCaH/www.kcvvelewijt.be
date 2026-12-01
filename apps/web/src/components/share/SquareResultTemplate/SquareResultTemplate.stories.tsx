@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { SquareResultTemplate } from "./SquareResultTemplate";
+import { withMatchbal } from "../shared/share-sponsor.fixtures";
 
 const meta = {
   title: "Features/Share/SquareResultTemplate",
@@ -43,5 +44,17 @@ export const WinWithImage: Story = {
     mood: "win",
     competition: "2e Provinciale",
     imageUrl: "/images/ultras.jpg",
+  },
+};
+
+// The score shrinks from 286 to 236 so it clears the plate.
+export const WinMatchbal: Story = {
+  decorators: [withMatchbal()],
+  args: {
+    matchName: "KCVV Elewijt — Eppegem",
+    score: "3 - 1",
+    mood: "win",
+    competition: "2e Provinciale",
+    awayLogo: OPPONENT_CREST,
   },
 };

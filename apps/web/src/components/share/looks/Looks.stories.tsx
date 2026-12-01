@@ -8,6 +8,7 @@ import {
   fieldsOf,
 } from "./share-content";
 import type { ShareItem } from "./share-content";
+import { STORY_MATCHBAL, withMatchbal } from "../shared/share-sponsor.fixtures";
 
 // Fits the whole 1080-wide canvas inside the narrowest VR viewport (375 px),
 // so a baseline shows the story, not its top-left corner.
@@ -153,6 +154,55 @@ export const TicketSquareResultDonker: Story = {
     theme: "donker",
     content: flatMatch("full-time"),
   },
+};
+
+// The Matchbal plate in each look's own footer (#3925): story says
+// "Matchbal" before the logo, square shows the logo only.
+export const KaartMatchbal: Story = {
+  tags: ["vr"],
+  decorators: [withMatchbal()],
+  args: { content: flatMatch("kickoff") },
+};
+export const KaartMatchbalSquareDonker: Story = {
+  tags: ["vr"],
+  decorators: [withMatchbal()],
+  args: { content: flatMatch("full-time"), format: "square", theme: "donker" },
+};
+export const PlakboekMatchbal: Story = {
+  tags: ["vr"],
+  decorators: [withMatchbal()],
+  args: { look: "plakboek", content: flatMatch("kickoff") },
+};
+export const PlakboekMatchbalSquare: Story = {
+  tags: ["vr"],
+  decorators: [withMatchbal()],
+  args: { look: "plakboek", format: "square", content: flatMatch("full-time") },
+};
+export const AfficheMatchbal: Story = {
+  tags: ["vr"],
+  decorators: [withMatchbal()],
+  args: { look: "affiche", content: flatMatch("full-time"), theme: "donker" },
+};
+export const AfficheMatchbalSquare: Story = {
+  tags: ["vr"],
+  decorators: [withMatchbal()],
+  args: { look: "affiche", format: "square", content: flatMatch("kickoff") },
+};
+export const TicketMatchbal: Story = {
+  tags: ["vr"],
+  decorators: [withMatchbal()],
+  args: { look: "ticket", content: flatMatch("full-time") },
+};
+export const TicketMatchbalSquare: Story = {
+  tags: ["vr"],
+  decorators: [withMatchbal()],
+  args: { look: "ticket", format: "square", content: flatMatch("kickoff") },
+};
+// A Sponsor without a logo: its name in the plate.
+export const KaartMatchbalNoLogo: Story = {
+  tags: ["vr"],
+  decorators: [withMatchbal({ ...STORY_MATCHBAL, logoUrl: null })],
+  args: { content: flatMatch("kickoff") },
 };
 
 // A match moment with a squad badge: the square card stacks the crest and its

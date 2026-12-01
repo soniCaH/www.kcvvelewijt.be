@@ -7,6 +7,10 @@ import { runPromise } from "@/lib/effect/runtime";
 import { BffService } from "@/lib/effect/services/BffService";
 import { PlayerRepository } from "@/lib/repositories/player.repository";
 import {
+  SponsorRepository,
+  type MatchbalSponsorVM,
+} from "@/lib/repositories/sponsor.repository";
+import {
   ArticleRepository,
   type ShareArticleRow,
 } from "@/lib/repositories/article.repository";
@@ -42,7 +46,10 @@ const formatDateTime = (match: Match): string | undefined => {
   return match.time ? `${weekday} · ${match.time}` : weekday;
 };
 
-const toMatchOption = (match: Match): MatchOption => {
+const toMatchOption = (
+  match: Match,
+  matchbals: ReadonlyMap<string, MatchbalSponsorVM>,
+): MatchOption => {
   const home = match.home_team.name;
   const away = match.away_team.name;
   const teamLabel = match.kcvv_team_label ? ` (${match.kcvv_team_label})` : "";
@@ -55,6 +62,7 @@ const toMatchOption = (match: Match): MatchOption => {
     homeLogo: match.home_team.logo,
     awayLogo: match.away_team.logo,
     kcvvTeamLabel: match.kcvv_team_label,
+    matchbal: matchbals.get(String(match.id)),
   };
 };
 
@@ -177,8 +185,9 @@ const fetchSharePageData = async (): Promise<{
     Effect.gen(function* () {
       const bff = yield* BffService;
       const playerRepo = yield* PlayerRepository;
+      const sponsorRepo = yield* SponsorRepository;
 
-      const [windowMatches, allPlayers] = yield* Effect.all(
+      const [windowMatches, allPlayers, matchbals] = yield* Effect.all(
         [
           // Matchday-aware window: includes matches that already kicked off /
           // finished today (for goal/HT/FT/card posts) plus the next 7 days
@@ -198,11 +207,21 @@ const fetchSharePageData = async (): Promise<{
             .getMatchesWindow()
             .pipe(Effect.catchTag("HttpNotFound", () => Effect.succeed([]))),
           playerRepo.findAll(),
+          // The Matchbal plate (#3925) is extra: a failed read shares without it.
+          degradeSection(
+            sponsorRepo.findAllMatchbal(),
+            [],
+            "[share] matchbal read failed; no sponsor plate",
+          ),
         ],
-        { concurrency: 2 },
+        { concurrency: 3 },
       );
 
-      const matches = windowMatches.map(toMatchOption);
+      // Oldest first: should two Matchbals name one match, the newest wins.
+      const byMatch = new Map(
+        matchbals.map((e) => [e.matchId, e.sponsor] as const),
+      );
+      const matches = windowMatches.map((m) => toMatchOption(m, byMatch));
 
       const players: PlayerForShare[] = allPlayers.map((p) => ({
         id: p.id,

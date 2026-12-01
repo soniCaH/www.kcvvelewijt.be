@@ -1,4 +1,5 @@
 import { MONO_FONT, TOKENS } from "../constants";
+import { SponsorPlate, useShareSponsor } from "../shared/ShareSponsor";
 import {
   accentOf,
   Block,
@@ -33,7 +34,9 @@ export const AfficheLook = ({
 }: LookProps) => {
   const dark = theme === "donker";
   const sq = format === "square";
-  const footH = sq ? 88 : 120;
+  // The green footer band grows when it carries the Matchbal plate.
+  const plateExtra = sq ? 24 : 40;
+  const footH = (sq ? 88 : 120) + (useShareSponsor() ? plateExtra : 0);
   const text = dark ? TOKENS.cream : TOKENS.ink;
   const showDetail = content.detail !== "none" && content.detail !== "quote";
 
@@ -175,17 +178,23 @@ export const AfficheLook = ({
           zIndex: PINNED_Z,
         }}
       >
-        <span
-          style={{
-            fontFamily: MONO_FONT,
-            fontWeight: 700,
-            fontSize: sq ? 22 : 28,
-            letterSpacing: "0.16em",
-            color: TOKENS.cream,
-          }}
-        >
-          KCVV ELEWIJT
-        </span>
+        <SponsorPlate
+          size={sq ? 64 : 80}
+          square={sq}
+          fallback={
+            <span
+              style={{
+                fontFamily: MONO_FONT,
+                fontWeight: 700,
+                fontSize: sq ? 22 : 28,
+                letterSpacing: "0.16em",
+                color: TOKENS.cream,
+              }}
+            >
+              KCVV ELEWIJT
+            </span>
+          }
+        />
         <Cta color={TOKENS.cream} size={sq ? 22 : 28} />
       </div>
     </Canvas>

@@ -8,6 +8,8 @@ import {
   type ShareTheme,
 } from "./look-parts";
 import { buildMatchContent, type TemplateId } from "./share-content";
+import { ShareSponsorContext } from "../shared/ShareSponsor";
+import { STORY_MATCHBAL } from "../shared/share-sponsor.fixtures";
 
 // Every match moment in one look, side by side, so the owner can tune the
 // moment table (label, fill, detail — `MOMENT_STYLE` in share-content.ts) by
@@ -34,54 +36,59 @@ const MomentTable = ({
   format,
   theme,
   mood,
+  matchbal,
 }: {
   look: LookId;
   format: ShareFormat;
   theme: ShareTheme;
   mood: "win" | "draw" | "loss";
+  /** The Matchbal plate on every moment (#3925). */
+  matchbal: boolean;
 }) => {
   const Look = LOOKS.find((l) => l.id === look)!.Component;
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 16, padding: 16 }}>
-      {MOMENTS.map((template) => (
-        <div
-          key={template}
-          style={{
-            width: W * SCALE,
-            height: H[format] * SCALE,
-            overflow: "hidden",
-          }}
-        >
+    <ShareSponsorContext.Provider value={matchbal ? STORY_MATCHBAL : null}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 16, padding: 16 }}>
+        {MOMENTS.map((template) => (
           <div
+            key={template}
             style={{
-              transform: `scale(${SCALE})`,
-              transformOrigin: "top left",
+              width: W * SCALE,
+              height: H[format] * SCALE,
+              overflow: "hidden",
             }}
           >
-            <Look
-              content={buildMatchContent({
-                template,
-                matchName: "KCVV Elewijt — FC Opponent",
-                score: "2 - 1",
-                minute: "67",
-                mood,
-                competition: "3de Provinciale B",
-                dateTime: "Zaterdag · 20:00",
-                awayLogo: "/images/logo-flat.png",
-                squad: "A",
-                playerName: "Jan Peeters",
-              })}
-              format={format}
-              theme={theme}
-              wash="normaal"
-              coverMode="foto"
-              blocks={{}}
-              fallbackIndex={0}
-            />
+            <div
+              style={{
+                transform: `scale(${SCALE})`,
+                transformOrigin: "top left",
+              }}
+            >
+              <Look
+                content={buildMatchContent({
+                  template,
+                  matchName: "KCVV Elewijt — FC Opponent",
+                  score: "2 - 1",
+                  minute: "67",
+                  mood,
+                  competition: "3de Provinciale B",
+                  dateTime: "Zaterdag · 20:00",
+                  awayLogo: "/images/logo-flat.png",
+                  squad: "A",
+                  playerName: "Jan Peeters",
+                })}
+                format={format}
+                theme={theme}
+                wash="normaal"
+                coverMode="foto"
+                blocks={{}}
+                fallbackIndex={0}
+              />
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </ShareSponsorContext.Provider>
   );
 };
 
@@ -90,7 +97,13 @@ const meta = {
   component: MomentTable,
   parameters: { layout: "fullscreen" },
   tags: ["autodocs"],
-  args: { look: "kaart", format: "story", theme: "licht", mood: "win" },
+  args: {
+    look: "kaart",
+    format: "story",
+    theme: "licht",
+    mood: "win",
+    matchbal: false,
+  },
   argTypes: {
     look: { control: "inline-radio", options: LOOKS.map((l) => l.id) },
     format: { control: "inline-radio", options: ["story", "square"] },
@@ -110,3 +123,4 @@ export const SquareDonker: Story = {
   args: { format: "square", theme: "donker" },
 };
 export const Verloren: Story = { args: { mood: "loss" } };
+export const Matchbal: Story = { args: { matchbal: true } };

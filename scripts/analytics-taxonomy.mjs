@@ -224,10 +224,11 @@ export const params = [
     registered: false,
   },
   // ── Share tool (#3539) ──────────────────────────────────────────────────
-  // `share_image_saved`. Reuses `article_type` / `event_type` above (registered
-  // dimensions); the other nine are forwarded by the GA4 tag as unregistered
-  // params (one DLV + one tag row each, `registered: false`): visible in
-  // DebugView, no custom dimension (the 50-dimension cap is full).
+  // `share_image_saved`. Reuses `article_type` / `event_type` and, for the
+  // Matchbal plate (#3925), `sponsor_id` above (registered dimensions); the
+  // other nine are forwarded by the GA4 tag as unregistered params (one DLV +
+  // one tag row each, `registered: false`): visible in DebugView, no custom
+  // dimension (the 50-dimension cap is full).
   {
     parameterName: "content_type",
     displayName: "Share content type",

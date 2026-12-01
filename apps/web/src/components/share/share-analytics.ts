@@ -1,4 +1,5 @@
 import { trackEvent } from "@/lib/analytics/track-event";
+import { hashMemberId } from "@/lib/analytics/hash-member-id";
 import type { BlockLayout } from "./looks/block-layout";
 import type {
   CoverMode,
@@ -22,7 +23,9 @@ import type { AnyLook, ShareMode } from "./SharePage/story-session";
  * 50-dimension cap is full).
  *
  * Privacy: no ids, slugs, names or titles — only the item's type and the
- * editor's style choices.
+ * editor's style choices. The one id is the Matchbal sponsor's (#3925),
+ * hashed the way the sponsor wall hashes it, and only when its plate was on
+ * the saved card.
  */
 
 /** The spec's template values: `TemplateId`s are kebab-case, GA4 snake_case. */
@@ -56,6 +59,8 @@ export interface ShareImageSaved {
   blocks: BlockLayout;
   /** An AI picture or the event fallback filled the photo slot. */
   fallbackUsed: boolean;
+  /** The Matchbal sponsor whose plate was on the card; `null` without one. */
+  sponsorId: string | null;
 }
 
 export const trackShareImageSaved = (saved: ShareImageSaved): void => {
@@ -76,5 +81,6 @@ export const trackShareImageSaved = (saved: ShareImageSaved): void => {
       (b) => b.x !== 0 || b.y !== 0 || b.layer === "achter",
     ),
     fallback_used: saved.fallbackUsed,
+    ...(saved.sponsorId && { sponsor_id: hashMemberId(saved.sponsorId) }),
   });
 };

@@ -1,4 +1,5 @@
 import { MONO_FONT, TOKENS } from "../constants";
+import { SponsorPlate } from "../shared/ShareSponsor";
 import {
   accentOf,
   Block,
@@ -200,9 +201,13 @@ export const TicketLook = ({
               display: "flex",
               justifyContent: "flex-end",
               alignItems: "center",
+              gap: 24,
               zIndex: PINNED_Z,
             }}
           >
+            <span style={{ marginRight: "auto", display: "flex" }}>
+              <SponsorPlate size={sq ? 68 : 72} square={sq} />
+            </span>
             <Cta color={tText} size={sq ? 20 : 28} />
           </div>
         </div>
