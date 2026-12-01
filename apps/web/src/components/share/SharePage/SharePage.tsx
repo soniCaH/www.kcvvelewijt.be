@@ -861,7 +861,7 @@ const ShareTool = ({
   useEffect(() => {
     return () => {
       // A pick still shrinking must not create a URL nobody revokes.
-      uploadPickRef.current++;
+      uploadPickRef.current += 1;
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
       if (uploadUrlRef.current) URL.revokeObjectURL(uploadUrlRef.current);
     };
