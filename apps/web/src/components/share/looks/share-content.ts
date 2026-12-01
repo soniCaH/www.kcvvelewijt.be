@@ -37,6 +37,12 @@ export const TEMPLATE_IDS = [
 ] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
+/** The moments look W also draws on a square canvas: its two square cards (#3930). */
+export const SQUARE_W_MOMENTS = ["kickoff", "full-time"] as const;
+export type SquareWMoment = (typeof SQUARE_W_MOMENTS)[number];
+export const isSquareWMoment = (id: TemplateId): id is SquareWMoment =>
+  SQUARE_W_MOMENTS.some((m) => m === id);
+
 export type ShareContentKind = "match" | "article" | "event";
 
 /** The one detail a type carries in every look (spec colour + detail tables). */

@@ -56,6 +56,7 @@ import {
   buildEventContent,
   buildMatchContent,
   fieldsOf,
+  isSquareWMoment,
   type ShareFields,
   type ShareItem,
   type TemplateId,
@@ -186,7 +187,6 @@ const TEMPLATES: TemplateMeta[] = [
     "red-card-kcvv",
     "Rode Kaart KCVV",
     Square,
-
     { player: true, minute: true },
     "fill-card-red text-card-red",
   ),
@@ -194,7 +194,6 @@ const TEMPLATES: TemplateMeta[] = [
     "red-card-opponent",
     "Rode Kaart Teg.",
     Square,
-
     { minute: true },
     "fill-card-red text-card-red",
   ),
@@ -202,7 +201,6 @@ const TEMPLATES: TemplateMeta[] = [
     "yellow-card-kcvv",
     "Gele Kaart KCVV",
     Square,
-
     { player: true, minute: true },
     "fill-warm text-warm",
   ),
@@ -210,14 +208,10 @@ const TEMPLATES: TemplateMeta[] = [
     "yellow-card-opponent",
     "Gele Kaart Teg.",
     Square,
-
     { minute: true },
     "fill-warm text-warm",
   ),
 ];
-
-/** The moments look W also draws on a square canvas: its two square cards. */
-const SQUARE_W_MOMENTS: TemplateId[] = ["kickoff", "full-time"];
 
 export interface SharePageProps {
   matches: MatchOption[];
@@ -745,7 +739,7 @@ const ShareTool = ({
     (l) =>
       l.id !== "wedstrijd" ||
       (mode === "match" &&
-        (aspect === "story" || SQUARE_W_MOMENTS.includes(selectedTemplateId))),
+        (aspect === "story" || isSquareWMoment(selectedTemplateId))),
   );
   const activeLook = fittingLooks.some((l) => l.id === look)
     ? look
@@ -753,7 +747,7 @@ const ShareTool = ({
   const isW = activeLook === "wedstrijd";
   const visibleTemplates =
     isW && aspect === "square"
-      ? TEMPLATES.filter((t) => SQUARE_W_MOMENTS.includes(t.id))
+      ? TEMPLATES.filter((t) => isSquareWMoment(t.id))
       : TEMPLATES;
   const selectedPlayer = players.find((p) => p.id === selectedPlayerId);
   // An id from an unambiguous datalist pick wins over the (possibly
@@ -839,11 +833,7 @@ const ShareTool = ({
     setAspect(next);
     // A–E draw every moment in both formats; W draws two on a square, so a
     // W story on another moment moves to Aftrap.
-    if (
-      isW &&
-      next === "square" &&
-      !SQUARE_W_MOMENTS.includes(selectedTemplateId)
-    ) {
+    if (isW && next === "square" && !isSquareWMoment(selectedTemplateId)) {
       setSelectedTemplateId("kickoff");
       setBlocks(NO_BLOCKS);
       resetTemplateFields();
