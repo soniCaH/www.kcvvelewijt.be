@@ -552,7 +552,7 @@ One of the five visual styles a story is drawn in: **A Kaart**, **B Plakboek**, 
 
 ### Share moment
 
-The moment a match story tells: the `TemplateId` (`kickoff`, `halftime`, `full-time`, `goal-kcvv`, `goal-opponent`, the four card ids, `square-pre-game`, `square-result`). It picks the story's label, fill and detail from the `MOMENT_STYLE` table in `looks/share-content.ts`, in every look. A full-time moment also carries a mood (win / draw / loss).
+The moment a match story tells: the `TemplateId` (`kickoff`, `halftime`, `full-time`, `goal-kcvv`, `goal-opponent`, the four card ids: nine). Look W draws `kickoff` and `full-time` as its square cards on a square canvas, and a stored `square-pre-game` / `square-result` reads back as those two. It picks the story's label, fill and detail from the `MOMENT_STYLE` table in `looks/share-content.ts`, in every look. A full-time moment also carries a mood (win / draw / loss).
 
 ### Movable block
 

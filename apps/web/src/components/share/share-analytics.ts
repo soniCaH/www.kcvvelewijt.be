@@ -7,7 +7,11 @@ import type {
   ShareTheme,
   WashStep,
 } from "./looks/look-parts";
-import type { TemplateId } from "./looks/share-content";
+import {
+  isSquareWMoment,
+  type SquareWMoment,
+  type TemplateId,
+} from "./looks/share-content";
 import type { AnyLook, ShareMode } from "./SharePage/story-session";
 
 /**
@@ -39,9 +43,18 @@ const TEMPLATE_PARAM: Record<TemplateId, string> = {
   "yellow-card-opponent": "yellow_card_opponent",
   "red-card-kcvv": "red_card_kcvv",
   "red-card-opponent": "red_card_opponent",
-  "square-pre-game": "square_pregame",
-  "square-result": "square_result",
 };
+
+/** Look W's square cards keep their own spec values (#3930). */
+const SQUARE_W_PARAM: Record<SquareWMoment, string> = {
+  kickoff: "square_pregame",
+  "full-time": "square_result",
+};
+
+const templateParam = ({ template, look, format }: ShareImageSaved) =>
+  look === "wedstrijd" && format === "square" && isSquareWMoment(template)
+    ? SQUARE_W_PARAM[template]
+    : TEMPLATE_PARAM[template];
 
 export interface ShareImageSaved {
   mode: ShareMode;
@@ -69,7 +82,7 @@ export const trackShareImageSaved = (saved: ShareImageSaved): void => {
     content_type: mode,
     ...(mode === "article" && { article_type: saved.itemType }),
     ...(mode === "event" && { event_type: saved.itemType }),
-    ...(mode === "match" && { template: TEMPLATE_PARAM[saved.template] }),
+    ...(mode === "match" && { template: templateParam(saved) }),
     look,
     ...(look !== "wedstrijd" && { theme: saved.theme }),
     ...(look === "affiche" && { wash: saved.wash }),

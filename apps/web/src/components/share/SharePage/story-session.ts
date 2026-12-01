@@ -104,6 +104,12 @@ const oneOf = <T extends string>(
 ): T => {
   return allowed.find((a) => a === v) ?? fallback;
 };
+/** Look W's two square templates were merged into their moment (#3930). */
+const momentOfStored = (v: unknown) => {
+  if (v === "square-pre-game") return "kickoff";
+  if (v === "square-result") return "full-time";
+  return v;
+};
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 
 /** A stored layout, keeping only blocks with numeric offsets (in order). */
@@ -129,7 +135,7 @@ const storyOf = (s: Record<string, unknown>): StoryInProgress => {
   return {
     day: text(s.day),
     mode: oneOf(s.mode, ["match", "article", "event"], "match"),
-    template: oneOf(s.template, TEMPLATE_IDS, "goal-kcvv"),
+    template: oneOf(momentOfStored(s.template), TEMPLATE_IDS, "goal-kcvv"),
     format: oneOf(s.format, ["story", "square"], "story"),
     theme: oneOf(s.theme, ["licht", "donker"], "licht"),
     wash: oneOf(s.wash, ["zacht", "normaal", "sterk"], "normaal"),
