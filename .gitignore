@@ -12,6 +12,9 @@ node_modules/
 
 # testing
 coverage/
+# Stryker mutation testing spike (#3947)
+.stryker-tmp/
+**/reports/mutation/
 
 # next.js
 .next/
