@@ -96,11 +96,26 @@ export const getRankingHandler = (
   });
 };
 
+// SPIKE #3954: read-at-group-build. The services are read ONCE, when the
+// group layer is built, and the handler closes over them. Nothing here is a
+// per-request requirement, so the entry point needs only `Layer.provide`.
+// `getRankingHandler` and the cache helper still ask for their services by
+// tag, so the handler hands the captured ones back in.
 export const RankingApiLive = HttpApiBuilder.group(
   PsdApi,
   "ranking",
-  (handlers) =>
-    handlers.handle("getRanking", ({ params: { teamId } }) =>
-      withErrorMapping(getRankingHandler(teamId)),
-    ),
+  Effect.fn(function* (handlers) {
+    const psd = yield* PsdService;
+    const kv = yield* KvCacheService;
+    const gate = yield* PsdGateService;
+    const env = yield* WorkerEnvTag;
+    return handlers.handle("getRanking", ({ params: { teamId } }) =>
+      withErrorMapping(getRankingHandler(teamId)).pipe(
+        Effect.provideService(PsdService, psd),
+        Effect.provideService(KvCacheService, kv),
+        Effect.provideService(PsdGateService, gate),
+        Effect.provideService(WorkerEnvTag, env),
+      ),
+    );
+  }),
 );

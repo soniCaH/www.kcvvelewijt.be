@@ -70,8 +70,9 @@ const worker = (getRanking: PsdServiceInterface["getRanking"]) => {
       SearchApiLive,
       FormsApiLive,
     ]),
-    // The other five groups need services this slice does not fake.
-    HttpRouter.provideRequest(services as never),
+    // SPIKE #3954: the ranking group reads its services at group build, so a
+    // plain `Layer.provide` is enough. The other five groups are not called.
+    Layer.provide(services as never),
     Layer.provide(HttpServer.layerServices),
   );
   return HttpRouter.toWebHandler(app as never, { disableLogger: true });

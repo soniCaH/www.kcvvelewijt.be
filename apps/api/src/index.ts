@@ -93,7 +93,11 @@ const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
       SearchApiLive,
       FormsApiLive,
     ]),
+    // SPIKE #3954: the five groups not yet ported still read services in
+    // handler bodies, so they keep `provideRequest`. The ranking group reads
+    // at group build and takes the same layer through a plain `Layer.provide`.
     HttpRouter.provideRequest(services),
+    Layer.provide(services),
     Layer.provide(HttpServer.layerServices),
   );
 };
