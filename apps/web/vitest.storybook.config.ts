@@ -65,7 +65,26 @@ declare module "vitest" {
 // testing-ops.md` → "Opt-in via the `vr` tag"). This project never captures
 // a screenshot and never touches `test/vr/__snapshots__/`.
 export default defineConfig({
-  plugins: [storybookTest({ configDir: path.join(dirname, ".storybook") })],
+  plugins: [
+    storybookTest({ configDir: path.join(dirname, ".storybook") }),
+    // SPIKE 3955: on Storybook 11 the framework alias for `react` wins over
+    // `resolve.alias` below. A late config hook puts this one in front.
+    {
+      name: "spike-3955-react-compiler-runtime",
+      enforce: "post",
+      config: () => ({
+        resolve: {
+          alias: [
+            {
+              find: /^react\/compiler-runtime$/,
+              replacement:
+                require.resolve("next/dist/compiled/react/compiler-runtime.js"),
+            },
+          ],
+        },
+      }),
+    },
+  ],
   resolve: {
     alias: {
       "@": path.resolve(dirname, "./src"),
