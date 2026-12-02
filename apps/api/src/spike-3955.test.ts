@@ -10,7 +10,11 @@ import { HttpApiTest } from "effect/http-api";
 import { PsdApi, type RankingTable } from "@kcvv/api-contract";
 import { RankingApiLive } from "./handlers/ranking";
 import { PsdService, type PsdServiceInterface } from "./psd/service";
-import { KvCacheService, type KvCacheInterface } from "./cache/kv-cache";
+import {
+  KvCacheService,
+  TypedKvCacheService,
+  type KvCacheInterface,
+} from "./cache/kv-cache";
 import { noopDurableKv } from "./test-helpers/kv-cache-mock";
 import { makeTestEnvLayer } from "./test-helpers/env-layer";
 import { PsdGateTest } from "./psd/gate";
@@ -30,9 +34,13 @@ const kv: KvCacheInterface = {
 
 describe("spike 3955: seam test shapes on Vitest 4", () => {
   it("handler test: HttpApiTest gives a typed client over fake services", async () => {
-    const services = Layer.succeed(PsdService, {
-      getRanking: () => Effect.succeed([table]),
-    } as unknown as PsdServiceInterface).pipe(
+    // SPIKE #3957: the group now reads `TypedKvCacheService` too.
+    const services = Layer.mergeAll(
+      Layer.succeed(PsdService, {
+        getRanking: () => Effect.succeed([table]),
+      } as unknown as PsdServiceInterface),
+      TypedKvCacheService.layerWithoutDependencies,
+    ).pipe(
       Layer.provideMerge(PsdGateTest),
       Layer.provideMerge(Layer.succeed(KvCacheService, kv)),
       Layer.provideMerge(makeTestEnvLayer({})),

@@ -19,7 +19,11 @@ import { RelatedApiLive } from "./handlers/related";
 import { SearchApiLive } from "./handlers/search";
 import { FormsApiLive } from "./handlers/forms";
 import { PsdService, type PsdServiceInterface } from "./psd/service";
-import { KvCacheService, type KvCacheInterface } from "./cache/kv-cache";
+import {
+  KvCacheService,
+  TypedKvCacheService,
+  type KvCacheInterface,
+} from "./cache/kv-cache";
 import { noopDurableKv } from "./test-helpers/kv-cache-mock";
 import { testEnvLayer } from "./test-helpers/env-layer";
 import { PsdGateTest } from "./psd/gate";
@@ -54,11 +58,16 @@ const kv: KvCacheInterface = {
 
 const worker = (getRanking: PsdServiceInterface["getRanking"]) => {
   // Every service a handler body yields goes in here, per request.
-  const services = Layer.mergeAll(
-    Layer.succeed(PsdService, { getRanking } as PsdServiceInterface),
-    Layer.succeed(KvCacheService, kv),
-    PsdGateTest,
-    testEnvLayer,
+  // SPIKE #3957: the ranking group now reads `TypedKvCacheService` too.
+  const services = TypedKvCacheService.layerWithoutDependencies.pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        Layer.succeed(PsdService, { getRanking } as PsdServiceInterface),
+        Layer.succeed(KvCacheService, kv),
+        PsdGateTest,
+        testEnvLayer,
+      ),
+    ),
   );
   // The whole API must be implemented, or the layer does not build.
   const app = HttpApiBuilder.layer(PsdApi).pipe(

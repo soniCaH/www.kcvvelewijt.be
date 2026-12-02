@@ -17,7 +17,7 @@ import { PsdTeamClientLive } from "./sync/psd-team-client";
 import { PsdServiceLive } from "./psd/service";
 import { PsdGateLive } from "./psd/gate";
 import { BackgroundRunnerLive } from "./psd/background-live";
-import { KvCacheLive } from "./cache/kv-cache";
+import { KvCacheLive, TypedKvCacheService } from "./cache/kv-cache";
 import { MatchesApiLive } from "./handlers/matches";
 import { OpponentApiLive } from "./handlers/opponent";
 import { RankingApiLive } from "./handlers/ranking";
@@ -73,6 +73,9 @@ const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
     Layer.provideMerge(VectorizeServiceLive),
     Layer.provideMerge(AiAnswerServiceLive),
     Layer.provideMerge(PsdServiceLive),
+    // SPIKE #3957: the ranking group reads the cache logic as a service. Its
+    // layer reads the runner at build, so it sits above the runner.
+    Layer.provideMerge(TypedKvCacheService.layerWithoutDependencies),
     // The SWR background runner keeps the read path fresh without storming
     // PSD (#2328).
     Layer.provideMerge(BackgroundRunnerLive(env, ctx)),

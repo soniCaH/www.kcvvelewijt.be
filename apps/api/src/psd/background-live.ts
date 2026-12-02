@@ -60,3 +60,33 @@ const makeBackgroundRunner = (
 
 export const BackgroundRunnerLive = (env: WorkerEnv, ctx: ExecutionContext) =>
   Layer.succeed(BackgroundRunnerService, makeBackgroundRunner(env, ctx));
+
+/**
+ * SPIKE #3957: the thin runner of decision 3 (#3956). No second service
+ * stack: a refresh already holds its services, so it gets only the env layer
+ * (the config provider). A refresh that still asks for a service by tag dies
+ * here with "Service not found"; the cast hides that from the compiler on
+ * purpose, the proof test is what catches it.
+ */
+export const BackgroundRunnerThinLive = (
+  env: WorkerEnv,
+  ctx: Pick<ExecutionContext, "waitUntil">,
+) =>
+  Layer.succeed(BackgroundRunnerService, {
+    fork: (label, effect) =>
+      Effect.sync(() => {
+        ctx.waitUntil(
+          Effect.runPromise(
+            Effect.provide(
+              effect as Effect.Effect<void, unknown>,
+              WorkerEnvLive(env),
+            ),
+          ).catch((e: unknown) =>
+            console.error(
+              `[bg:${label}]`,
+              e instanceof Error ? (e.stack ?? e.message) : String(e),
+            ),
+          ),
+        );
+      }),
+  });

@@ -15,7 +15,6 @@ import { OpponentApiLive } from "./handlers/opponent";
 import { RelatedApiLive } from "./handlers/related";
 import { SearchApiLive } from "./handlers/search";
 import { FormsApiLive } from "./handlers/forms";
-import { WorkerEnvTag } from "./env";
 import { PsdGateService } from "./psd/gate";
 import { RankingApiLive } from "./handlers/ranking";
 import { PsdService, PsdServiceLive } from "./psd/service";
@@ -25,6 +24,7 @@ import {
   HARD_TTL_LONG,
   TTL,
   KvCacheService,
+  TypedKvCacheService,
   type KvCacheInterface,
 } from "./cache/kv-cache";
 import { noopDurableKv } from "./test-helpers/kv-cache-mock";
@@ -66,8 +66,13 @@ const servicesOf = (
   psd: Layer.Layer<PsdService, never, KvCacheService | PsdGateService>,
   kv: KvCacheInterface,
   env: Partial<TestEnv>,
+  extra:
+    Layer.Layer<never> | Layer.Layer<BackgroundRunnerService> = Layer.empty,
 ) =>
-  psd.pipe(
+  // SPIKE #3957: the group now reads `TypedKvCacheService`, whose layer reads
+  // the optional runner at build, so the runner sits below it.
+  Layer.mergeAll(psd, TypedKvCacheService.layerWithoutDependencies).pipe(
+    Layer.provideMerge(extra),
     Layer.provideMerge(PsdGateTest),
     Layer.provideMerge(Layer.succeed(KvCacheService, kv)),
     Layer.provideMerge(makeTestEnvLayer(env)),
@@ -89,7 +94,7 @@ const worker = (
       SearchApiLive,
       FormsApiLive,
     ]),
-    Layer.provide(Layer.merge(servicesOf(psd, kv, env), extra)),
+    Layer.provide(servicesOf(psd, kv, env, extra)),
     Layer.provide(HttpServer.layerServices),
   );
   return HttpRouter.toWebHandler(app as never, { disableLogger: true }).handler;
@@ -101,12 +106,12 @@ const get = (handler: ReturnType<typeof worker>, path = "/ranking/7") =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe("read-at-group-build: ranking under a plain Layer.provide", () => {
-  it("type: the group asks for its four services at build, and for nothing once they are provided", () => {
+  it("type: the group asks for its three services at build, and for nothing once they are provided", () => {
     expectTypeOf(RankingApiLive).toEqualTypeOf<
       Layer.Layer<
         HttpApiGroup.Service<"psd", "ranking">,
         never,
-        PsdService | KvCacheService | PsdGateService | WorkerEnvTag
+        PsdService | KvCacheService | TypedKvCacheService
       >
     >();
     const provided = RankingApiLive.pipe(
@@ -207,8 +212,8 @@ describe("read-at-group-build: ranking under a plain Layer.provide", () => {
   it("an optional service read in the handler body (the SWR runner) is found, though the group never names it", async () => {
     // `HttpApiBuilder.group` hands its whole build context to every handler
     // (effect 4.1.7, `http-api/HttpApiBuilder.ts` lines 166 and 176).
-    // `getOrFetch` reads `Effect.serviceOption(BackgroundRunnerService)` at
-    // request time. Stale value in KV → a refresh is forked on the runner.
+    // Since #3957 `TypedKvCacheService` reads the optional runner once, at
+    // build. Stale value in KV → a refresh is forked on the runner.
     const forks: string[] = [];
     const runner: BackgroundRunner = {
       fork: (label) => Effect.sync(() => void forks.push(label)),
