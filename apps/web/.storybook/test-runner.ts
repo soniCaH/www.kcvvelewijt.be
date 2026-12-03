@@ -371,11 +371,16 @@ const waitForFontsSettled = async (timeoutMs: number) => {
 // per-viewport query string makes every image a new resource, so it is
 // fetched and decoded fresh at this viewport, whatever came before: one PNG in
 // 24 runs, even after desktop → tablet → mobile.
-const freshImageDecodes = (viewport: string) => {
+// The page outlives the story, though: every story of a file runs in the same
+// page. A viewport-only tag gave the KCVV crest on every share look one URL,
+// so a story could reuse the decode an earlier story made at another crest
+// size, or not, at random (flake ledger row 37). `tag` is the story id plus
+// the viewport, so no two stories share a resource.
+const freshImageDecodes = (tag: string) => {
   const bust = (url: string) => {
     if (url.startsWith("data:") || url.startsWith("blob:")) return url;
     const next = new URL(url, location.href);
-    next.searchParams.set("__vr", viewport);
+    next.searchParams.set("__vr", tag);
     return next.href;
   };
   const bustSrcset = (srcset: string) =>
@@ -947,7 +952,7 @@ const config: TestRunnerConfig = {
       for (const name of requestedViewports) {
         const vp = VIEWPORTS[name];
         await page.setViewportSize(vp);
-        await page.evaluate(freshImageDecodes, name);
+        await page.evaluate(freshImageDecodes, `${context.id}--${name}`);
         // `page.setViewportSize` returns as soon as the browser has accepted the
         // resize, but CSS reflow + the next paint pass happen asynchronously.
         // Poll on the document's own `clientWidth` so we don't proceed until the
