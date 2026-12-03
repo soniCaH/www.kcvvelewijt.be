@@ -33,6 +33,7 @@ const makePageRow = (
     heroImageUrl: null,
     metaDescription: null,
     ogImageUrl: null,
+    closingCta: null,
     body: [
       {
         _type: "block",

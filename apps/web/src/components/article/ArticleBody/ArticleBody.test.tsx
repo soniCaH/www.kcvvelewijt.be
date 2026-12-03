@@ -122,6 +122,55 @@ describe("<ArticleBody>", () => {
       expect(container.querySelector('[data-tone="ink"]')).toBeNull();
     });
 
+    it("skips DropCap when dropCap is false (#3911)", () => {
+      const content = [
+        paragraph("Eerste alinea."),
+        paragraph("Tweede alinea."),
+      ];
+      const { container } = render(
+        <ArticleBody content={content} dropCap={false} />,
+      );
+      expect(container.querySelector('[data-tone="ink"]')).toBeNull();
+      expect(screen.getByText("Eerste alinea.")).toBeInTheDocument();
+    });
+
+    it("omits the EndMark when endMark is false (#3911)", () => {
+      const content = [paragraph("Een alinea.")];
+      const { rerender } = render(<ArticleBody content={content} />);
+      expect(screen.getByText("EINDE ARTIKEL")).toBeInTheDocument();
+      rerender(<ArticleBody content={content} endMark={false} />);
+      expect(screen.queryByText("EINDE ARTIKEL")).not.toBeInTheDocument();
+    });
+
+    it("renders the page-only document blocks (#3911)", () => {
+      const content = [
+        {
+          _type: "infoBox",
+          _key: "ib",
+          headline: "Elk kind moet zich veilig voelen.",
+        },
+        {
+          _type: "documentGroup",
+          _key: "dg",
+          title: "Samen veilig",
+          documents: [
+            {
+              _key: "d1",
+              title: "Trots op 55",
+              audience: "Iedereen",
+              pageCount: 1,
+              fileUrl: "https://cdn.sanity.io/files/a/b/trots.pdf",
+            },
+          ],
+        },
+      ] as unknown as PortableTextBlock[];
+      render(<ArticleBody content={content} />);
+      expect(
+        screen.getByText("Elk kind moet zich veilig voelen."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Trots op 55.")).toBeInTheDocument();
+    });
+
     it("skips DropCap when the body is empty", () => {
       const { container } = render(<ArticleBody content={[]} />);
       expect(container.querySelector('[data-tone="ink"]')).toBeNull();

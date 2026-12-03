@@ -1,0 +1,53 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ExternalMark } from "@/components/design-system/ExternalMark";
+import { cn } from "@/lib/utils/cn";
+
+/**
+ * The `link` mark for the Page blocks that carry their own text (`documentCard`
+ * intro and extra, `infoBox` body, #3911). A root-relative href is a route
+ * (`<Link>`); `http(s):` opens a new tab; `mailto:`/`tel:` stay plain anchors.
+ *
+ * `light` is the cream-surface marker (`.prose-link`). `dark` is for the
+ * `jersey-deep-dark` box: there the marker is invisible, because the link used
+ * to take the text's own colour, so a dark link is warm yellow and underlined
+ * (the underline carries it for readers who cannot tell the colours apart).
+ */
+export const PageBlockLink = ({
+  tone,
+  href,
+  children,
+}: {
+  tone: "light" | "dark";
+  href?: string;
+  children?: ReactNode;
+}) => {
+  const target = href ?? "#";
+  const isExternal = /^https?:/i.test(target);
+  const className =
+    tone === "light"
+      ? "prose-link"
+      : cn(
+          "text-warm font-semibold underline underline-offset-4",
+          "hover-underline-thicken",
+        );
+
+  if (target.startsWith("/")) {
+    return (
+      <Link href={target} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a
+      href={target}
+      className={className}
+      target={isExternal ? "_blank" : undefined}
+      rel={isExternal ? "noopener noreferrer" : undefined}
+    >
+      {children}
+      {isExternal && tone === "light" ? <ExternalMark /> : null}
+    </a>
+  );
+};

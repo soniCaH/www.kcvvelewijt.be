@@ -38,6 +38,7 @@ const makePage = (overrides: Partial<PageVM> = {}): PageVM => {
     heroImageUrl: null,
     metaDescription: null,
     ogImageUrl: null,
+    closingCta: null,
     body: [
       {
         _type: "block" as const,
@@ -213,6 +214,120 @@ describe("/club/[slug] page", () => {
     expect(
       screen.queryByRole("link", { name: /naar het formulier/i }),
     ).not.toBeInTheDocument();
+  });
+
+  describe("closingCta (#3911)", () => {
+    const closingCta = {
+      heading: "Staat je vraag er niet bij?",
+      emphasis: "er niet bij",
+      lead: "Op de hulppagina vind je altijd de juiste persoon.",
+      buttonLabel: "Naar de hulppagina",
+      href: "/hulp",
+    };
+
+    it("renders the shared <CtaBand> after the body, with the emphasis and the button", async () => {
+      mockFindBySlug.mockReturnValue(Effect.succeed(makePage({ closingCta })));
+
+      const page = await DynamicClubPage({
+        params: Promise.resolve({ slug: "downloads" }),
+      });
+      const { container } = render(page);
+
+      const band = screen.getByRole("region", {
+        name: "Staat je vraag er niet bij?",
+      });
+      expect(band).toHaveTextContent(closingCta.lead);
+      expect(
+        screen.getByRole("link", { name: /naar de hulppagina/i }),
+      ).toHaveAttribute("href", "/hulp");
+      expect(band).toHaveTextContent("er niet bij");
+      // After the body, and the body gives back its bottom step above the band.
+      const body = container.querySelector('[data-article-body="true"]')!;
+      expect(
+        body.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(body.className).toContain("pb-10");
+    });
+
+    it("renders no band when the page has none", async () => {
+      mockFindBySlug.mockReturnValue(Effect.succeed(makePage()));
+
+      const page = await DynamicClubPage({
+        params: Promise.resolve({ slug: "downloads" }),
+      });
+      const { container } = render(page);
+
+      expect(screen.queryByRole("region")).not.toBeInTheDocument();
+      expect(
+        container.querySelector('[data-article-body="true"]')!.className,
+      ).not.toContain("pb-10");
+    });
+
+    it("renders no band from a half-filled object", async () => {
+      mockFindBySlug.mockReturnValue(
+        Effect.succeed(
+          makePage({
+            closingCta: {
+              heading: "Alleen een kop",
+              emphasis: null,
+              lead: null,
+              buttonLabel: null,
+              href: null,
+            },
+          }),
+        ),
+      );
+
+      const page = await DynamicClubPage({
+        params: Promise.resolve({ slug: "downloads" }),
+      });
+      render(page);
+
+      expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    });
+  });
+
+  it("drops the drop cap and the EINDE ARTIKEL closer on a page of document cards (#3911)", async () => {
+    const documentGroup = {
+      _type: "documentGroup" as const,
+      _key: "g1",
+      title: "Samen veilig en respectvol",
+      documents: [],
+      fileUrl: null,
+      fileSize: null,
+      fileMimeType: null,
+      fileOriginalFilename: null,
+      asset: null,
+    };
+    const plain = makePage();
+    mockFindBySlug.mockReturnValue(
+      Effect.succeed(makePage({ body: [...plain.body!, documentGroup] })),
+    );
+
+    const page = await DynamicClubPage({
+      params: Promise.resolve({ slug: "reglementen" }),
+    });
+    const { container } = render(page);
+
+    expect(screen.getByText("Page content")).toBeInTheDocument();
+    expect(
+      container.querySelector('[data-article-body="true"] p[data-tone="ink"]'),
+    ).toBeNull();
+    expect(screen.queryByText("EINDE ARTIKEL")).not.toBeInTheDocument();
+  });
+
+  it("keeps the drop cap and the closer on an ordinary page (#3911)", async () => {
+    mockFindBySlug.mockReturnValue(Effect.succeed(makePage()));
+
+    const page = await DynamicClubPage({
+      params: Promise.resolve({ slug: "downloads" }),
+    });
+    const { container } = render(page);
+
+    expect(screen.getByText("EINDE ARTIKEL")).toBeInTheDocument();
+    expect(
+      container.querySelector('[data-article-body="true"] p[data-tone="ink"]'),
+    ).not.toBeNull();
   });
 
   it("corrects the breadcrumb JSON-LD parent label from 'Club' to 'De club' (#2570)", async () => {

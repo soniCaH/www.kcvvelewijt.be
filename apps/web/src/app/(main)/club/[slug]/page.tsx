@@ -89,6 +89,12 @@ const DynamicClubPage = async ({ params }: Props) => {
   if (!page) return notFound();
 
   const body = (page.body ?? []) as PortableTextBlock[];
+  // A page of document cards is an index, not an article: no drop cap and no
+  // "EINDE ARTIKEL" closer (#3911).
+  const isDocumentIndex = body.some((block) => block._type === "documentGroup");
+  const cta = page.closingCta;
+  const closingCta =
+    cta?.heading && cta.lead && cta.buttonLabel && cta.href ? cta : null;
 
   return (
     <div className="bg-cream min-h-screen">
@@ -123,12 +129,34 @@ const DynamicClubPage = async ({ params }: Props) => {
         <ArticleBody
           className={cn(
             "article-body",
-            // The membership page's body sits above a `<CtaBand>` seam, so
-            // its bottom side gives back a step (#3306). Its top is under
-            // the hero seam, an opening, and keeps `<ArticleBody>`'s own air.
-            slug === MEMBERSHIP_INFO_SLUG && "pb-10 sm:pb-14",
+            // A body that sits above a `<CtaBand>` seam gives its bottom side
+            // back a step (#3306): the membership page's hard-coded band and a
+            // page's own `closingCta` (#3911). Its top is under the hero seam,
+            // an opening, and keeps `<ArticleBody>`'s own air.
+            (slug === MEMBERSHIP_INFO_SLUG || closingCta) && "pb-10 sm:pb-14",
           )}
           content={body}
+          dropCap={!isDocumentIndex}
+          endMark={!isDocumentIndex}
+        />
+      ) : null}
+
+      {closingCta ? (
+        <CtaBand
+          ariaLabel={closingCta.heading!}
+          heading={closingCta.heading!}
+          emphasis={
+            closingCta.emphasis
+              ? { text: closingCta.emphasis, tone: "warm" }
+              : undefined
+          }
+          lead={closingCta.lead!}
+          buttonLabel={
+            <>
+              {closingCta.buttonLabel} <span aria-hidden="true">+</span>
+            </>
+          }
+          href={closingCta.href!}
         />
       ) : null}
 
