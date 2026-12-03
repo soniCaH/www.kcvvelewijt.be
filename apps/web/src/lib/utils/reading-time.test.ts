@@ -78,6 +78,14 @@ describe("computeReadingTime", () => {
     expect(computeReadingTime(body)).toBe("1 min lezen");
   });
 
+  it("returns undefined at 19 words and an estimate at exactly 20", () => {
+    const words = (n: number) => [
+      block(Array.from({ length: n }, () => "woord").join(" ")),
+    ];
+    expect(computeReadingTime(words(19))).toBeUndefined();
+    expect(computeReadingTime(words(20))).toBe("1 min lezen");
+  });
+
   it("returns 4 min for approximately 800 words", () => {
     const body = [block(Array.from({ length: 800 }, () => "woord").join(" "))];
     expect(computeReadingTime(body)).toBe("4 min lezen");
