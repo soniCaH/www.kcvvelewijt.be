@@ -554,7 +554,10 @@ the events of all three steps.
 `email,birthDate`) is unregistered: there is no GA4 dimension to break down by. GA4
 allows 100 characters per parameter value, counted URL-encoded (a `,` counts as 3), so
 `fields` is cut to fit: it keeps the longest run of names that fits and ends in `,+N`
-when N names were left out (`...,parentalConsent,+1`). Read it
+when N names were left out (`...,parentalConsent,+1`). The names arrive sorted
+alphabetically and the cut keeps the longest prefix, so the names left out are always the
+alphabetically last ones (today `privacyAccepted`, then `parentalConsent`): a report
+undercounts those fields whenever the list is cut. Read it
 in **DebugView** on a `membership_form_error` event. First apply the GTM sync (#3789:
 `scripts/sync-gtm.mjs`, then publish the container) and check `fields` in GTM Preview:
 until then the GA4 tag drops it. Register it by hand once a slot

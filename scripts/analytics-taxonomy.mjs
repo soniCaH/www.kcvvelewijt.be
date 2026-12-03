@@ -202,9 +202,10 @@ export const params = [
     displayName: "Restored draft",
     registered: false,
   },
-  // #3637 — `membership_form_error`: comma-joined field names, never values;
-  // also carries `role` and `source` (both registered above). Unregistered
-  // (DebugView only) while the 50-dimension cap is full.
+  // #3637 — `membership_form_error`: comma-joined field names, never values,
+  // cut to GA4's 100-character limit and ending in `,+N` when names were left
+  // out (#3914); also carries `role` and `source` (both registered above).
+  // Unregistered (DebugView only) while the 50-dimension cap is full.
   { parameterName: "fields", displayName: "Error fields", registered: false },
   // ── /hulp team card (#3558, #3559) ─────────────────────────────────────
   // `organigram_team_card_shown`, `organigram_team_not_found`,

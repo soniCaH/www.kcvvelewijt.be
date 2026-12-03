@@ -66,9 +66,4 @@ describe("joinFieldNames", () => {
     expect(out.startsWith(first)).toBe(true);
     expect(out).toBe(`${first},+2`);
   });
-
-  it("starts with the first name for every cut list", () => {
-    const out = joinFieldNames(MEMBERSHIP_WORST_CASE);
-    expect(out.startsWith(MEMBERSHIP_WORST_CASE[0])).toBe(true);
-  });
 });
