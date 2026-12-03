@@ -139,7 +139,7 @@ The Sponsor that offered the match ball for one Match; the Match page names it. 
 What a sponsor bought; a name, not a rank. [Values](docs/domain-reference.md#sponsor).
 
 **Page**:
-A plain content page written in the Studio, shown under `/club/`. _Pagina_.
+A plain content page written in the Studio, shown under `/club/`. Its body can hold document cards, a highlight box and a closing band. _Pagina_. [Details](docs/domain-reference.md#page).
 
 **Short Link**:
 A one-word path on the club site (`/stage`) that sends visitors to a target the board sets; a real page always wins over it. _Korte link_. [Details](docs/domain-reference.md#short-link).
