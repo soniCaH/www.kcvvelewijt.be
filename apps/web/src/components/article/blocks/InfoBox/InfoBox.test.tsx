@@ -115,6 +115,26 @@ describe("<InfoBox>", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it.each(["//evil.example/pad", "/\\evil.example/pad", "/\tevil.example"])(
+    "drops the link of the off-site path %j: a route is not protocol-relative",
+    (href) => {
+      const offSite = [
+        {
+          _type: "block",
+          _key: "o",
+          style: "normal",
+          markDefs: [{ _type: "link", _key: "e", href }],
+          children: [
+            { _type: "span", _key: "1", text: "Elders", marks: ["e"] },
+          ],
+        },
+      ] as PortableTextBlock[];
+      render(<InfoBox value={{ headline: "Kop", body: offSite }} />);
+      expect(screen.getByText("Elders")).toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    },
+  );
+
   it("shows the shield by default and none for icon 'none'", () => {
     const { container, rerender } = render(
       <InfoBox value={{ headline: "Kop" }} />,

@@ -29,7 +29,12 @@ const PageBlockLink = ({
   // (`javascript:`, `data:`): keep the words, drop the link, rather than a link
   // to `#` or a script.
   const target = href?.trim() ?? "";
-  const isRoute = target.startsWith("/") || target.startsWith("#");
+  // A route starts with one "/" and has no whitespace or control character:
+  // `//host` and `/\host` are protocol-relative (browsers also strip a tab, so
+  // "/<TAB>/host" becomes `//host`), which would leave the site.
+  const isRoute =
+    (/^\/(?![/\\])/.test(target) && !/[\s\u0000-\u001f\u007f]/.test(target)) ||
+    target.startsWith("#");
   if (!target || !(isRoute || isSafeHref(target))) return <>{children}</>;
   const isExternal = /^https?:/i.test(target);
   const className =
