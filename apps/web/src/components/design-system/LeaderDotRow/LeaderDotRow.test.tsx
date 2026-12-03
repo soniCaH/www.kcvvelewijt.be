@@ -50,6 +50,28 @@ describe("LeaderDotRow", () => {
     expect(screen.getByRole("link")).toHaveAccessibleName("U15");
   });
 
+  it("keeps the value on one line and lets the label truncate by default", () => {
+    render(<LeaderDotRow label="Quiznight" value="18·04·26" />);
+    expect(screen.getByText("18·04·26")).toHaveClass("whitespace-nowrap");
+    expect(screen.getByText("Quiznight")).toHaveClass("truncate");
+  });
+
+  it("lets a long value wrap and keeps the label whole with wrapValue", () => {
+    render(
+      <LeaderDotRow
+        wrapValue
+        label="Waar"
+        value="Kantine KCVV Elewijt — Driesstraat, 1982 Elewijt"
+      />,
+    );
+    const value = screen.getByText(/Kantine KCVV Elewijt/);
+    expect(value).not.toHaveClass("whitespace-nowrap");
+    expect(value).toHaveClass("min-w-0", "text-right", "break-words");
+    const label = screen.getByText("Waar");
+    expect(label).toHaveClass("shrink-0", "max-w-1/2");
+    expect(label).not.toHaveClass("truncate");
+  });
+
   it("renders no link when no href is given", () => {
     render(<LeaderDotRow label="Quiznight" value="18·04·26" />);
     expect(screen.queryByRole("link")).toBeNull();

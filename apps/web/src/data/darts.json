@@ -1,6 +1,6 @@
 {
-  "_readme": "The single source of facts for the /darts page on www.kcvvelewijt.be (Next.js on Vercel). Copied verbatim to apps/web/src/data/darts.json; never edited in the repo. A field with todo:true renders its dummy value behind the words “nog te beslissen —”, so nobody reads a placeholder as a decision — the same convention affiche-copy.md already uses. Owned by the darts map, .scratch/darts-tournament/MAP.md.",
-  "_updated": "2026-11-20",
+  "_readme": "The single source of facts for the /darts page on www.kcvvelewijt.be (Next.js on Vercel). Copied verbatim to apps/web/src/data/darts.json; never edited in the repo. A field with todo:true is not decided yet: the page does not show it (since 2026-12-03 no rendered field is undecided), and its dummy is a placeholder, never a decision. In reglement.regels, **…** marks bold words. Owned by the darts map, .scratch/darts-tournament/MAP.md.",
+  "_updated": "2026-12-03",
 
   "titel": "EK Darts",
   "tagline": "Elewijts Kampioenschap",
@@ -15,8 +15,8 @@
   "formule": {
     "ploeg": "Ploegen van 4",
     "ontmoeting": "4 enkelspelen + 2 dubbels per ontmoeting",
-    "verloop": "Kwalificatie in groepen, daarna de eindronde",
-    "_bron": "ticket 07 — 24 ploegen, 6 groepen van 4, 10 borden. Werkplan, nog niet gesloten."
+    "verloop": "Drie kwalificatiewedstrijden, daarna de eindronde — de reeksen hangen af van het aantal inschrijvingen",
+    "_bron": "ticket 27 (2026-11-24) — 3 ontmoetingen in 4 rondes, daarna één rangschikking in reeksen. Kevin, 2026-12-02: de pagina zegt drie kwalificatiewedstrijden en dat de reeksen van fase 2 afhangen van het aantal inschrijvingen; niet 'één grote groep'."
   },
 
   "uren": {
@@ -62,18 +62,37 @@
   },
 
   "eten": {
-    "todo": true,
-    "dummy": "Keuken open tijdens het toernooi — kaart volgt",
-    "_bron": "ticket 11"
+    "tekst": "Spaghetti van 11.30 u tot 14.30 u — croques en warme hapjes ervoor en erna",
+    "_bron": "vergadering 27/10 (drafts/vergadering-kristof/verslag-27-10.md): lunch = pasta 11:30–14:30, croque monsieur + frituursnacks ervoor en erna. Nog open: de prijzen, hoeveel saus (Werner), wie de hapjes koopt (Kristof)."
   },
 
   "reglement": {
-    "todo": true,
-    "dummy": "Het volledige reglement verschijnt hier zodra het klaar is.",
+    "versie": "versie 1",
+    "regels": [
+      "**Ploegen van vier, minimum 16 jaar.** Eén kapitein per ploeg. Deuren om 10u00, aanmelden tot 10u40, **eerste pijl om 11u00**.",
+      "**Eigen pijlen meebrengen, steeltip. Pijlen met weerhaakjes zijn verboden** — ze trekken het bord kapot. Schade door zulke pijlen betaalt je ploeg. Twijfel je? Toon ze bij het onthaal.",
+      "**Een ontmoeting = 4 singles + 2 koppels.** Eén leg per partij. Iedereen speelt één single en één koppel (speler 1 + 2 samen, speler 3 + 4 samen).",
+      "**Staat het 3–3?** In de voormiddag is dat een gelijkspel. In de namiddag volgt één teamgame 701, dubbel uit, met alle vier; de kapitein bepaalt de volgorde, de bull bepaalt wie begint.",
+      "**Voormiddag:** singles 301, koppels 501, **gewoon uit** — geen dubbel nodig, wel precies op nul. **Namiddag:** alles 501, **dubbel uit**. Het staat voorgedrukt op je wedstrijdbriefje.",
+      "**Voormiddag: maximum 15 minuten per leg.** Aan elk bord staat een wekker; de schrijver zet hem aan bij de eerste pijl. Gaat hij af, dan wordt de beurt afgemaakt tot beide kanten even vaak gegooid hebben. **Wie dan het minst over heeft, wint de leg.** Gelijk? Eén pijl naar de bull. In de namiddag is er geen tijdslimiet.",
+      "**Blind opstellen.** Je kapitein schrijft de volgorde 1-2-3-4 op zonder het blad van de tegenstander te zien. Daarna verandert er niets meer.",
+      "**Met drie mag je spelen.** De single van de afwezige is verloren; zijn koppel wordt gespeeld door zijn ploegmaat alleen. Met twee of minder: 6–0 verloren.",
+      "**De thuisploeg schrijft**, met een speler die op dat moment niet gooit. Welke ploeg thuis speelt, staat op je wedstrijdbriefje. Is de schrijver zelf aan de beurt, dan neemt een ploegmaat het over. De schrijver staat stil en geeft geen raad. **Pijlen uit het bord = score definitief.**",
+      "**Noteer elke 180 en je hoogste uitgooi op het wedstrijdbriefje, met naam.** De teller onthoudt niets. Niet genoteerd = geen prijs.",
+      "**Beide kapiteins tekenen het briefje.** De winnaar brengt het meteen naar de wedstrijdtafel.",
+      "**Afgeroepen? Naar je bord.** Wie er na **5 minuten** niet staat, verliest met 6–0.",
+      "**Voormiddag: kwalificatie.** Elke ploeg speelt drie ontmoetingen, verspreid over vier rondes; één ronde ben je vrij. Bij een oneven aantal ploegen heeft één ploeg een ontmoeting zonder tegenstander: die telt als een zege met 4–0. Om **14u45** stopt de kwalificatie op de klok.",
+      "**Namiddag: iedereen speelt verder.** Na de kwalificatie komt er één rangschikking van alle ploegen, op punten en daarna op legsaldo. **Winst = 3 punten, gelijkspel = 1, verlies = 0.** De rangschikking wordt van boven naar onder verdeeld in reeksen: **Nationale, Provinciale en Gewestelijke**. Hoeveel reeksen er zijn, hangt af van het aantal inschrijvingen. Daarna is het knock-out: wie verliest, ligt eruit. De finales worden na elkaar gespeeld op één showbord.",
+      "**Discussie?** Eerst de twee kapiteins, aan het bord. Lukt dat niet: de scheidsrechter. Wat die zegt, is definitief.",
+      "**Gedraag je.** Niet roepen naar wie gooit, niet door de werpzone lopen, geen glazen in de werpzone. Wie te veel op heeft, gooit niet meer.",
+      "**Deelnemen is op eigen risico**, voor jezelf en voor je spullen. De club is niet aansprakelijk voor verlies, diefstal of schade aan pijlen, jassen en tassen.",
+      "**Er worden foto's genomen** die op de kanalen van KCVV Elewijt kunnen verschijnen. Wil je dat niet? Zeg het aan de organisatie."
+    ],
+    "slot": "Het volledige reglement ligt op de dag aan de wedstrijdtafel. Wie inschrijft, aanvaardt het.",
     "vast": [
       "Pijlen met weerhaakjes zijn verboden — die trekken de sisal uit het bord."
     ],
-    "_bron": "ticket 06 legt het pijlenverbod vast; het verbod MOET op reglement, formulier en een bordje bij de kasten"
+    "_bron": "ticket 24 — de 18 regels van drafts/reglement-site-v1.md (2026-12-02); **vet** = de eerste woorden vet, een genummerde lijst, geen icoontjes. ticket 06 legt het pijlenverbod vast; het verbod MOET op reglement, formulier en een bordje bij de kasten"
   },
 
   "wettelijk": {

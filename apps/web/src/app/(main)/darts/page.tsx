@@ -56,11 +56,13 @@ const POSTER_ALT =
   "Affiche EK Darts 2026 — zaterdag 19 december 2026, kantine KCVV Elewijt. " +
   `Teams van vier personen, ${darts.watJeKrijgt.punten.join(", ").toLowerCase()}.`;
 
-/* An undecided fact is marked in place, never hidden — the convention
-   affiche-copy.md already uses, so poster and page mark a missing decision the
-   same way. `<LeaderDotRow value>` takes a string, not a node, so the marker is
-   words rather than italics: it survives being read aloud, which italics do not. */
-const open = (dummy: string) => `nog te beslissen — ${dummy}`;
+/* A rule in `darts.json` marks its bold words with `**…**`, so the facts file
+   stays one plain string per rule. Split on the marker: every odd part is
+   bold. No Markdown renderer for one mark. */
+const withBold = (rule: string) =>
+  rule
+    .split("**")
+    .map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part));
 
 export const metadata: Metadata = buildPageMetadata({
   title: "EK Darts 2026 — zaterdag 19 december",
@@ -81,7 +83,7 @@ const ROWS: Array<{ label: string; value: string }> = [
   { label: "Eerste worp", value: darts.uren.eersteWorp },
   { label: "Prijsuitreiking", value: darts.uren.prijsuitreiking },
   { label: "Einde", value: darts.uren.einde },
-  { label: "Eten en drank", value: open(darts.eten.dummy) },
+  { label: "Eten en drank", value: darts.eten.tekst },
   { label: "Muziek", value: darts.muziek.tekst },
 ];
 
@@ -111,7 +113,12 @@ const DartsPage = () => {
           <SectionHeader title="Het toernooi" as="h2" ruled />
           <dl>
             {ROWS.map((r) => (
-              <LeaderDotRow key={r.label} label={r.label} value={r.value} />
+              <LeaderDotRow
+                key={r.label}
+                label={r.label}
+                value={r.value}
+                wrapValue
+              />
             ))}
           </dl>
         </section>
@@ -146,7 +153,14 @@ const DartsPage = () => {
 
         <section className="mt-14">
           <SectionHeader title="Reglement" as="h2" ruled />
-          <p className="text-ink">{open(darts.reglement.dummy)}</p>
+          {/* Numbered so a captain can point at a rule on the day; no icons
+              (darts map, ticket 24). */}
+          <ol className="text-ink list-decimal space-y-3 pl-6">
+            {darts.reglement.regels.map((regel) => (
+              <li key={regel}>{withBold(regel)}</li>
+            ))}
+          </ol>
+          <p className="text-ink mt-6 italic">{darts.reglement.slot}</p>
         </section>
 
         {/* Featured 2 — the one rule that costs €70 a board when it is missed.

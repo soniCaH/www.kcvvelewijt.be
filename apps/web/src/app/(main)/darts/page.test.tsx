@@ -53,6 +53,25 @@ describe("/darts", () => {
     expect(screen.getByText(darts.uren.eersteWorp)).toBeInTheDocument();
   });
 
+  it("lists every rule, numbered, with its marked words bold", () => {
+    const { container } = render(<DartsPage />);
+
+    const rules = container.querySelectorAll("ol > li");
+    expect(rules).toHaveLength(darts.reglement.regels.length);
+    expect(rules[0]?.querySelector("strong")?.textContent).toBe(
+      "Ploegen van vier, minimum 16 jaar.",
+    );
+    expect(container.textContent).not.toContain("**");
+    expect(screen.getByText(darts.reglement.slot)).toBeInTheDocument();
+  });
+
+  it("marks neither the rules nor the food as undecided", () => {
+    const { container } = render(<DartsPage />);
+
+    expect(screen.getByText(darts.eten.tekst)).toBeInTheDocument();
+    expect(container.textContent).not.toContain("nog te beslissen");
+  });
+
   it("links the hero button to the signup block while it is open", () => {
     beforeEventDay();
     render(<DartsPage />);

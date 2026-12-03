@@ -14,6 +14,11 @@ export interface LeaderDotRowProps {
   value?: string | null;
   /** Optional destination — the whole row becomes one link when set. */
   href?: string;
+  /**
+   * Wrap a sentence-length value; the label stays whole. See "Who gives way"
+   * below.
+   */
+  wrapValue?: boolean;
   className?: string;
 }
 
@@ -57,22 +62,40 @@ export const LeaderFill = () => {
  * type, the value is mono at the 11px label step so a column of values aligns
  * (the Typekit faces have no `tnum`, so a numeric column goes mono or it does
  * not line up).
+ *
+ * **Who gives way.** By default the value never breaks and the label
+ * truncates, which suits a short value (a date, a division). A value that is a
+ * sentence turns that around at phone width: it squeezes the label out and
+ * runs off the edge. `wrapValue` swaps the roles — the label stays whole on the
+ * first line and the value wraps under itself against the right edge. The
+ * label is capped at half the row and a word wider than its column breaks, so
+ * neither side can push the row past the screen.
  */
 export const LeaderDotRow = ({
   label,
   value,
   href,
+  wrapValue = false,
   className,
 }: LeaderDotRowProps) => {
   const contents = (
     <>
-      <span className="min-w-0 truncate">{label}</span>
+      <span className={wrapValue ? "max-w-1/2 shrink-0" : "min-w-0 truncate"}>
+        {label}
+      </span>
       {/* The leader. Hidden from assistive tech — see `<LeaderFill>`. `mb-1`
           drops the rule just under the shared baseline, which is what makes it
           read as a leader rather than a strikethrough. */}
       <LeaderFill />
       {value ? (
-        <span className="text-ink-muted text-label shrink-0 font-mono whitespace-nowrap">
+        <span
+          className={cn(
+            "text-ink-muted text-label font-mono",
+            wrapValue
+              ? "leading-label-wrap min-w-0 text-right text-pretty break-words"
+              : "shrink-0 whitespace-nowrap",
+          )}
+        >
           {value}
         </span>
       ) : (
