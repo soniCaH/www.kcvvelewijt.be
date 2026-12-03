@@ -196,6 +196,8 @@ jobs:
           tar -xJf "$RUNNER_TEMP/shellcheck.tar.xz" -C "$RUNNER_TEMP"
           PATH="$RUNNER_TEMP/shellcheck-v0.11.0:$PATH" pnpm run lint:sh
 
+      # Deps-only lane. The full unused-code report runs weekly in
+      # knip-report.yml (#4012) and never gates a merge.
       - name: Unused dependencies (knip)
         if: needs.changes.outputs.code == 'true'
         run: pnpm run knip
