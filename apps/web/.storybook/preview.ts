@@ -142,8 +142,10 @@ const preview: Preview = {
       // query params). Whichever decode happens to commit mid-screenshot
       // produces the intermittent NewsGrid 2x2 tile diffs in #1731. With
       // `unoptimized: true`, every Image renders as a single `<img src>`
-      // with no srcset, so viewport changes do not trigger a re-fetch
-      // and decode timing is deterministic. Storybook-only — production
+      // with no srcset, so a viewport change does not swap the candidate
+      // by itself. The runner's own re-request (a per-story, per-viewport
+      // query string, `freshImageDecodes` in test-runner.ts) is the only
+      // fetch left, and it is deterministic. Storybook-only — production
       // builds still use the full Next/Image optimizer.
       image: {
         unoptimized: true,
