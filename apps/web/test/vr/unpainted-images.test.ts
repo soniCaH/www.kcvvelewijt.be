@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 import { unpaintedImages, type ImageSample } from "./unpainted-images";
 
 const sample = (over: Partial<ImageSample>): ImageSample => ({
-  currentSrc: "https://cdn.test/photo.jpg?__vr=tablet",
+  currentSrc:
+    "https://cdn.test/photo.jpg?__vr=features-share-looks--ticket-matchbal--tablet",
   width: 320,
   height: 200,
   display: "block",
@@ -26,7 +27,7 @@ describe("unpaintedImages", () => {
 
   it("reports an incomplete visible image by its currentSrc", () => {
     expect(unpaintedImages([sample({ complete: false })])).toEqual([
-      "https://cdn.test/photo.jpg?__vr=tablet",
+      "https://cdn.test/photo.jpg?__vr=features-share-looks--ticket-matchbal--tablet",
     ]);
   });
 

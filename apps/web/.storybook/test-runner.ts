@@ -128,8 +128,8 @@ const FIXED_NOW_MS = Date.parse(VR_FROZEN_NOW_ISO);
 // Seed for the mulberry32 PRNG below — any positive 32-bit integer works;
 // changing it would invalidate every baseline that exercises Math.random.
 const PRNG_SEED = 0x1234abcd;
-// Two-stage image budget (#3466). `freshImageDecodes` refetches every photo at
-// each capture viewport, so on a loaded CI runner a 190-270 KB JPG regularly
+// Two-stage image budget (#3466). `freshImageDecodes` refetches every photo for
+// each story at each capture viewport, so on a loaded CI runner a 190-270 KB JPG regularly
 // misses a tight cap. Stage 1: `IMAGE_LOAD_TIMEOUT_MS` caps each wait (load,
 // then decode) of the first `waitForImagesSettled` — long enough for a real
 // srcset swap to settle on a quiet machine. Then `collectImageSamples` checks
@@ -368,14 +368,16 @@ const waitForFontsSettled = async (timeoutMs: number) => {
 // So the same story could capture two different mobile photos: the CalendarWidget
 // route skeleton flipped 999 px inside `kalender-matchday.jpg` (flake ledger
 // row 33). A fresh load at the capture viewport gave one PNG in 43 runs. A
-// per-viewport query string makes every image a new resource, so it is
-// fetched and decoded fresh at this viewport, whatever came before: one PNG in
-// 24 runs, even after desktop → tablet → mobile.
-// The page outlives the story, though: every story of a file runs in the same
-// page. A viewport-only tag gave the KCVV crest on every share look one URL,
-// so a story could reuse the decode an earlier story made at another crest
-// size, or not, at random (flake ledger row 37). `tag` is the story id plus
-// the viewport, so no two stories share a resource.
+// query string that names the story and the viewport makes every image a new
+// resource, so it is fetched and decoded fresh at this viewport, whatever came
+// before: one PNG in 24 runs, even after desktop → tablet → mobile.
+// The story belongs in the tag because the page outlives it: every story of a
+// file runs in the same page. A viewport-only tag gave the KCVV crest on every
+// share look one URL, so a story could reuse the decode an earlier story made
+// at another crest size, or not, at random (flake ledger row 37, #3950). `tag`
+// is the story id plus the viewport, so no two stories share a resource. It
+// runs again after the scroll, because an image that mounts on scroll is new
+// to the first pass; an image already tagged is left alone.
 const freshImageDecodes = (tag: string) => {
   const bust = (url: string) => {
     if (url.startsWith("data:") || url.startsWith("blob:")) return url;
@@ -395,12 +397,19 @@ const freshImageDecodes = (tag: string) => {
     document.querySelectorAll("source[srcset]"),
   )) {
     const el = source as HTMLSourceElement;
-    el.srcset = bustSrcset(el.srcset);
+    const srcset = bustSrcset(el.srcset);
+    if (srcset !== el.srcset) el.srcset = srcset;
   }
   for (const img of Array.from(document.images)) {
-    if (img.srcset) img.srcset = bustSrcset(img.srcset);
+    if (img.srcset) {
+      const srcset = bustSrcset(img.srcset);
+      if (srcset !== img.srcset) img.srcset = srcset;
+    }
     const src = img.getAttribute("src");
-    if (src) img.src = bust(src);
+    if (src) {
+      const busted = bust(src);
+      if (busted !== img.src) img.src = busted;
+    }
   }
 };
 
@@ -952,7 +961,8 @@ const config: TestRunnerConfig = {
       for (const name of requestedViewports) {
         const vp = VIEWPORTS[name];
         await page.setViewportSize(vp);
-        await page.evaluate(freshImageDecodes, `${context.id}--${name}`);
+        const imageTag = `${context.id}--${name}`;
+        await page.evaluate(freshImageDecodes, imageTag);
         // `page.setViewportSize` returns as soon as the browser has accepted the
         // resize, but CSS reflow + the next paint pass happen asynchronously.
         // Poll on the document's own `clientWidth` so we don't proceed until the
@@ -992,6 +1002,9 @@ const config: TestRunnerConfig = {
         // first so every IO callback fires, then flip the attribute as a
         // belt-and-braces, then wait. Test-runner-only.
         await page.evaluate(scrollThroughPage, FRAME_WAIT_TIMEOUT_MS);
+        // Images the scroll or a breakpoint re-render mounted keep a plain URL
+        // until they are tagged too.
+        await page.evaluate(freshImageDecodes, imageTag);
         // After `setViewportSize`, the browser may pick a different `srcset`
         // candidate for every `<img>` and kick off a fresh network request. Wait
         // for the network to settle so the per-image load/decode pair below
