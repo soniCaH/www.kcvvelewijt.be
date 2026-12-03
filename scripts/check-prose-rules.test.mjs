@@ -119,6 +119,19 @@ test("parseLedger reads a row with loose spacing and reports a line it cannot re
   assert.match(errors[3], /not a table row/);
 });
 
+test("a one-line HTML comment under Rows is skipped and an unclosed one is an error", () => {
+  const { rows, errors } = parseLedger(
+    ledger(
+      "| R01 | a | `x` | ticket: #1 |",
+      "<!-- a note -->",
+      "<!-- unclosed",
+    ),
+  );
+  assert.equal(rows.length, 1);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /not a table row: <!-- unclosed/);
+});
+
 test("a ledger with no Rows section fails", () => {
   assert.match(validateLedger("# x", context).errors[0], /## Rows/);
 });

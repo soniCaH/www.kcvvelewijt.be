@@ -46,7 +46,8 @@ export const parseLedger = (markdown) => {
   lines.slice(start + 1).forEach((line, offset) => {
     const number = start + offset + 2;
     const text = line.trim();
-    if (text === "" || /^<!--.*-->$/.test(text)) return;
+    if (text === "" || (text.startsWith("<!--") && text.endsWith("-->")))
+      return;
     if (!text.startsWith("|")) {
       errors.push(`line ${number}: not a table row: ${text.slice(0, 40)}`);
       return;
