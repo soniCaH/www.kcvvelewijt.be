@@ -119,7 +119,12 @@ const DartsPage = () => {
           <SectionHeader title="Het toernooi" as="h2" ruled />
           <dl>
             {ROWS.map((r) => (
-              <LeaderDotRow key={r.label} label={r.label} value={r.value} />
+              <LeaderDotRow
+                key={r.label}
+                label={r.label}
+                value={r.value}
+                wrapValue
+              />
             ))}
           </dl>
         </section>

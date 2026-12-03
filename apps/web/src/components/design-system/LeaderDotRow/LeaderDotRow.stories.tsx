@@ -40,6 +40,19 @@ export const LongLabelTruncates: Story = {
   },
 };
 
+/**
+ * `wrapValue` — a value that is a sentence wraps against the right edge and the
+ * label stays whole. Without it this row runs off a phone screen.
+ */
+export const LongValueWraps: Story = {
+  args: {
+    label: "Waar",
+    value:
+      "Kantine KCVV Elewijt — Sportsite Den Dries — Driesstraat, 1982 Elewijt",
+    wrapValue: true,
+  },
+};
+
 export const Linked: Story = {
   args: {
     label: "Mosselfestijn 2026",
