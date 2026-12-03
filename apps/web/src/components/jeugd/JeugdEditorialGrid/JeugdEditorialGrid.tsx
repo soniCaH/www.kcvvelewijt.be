@@ -7,7 +7,6 @@ import { SectionKicker, TapedCardGrid } from "@/components/design-system";
 import { hashMemberId } from "@/lib/analytics/hash-member-id";
 import type { ArticleVM } from "@/lib/repositories/article.repository";
 import type { EditorialCardConfig } from "@/lib/repositories/jeugd-landing-page.repository";
-import { INTERN_REGLEMENT_JEUGD_PDF } from "@/lib/constants";
 
 interface NavCardConfig {
   tag: string;
@@ -15,8 +14,6 @@ interface NavCardConfig {
   arrowText: string;
   href: string;
   iconName: NavGlyphName;
-  /** Document target, not a route — renders a plain anchor (#2960). */
-  external?: boolean;
   /**
    * Nav-tile photo (#2965). `apps/web/public/images/jeugd/…` — chrome, not
    * Sanity: reusing an article's asset would mean an editor deleting that
@@ -29,23 +26,26 @@ interface NavCardConfig {
 }
 
 /**
- * The eight pinned nav cards (7j0b targets; the last two added by #3427). Each carries its own Phosphor-fill
- * glyph for the nav-variant panel.
+ * The nine pinned nav cards (7j0b targets; the Lidgeld card added by #3427,
+ * Veiligheid and the Afspraken page card by #3911). Each carries its own
+ * Phosphor-fill glyph for the nav-variant panel.
  *
  * Targets as of #2960: `word lid` → `/club/word-lid` (membership form is
- * #1473); the Visie slot is now the leerplan PDF, not the `#visie` anchor;
+ * #1473); the Visie slot is the policy documents page, not the `#visie`
+ * anchor (#3911: it was the opleidingsvisie PDF, which now lives in Sanity);
  * `prosoccerdata` and `medisch` deep-link into `<HulpFinder>` rather than
  * defaulting to the bare hub. Exactly one card — "Wie contacteer ik?" —
  * still points at `/hulp`, because the search box is its whole job; a second
  * one is the duplicate #2965 was filed for, and a test asserts the count.
  *
- * Three of the eight carry an `image` (#2965): "Word lid van KCVV",
+ * Three of the nine carry an `image` (#2965): "Word lid van KCVV",
  * "Onze opleidingsvisie" and "Trainingen & ProSoccerData" — club photos from the
- * 2026-09-05 Jeugdwedstrijddag, owner-approved (#3072). The other five
+ * 2026-09-05 Jeugdwedstrijddag, owner-approved (#3072). The other six
  * ("Organigram", "Wie contacteer ik?", "Blessure of medisch attest?",
- * "Intern reglement jeugd", "Mutualiteit: terugbetaling lidgeld") have
- * none: no photo exists that actually depicts those, and a generic stand-in
- * reads worse than the flat green + glyph they keep.
+ * "Pesten of grensoverschrijdend gedrag?", "Reglementen en beleid",
+ * "Mutualiteit: terugbetaling lidgeld") have none: no photo exists that
+ * actually depicts those, and a generic stand-in reads worse than the flat
+ * green + glyph they keep.
  */
 const NAV_CARDS: NavCardConfig[] = [
   {
@@ -59,19 +59,14 @@ const NAV_CARDS: NavCardConfig[] = [
   {
     tag: "Visie",
     // #2960: was a tile linking `/jeugd#visie` — an anchor on this same page
-    // that scrolls to a single sentence. The leerplan is the long form of
-    // that promise: the full jeugdopleiding curriculum, and the club's
-    // most-searched document (17 clicks / 695 impressions a year). It lived
-    // only on the legacy Drupal host until this change.
-    //
-    // 2026-10: the jeugdwerking delivered its current opleidingsvisie
-    // (versie 10, december 2024), which replaces the 2019 leerplan here.
-    // The 2019 file stays in `public/downloads/` so search links keep working.
+    // that scrolls to a single sentence. #3911: the opleidingsvisie (versie
+    // 10, december 2024) is one of the eight policy documents on
+    // `/club/reglementen`, so the tile opens that page and no longer a PDF.
     title: "Onze opleidingsvisie",
-    arrowText: "Download",
-    href: "/downloads/opleidingsvisie-jeugd-2024.pdf",
+    arrowText: "Lees meer",
+    href: "/club/reglementen",
+    // No document glyph beyond this one in the nav set; the tile opens a page.
     iconName: "DownloadSimple",
-    external: true,
     image: "/images/jeugd/leerplan-sprint-met-trainer.jpg",
   },
   {
@@ -125,13 +120,21 @@ const NAV_CARDS: NavCardConfig[] = [
     iconName: "FirstAid",
   },
   {
-    tag: "Reglement",
-    // #3427: the same PDF `/club/word-lid` links.
-    title: "Intern reglement jeugd",
-    arrowText: "Download",
-    href: INTERN_REGLEMENT_JEUGD_PDF,
+    tag: "Veiligheid",
+    // #3911: the twelfth tile, right after Medisch. The `#hulp` hash is
+    // load-bearing for the same reason as on the Medisch tile above.
+    title: "Pesten of grensoverschrijdend gedrag?",
+    arrowText: "Zoek het op",
+    href: "/hulp?categorie=gedrag#hulp",
+    iconName: "Heart",
+  },
+  {
+    tag: "Afspraken",
+    // #3911: all eight policy documents, replacing the #3427 PDF download.
+    title: "Reglementen en beleid",
+    arrowText: "Bekijk alles",
+    href: "/club/reglementen",
     iconName: "DownloadSimple",
-    external: true,
   },
   {
     tag: "Lidgeld",
@@ -166,7 +169,6 @@ const renderNavCard = (nav: NavCardConfig): React.ReactNode => {
       arrowText={nav.arrowText}
       icon={<NavGlyph name={nav.iconName} />}
       imageUrl={nav.image}
-      external={nav.external}
     />
   );
 };
@@ -261,7 +263,7 @@ interface JeugdEditorialGridProps {
 
 /**
  * The `/jeugd` nav hub (Phase 7 / 7j3): a uniform grid of 16:9 image-top
- * `<EditorialHubCard>`s — `news` slots bubble the latest Jeugd articles, eight
+ * `<EditorialHubCard>`s — `news` slots bubble the latest Jeugd articles, nine
  * `nav` cards stay pinned. `editorialCards.position` no longer drives size (all
  * cards are equal 16:9); card order = source order. `cardType` selects
  * variant + bubbling.

@@ -71,21 +71,32 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
 
-      // ── #2960 — Gatsby's content-hashed asset URLs for two PDFs that are
-      // already migrated to `public/downloads/` at identical byte sizes. Only
-      // the old hashed path was unrouted.
+      // ── #2960 — Gatsby's content-hashed asset URLs for two PDFs. #3911 moved
+      // all the club policy PDFs to Sanity file assets on /club/reglementen, so
+      // both the hashed paths and the four `public/downloads/` files they and
+      // other sites linked to land on that page now.
       {
         source:
           "/static/reglement_inwendige_orde_2022-823bb0914d959fb88bd234cfdbe94df5.pdf",
-        destination: "/downloads/reglement_inwendige_orde_2022.pdf",
+        destination: "/club/reglementen",
         permanent: true,
       },
       {
         source:
           "/static/2022-2023_-_De_ideale_voetbalgrootouder-9258184a39461d932c725c054e3007f9.pdf",
-        destination: "/downloads/2022-2023_-_De_ideale_voetbalgrootouder.pdf",
+        destination: "/club/reglementen",
         permanent: true,
       },
+      ...[
+        "intern-reglement-jeugd-2026.pdf",
+        "opleidingsvisie-jeugd-2024.pdf",
+        "reglement_inwendige_orde_2022.pdf",
+        "2022-2023_-_De_ideale_voetbalgrootouder.pdf",
+      ].map((file) => ({
+        source: `/downloads/${file}`,
+        destination: "/club/reglementen",
+        permanent: true,
+      })),
 
       // ── #2963 — specific rules, kept ABOVE the generic `/news/:slug` and
       // `/team/:slug` renames below, which would otherwise swallow them and

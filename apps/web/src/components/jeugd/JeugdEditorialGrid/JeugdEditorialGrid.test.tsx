@@ -48,7 +48,7 @@ describe("JeugdEditorialGrid", () => {
     expect(screen.getByText("Ontdek onze jeugd")).toBeInTheDocument();
   });
 
-  it("renders all 8 nav cards with correct titles", () => {
+  it("renders all 9 nav cards with correct titles", () => {
     render(<JeugdEditorialGrid articles={[]} />);
 
     expect(screen.getByText("Word lid van KCVV")).toBeInTheDocument();
@@ -57,7 +57,10 @@ describe("JeugdEditorialGrid", () => {
     expect(screen.getByText("Organigram")).toBeInTheDocument();
     expect(screen.getByText("Wie contacteer ik?")).toBeInTheDocument();
     expect(screen.getByText("Blessure of medisch attest?")).toBeInTheDocument();
-    expect(screen.getByText("Intern reglement jeugd")).toBeInTheDocument();
+    expect(
+      screen.getByText("Pesten of grensoverschrijdend gedrag?"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Reglementen en beleid")).toBeInTheDocument();
     expect(
       screen.getByText("Mutualiteit: terugbetaling lidgeld"),
     ).toBeInTheDocument();
@@ -80,17 +83,15 @@ describe("JeugdEditorialGrid", () => {
     expect(hrefs).toContain("/hulp#prosoccerdata-gebruiken");
     expect(hrefs).toContain("/hulp?categorie=medisch#hulp");
 
-    // #2960: the jeugdvisie tile is a document download, not `/jeugd#visie`
-    // (a single sentence on this same page). Since 2026-10 that document is
-    // the jeugdwerking's current opleidingsvisie (versie 10, december 2024),
-    // which supersedes the 2019 leerplan.
-    expect(hrefs).toContain("/downloads/opleidingsvisie-jeugd-2024.pdf");
-    expect(hrefs).not.toContain("/downloads/leerplan-jeugdopleiding-2019.pdf");
+    // #3911: the opleidingsvisie and the reglementen tiles both open the
+    // policy documents page; no tile links a PDF any more.
+    expect(hrefs.filter((h) => h === "/club/reglementen")).toHaveLength(2);
+    expect(hrefs.filter((h) => h?.endsWith(".pdf"))).toEqual([]);
     expect(hrefs).not.toContain("/jeugd#visie");
 
-    // #3427: the youth rules (same PDF `/club/word-lid` links) and the
-    // mutualiteit refund info on the praktische-informatie page.
-    expect(hrefs).toContain("/downloads/intern-reglement-jeugd-2026.pdf");
+    // #3911: the twelfth tile, for pesten and grensoverschrijdend gedrag.
+    expect(hrefs).toContain("/hulp?categorie=gedrag#hulp");
+    // #3427: the mutualiteit refund info on the praktische-informatie page.
     expect(hrefs).toContain("/club/praktische-informatie");
 
     // Exactly one card may still point at the bare hub — "Wie contacteer ik?",
@@ -109,26 +110,45 @@ describe("JeugdEditorialGrid", () => {
     expect(hrefs).not.toContain("/jeugd/medisch");
   });
 
-  it.each([
-    "opleidingsvisie-jeugd-2024.pdf",
-    "intern-reglement-jeugd-2026.pdf",
-  ])(
-    "renders the %s tile as a document link, not a route (#2960, #3427)",
-    (file) => {
-      render(<JeugdEditorialGrid articles={[]} />);
+  it("keeps every nav tile a route link, never a document anchor (#3911)", () => {
+    render(<JeugdEditorialGrid articles={[]} />);
 
-      const pdf = screen
-        .getAllByRole("link")
-        .find((l) => l.getAttribute("href")?.endsWith(file));
-      expect(pdf, `${file} tile missing`).toBeDefined();
+    // `next/link` has no file-extension guard: a PDF tile would prefetch the
+    // file on viewport entry and open it in the same tab over the site.
+    for (const link of screen.getAllByRole("link")) {
+      expect(link).not.toHaveAttribute("target", "_blank");
+    }
+  });
 
-      // `next/link` has no file-extension guard: it would prefetch ~400 KB on
-      // viewport entry for every visitor, and open the PDF in the same tab over
-      // the site. A plain anchor opts out of both.
-      expect(pdf!).toHaveAttribute("target", "_blank");
-      expect(pdf!).toHaveAttribute("rel", "noopener noreferrer");
-    },
-  );
+  it("puts the Veiligheid tile right after Medisch, ahead of Afspraken and Lidgeld (#3911)", () => {
+    render(<JeugdEditorialGrid articles={[]} />);
+
+    const texts = screen.getAllByRole("link").map((l) => l.textContent ?? "");
+    const at = (needle: string) => texts.findIndex((t) => t.includes(needle));
+    const medisch = at("Blessure of medisch attest?");
+    expect(medisch).toBeGreaterThanOrEqual(0);
+    expect(at("Pesten of grensoverschrijdend gedrag?")).toBe(medisch + 1);
+    expect(at("Reglementen en beleid")).toBe(medisch + 2);
+    expect(at("Mutualiteit: terugbetaling lidgeld")).toBe(medisch + 3);
+  });
+
+  it("gives the changed tiles their tag and arrow text (#3911)", () => {
+    render(<JeugdEditorialGrid articles={[]} />);
+
+    expect(
+      screen.getByRole("link", { name: /Onze opleidingsvisie/ }),
+    ).toHaveTextContent("Lees meer");
+    const afspraken = screen.getByRole("link", {
+      name: /Reglementen en beleid/,
+    });
+    expect(afspraken).toHaveTextContent("Afspraken");
+    expect(afspraken).toHaveTextContent("Bekijk alles");
+    const veiligheid = screen.getByRole("link", {
+      name: /Pesten of grensoverschrijdend gedrag/,
+    });
+    expect(veiligheid).toHaveTextContent("Veiligheid");
+    expect(veiligheid).toHaveTextContent("Zoek het op");
+  });
 
   it("keeps the #hulp hash on the deep-linked hub tiles (#2960)", () => {
     render(<JeugdEditorialGrid articles={[]} />);
@@ -162,7 +182,7 @@ describe("JeugdEditorialGrid", () => {
     expect(hrefs).toContain("/nieuws/article-three");
   });
 
-  it("renders 11 total cards when 3 articles provided", () => {
+  it("renders 12 total cards when 3 articles provided (#3911)", () => {
     const articles = [
       makeArticle({ id: "a1", title: "A1", slug: "a1" }),
       makeArticle({ id: "a2", title: "A2", slug: "a2" }),
@@ -170,21 +190,21 @@ describe("JeugdEditorialGrid", () => {
     ];
 
     render(<JeugdEditorialGrid articles={articles} />);
-    expect(screen.getAllByRole("link")).toHaveLength(11);
+    expect(screen.getAllByRole("link")).toHaveLength(12);
   });
 
-  it("collapses to 8 nav cards when no articles provided", () => {
+  it("collapses to 9 nav cards when no articles provided", () => {
     render(<JeugdEditorialGrid articles={[]} />);
-    expect(screen.getAllByRole("link")).toHaveLength(8);
+    expect(screen.getAllByRole("link")).toHaveLength(9);
   });
 
-  it("renders 9 cards when 1 article provided (1 article + 8 nav)", () => {
+  it("renders 10 cards when 1 article provided (1 article + 9 nav)", () => {
     const articles = [
       makeArticle({ id: "a1", title: "Only One", slug: "only-one" }),
     ];
 
     render(<JeugdEditorialGrid articles={articles} />);
-    expect(screen.getAllByRole("link")).toHaveLength(9);
+    expect(screen.getAllByRole("link")).toHaveLength(10);
     expect(screen.getByText("Only One")).toBeInTheDocument();
   });
 
@@ -215,9 +235,10 @@ describe("JeugdEditorialGrid", () => {
     const { container } = render(<JeugdEditorialGrid articles={[]} />);
 
     // "Word lid van KCVV", "Onze opleidingsvisie" and "Trainingen & ProSoccerData"
-    // each ship a club photo (#3072); the other three nav tiles
-    // ("Organigram", "Wie contacteer ik?", "Blessure of medisch attest?")
-    // render no filler photo and keep today's flat bg-jersey-deep + glyph.
+    // each ship a club photo (#3072); the other six nav tiles
+    // ("Organigram", "Wie contacteer ik?", "Blessure of medisch attest?",
+    // "Pesten of grensoverschrijdend gedrag?", "Reglementen en beleid",
+    // "Mutualiteit") render no filler photo and keep today's flat bg-jersey-deep + glyph.
     const covers = Array.from(container.querySelectorAll("img")).map((img) =>
       img.getAttribute("src"),
     );

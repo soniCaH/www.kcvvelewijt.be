@@ -73,7 +73,7 @@ const JeugdLoading = () => {
             lands before the swap. Without it the rotation snaps in on
             arrival: 3 skeleton cards sit flat, then EditorialHubCard reads
             the grid's per-slot CSS var and tilts −1°…−6° (the real grid's
-            own minimum is `NAV_CARDS.length`, 8 — this skeleton has always
+            own minimum is `NAV_CARDS.length`, 9 — this skeleton has always
             undershot that count; unrelated to #2642, not touched here). */}
         <div className="mt-16">
           <TapedCardGrid columns={3} gap="sm">

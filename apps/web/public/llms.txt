@@ -35,6 +35,7 @@ De officiële website van KCVV Elewijt: https://www.kcvvelewijt.be
 - /club/ultras — De supportersclub
 - /club/contact — Contactgegevens
 - /club/word-lid — Lid worden (online inschrijvingsformulier)
+- /club/reglementen — Reglementen en beleid: alle clubreglementen als PDF (gedragscode Trots op 55, integriteit, intern reglement jeugd, blessures, lifestyle, opleidingsvisie, huisregels van de sportsite)
 - /club/{slug} — Redactionele clubpagina's, waaronder /club/praktische-informatie (lidgeld, terugbetalingen, ProSoccerData) en /club/vrijwilliger
 - /hulp — Hulp & wie-is-wie: clubmedewerkers en contactpersonen
 - /evenementen — Clubactiviteiten en evenementen

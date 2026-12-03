@@ -14,11 +14,6 @@ export const BRAND = {
 // The club motto (#3426: the digit, never "één"). Read it here; never retype it.
 export const MOTTO = "Er is maar 1 plezante compagnie";
 
-// The club's internal youth rules. The filename carries the season, so a new
-// edition is a one-line change here.
-export const INTERN_REGLEMENT_JEUGD_PDF =
-  "/downloads/intern-reglement-jeugd-2026.pdf";
-
 // Site Configuration
 export const SITE_CONFIG = {
   title: "KCVV Elewijt",
