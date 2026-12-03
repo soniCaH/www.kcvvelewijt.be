@@ -239,7 +239,20 @@ inherit `[[ratelimits]]`, so both blocks are declared twice
   its usage. And the ~400 overshoot is one day's measurement (2026-11-29, budget
   850): cold misses refused at 850 now go through and add their own background
   refreshes. Measure again after the first days at 1 400.
-  The DO keeps today only; to re-measure, use the GraphQL query above.
+  The 1 237 is the gate's own count (the budget-refusal log lines), not
+  `subrequests`. The DO keeps today only. For past days, query Cloudflare's
+  GraphQL API (a token with Account Analytics: Read; set the dates):
+
+  ```bash
+  curl -s https://api.cloudflare.com/client/v4/graphql \
+    -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" \
+    --data "$(jq -n --arg acct "$CF_ACCOUNT_ID" '{query: "query($acct: String!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 10000, filter: {scriptName: \"kcvv-api\", datetime_geq: \"2026-12-02T00:00:00Z\", datetime_lt: \"2026-12-03T00:00:00Z\"}, orderBy: [datetimeHour_ASC]) { dimensions { datetimeHour } sum { requests subrequests } } } } }", variables: {acct: $acct}}')" \
+    | jq '.data.viewer.accounts[0].workersInvocationsAdaptive'
+  ```
+
+  `subrequests` is an **upper bound** on PSD calls, never the count: it also
+  counts Sanity, KV, Durable Object and Slack calls (one day in October showed
+  19 636).
 
 ### `/related` (`handlers/related.ts`)
 
