@@ -4,6 +4,11 @@ import { DocumentCard } from "./DocumentCard";
 import { fullWidthFlags, hasExtra } from "./documentLayout";
 import { isShowable, type DocumentGroupValue } from "./types";
 
+/** Does the group render anything? It needs a title and at least one showable card. */
+export const hasShowableDocuments = (value: DocumentGroupValue): boolean => {
+  return Boolean(value.title) && (value.documents ?? []).some(isShowable);
+};
+
 export interface DocumentGroupProps {
   value: DocumentGroupValue;
 }
@@ -22,8 +27,8 @@ export interface DocumentGroupProps {
  */
 export const DocumentGroup = ({ value }: DocumentGroupProps) => {
   const headingId = useId();
+  if (!value.title || !hasShowableDocuments(value)) return null;
   const docs = (value.documents ?? []).filter(isShowable);
-  if (!value.title || docs.length === 0) return null;
   const fullWidth = fullWidthFlags(docs.map(hasExtra));
 
   return (

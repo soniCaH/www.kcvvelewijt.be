@@ -24,7 +24,9 @@ const PageBlockLink = ({
   href?: string;
   children?: ReactNode;
 }) => {
-  const target = href ?? "#";
+  // No href: keep the words, drop the link, rather than a link to `#`.
+  if (!href) return <>{children}</>;
+  const target = href;
   const isExternal = /^https?:/i.test(target);
   const className =
     tone === "light"

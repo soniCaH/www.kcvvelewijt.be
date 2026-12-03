@@ -171,6 +171,39 @@ describe("<ArticleBody>", () => {
       expect(screen.getByText("Trots op 55.")).toBeInTheDocument();
     });
 
+    it("counts a populated infoBox and documentGroup as renderable, an empty one not (EndMark)", () => {
+      const infoBox = (headline: string) =>
+        [
+          { _type: "infoBox", _key: "ib", headline },
+        ] as unknown as PortableTextBlock[];
+      const group = (fileUrl: string | null) =>
+        [
+          {
+            _type: "documentGroup",
+            _key: "dg",
+            title: "Groep",
+            documents: [{ _key: "d", title: "Doc", fileUrl }],
+          },
+        ] as unknown as PortableTextBlock[];
+
+      const populatedBox = render(<ArticleBody content={infoBox("Kop")} />);
+      expect(populatedBox.queryByText("EINDE ARTIKEL")).not.toBeNull();
+      populatedBox.unmount();
+      const emptyBox = render(<ArticleBody content={infoBox("")} />);
+      expect(emptyBox.queryByText("EINDE ARTIKEL")).toBeNull();
+      emptyBox.unmount();
+
+      const populatedGroup = render(
+        <ArticleBody
+          content={group("https://cdn.sanity.io/files/a/b/doc.pdf")}
+        />,
+      );
+      expect(populatedGroup.queryByText("EINDE ARTIKEL")).not.toBeNull();
+      populatedGroup.unmount();
+      const emptyGroup = render(<ArticleBody content={group(null)} />);
+      expect(emptyGroup.queryByText("EINDE ARTIKEL")).toBeNull();
+    });
+
     it("skips DropCap when the body is empty", () => {
       const { container } = render(<ArticleBody content={[]} />);
       expect(container.querySelector('[data-tone="ink"]')).toBeNull();

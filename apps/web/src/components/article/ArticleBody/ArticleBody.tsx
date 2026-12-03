@@ -40,6 +40,7 @@ import {
 import { HtmlTableBlock } from "@/components/article/blocks/HtmlTableBlock";
 import {
   DocumentGroup,
+  hasShowableDocuments,
   type DocumentGroupValue,
 } from "@/components/article/blocks/DocumentGroup";
 import {
@@ -281,6 +282,12 @@ const blockHasRenderableOutput = (block: PortableTextBlock): boolean => {
   }
   if (block._type === "htmlTable") {
     return ((block as HtmlTableValue).html ?? "").trim().length > 0;
+  }
+  if (block._type === "infoBox") {
+    return Boolean((block as InfoBoxValue).headline);
+  }
+  if (block._type === "documentGroup") {
+    return hasShowableDocuments(block as DocumentGroupValue);
   }
   // qaBlock / eventFact / videoBlock / unknown types are assumed to
   // render — they own their own empty-state checks.

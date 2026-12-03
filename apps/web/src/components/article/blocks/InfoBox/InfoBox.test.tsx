@@ -81,6 +81,23 @@ describe("<InfoBox>", () => {
     expect(link).toHaveTextContent("(opent in een nieuw tabblad)");
   });
 
+  it("keeps the words and drops the link when a link annotation has no href", () => {
+    const noHref = [
+      {
+        _type: "block",
+        _key: "n",
+        style: "normal",
+        markDefs: [{ _type: "link", _key: "e" }],
+        children: [
+          { _type: "span", _key: "1", text: "Zonder adres", marks: ["e"] },
+        ],
+      },
+    ] as PortableTextBlock[];
+    render(<InfoBox value={{ headline: "Kop", body: noHref }} />);
+    expect(screen.getByText("Zonder adres")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("shows the shield by default and none for icon 'none'", () => {
     const { container, rerender } = render(
       <InfoBox value={{ headline: "Kop" }} />,
