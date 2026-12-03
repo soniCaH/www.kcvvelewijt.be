@@ -23,6 +23,7 @@ export const linkAnnotation = () => {
         validation: (r) =>
           r
             .required()
+            .error('Verplicht. Zonder adres is de link alleen gekleurde tekst die nergens naartoe leidt.')
             .uri({allowRelative: true, scheme: ['http', 'https', 'mailto', 'tel']})
             .custom(validateLink),
       }),

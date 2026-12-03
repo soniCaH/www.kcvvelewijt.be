@@ -240,18 +240,28 @@ describe("<ArticleBody>", () => {
       expect(accentEm?.textContent).toBe("groene cursief");
     });
 
-    it("flattens marks on the first paragraph (DropCap-target limitation)", () => {
-      // DropCapParagraph takes a `string` child so the CSS :first-letter
-      // pseudo-element targets a top-level text node. Marks inside the
-      // first paragraph therefore render as plain text — a documented
-      // limitation tracked in the Phase 5 PRD §11 follow-ups.
+    it("keeps the marks of the first paragraph inside the drop cap", () => {
       const content = [paragraphWithAccent("Een ", "groene cursief")];
       const { container } = render(<ArticleBody content={content} />);
-      expect(
-        container.querySelector("em.text-jersey-deep.font-black.italic"),
-      ).toBeNull();
       const dropcap = container.querySelector('[data-tone="ink"]');
+      expect(dropcap?.className).toContain("first-letter:[initial-letter:3]");
       expect(dropcap?.textContent).toBe("Een groene cursief");
+      expect(
+        dropcap?.querySelector("em.text-jersey-deep.font-black.italic")
+          ?.textContent,
+      ).toBe("groene cursief");
+    });
+
+    it("keeps a link in the first paragraph, with its href, inside the drop cap", () => {
+      const content = [
+        paragraphWithLink("Reglementen en beleid", "/club/reglementen"),
+      ];
+      const { container } = render(<ArticleBody content={content} />);
+      const dropcap = container.querySelector('[data-tone="ink"]');
+      expect(dropcap?.className).toContain("first-letter:[initial-letter:3]");
+      const link = dropcap?.querySelector("a");
+      expect(link).toHaveAttribute("href", "/club/reglementen");
+      expect(link?.textContent).toBe("Reglementen en beleid");
     });
   });
 

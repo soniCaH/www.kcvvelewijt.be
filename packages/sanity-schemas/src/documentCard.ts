@@ -36,7 +36,7 @@ export const documentCard = defineType({
           .required()
           .max(DOCUMENT_AUDIENCE_MAX)
           .error(
-            `Verplicht, en maximaal ${DOCUMENT_AUDIENCE_MAX} tekens. Anders past het label niet op één regel.`,
+            `Verplicht, met maximaal ${DOCUMENT_AUDIENCE_MAX} tekens. Zonder label weet de lezer niet voor wie het document is, en een langer label past niet op één regel.`,
           ),
     }),
     defineField({
@@ -74,7 +74,7 @@ export const documentCard = defineType({
           .required()
           .integer()
           .min(1)
-          .error('Verplicht: een geheel getal van minstens 1.'),
+          .error('Verplicht. Een geheel getal van minstens 1: zonder aantal bladen kan de kaart niet tonen hoe lang het document is.'),
     }),
     defineField({
       name: 'extra',

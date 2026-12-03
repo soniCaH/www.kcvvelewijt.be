@@ -98,7 +98,7 @@ export const page = defineType({
               validateClosingCtaRequired(
                 ctx.parent as ClosingCtaValue | undefined,
                 value,
-                'Verplicht zodra je een afsluitende oproep invult. Zonder kop heeft de band geen kop.',
+                'Verplicht. Je vulde een afsluitende oproep in, dus alle velden zijn nodig: zonder kop heeft de band geen kop.',
               ),
             ),
         }),
@@ -123,7 +123,7 @@ export const page = defineType({
               validateClosingCtaRequired(
                 ctx.parent as ClosingCtaValue | undefined,
                 value,
-                'Verplicht zodra je een afsluitende oproep invult. Zonder tekst blijft de band leeg onder de kop.',
+                'Verplicht. Je vulde een afsluitende oproep in, dus alle velden zijn nodig: zonder tekst blijft de band leeg onder de kop.',
               ),
             ),
         }),
@@ -137,7 +137,7 @@ export const page = defineType({
               validateClosingCtaRequired(
                 ctx.parent as ClosingCtaValue | undefined,
                 value,
-                'Verplicht zodra je een afsluitende oproep invult. Zonder knoptekst heeft de knop geen label.',
+                'Verplicht. Je vulde een afsluitende oproep in, dus alle velden zijn nodig: zonder knoptekst heeft de knop geen label.',
               ),
             ),
         }),
@@ -154,7 +154,7 @@ export const page = defineType({
                 const required = validateClosingCtaRequired(
                   ctx.parent as ClosingCtaValue | undefined,
                   value,
-                  'Verplicht zodra je een afsluitende oproep invult. Zonder link doet de knop niets.',
+                  'Verplicht. Je vulde een afsluitende oproep in, dus alle velden zijn nodig: zonder link doet de knop niets.',
                 )
                 return required === true ? validateLink(value) : required
               }),

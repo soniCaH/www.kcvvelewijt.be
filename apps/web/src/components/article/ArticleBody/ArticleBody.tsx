@@ -445,6 +445,20 @@ const buildBlockquoteGroupComponents = (
   };
 };
 
+const DropCapNormal = ({ children }: { children?: ReactNode }) => {
+  return <DropCapParagraph tone="ink">{children}</DropCapParagraph>;
+};
+
+/** The outer `components` with `normal` swapped for the drop-cap paragraph, so the first paragraph keeps its marks. */
+const buildDropCapComponents = (
+  base: PortableTextComponents,
+): PortableTextComponents => {
+  return {
+    ...base,
+    block: { ...ARTICLE_BLOCK_STYLE_HANDLERS, normal: DropCapNormal },
+  };
+};
+
 const BlockquoteGroup = ({
   blocks,
   components,
@@ -951,6 +965,9 @@ export const ArticleBody = ({
   const hasDropCap = dropCapIdx >= 0;
   const dropCapBlock = hasDropCap ? content[dropCapIdx] : null;
   const dropCapText = dropCapBlock ? extractBlockText(dropCapBlock) : "";
+  // The drop-cap paragraph is the block's own rendering with a `normal`
+  // handler that wraps it in <DropCapParagraph>, so links and emphasis in the
+  // first paragraph survive.
   const beforeDropCap = hasDropCap ? content.slice(0, dropCapIdx) : content;
   const afterDropCap = hasDropCap ? content.slice(dropCapIdx + 1) : [];
 
@@ -988,8 +1005,11 @@ export const ArticleBody = ({
               blockquoteGroupComponents,
             )
           : null}
-        {hasDropCap && dropCapText.length > 0 ? (
-          <DropCapParagraph tone="ink">{dropCapText}</DropCapParagraph>
+        {dropCapBlock && dropCapText.length > 0 ? (
+          <PortableText
+            value={[dropCapBlock]}
+            components={buildDropCapComponents(components)}
+          />
         ) : null}
         {afterDropCap.length > 0
           ? renderSegments(

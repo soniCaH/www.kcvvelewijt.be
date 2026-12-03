@@ -28,7 +28,7 @@ export const documentGroup = defineType({
       description:
         'De documenten van deze groep, in de volgorde waarin ze verschijnen. Op een computer staan ze in twee kolommen; een kaart die alleen op een rij zou staan, neemt de volle breedte.',
       of: [defineArrayMember({type: 'documentCard'})],
-      validation: (r) => r.required().min(1).error('Voeg minstens één document toe.'),
+      validation: (r) => r.required().min(1).error('Verplicht. Een groep zonder documenten toont alleen een kop zonder iets om te downloaden.'),
     }),
   ],
   preview: {
