@@ -66,7 +66,8 @@ application-default set-quota-project` does not work: it needs the Cloud
 Run:
 
 ```bash
-# Dry run: prints impressions / clicks per surface for each Sponsor, writes nothing.
+# Dry run: prints impressions / clicks per surface, team-line clicks and the posts line
+# for each Sponsor, writes nothing.
 GOOGLE_CLOUD_QUOTA_PROJECT=kcvv-elewijt SANITY_DATASET=production \
   pnpm --filter @kcvv/sanity-ops sponsor-report --dry-run
 

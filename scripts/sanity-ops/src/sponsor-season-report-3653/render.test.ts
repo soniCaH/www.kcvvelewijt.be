@@ -74,7 +74,22 @@ describe("renderReportPage", () => {
       row("share_image_saved", "(not set)", 4),
     ]);
     expect(html).toContain("<p>Posts met je logo: 4</p>");
-    expect(html).not.toMatch(/<tr>.*Posts met je logo/);
+    expect(html.indexOf("Posts met je logo")).toBeGreaterThan(
+      html.indexOf("</table>"),
+    );
+  });
+
+  it("shows no table of zeros when posts are the only data", () => {
+    const html = render([row("share_image_saved", "(not set)", 3)]);
+    expect(html).not.toContain("<table");
+    expect(html).toContain("<p>Posts met je logo: 3</p>");
+  });
+
+  it("explains what a post is only when there are some", () => {
+    expect(render([row("share_image_saved", "(not set)", 3)])).toContain(
+      "zien we niet",
+    );
+    expect(render([])).not.toContain("zien we niet");
   });
 
   it("says 'Nog geen meetgegevens' on the posts line without saved cards", () => {

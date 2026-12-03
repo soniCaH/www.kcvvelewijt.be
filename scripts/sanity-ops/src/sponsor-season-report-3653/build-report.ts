@@ -177,25 +177,17 @@ export const buildReport = ({
     }
   }
 
-  const teamLineClicks = new Map<string, number>();
-  for (const row of rows) {
-    if (row.eventName !== "sponsor_team_line_click") continue;
-    if (!byHash.has(row.sponsorId)) continue;
-    teamLineClicks.set(
-      row.sponsorId,
-      (teamLineClicks.get(row.sponsorId) ?? 0) + row.count,
-    );
-  }
-
-  const sharedPosts = new Map<string, number>();
-  for (const row of rows) {
-    if (row.eventName !== "share_image_saved") continue;
-    if (!byHash.has(row.sponsorId)) continue;
-    sharedPosts.set(
-      row.sponsorId,
-      (sharedPosts.get(row.sponsorId) ?? 0) + row.count,
-    );
-  }
+  // Sum of the rows of one event per known Sponsor, whatever the source or day.
+  const sumByHash = (eventName: string) => {
+    const sums = new Map<string, number>();
+    for (const row of rows) {
+      if (row.eventName !== eventName || !byHash.has(row.sponsorId)) continue;
+      sums.set(row.sponsorId, (sums.get(row.sponsorId) ?? 0) + row.count);
+    }
+    return sums;
+  };
+  const teamLineClicks = sumByHash("sponsor_team_line_click");
+  const sharedPosts = sumByHash("share_image_saved");
 
   const counted = rows.flatMap((row) => {
     const surface = surfaceOf(row);
