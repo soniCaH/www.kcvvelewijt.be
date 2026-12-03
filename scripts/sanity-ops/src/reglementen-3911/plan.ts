@@ -440,11 +440,26 @@ const isHeading = (item: BodyItem): boolean =>
 
 const isFileRow = (item: BodyItem): boolean => item._type === "fileAttachment";
 
-/** A text block that links to the Page: the line this change adds. */
+/** A link to the Page however it was typed: root-relative, absolute on the site, with or without a trailing slash. */
+const pointsAtReglementen = (href: string | undefined): boolean =>
+  (href ?? "")
+    .trim()
+    .replace(/^https?:\/\/(www\.)?kcvvelewijt\.be/i, "")
+    .replace(/\/+$/, "")
+    .toLowerCase() === REGLEMENTEN_HREF;
+
+const LINE_KEY = "reglementen-link";
+
+/**
+ * A text block that already is the line this change adds: it carries the key
+ * the script gives it, or a link to the Page. Either one stops a re-run from
+ * adding a second line (or a second block with the same `_key`).
+ */
 const isReglementenLine = (item: BodyItem): boolean =>
   item._type === "block" &&
   item.style !== "h2" &&
-  (item.markDefs ?? []).some((d) => d.href === REGLEMENTEN_HREF);
+  (item._key === LINE_KEY ||
+    (item.markDefs ?? []).some((d) => pointsAtReglementen(d.href)));
 
 /** A short description of a body item, for the dry run. */
 export const describeItem = (item: BodyItem): string => {
@@ -458,7 +473,7 @@ export const describeItem = (item: BodyItem): string => {
 
 /** The line that links to the Page: a normal paragraph whose one span carries the internal link. */
 export const buildReglementenLine = (): BodyItem => ({
-  _key: "reglementen-link",
+  _key: LINE_KEY,
   _type: "block",
   style: "normal",
   markDefs: [
@@ -481,6 +496,8 @@ export type DownloadsPlan =
       id: string;
       rev: string;
       before: string[];
+      /** How many rows and headings the update removes. */
+      removed: number;
       after: string[];
       /** What stays on the page besides the new line, so the dry run lists everything left alone. */
       kept: string[];
@@ -533,6 +550,7 @@ export const planDownloads = (
         ? `${describeItem(item)}   ← removed`
         : describeItem(item),
     ),
+    removed: removedKeys.size,
     after: next.map(describeItem),
     kept: remaining.map(describeItem),
     body: next,

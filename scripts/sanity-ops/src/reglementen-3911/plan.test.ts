@@ -451,4 +451,42 @@ describe("planDownloads", () => {
         .action,
     ).toBe("update");
   });
+
+  it("never adds a second line: a re-run recognises the line by its key or by any spelling of the link", () => {
+    const line = (key: string, href: string): BodyItem => ({
+      _key: key,
+      _type: "block",
+      style: "normal",
+      markDefs: [{ _key: "m", _type: "link", href }],
+      children: [
+        { _key: "s", _type: "span", marks: ["m"], text: "Reglementen" },
+      ],
+    });
+    for (const href of [
+      "/club/reglementen",
+      "/club/reglementen/",
+      "https://www.kcvvelewijt.be/club/reglementen",
+      "https://kcvvelewijt.be/club/reglementen/",
+    ]) {
+      const body = [line("by-hand", href), ...PRODUCTION_BODY.slice(0, 2)];
+      expect(planDownloads(downloads(body), POLICY_ASSETS).action).toBe(
+        "unchanged",
+      );
+    }
+    // the script's own key, even with the link edited away
+    const byKey: BodyItem = { ...line("reglementen-link", "/ergens-anders") };
+    expect(
+      planDownloads(
+        downloads([byKey, ...PRODUCTION_BODY.slice(0, 2)]),
+        POLICY_ASSETS,
+      ).action,
+    ).toBe("unchanged");
+    // policy rows still go, and no second line (or duplicate key) appears
+    const plan = planned([
+      line("by-hand", "https://www.kcvvelewijt.be/club/reglementen/"),
+      ...PRODUCTION_BODY,
+    ]);
+    expect(plan.body.map((b) => b._key)).toEqual(["by-hand", "k137", "k139"]);
+    expect(plan.removed).toBe(10);
+  });
 });
