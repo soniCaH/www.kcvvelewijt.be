@@ -1,8 +1,10 @@
 /**
  * The Page `Reglementen en beleid` at `/club/reglementen` (#3911): uploads the
- * eight policy PDFs as Sanity file assets and creates the Page with its document
- * cards. Dry run by default: prints what it would upload and create, writes
- * nothing.
+ * eight policy PDFs as Sanity file assets, creates the Page with its document
+ * cards, and then rewrites `/club/downloads` so it keeps its Aangiftes, drops
+ * the policy PDF rows and links to the new Page. Dry run by default: prints what
+ * it would upload, create and change (the before and after rows of the
+ * downloads page), writes nothing.
  *
  * The PDFs are not in the repo; point the script at the folder that holds them.
  * The dataset is an argument, never a default.
@@ -14,19 +16,25 @@
  *
  * Idempotent: Sanity gives an identical file the asset it already has, and the
  * Page is created only when it is absent. A second run changes nothing, and a
- * Page an editor changed since is left alone (reported as "differs").
+ * Page an editor changed since is left alone (reported as "differs"). The
+ * downloads page is changed only after the Page exists, pinned to the revision
+ * read (a save in between fails the patch), and not at all while it has a draft.
  */
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   DOCUMENTS,
+  DOWNLOADS_ID,
   PAGE_ID,
   PAGE_SLUG,
   assetIdFor,
   buildPage,
   decide,
+  describeItem,
+  planDownloads,
   preflight,
+  type DownloadsDoc,
 } from "./plan";
 
 const argValue = (name: string): string | undefined => {
@@ -89,7 +97,11 @@ const main = async () => {
     `*[_type == "page" && (_id == $id || _id == $draft || slug.current == $slug || (_id in path("versions.**") && string::split(_id, ".")[2] == $id))]._id`,
     { id: PAGE_ID, draft: `drafts.${PAGE_ID}`, slug: PAGE_SLUG },
   );
-  const errors = preflight({ holders });
+  const downloadsDrafts = await draftAwareClient.fetch<string[]>(
+    `*[_id == $draft || (_id in path("versions.**") && string::split(_id, ".")[2] == $id)]._id`,
+    { draft: `drafts.${DOWNLOADS_ID}`, id: DOWNLOADS_ID },
+  );
+  const errors = preflight({ holders, downloadsDrafts });
   if (errors.length > 0) {
     console.error(`\nRefusing to run — ${errors.length} problem(s):`);
     for (const e of errors) console.error(`  ✗ ${e}`);
@@ -131,6 +143,27 @@ const main = async () => {
     }.`,
   );
 
+  // The downloads page, read raw so the revision pinned below is the published one.
+  const downloads = await draftAwareClient.fetch<DownloadsDoc | null>(
+    `*[_id == $id][0]{ _id, _rev, body }`,
+    { id: DOWNLOADS_ID },
+  );
+  const downloadsPlan = downloads
+    ? planDownloads(downloads, new Set(files.map((f) => assetIdFor(f.sha1))))
+    : null;
+  console.log(`\nPage ${DOWNLOADS_ID} → /club/downloads:`);
+  if (!downloadsPlan) {
+    console.log("  not found in this dataset — nothing to change.");
+  } else if (downloadsPlan.action === "unchanged") {
+    console.log("  already in the target shape — nothing to do. Rows:");
+    for (const line of downloadsPlan.kept) console.log(`    ${line}`);
+  } else {
+    console.log("  before:");
+    for (const line of downloadsPlan.before) console.log(`    ${line}`);
+    console.log("  after (rows that stay are left alone):");
+    for (const line of downloadsPlan.after) console.log(`    ${line}`);
+  }
+
   if (!EXECUTE) {
     console.log("\nDry run — nothing written. Add --execute to write.");
     return;
@@ -161,6 +194,18 @@ const main = async () => {
   if (decision.action === "create") {
     const created = await client.create(page);
     console.log(`\nCreated ${created._id}.`);
+  }
+
+  // Only now, with the Page in place: no link may point at a missing Page.
+  if (downloadsPlan?.action === "update") {
+    await client
+      .patch(downloadsPlan.id)
+      .ifRevisionId(downloadsPlan.rev)
+      .set({ body: downloadsPlan.body })
+      .commit();
+    console.log(
+      `Rewrote ${downloadsPlan.id} (${describeItem(downloadsPlan.body[0]!)}).`,
+    );
   }
   console.log(`\nDone on ${dataset}.`);
 };

@@ -366,6 +366,8 @@ export const decide = (existing: object | null, desired: PageDoc): Decision => {
 export interface Snapshot {
   /** Ids (the published page, a draft, a version) holding the page id or the slug, as read raw. */
   holders: string[];
+  /** `drafts.` and `versions.` copies of the downloads page, as read raw. */
+  downloadsDrafts: string[];
 }
 
 export const preflight = (snap: Snapshot): string[] => {
@@ -376,5 +378,163 @@ export const preflight = (snap: Snapshot): string[] => {
       `Draft or other documents already hold the page id or the slug "${PAGE_SLUG}" (${others.join(", ")}) — publish or discard them first, a draft would be published over this write.`,
     );
   }
+  if (snap.downloadsDrafts.length > 0) {
+    errors.push(
+      `The downloads page has a draft or version (${snap.downloadsDrafts.join(", ")}) — publish or discard it first. Nothing was changed.`,
+    );
+  }
   return errors;
+};
+
+// ── The /club/downloads page links on ────────────────────────────────────────
+// `/club` reaches /club/reglementen through its "Downloads" tile (owner,
+// 2026-12-04): the downloads page keeps its Aangiftes and loses the policy PDF
+// rows that now live on the Page above, plus one line linking to it.
+
+export const DOWNLOADS_ID = "page-downloads";
+
+/** Headings that only ever introduced the policy rows. Kept when anything else sits under them. */
+export const POLICY_HEADINGS = ["Reglementen", "Jeugdwerking"];
+
+/** Labels the policy rows carry on production; a row is also matched by its file asset. */
+export const POLICY_ROW_LABELS = [
+  "Reglement van Inwendige Orde",
+  "De ideale voetbal(groot)ouder",
+  "Intern reglement jeugd",
+  "Trots op 55",
+  "Opleidingsvisie jeugd",
+  "Lifestyle- en gezondheidsbeleid",
+  "Integriteit en grensoverschrijdend gedrag (API)",
+  "Blessures en revalidatie",
+];
+
+export const REGLEMENTEN_HREF = "/club/reglementen";
+const LINK_TEXT = "Reglementen en beleid";
+
+/** One body item of the downloads page: a text block or a `fileAttachment` row. */
+export interface BodyItem {
+  _key: string;
+  _type: string;
+  style?: string;
+  label?: string;
+  file?: {
+    asset?: { _ref?: string; [field: string]: unknown };
+    [field: string]: unknown;
+  };
+  children?: { text?: string; [field: string]: unknown }[];
+  markDefs?: { _key?: string; href?: string; [field: string]: unknown }[];
+  [field: string]: unknown;
+}
+
+export interface DownloadsDoc {
+  _id: string;
+  _rev: string;
+  body?: BodyItem[] | null;
+}
+
+const textOf = (item: BodyItem): string =>
+  (item.children ?? []).map((c) => c.text ?? "").join("");
+
+const isHeading = (item: BodyItem): boolean =>
+  item._type === "block" && item.style === "h2";
+
+const isFileRow = (item: BodyItem): boolean => item._type === "fileAttachment";
+
+/** A text block that links to the Page: the line this change adds. */
+const isReglementenLine = (item: BodyItem): boolean =>
+  item._type === "block" &&
+  item.style !== "h2" &&
+  (item.markDefs ?? []).some((d) => d.href === REGLEMENTEN_HREF);
+
+/** A short description of a body item, for the dry run. */
+export const describeItem = (item: BodyItem): string => {
+  if (isFileRow(item)) {
+    return `file  ${item.label ?? "(no label)"}  ${item.file?.asset?._ref ?? "(no file)"}`;
+  }
+  if (isHeading(item)) return `h2    ${textOf(item)}`;
+  const link = (item.markDefs ?? []).find((d) => d.href);
+  return `${item._type === "block" ? "text " : item._type}  ${textOf(item)}${link ? `  → ${link.href}` : ""}`;
+};
+
+/** The line that links to the Page: a normal paragraph whose one span carries the internal link. */
+export const buildReglementenLine = (): BodyItem => ({
+  _key: "reglementen-link",
+  _type: "block",
+  style: "normal",
+  markDefs: [
+    { _key: "reglementen-link-l1", _type: "link", href: REGLEMENTEN_HREF },
+  ],
+  children: [
+    {
+      _key: "reglementen-link-s1",
+      _type: "span",
+      marks: ["reglementen-link-l1"],
+      text: LINK_TEXT,
+    },
+  ],
+});
+
+export type DownloadsPlan =
+  | { action: "unchanged"; kept: string[] }
+  | {
+      action: "update";
+      id: string;
+      rev: string;
+      before: string[];
+      after: string[];
+      /** What stays on the page besides the new line, so the dry run lists everything left alone. */
+      kept: string[];
+      body: BodyItem[];
+    };
+
+/**
+ * Plans the downloads page: drops the rows of the eight policy PDFs (matched by
+ * their file asset or their label, never by position) and the "Reglementen" /
+ * "Jeugdwerking" headings that only introduced them, and puts one line linking
+ * `/club/reglementen` at the top. The Aangiftes section and anything else on
+ * the page stay as they are. A heading stays when something that is not a
+ * policy row sits under it.
+ *
+ * Already in the target shape (no policy rows, the line present) is `unchanged`.
+ */
+export const planDownloads = (
+  doc: DownloadsDoc,
+  policyAssetIds: ReadonlySet<string>,
+): DownloadsPlan => {
+  const body = doc.body ?? [];
+  const isPolicyRow = (item: BodyItem): boolean =>
+    isFileRow(item) &&
+    (policyAssetIds.has(item.file?.asset?._ref ?? "") ||
+      POLICY_ROW_LABELS.includes((item.label ?? "").trim()));
+
+  // A section is a heading and what follows it up to the next heading.
+  const removedKeys = new Set<string>();
+  body.forEach((item, i) => {
+    if (isPolicyRow(item)) removedKeys.add(item._key);
+    if (!isHeading(item) || !POLICY_HEADINGS.includes(textOf(item).trim()))
+      return;
+    const next = body.findIndex((other, j) => j > i && isHeading(other));
+    const section = body.slice(i + 1, next === -1 ? undefined : next);
+    if (section.every(isPolicyRow)) removedKeys.add(item._key);
+  });
+
+  const hasLine = body.some(isReglementenLine);
+  const remaining = body.filter((item) => !removedKeys.has(item._key));
+  if (removedKeys.size === 0 && hasLine) {
+    return { action: "unchanged", kept: body.map(describeItem) };
+  }
+  const next = hasLine ? remaining : [buildReglementenLine(), ...remaining];
+  return {
+    action: "update",
+    id: doc._id,
+    rev: doc._rev,
+    before: body.map((item) =>
+      removedKeys.has(item._key)
+        ? `${describeItem(item)}   ← removed`
+        : describeItem(item),
+    ),
+    after: next.map(describeItem),
+    kept: remaining.map(describeItem),
+    body: next,
+  };
 };
