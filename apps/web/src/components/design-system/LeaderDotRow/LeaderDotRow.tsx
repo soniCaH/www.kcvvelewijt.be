@@ -15,9 +15,8 @@ export interface LeaderDotRowProps {
   /** Optional destination — the whole row becomes one link when set. */
   href?: string;
   /**
-   * Lets a long value wrap onto more lines, right-aligned, and keeps the label
-   * whole. For rows whose value is a sentence (an address, a menu) rather than
-   * a date or a division. Without it the value stays on one line.
+   * Wrap a sentence-length value; the label stays whole. See "Who gives way"
+   * below.
    */
   wrapValue?: boolean;
   className?: string;

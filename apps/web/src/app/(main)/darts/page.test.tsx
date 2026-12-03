@@ -53,7 +53,7 @@ describe("/darts", () => {
     expect(screen.getByText(darts.uren.eersteWorp)).toBeInTheDocument();
   });
 
-  it("lists every rule, numbered, with its first words bold", () => {
+  it("lists every rule, numbered, with its marked words bold", () => {
     const { container } = render(<DartsPage />);
 
     const rules = container.querySelectorAll("ol > li");

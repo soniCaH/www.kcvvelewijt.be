@@ -62,13 +62,7 @@ const POSTER_ALT =
 const withBold = (rule: string) =>
   rule
     .split("**")
-    .map((part, i) =>
-      i % 2 === 1 ? (
-        <strong key={i}>{part}</strong>
-      ) : (
-        <span key={i}>{part}</span>
-      ),
-    );
+    .map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part));
 
 export const metadata: Metadata = buildPageMetadata({
   title: "EK Darts 2026 — zaterdag 19 december",
@@ -159,9 +153,8 @@ const DartsPage = () => {
 
         <section className="mt-14">
           <SectionHeader title="Reglement" as="h2" ruled />
-          {/* A numbered list, the first words of each rule bold, no icons —
-              decided in the darts map (ticket 24). The numbers are how a
-              captain points at a rule on the day. */}
+          {/* Numbered so a captain can point at a rule on the day; no icons
+              (darts map, ticket 24). */}
           <ol className="text-ink list-decimal space-y-3 pl-6">
             {darts.reglement.regels.map((regel) => (
               <li key={regel}>{withBold(regel)}</li>

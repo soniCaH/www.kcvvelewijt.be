@@ -67,8 +67,9 @@ describe("LeaderDotRow", () => {
     const value = screen.getByText(/Kantine KCVV Elewijt/);
     expect(value).not.toHaveClass("whitespace-nowrap");
     expect(value).toHaveClass("min-w-0", "text-right", "break-words");
-    expect(screen.getByText("Waar")).toHaveClass("shrink-0", "max-w-1/2");
-    expect(screen.getByText("Waar")).not.toHaveClass("truncate");
+    const label = screen.getByText("Waar");
+    expect(label).toHaveClass("shrink-0", "max-w-1/2");
+    expect(label).not.toHaveClass("truncate");
   });
 
   it("renders no link when no href is given", () => {
