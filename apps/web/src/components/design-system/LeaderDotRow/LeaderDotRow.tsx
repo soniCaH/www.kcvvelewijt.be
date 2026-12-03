@@ -68,7 +68,9 @@ export const LeaderFill = () => {
  * truncates, which suits a short value (a date, a division). A value that is a
  * sentence turns that around at phone width: it squeezes the label out and
  * runs off the edge. `wrapValue` swaps the roles — the label stays whole on the
- * first line and the value wraps under itself against the right edge.
+ * first line and the value wraps under itself against the right edge. The
+ * label is capped at half the row and a word wider than its column breaks, so
+ * neither side can push the row past the screen.
  */
 export const LeaderDotRow = ({
   label,
@@ -79,7 +81,7 @@ export const LeaderDotRow = ({
 }: LeaderDotRowProps) => {
   const contents = (
     <>
-      <span className={wrapValue ? "shrink-0" : "min-w-0 truncate"}>
+      <span className={wrapValue ? "max-w-1/2 shrink-0" : "min-w-0 truncate"}>
         {label}
       </span>
       {/* The leader. Hidden from assistive tech — see `<LeaderFill>`. `mb-1`
@@ -91,7 +93,7 @@ export const LeaderDotRow = ({
           className={cn(
             "text-ink-muted text-label font-mono",
             wrapValue
-              ? "leading-label-wrap min-w-0 text-right text-pretty"
+              ? "leading-label-wrap min-w-0 text-right text-pretty break-words"
               : "shrink-0 whitespace-nowrap",
           )}
         >
