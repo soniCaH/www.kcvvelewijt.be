@@ -215,9 +215,9 @@ describe("DownloadButton", () => {
           label="Test"
         />,
       );
-      expect(
-        screen.getByRole("link", { name: "Download Test" }),
-      ).not.toHaveAttribute("href");
+      expect(screen.getByLabelText("Download Test")).not.toHaveAttribute(
+        "href",
+      );
     });
   });
 });
