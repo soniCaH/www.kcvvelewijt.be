@@ -9,7 +9,7 @@
  *                     drops the policy PDF rows and links to the Page. Refuses
  *                     when the Page does not exist; run it once the new code is
  *                     deployed.
- *   --step all        both, in that order (staging).
+ *   --step all        both, in that order (staging only: refused on production).
  *
  * The PDFs are not in the repo; point the script at the folder that holds them
  * (the downloads step reads them too, to recognise the rows by file). The
@@ -40,6 +40,7 @@ import {
   assetIdFor,
   buildPage,
   decide,
+  stepRefusal,
   planDownloads,
   preflight,
   type DownloadsDoc,
@@ -67,6 +68,11 @@ const main = async () => {
   }
   if (!doPage && !doDownloads) {
     console.error(`No valid --step.\n${usage}`);
+    process.exit(1);
+  }
+  const refusal = stepRefusal(step, dataset);
+  if (refusal) {
+    console.error(`${refusal}\n${usage}`);
     process.exit(1);
   }
   if (!pdfDir) {

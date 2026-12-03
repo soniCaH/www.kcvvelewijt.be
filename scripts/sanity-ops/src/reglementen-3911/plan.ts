@@ -445,21 +445,23 @@ const pointsAtReglementen = (href: string | undefined): boolean =>
   (href ?? "")
     .trim()
     .replace(/^https?:\/\/(www\.)?kcvvelewijt\.be/i, "")
+    .replace(/[?#].*$/, "")
     .replace(/\/+$/, "")
     .toLowerCase() === REGLEMENTEN_HREF;
 
 const LINE_KEY = "reglementen-link";
 
 /**
- * A text block that already is the line this change adds: it carries the key
- * the script gives it, or a link to the Page. Either one stops a re-run from
- * adding a second line (or a second block with the same `_key`).
+ * A text block that already is the line this change adds: a normal paragraph
+ * that links to the Page, whatever its key. A block that merely carries the
+ * key the script gives the line (`LINE_KEY`) is not the line (see
+ * `planDownloads`): it is replaced, so a re-run never leaves two blocks with
+ * one `_key`.
  */
 const isReglementenLine = (item: BodyItem): boolean =>
   item._type === "block" &&
-  item.style !== "h2" &&
-  (item._key === LINE_KEY ||
-    (item.markDefs ?? []).some((d) => pointsAtReglementen(d.href)));
+  (item.style ?? "normal") === "normal" &&
+  (item.markDefs ?? []).some((d) => pointsAtReglementen(d.href));
 
 /** A short description of a body item, for the dry run. */
 export const describeItem = (item: BodyItem): string => {
@@ -535,6 +537,12 @@ export const planDownloads = (
     if (section.every(isPolicyRow)) removedKeys.add(item._key);
   });
 
+  // A block that holds the line's key without being the line is replaced.
+  body.forEach((item) => {
+    if (item._key === LINE_KEY && !isReglementenLine(item)) {
+      removedKeys.add(item._key);
+    }
+  });
   const hasLine = body.some(isReglementenLine);
   const remaining = body.filter((item) => !removedKeys.has(item._key));
   if (removedKeys.size === 0 && hasLine) {
@@ -555,4 +563,18 @@ export const planDownloads = (
     kept: remaining.map(describeItem),
     body: next,
   };
+};
+
+/**
+ * `--step all` runs the Page and the downloads rewrite in one go, so it skips
+ * the "Page exists before the downloads change" refusal of the separate step.
+ * Production runs them one at a time, on either side of the deploy.
+ */
+export const stepRefusal = (
+  step: string | undefined,
+  dataset: string,
+): string | null => {
+  return step === "all" && dataset === "production"
+    ? "--step all is for staging. On production run --step page before the merge and --step downloads after the deploy."
+    : null;
 };

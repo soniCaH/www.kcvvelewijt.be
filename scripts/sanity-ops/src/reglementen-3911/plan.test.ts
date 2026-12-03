@@ -11,6 +11,7 @@ import {
   canonical,
   decide,
   planDownloads,
+  stepRefusal,
   preflight,
   type BodyItem,
   type Block,
@@ -452,7 +453,7 @@ describe("planDownloads", () => {
     ).toBe("update");
   });
 
-  it("never adds a second line: a re-run recognises the line by its key or by any spelling of the link", () => {
+  it("never adds a second line: a re-run recognises the line by any spelling of the link", () => {
     const line = (key: string, href: string): BodyItem => ({
       _key: key,
       _type: "block",
@@ -473,14 +474,6 @@ describe("planDownloads", () => {
         "unchanged",
       );
     }
-    // the script's own key, even with the link edited away
-    const byKey: BodyItem = { ...line("reglementen-link", "/ergens-anders") };
-    expect(
-      planDownloads(
-        downloads([byKey, ...PRODUCTION_BODY.slice(0, 2)]),
-        POLICY_ASSETS,
-      ).action,
-    ).toBe("unchanged");
     // policy rows still go, and no second line (or duplicate key) appears
     const plan = planned([
       line("by-hand", "https://www.kcvvelewijt.be/club/reglementen/"),
@@ -488,5 +481,81 @@ describe("planDownloads", () => {
     ]);
     expect(plan.body.map((b) => b._key)).toEqual(["by-hand", "k137", "k139"]);
     expect(plan.removed).toBe(10);
+  });
+});
+
+describe("stepRefusal", () => {
+  it("refuses --step all on production, and only there", () => {
+    expect(stepRefusal("all", "production")).toMatch(/staging/);
+    expect(stepRefusal("all", "staging")).toBeNull();
+    expect(stepRefusal("page", "production")).toBeNull();
+    expect(stepRefusal("downloads", "production")).toBeNull();
+  });
+});
+
+describe("planDownloads: the line and its key", () => {
+  const AANGIFTEN = PRODUCTION_BODY.slice(0, 2);
+  const textBlock = (key: string, style: string, href?: string): BodyItem => ({
+    _key: key,
+    _type: "block",
+    style,
+    markDefs: href ? [{ _key: "m", _type: "link", href }] : [],
+    children: [
+      { _key: "s", _type: "span", marks: href ? ["m"] : [], text: "Tekst" },
+    ],
+  });
+
+  it("replaces a block that only holds the key of the line, never two blocks with one key", () => {
+    for (const stale of [
+      textBlock("reglementen-link", "normal"), // no link
+      textBlock("reglementen-link", "normal", "/ergens-anders"), // another link
+      textBlock("reglementen-link", "h2", "/club/reglementen"), // not a paragraph
+    ]) {
+      const plan = planned([stale, ...AANGIFTEN]);
+      const keys = plan.body.map((b) => b._key);
+      expect(keys).toEqual(["reglementen-link", "k137", "k139"]);
+      expect(plan.body[0]!.markDefs).toEqual([
+        {
+          _key: "reglementen-link-l1",
+          _type: "link",
+          href: "/club/reglementen",
+        },
+      ]);
+    }
+  });
+
+  it("keeps a genuine line that holds the key", () => {
+    const genuine = textBlock(
+      "reglementen-link",
+      "normal",
+      "/club/reglementen",
+    );
+    expect(
+      planDownloads(downloads([genuine, ...AANGIFTEN]), POLICY_ASSETS).action,
+    ).toBe("unchanged");
+  });
+
+  it("accepts a query or an anchor on the link", () => {
+    for (const href of [
+      "/club/reglementen?x=1",
+      "/club/reglementen#top",
+      "/club/reglementen/?a#b",
+    ]) {
+      expect(
+        planDownloads(
+          downloads([textBlock("hand", "normal", href), ...AANGIFTEN]),
+          POLICY_ASSETS,
+        ).action,
+      ).toBe("unchanged");
+    }
+  });
+
+  it("does not take another page for the line", () => {
+    expect(
+      planned([
+        textBlock("hand", "normal", "/club/reglementen-oud"),
+        ...AANGIFTEN,
+      ]).body[0]!._key,
+    ).toBe("reglementen-link");
   });
 });
