@@ -211,7 +211,7 @@ inherit `[[ratelimits]]`, so both blocks are declared twice
   grant is the count. Add a PSD call site without `acquireToken` and it goes
   uncounted. The old KV key `psd:calls:YYYY-MM-DD` (a non-atomic
   get/+1/put that lost increments) is gone; leftovers expire on their own.
-- **How the budget was chosen (re-set 2026-10-19).** It shipped at 600, the
+- **How the budget was chosen (re-set 2026-10-19 and 2026-12-01).** It shipped at 600, the
   ticket's no-history default. That missed that the count includes the
   nightly sync: on go-live day the sync's share plus overnight crawler traffic
   hit 804 by 08:00 UTC, and every cold miss was refused for the rest of the
@@ -219,10 +219,40 @@ inherit `[[ratelimits]]`, so both blocks are declared twice
   worker's outgoing calls in the 02:00 UTC hour (Cloudflare GraphQL
   `workersInvocationsAdaptive`, `subrequests`, 12–18 Oct) were 199–283, an
   upper bound on the sync's PSD calls since Sanity writes count too. Our half
-  of PSD's 2 000/day (the old AWS app still uses the other half until #3580)
-  is ~1 000; minus the sync (300) and a 20% margin leaves ~550 for visitors.
-  The cap counts both, so **850**. Never above 1 000 while AWS still calls
-  PSD. The DO keeps today only; to re-measure, use the GraphQL query above.
+  of PSD's 2 000/day (the old AWS app still used the other half until #3580)
+  was ~1 000; minus the sync (300) and a 20% margin left ~550 for visitors.
+  The cap counts both, so **850**, and never above 1 000 while AWS still
+  called PSD.
+- **Raised to 1 400 (2026-12-01, #3948).** The AWS app is deleted (#3580), so
+  the club's key has PSD's full 2 000 calls per UTC day. Its callers are
+  `kcvv-api` and the hand-run `uitbetaling` import. The budget counts the
+  nightly sync too (about 300 calls). It is not a hard stop: background
+  refreshes are never refused. Measured: 1 237 calls on 2026-11-29 with a
+  budget of 850, about 390 past it. 1 400 + ~400 overshoot is ~1 800, which
+  leaves ~10 % of 2 000 free. Production never goes above 1 400. Staging keeps
+  850: its 365-day cache needs no more.
+  Two limits on that margin. Production (`kcvv-api`) and staging
+  (`kcvv-api-staging`) each have their own `PSD_GATE` Durable Object, so each
+  counts only its own calls, yet both use the same PSD key, and so does the
+  `uitbetaling` import. The ~10 % holds only if staging's and the import's real
+  daily use is small; staging's 850 is its own ceiling, counted separately, not
+  its usage. And the ~400 overshoot is one day's measurement (2026-11-29, budget
+  850): cold misses refused at 850 now go through and add their own background
+  refreshes. Measure again after the first days at 1 400.
+  The 1 237 is the gate's own count (the budget-refusal log lines), not
+  `subrequests`. The DO keeps today only. For past days, query Cloudflare's
+  GraphQL API (a token with Account Analytics: Read; set the dates):
+
+  ```bash
+  curl -s https://api.cloudflare.com/client/v4/graphql \
+    -H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json" \
+    --data "$(jq -n --arg acct "$CF_ACCOUNT_ID" '{query: "query($acct: String!) { viewer { accounts(filter: {accountTag: $acct}) { workersInvocationsAdaptive(limit: 10000, filter: {scriptName: \"kcvv-api\", datetime_geq: \"2026-12-02T00:00:00Z\", datetime_lt: \"2026-12-03T00:00:00Z\"}, orderBy: [datetimeHour_ASC]) { dimensions { datetimeHour } sum { requests subrequests } } } } }", variables: {acct: $acct}}')" \
+    | jq '.data.viewer.accounts[0].workersInvocationsAdaptive'
+  ```
+
+  `subrequests` is an **upper bound** on PSD calls, never the count: it also
+  counts Sanity, KV, Durable Object and Slack calls (one day in October showed
+  19 636).
 
 ### `/related` (`handlers/related.ts`)
 

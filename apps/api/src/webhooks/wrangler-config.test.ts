@@ -133,14 +133,18 @@ describe("wrangler.toml declares the #3468 ceilings in production and staging", 
     expect(staging).toEqual({ names: both, ids: ["2001", "2002"], limits });
   });
 
-  it.each(["[vars]", "[env.staging.vars]"])(
-    "%s sets AI_ANSWER_DAILY_CAP and a PSD budget of at most 1000",
-    (header) => {
+  // Why these bounds: docs/agents/api-ops.md -> "How the budget was chosen" (#3948).
+  it.each([
+    ["[vars]", 1400],
+    ["[env.staging.vars]", 850],
+  ] as const)(
+    "%s sets AI_ANSWER_DAILY_CAP and a PSD budget of at most %i",
+    (header, max) => {
       const lines = sections[header]!;
       expect(readStringVar(lines, "AI_ANSWER_DAILY_CAP")).toBe("2000");
       const budget = Number(readStringVar(lines, "PSD_ONDEMAND_DAILY_BUDGET"));
       expect(budget).toBeGreaterThan(0);
-      expect(budget).toBeLessThanOrEqual(1000);
+      expect(budget).toBeLessThanOrEqual(max);
     },
   );
 });
