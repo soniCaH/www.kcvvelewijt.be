@@ -114,3 +114,5 @@ minimumReleaseAgeExclude:
   - yet-another-react-lightbox@3.33.1
   # Renovate security update: @portabletext/react@8.0.2
   - "@portabletext/react@8.0.2"
+  # Renovate security update: @types/node@24.19.4
+  - "@types/node@24.19.4"
