@@ -13,12 +13,14 @@ import {
   resolveIsHome,
   transformFootbalistoMatchDetail,
   transformFootbalistoRankingEntry,
+  computeOpponentSummary,
   stripPsdName,
   normaliseClubName,
   psdGameToMs,
   hidesScores,
   withoutScores,
 } from "./transforms";
+import type { Match } from "@kcvv/api-contract";
 import type { PsdGame, PsdCompetition } from "./schemas";
 import { CLUB_VENUE } from "./venue";
 
@@ -848,6 +850,19 @@ describe("transformPsdGame / …MatchDetail / …RankingEntry — club-name casi
     );
     expect(withoutLocal.team_name).toBe("KSV Rumbeke");
   });
+
+  it("sets goal_difference to goals scored minus goals conceded", () => {
+    const entry = transformFootbalistoRankingEntry(
+      {
+        rank: 3,
+        team: { id: 9, club: { id: 2, localName: "Kvk Ieper", name: "x" } },
+        goalsScored: 30,
+        goalsConceded: 12,
+      } as never,
+      "https://cdn.example.com",
+    );
+    expect(entry.goal_difference).toBe(18);
+  });
 });
 
 describe("stripPsdName", () => {
@@ -976,5 +991,40 @@ describe("transformPsdGame — hideScores (#3428)", () => {
       makePsdGame({ goalsHomeTeam: 4, goalsAwayTeam: 2 }),
     );
     expect(match.home_team.score).toBe(4);
+  });
+});
+
+describe("computeOpponentSummary", () => {
+  const makeMatch = (overrides: Partial<Match> = {}): Match =>
+    ({
+      id: 1,
+      date: new Date("2026-03-15T15:00:00Z"),
+      status: "finished",
+      is_home: true,
+      home_team: { id: 1, name: "KCVV Elewijt", score: 0 },
+      away_team: { id: 2, name: "FC Other", score: 0 },
+      ...overrides,
+    }) as Match;
+
+  const scored = (home: number, away: number, overrides: Partial<Match> = {}) =>
+    makeMatch({
+      home_team: { id: 1, name: "KCVV Elewijt", score: home },
+      away_team: { id: 2, name: "FC Other", score: away },
+      ...overrides,
+    });
+
+  it("skips a match that has scores but is not finished", () => {
+    expect(
+      computeOpponentSummary([
+        scored(3, 1, { status: "postponed" }),
+        scored(2, 0, { status: "stopped" }),
+      ]),
+    ).toEqual({ wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0 });
+  });
+
+  it("counts a win, a draw and a loss each in their own column", () => {
+    expect(
+      computeOpponentSummary([scored(2, 1), scored(1, 1), scored(0, 3)]),
+    ).toEqual({ wins: 1, draws: 1, losses: 1, goalsFor: 3, goalsAgainst: 5 });
   });
 });

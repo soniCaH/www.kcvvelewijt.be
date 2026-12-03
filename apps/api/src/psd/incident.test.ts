@@ -57,6 +57,18 @@ describe("IncidentTracker", () => {
     expect(tracker.report(true, HEALTH_WINDOW_MS + 100)).toBeNull();
   });
 
+  it("reports the outage duration from when it started, not from t = 0", () => {
+    const tracker = new IncidentTracker();
+    tracker.report(false, 500_000); // outage-start at a non-zero time
+
+    const rec = tracker.report(true, 500_000 + HEALTH_WINDOW_MS + 1);
+    expect(rec).toMatchObject({
+      kind: "recovery",
+      startedAt: 500_000,
+      durationMs: HEALTH_WINDOW_MS + 1,
+    });
+  });
+
   it("collapses flapping into a single incident (one start, one recovery)", () => {
     const tracker = new IncidentTracker();
     const starts: unknown[] = [];

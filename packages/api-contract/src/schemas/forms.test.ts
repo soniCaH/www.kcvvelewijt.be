@@ -75,6 +75,9 @@ describe("ageOn", () => {
   it("treats the birthday itself as the new age", () => {
     expect(ageOn("2008-06-21", SUBMIT)).toBe(18);
   });
+  it("counts a birthday in an earlier month even when its day-of-month is later", () => {
+    expect(ageOn("1990-05-30", SUBMIT)).toBe(36);
+  });
 });
 
 describe("isMinorOn", () => {
