@@ -273,6 +273,31 @@ describe("DartsSignupForm", () => {
     );
   });
 
+  it("reports nothing for a 5xx response, even with field errors", async () => {
+    stubBackend({
+      submit: () =>
+        json(
+          {
+            error: "Het formulier is momenteel niet beschikbaar.",
+            fields: { captainEmail: "Dit e-mailadres klopt niet." },
+          },
+          503,
+        ),
+    });
+    render(<DartsSignupForm />);
+    fillRequired();
+    submit();
+
+    expect(
+      await screen.findByText("Het formulier is momenteel niet beschikbaar."),
+    ).toBeInTheDocument();
+    await act(async () => {});
+    expect(trackEvent).not.toHaveBeenCalledWith(
+      "darts_signup_error",
+      expect.anything(),
+    );
+  });
+
   it("shows the generic error, not the success message, for a 200 whose body is not the contract's (#3878)", async () => {
     // A real signup body with a wrong-typed field.
     stubBackend({ submit: () => json({ ok: true, waitlist: "yes" }) });

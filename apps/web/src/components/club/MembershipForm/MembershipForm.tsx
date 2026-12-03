@@ -30,6 +30,7 @@ import {
   StampBadge,
   Textarea,
 } from "@/components/design-system";
+import { joinFieldNames } from "@/lib/analytics/field-names";
 import { trackEvent } from "@/lib/analytics/track-event";
 import { makeFormBodyDecoder } from "@/lib/forms/decode-form-body";
 import type { MembershipContacts } from "@/lib/repositories/form-routing.repository";
@@ -306,7 +307,7 @@ const MembershipFormFields = ({
         const names = Object.keys(report.errors).sort();
         if (names.length === 0) return;
         trackEvent("membership_form_error", {
-          fields: names.join(","),
+          fields: joinFieldNames(names),
           source: report.source,
           ...(report.role ? { role: report.role } : {}),
         });

@@ -30,6 +30,7 @@ import { CheckboxField } from "@/components/club/MembershipForm/MembershipForm";
 import { TurnstileWidget } from "@/components/club/MembershipForm/TurnstileWidget";
 import { useTurnstileGate } from "@/components/club/MembershipForm/useTurnstileGate";
 import darts from "@/data/darts.json";
+import { joinFieldNames } from "@/lib/analytics/field-names";
 import { trackEvent } from "@/lib/analytics/track-event";
 import { makeFormBodyDecoder } from "@/lib/forms/decode-form-body";
 import { scrollIntoViewMotionSafe } from "@/lib/utils/scroll-into-view";
@@ -167,7 +168,7 @@ export const DartsSignupForm = () => {
         const names = Object.keys(report.errors).sort();
         if (names.length === 0) return;
         trackEvent("darts_signup_error", {
-          fields: names.join(","),
+          fields: joinFieldNames(names),
           source: report.source,
         });
         return;
