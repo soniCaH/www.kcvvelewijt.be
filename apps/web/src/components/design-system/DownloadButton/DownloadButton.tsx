@@ -2,6 +2,7 @@
 
 import { DownloadSimple } from "@/lib/icons.redesign";
 import { cn } from "@/lib/utils/cn";
+import { isSafeHref } from "@/lib/utils/is-safe-href";
 import { PRESS_DOWN_CLASSES } from "../press-down";
 import { getButtonClasses } from "../Button/button-styles";
 
@@ -101,16 +102,6 @@ const EXT_MAP: Record<string, string> = {
 const getExtension = (str: string): string | undefined => {
   const match = str.match(/\.(\w+)(?:\?.*)?$/);
   return match?.[1]?.toLowerCase();
-};
-
-const SAFE_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
-
-const isSafeHref = (href: string): boolean => {
-  try {
-    return SAFE_PROTOCOLS.has(new URL(href).protocol);
-  } catch {
-    return false;
-  }
 };
 
 const normalizeMimeType = (mimeType: string): string => {

@@ -31,13 +31,16 @@ export const documentCard = defineType({
       title: 'Voor wie',
       type: 'string',
       description: `Voor wie het document bedoeld is, bijv. "Jeugdspelers en ouders". Verschijnt als groen label boven de titel. Maximaal ${DOCUMENT_AUDIENCE_MAX} tekens, zodat het label op één regel blijft.`,
-      validation: (r) =>
+      validation: (r) => [
         r
           .required()
+          .error('Verplicht. Zonder label weet de lezer niet voor wie het document bedoeld is.'),
+        r
           .max(DOCUMENT_AUDIENCE_MAX)
           .error(
-            `Verplicht, met maximaal ${DOCUMENT_AUDIENCE_MAX} tekens. Zonder label weet de lezer niet voor wie het document is, en een langer label past niet op één regel.`,
+            `Maximaal ${DOCUMENT_AUDIENCE_MAX} tekens: een langer label past niet op één regel in het groene label.`,
           ),
+      ],
     }),
     defineField({
       name: 'intro',

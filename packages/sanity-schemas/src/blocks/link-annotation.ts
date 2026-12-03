@@ -20,12 +20,13 @@ export const linkAnnotation = () => {
         name: 'href',
         title: 'URL',
         type: 'url',
-        validation: (r) =>
+        // Two rules, so a bad URL keeps its own message instead of the required one.
+        validation: (r) => [
           r
             .required()
-            .error('Verplicht. Zonder adres is de link alleen gekleurde tekst die nergens naartoe leidt.')
-            .uri({allowRelative: true, scheme: ['http', 'https', 'mailto', 'tel']})
-            .custom(validateLink),
+            .error('Verplicht. Zonder adres is de link alleen gekleurde tekst die nergens naartoe leidt.'),
+          r.uri({allowRelative: true, scheme: ['http', 'https', 'mailto', 'tel']}).custom(validateLink),
+        ],
       }),
     ],
   })

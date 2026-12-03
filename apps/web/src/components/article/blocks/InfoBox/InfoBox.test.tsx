@@ -98,6 +98,23 @@ describe("<InfoBox>", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
+  it("drops the link of an unsafe href and keeps the words", () => {
+    const unsafe = [
+      {
+        _type: "block",
+        _key: "u",
+        style: "normal",
+        markDefs: [{ _type: "link", _key: "e", href: "javascript:alert(1)" }],
+        children: [
+          { _type: "span", _key: "1", text: "Gevaarlijk", marks: ["e"] },
+        ],
+      },
+    ] as PortableTextBlock[];
+    render(<InfoBox value={{ headline: "Kop", body: unsafe }} />);
+    expect(screen.getByText("Gevaarlijk")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("shows the shield by default and none for icon 'none'", () => {
     const { container, rerender } = render(
       <InfoBox value={{ headline: "Kop" }} />,

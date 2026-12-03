@@ -361,6 +361,32 @@ describe("/club/[slug] page", () => {
     expect(screen.queryByText("EINDE ARTIKEL")).not.toBeInTheDocument();
   });
 
+  it("drops the drop cap on a page of file rows (a document index too)", async () => {
+    const fileRow = {
+      _type: "fileAttachment" as const,
+      _key: "f1",
+      label: "Ongevalsaangifte",
+      fileUrl: "https://cdn.sanity.io/files/a/b/aangifte.pdf",
+      fileSize: 1000,
+      fileMimeType: "application/pdf",
+      fileOriginalFilename: "aangifte.pdf",
+      asset: null,
+    };
+    mockFindBySlug.mockReturnValue(
+      Effect.succeed(makePage({ body: [...makePage().body!, fileRow] })),
+    );
+
+    const page = await DynamicClubPage({
+      params: Promise.resolve({ slug: "downloads" }),
+    });
+    const { container } = render(page);
+
+    expect(screen.getByText("Page content")).toBeInTheDocument();
+    expect(
+      container.querySelector('[data-article-body="true"] p[data-tone="ink"]'),
+    ).toBeNull();
+  });
+
   it("keeps the drop cap and the closer on an ordinary page (#3911)", async () => {
     mockFindBySlug.mockReturnValue(Effect.succeed(makePage()));
 

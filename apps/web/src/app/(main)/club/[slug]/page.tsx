@@ -89,9 +89,13 @@ const DynamicClubPage = async ({ params }: Props) => {
   if (!page) return notFound();
 
   const body = (page.body ?? []) as PortableTextBlock[];
-  // A page of document cards is an index, not an article: no drop cap and no
-  // "EINDE ARTIKEL" closer (#3911).
-  const isDocumentIndex = body.some((block) => block._type === "documentGroup");
+  // A page of document cards or file rows is an index, not an article: no drop
+  // cap (it would swell the first letter of a one-line link) and no "EINDE
+  // ARTIKEL" closer (#3911).
+  const isDocumentIndex = body.some(
+    (block) =>
+      block._type === "documentGroup" || block._type === "fileAttachment",
+  );
   const cta = page.closingCta;
   // Only a complete band renders. Its emphasis is trimmed because the Studio
   // validation trims both sides before checking it is part of the heading.

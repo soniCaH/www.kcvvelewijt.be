@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ExternalMark } from "@/components/design-system/ExternalMark";
 import { cn } from "@/lib/utils/cn";
+import { isSafeHref } from "@/lib/utils/is-safe-href";
 
 /**
  * The `link` mark for the Page blocks that carry their own text (`documentCard`
@@ -24,9 +25,12 @@ const PageBlockLink = ({
   href?: string;
   children?: ReactNode;
 }) => {
-  // No href: keep the words, drop the link, rather than a link to `#`.
-  if (!href) return <>{children}</>;
-  const target = href;
+  // No href, or one that is not a route, an anchor or a safe absolute URL
+  // (`javascript:`, `data:`): keep the words, drop the link, rather than a link
+  // to `#` or a script.
+  const target = href?.trim() ?? "";
+  const isRoute = target.startsWith("/") || target.startsWith("#");
+  if (!target || !(isRoute || isSafeHref(target))) return <>{children}</>;
   const isExternal = /^https?:/i.test(target);
   const className =
     tone === "light"

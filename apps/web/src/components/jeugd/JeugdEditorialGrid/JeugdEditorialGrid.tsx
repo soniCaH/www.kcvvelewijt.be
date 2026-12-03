@@ -65,7 +65,8 @@ const NAV_CARDS: NavCardConfig[] = [
     title: "Onze opleidingsvisie",
     arrowText: "Lees meer",
     href: "/club/reglementen",
-    // No document glyph beyond this one in the nav set; the tile opens a page.
+    // `DownloadSimple` is the closest document glyph `NavGlyph` has; none is
+    // added (#3911). The tile opens a page, not a download.
     iconName: "DownloadSimple",
     image: "/images/jeugd/leerplan-sprint-met-trainer.jpg",
   },
@@ -131,6 +132,7 @@ const NAV_CARDS: NavCardConfig[] = [
   {
     tag: "Afspraken",
     // #3911: all eight policy documents, replacing the #3427 PDF download.
+    // Same glyph as the Visie tile: `NavGlyph` has no closer document glyph.
     title: "Reglementen en beleid",
     arrowText: "Bekijk alles",
     href: "/club/reglementen",
