@@ -163,11 +163,15 @@ jobs:
       - name: Lint markdown (MD040)
         run: pnpm run lint:md
 
-      # A backticked path in a CLAUDE.md or docs/ file must exist.
-      - name: Check doc paths
+      # A backticked path in a CLAUDE.md or docs/ file must exist. The prose-rules
+      # ledger (`docs/agents/prose-rules-ledger.md`, #3969) has a state on every row
+      # and its `check:` rows name something that exists. `test:doc-paths` runs the
+      # tests of both scripts.
+      - name: Check doc paths and prose rules
         run: |
           pnpm run test:doc-paths
           pnpm run lint:doc-paths
+          pnpm run lint:prose-rules
 
       # The Storybook Vitest addon project (#3146,
       # `apps/web/vitest.storybook.config.ts`, its own config file — see its
