@@ -151,6 +151,9 @@ export const buildEventJsonLdInput = (
   const ev = body.find(isEventFactBlock);
   if (!ev) return undefined;
   if (!ev.date) return undefined;
+  // No place, no Event: Google flags `Missing field "location"` (#3910).
+  const location = ev.location?.trim();
+  if (!location) return undefined;
   const name = ev.title?.trim() || article.title;
   const endDate =
     ev.endDate || ev.endTime
@@ -160,7 +163,7 @@ export const buildEventJsonLdInput = (
     name,
     startDate: withTime(ev.date, ev.startTime),
     endDate,
-    location: ev.location,
+    location,
     address: ev.address,
     url: shareUrl,
     image: article.coverImageUrl ?? undefined,

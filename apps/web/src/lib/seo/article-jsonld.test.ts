@@ -265,6 +265,9 @@ describe("buildEventJsonLdInput", () => {
     ({
       _type: "eventFact",
       _key: "evt-1",
+      // An Event without a place is never emitted, so every fixture has one
+      // unless the test overrides it (#3910).
+      location: "Sportpark Elewijt",
       ...overrides,
     }) as unknown as PortableTextBlock & { _type: "eventFact" };
 
@@ -316,12 +319,32 @@ describe("buildEventJsonLdInput", () => {
     ).toBeUndefined();
   });
 
+  it.each([
+    ["missing", undefined],
+    ["empty", ""],
+    ["whitespace-only", "   "],
+  ])(
+    "returns undefined when the eventFact location is %s",
+    (_label, location) => {
+      expect(
+        buildEventJsonLdInput(
+          {
+            ...baseArticle,
+            articleType: "event",
+            body: [eventFact({ date: "2026-04-27", location })],
+          },
+          SHARE_URL,
+        ),
+      ).toBeUndefined();
+    },
+  );
+
   it("builds minimal input for date-only event", () => {
     const result = buildEventJsonLdInput(
       {
         title: "Article Title",
         articleType: "event",
-        body: [eventFact({ date: "2026-04-27" })],
+        body: [eventFact({ date: "2026-04-27", location: "Kantine KCVV" })],
       },
       SHARE_URL,
     );
@@ -329,7 +352,7 @@ describe("buildEventJsonLdInput", () => {
       name: "Article Title",
       startDate: "2026-04-27",
       endDate: undefined,
-      location: undefined,
+      location: "Kantine KCVV",
       address: undefined,
       url: SHARE_URL,
       image: undefined,

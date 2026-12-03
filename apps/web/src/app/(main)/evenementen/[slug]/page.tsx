@@ -27,7 +27,7 @@ import {
   type GalleryCardVM,
 } from "@/lib/repositories/photoGallery.repository";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { buildBreadcrumbJsonLd, buildEventJsonLd } from "@/lib/seo/jsonld";
+import { buildBreadcrumbJsonLd, buildEventPageJsonLd } from "@/lib/seo/jsonld";
 import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { PageContainer, UpLink } from "@/components/design-system";
 import { EventHero } from "@/components/event/EventHero";
@@ -166,6 +166,9 @@ const EventDetailPage = async ({ params }: EventPageProps) => {
   const canonicalUrl = `${SITE_CONFIG.siteUrl}/evenementen/${event.slug}`;
   const otherEvents = upcoming.filter((other) => other.id !== event.id);
 
+  // No place, no `Event` (#3910); the breadcrumb above always renders.
+  const eventJsonLd = buildEventPageJsonLd(event, canonicalUrl);
+
   // #2443 rule 2: galleries above siblings — the opposite order from today's
   // page, where <AndereEvents> renders above <GallerySection>.
   const relatedRowItems = mergeRelatedRow({
@@ -185,16 +188,7 @@ const EventDetailPage = async ({ params }: EventPageProps) => {
           { name: event.title, url: canonicalUrl },
         ])}
       />
-      <JsonLd
-        data={buildEventJsonLd({
-          name: event.title,
-          startDate: event.dateStart,
-          endDate: event.dateEnd ?? undefined,
-          url: canonicalUrl,
-          image: event.coverImageUrl ?? undefined,
-          location: event.location ?? undefined,
-        })}
-      />
+      {eventJsonLd && <JsonLd data={eventJsonLd} />}
 
       <EventViewTracker eventSlug={event.slug} eventType={event.eventType} />
 

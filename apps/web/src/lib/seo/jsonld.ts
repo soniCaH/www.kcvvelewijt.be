@@ -320,9 +320,9 @@ export interface EventJsonLdInput {
   startDate: string;
   /** Optional ISO end date/time. */
   endDate?: string;
-  /** Venue / room name. When present, location is emitted as Place. */
-  location?: string;
-  /** Street address — nested under the Place when location is set. */
+  /** Venue / room name, emitted as Place. Required: Google flags an Event without a location (#3910). */
+  location: string;
+  /** Street address — nested under the Place. */
   address?: string;
   url: string;
   image?: string;
@@ -353,23 +353,46 @@ export const buildEventJsonLd = (
       name: SITE_CONFIG.title,
       url: SITE_CONFIG.siteUrl,
     },
-    ...(input.location !== undefined
-      ? {
-          location: {
-            "@type": "Place" as const,
-            name: input.location,
-            ...(input.address !== undefined
-              ? {
-                  address: {
-                    "@type": "PostalAddress" as const,
-                    streetAddress: input.address,
-                  },
-                }
-              : {}),
-          },
-        }
-      : {}),
+    location: {
+      "@type": "Place" as const,
+      name: input.location,
+      ...(input.address !== undefined
+        ? {
+            address: {
+              "@type": "PostalAddress" as const,
+              streetAddress: input.address,
+            },
+          }
+        : {}),
+    },
   };
+};
+
+/**
+ * `Event` JSON-LD for `/evenementen/[slug]`. An event with no (or a blank)
+ * place sends no `Event` at all: Google flags it `Missing field "location"`
+ * and there is no honest fallback place (#3910).
+ */
+export const buildEventPageJsonLd = (
+  event: {
+    title: string;
+    dateStart: string;
+    dateEnd?: string | null;
+    coverImageUrl?: string | null;
+    location?: string | null;
+  },
+  url: string,
+): WithContext<EventSchema> | undefined => {
+  const location = event.location?.trim();
+  if (!location) return undefined;
+  return buildEventJsonLd({
+    name: event.title,
+    startDate: event.dateStart,
+    endDate: event.dateEnd ?? undefined,
+    url,
+    image: event.coverImageUrl ?? undefined,
+    location,
+  });
 };
 
 export const buildSportsEventJsonLd = (

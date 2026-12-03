@@ -11,6 +11,7 @@ import {
   buildSportsTeamJsonLd,
   buildSportsEventJsonLd,
   buildEventJsonLd,
+  buildEventPageJsonLd,
   type NewsArticleInput,
   type PersonInput,
   type SportsTeamInput,
@@ -667,10 +668,39 @@ describe("buildSportsEventJsonLd", () => {
   });
 });
 
+describe("buildEventPageJsonLd", () => {
+  const event = {
+    title: "Quiz Night",
+    dateStart: "2026-04-27T19:00:00.000Z",
+    dateEnd: null,
+    coverImageUrl: null,
+    location: "Kantine KCVV",
+  };
+  const url = "https://www.kcvvelewijt.be/evenementen/quiz-night";
+
+  it("emits an Event with a Place for an event that has a location", () => {
+    const result = buildEventPageJsonLd(event, url) as AnyJsonLd;
+    expect(result["@type"]).toBe("Event");
+    expect(result.name).toBe("Quiz Night");
+    expect(result.location["@type"]).toBe("Place");
+    expect(result.location.name).toBe("Kantine KCVV");
+  });
+
+  it.each([
+    ["null", null],
+    ["undefined", undefined],
+    ["empty", ""],
+    ["whitespace-only", "  \n "],
+  ])("emits nothing when the location is %s", (_label, location) => {
+    expect(buildEventPageJsonLd({ ...event, location }, url)).toBeUndefined();
+  });
+});
+
 describe("buildEventJsonLd", () => {
   const base: EventJsonLdInput = {
     name: "Lentetornooi U13",
     startDate: "2026-04-27",
+    location: "Sportpark Elewijt",
     url: "https://www.kcvvelewijt.be/nieuws/lentetornooi-u13",
   };
 
@@ -686,10 +716,9 @@ describe("buildEventJsonLd", () => {
     );
   });
 
-  it("omits endDate / location / image when not provided", () => {
+  it("omits endDate / image when not provided", () => {
     const result = buildEventJsonLd(base) as AnyJsonLd;
     expect(result.endDate).toBeUndefined();
-    expect(result.location).toBeUndefined();
     expect(result.image).toBeUndefined();
   });
 
