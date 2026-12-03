@@ -320,9 +320,9 @@ export interface EventJsonLdInput {
   startDate: string;
   /** Optional ISO end date/time. */
   endDate?: string;
-  /** Venue / room name. When present, location is emitted as Place. */
-  location?: string;
-  /** Street address — nested under the Place when location is set. */
+  /** Venue / room name, emitted as Place. Required: Google flags an Event without a location (#3910). */
+  location: string;
+  /** Street address — nested under the Place. */
   address?: string;
   url: string;
   image?: string;
@@ -353,22 +353,49 @@ export const buildEventJsonLd = (
       name: SITE_CONFIG.title,
       url: SITE_CONFIG.siteUrl,
     },
-    ...(input.location !== undefined
-      ? {
-          location: {
-            "@type": "Place" as const,
-            name: input.location,
-            ...(input.address !== undefined
-              ? {
-                  address: {
-                    "@type": "PostalAddress" as const,
-                    streetAddress: input.address,
-                  },
-                }
-              : {}),
-          },
-        }
-      : {}),
+    location: {
+      "@type": "Place" as const,
+      name: input.location,
+      ...(input.address !== undefined
+        ? {
+            address: {
+              "@type": "PostalAddress" as const,
+              streetAddress: input.address,
+            },
+          }
+        : {}),
+    },
+  };
+};
+
+/** The slice of an event page's view model that `Event` JSON-LD reads. */
+export interface EventPageJsonLdSource {
+  title: string;
+  dateStart: string;
+  dateEnd?: string | null;
+  coverImageUrl?: string | null;
+  location?: string | null;
+}
+
+/**
+ * Maps an event page's view model to `EventJsonLdInput`, or `undefined` when
+ * Google would flag the `Event`: no (or a blank) place, or a blank start date
+ * (the repository coalesces a missing `dateStart` to `""`). Mirrors the
+ * article path's `buildEventJsonLdInput` guards (#3910).
+ */
+export const buildEventPageJsonLdInput = (
+  event: EventPageJsonLdSource,
+  url: string,
+): EventJsonLdInput | undefined => {
+  const location = event.location?.trim();
+  if (!location || !event.dateStart.trim()) return undefined;
+  return {
+    name: event.title,
+    startDate: event.dateStart,
+    endDate: event.dateEnd ?? undefined,
+    location,
+    url,
+    image: event.coverImageUrl ?? undefined,
   };
 };
 

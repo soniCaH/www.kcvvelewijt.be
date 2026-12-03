@@ -11,6 +11,7 @@ import {
   buildSportsTeamJsonLd,
   buildSportsEventJsonLd,
   buildEventJsonLd,
+  buildEventPageJsonLdInput,
   type NewsArticleInput,
   type PersonInput,
   type SportsTeamInput,
@@ -667,10 +668,60 @@ describe("buildSportsEventJsonLd", () => {
   });
 });
 
+describe("buildEventPageJsonLdInput", () => {
+  const event = {
+    title: "Quiz Night",
+    dateStart: "2026-04-27T19:00:00.000Z",
+    dateEnd: null,
+    coverImageUrl: null,
+    location: "Kantine KCVV",
+  };
+  const url = "https://www.kcvvelewijt.be/evenementen/quiz-night";
+
+  it("maps an event that has a location and a start date", () => {
+    expect(buildEventPageJsonLdInput(event, url)).toEqual({
+      name: "Quiz Night",
+      startDate: "2026-04-27T19:00:00.000Z",
+      endDate: undefined,
+      location: "Kantine KCVV",
+      url,
+      image: undefined,
+    });
+  });
+
+  it("trims the location", () => {
+    expect(
+      buildEventPageJsonLdInput({ ...event, location: "  Kantine KCVV " }, url)
+        ?.location,
+    ).toBe("Kantine KCVV");
+  });
+
+  it.each([
+    ["null", null],
+    ["undefined", undefined],
+    ["empty", ""],
+    ["whitespace-only", "  \n "],
+  ])("returns undefined when the location is %s", (_label, location) => {
+    expect(
+      buildEventPageJsonLdInput({ ...event, location }, url),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    ["empty", ""],
+    ["whitespace-only", "  "],
+  ])("returns undefined when the start date is %s", (_label, dateStart) => {
+    expect(
+      buildEventPageJsonLdInput({ ...event, dateStart }, url),
+    ).toBeUndefined();
+  });
+});
+
 describe("buildEventJsonLd", () => {
   const base: EventJsonLdInput = {
     name: "Lentetornooi U13",
     startDate: "2026-04-27",
+    location: "Sportpark Elewijt",
     url: "https://www.kcvvelewijt.be/nieuws/lentetornooi-u13",
   };
 
@@ -686,10 +737,9 @@ describe("buildEventJsonLd", () => {
     );
   });
 
-  it("omits endDate / location / image when not provided", () => {
+  it("omits endDate / image when not provided", () => {
     const result = buildEventJsonLd(base) as AnyJsonLd;
     expect(result.endDate).toBeUndefined();
-    expect(result.location).toBeUndefined();
     expect(result.image).toBeUndefined();
   });
 
