@@ -219,10 +219,19 @@ inherit `[[ratelimits]]`, so both blocks are declared twice
   worker's outgoing calls in the 02:00 UTC hour (Cloudflare GraphQL
   `workersInvocationsAdaptive`, `subrequests`, 12–18 Oct) were 199–283, an
   upper bound on the sync's PSD calls since Sanity writes count too. Our half
-  of PSD's 2 000/day (the old AWS app still uses the other half until #3580)
-  is ~1 000; minus the sync (300) and a 20% margin leaves ~550 for visitors.
-  The cap counts both, so **850**. Never above 1 000 while AWS still calls
-  PSD. The DO keeps today only; to re-measure, use the GraphQL query above.
+  of PSD's 2 000/day (the old AWS app still used the other half until #3580)
+  was ~1 000; minus the sync (300) and a 20% margin left ~550 for visitors.
+  The cap counts both, so **850**, and never above 1 000 while AWS still
+  called PSD.
+- **Raised to 1 400 (2026-12-01, #3948).** The AWS app is deleted (#3580), so
+  the club's key has PSD's full 2 000 calls per UTC day. Its callers are
+  `kcvv-api` and the hand-run `uitbetaling` import. The budget counts the
+  nightly sync too (about 300 calls). It is not a hard stop: background
+  refreshes are never refused. Measured: 1 237 calls on 2026-11-29 with a
+  budget of 850, about 390 past it. 1 400 + ~400 overshoot is ~1 800, which
+  leaves ~10 % of 2 000 free. Production never goes above 1 400. Staging keeps
+  850: it shares the same key and its 365-day cache needs no more.
+  The DO keeps today only; to re-measure, use the GraphQL query above.
 
 ### `/related` (`handlers/related.ts`)
 
