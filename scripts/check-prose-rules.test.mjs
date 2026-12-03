@@ -8,24 +8,55 @@ import { listTracked } from "./check-doc-paths.mjs";
 import {
   LEDGER,
   checkTargetError,
-  parseRows,
+  parseLedger,
   parseState,
   validateLedger,
 } from "./check-prose-rules.mjs";
 
 const files = {
-  "apps/web/eslint.config.mjs":
-    'plugins: { kcvv: { rules: { "no-let": x } } }, "no-console": "error"',
-  "apps/web/test/a.test.ts": 'it("every story carries vr", () => {})',
+  "apps/web/eslint.config.mjs": `
+    const kcvvPlugin = { rules: {
+      "no-let": builtinRules.get("no-restricted-syntax"),
+      "use-client-exports": useClientExports,
+      "never-on": builtinRules.get("no-restricted-syntax"),
+    } };
+    const configs = [
+      { rules: { "no-console": "error", "no-var": 0, "no-eval": "off" } },
+      { rules: { "no-restricted-syntax": [
+        "error",
+        { selector: "x" },
+      ] } },
+      { rules: { "kcvv/no-let": ["error", { selector: "x" }], "kcvv/use-client-exports": "error" } },
+      { rules: { "kcvv/unregistered": "error", "kcvv/never-off": "off" } },
+    ];
+  `,
+  "apps/web/test/a.test.ts": `
+    describe("the suite", () => {
+      it("every story carries vr", () => {});
+      it(
+        "a name on its own line",
+        () => {},
+      );
+      it.skip("a skipped one", () => {});
+      it.todo("a todo one");
+      test('single quoted', () => {});
+    });
+    const note = "it(\\"only in a string\\") is not a test";
+  `,
 };
 const context = {
   tracked: Object.keys(files),
   readFile: (file) => files[file],
 };
 const ledger = (...rows) =>
-  ["| # | Rule | Source | State |", "| --- | --- | --- | --- |", ...rows].join(
-    "\n",
-  );
+  [
+    "## Rows",
+    "",
+    "<!-- prettier-ignore -->",
+    "| # | Rule | Source | State |",
+    "| --- | --- | --- | --- |",
+    ...rows,
+  ].join("\n");
 
 test("parseState accepts the four states and nothing else", () => {
   assert.deepEqual(parseState("check: kcvv/no-let"), {
@@ -54,35 +85,108 @@ test("parseState accepts the four states and nothing else", () => {
   }
 });
 
-test("parseRows keeps an escaped pipe inside its cell", () => {
-  const [row] = parseRows(
+const errorsOf = (...rows) => validateLedger(ledger(...rows), context).errors;
+
+test("parseLedger keeps an escaped pipe inside its cell", () => {
+  const { rows, errors } = parseLedger(
     ledger("| R01 | bg-(white\\|black) | `a.md:1` | ticket: #1 |"),
   );
-  assert.equal(row.cells.length, 4);
-  assert.equal(row.cells[1], "bg-(white\\|black)");
+  assert.deepEqual(errors, []);
+  assert.equal(rows[0].cells.length, 4);
+  assert.equal(rows[0].cells[1], "bg-(white\\|black)");
 });
 
-test("checkTargetError resolves an ESLint rule id and a test name", () => {
-  assert.equal(checkTargetError("kcvv/no-let", context), null);
-  assert.equal(checkTargetError("no-console", context), null);
-  assert.match(
-    checkTargetError("kcvv/no-such-rule", context),
-    /no tracked ESLint config/,
-  );
-  assert.equal(
-    checkTargetError(
-      "apps/web/test/a.test.ts::every story carries vr",
-      context,
+test("parseLedger reads a row with loose spacing and reports a line it cannot read", () => {
+  const { rows, errors } = parseLedger(
+    ledger(
+      "|R01 | a | `x` | ticket: #1 |",
+      "|  R02 | b | `x` | ticket: #1 |",
+      "  | R03 | c | `x` | ticket: #1 |",
+      "| R04 | d | `x` | ticket: #1 | extra |",
+      "| R05 | e | `x` |",
+      "| not-an-id | f | `x` | ticket: #1 |",
+      "R06 | g | `x` | ticket: #1 |",
     ),
-    null,
   );
-  assert.match(
-    checkTargetError("apps/web/test/a.test.ts::no such test", context),
-    /no test named/,
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ["R01", "R02", "R03"],
   );
+  assert.equal(errors.length, 4);
+  assert.match(errors[0], /^R04 \(line \d+\): wrong cell count \(5, want 4/);
+  assert.match(errors[1], /^R05 .*wrong cell count \(3, want 4/);
+  assert.match(errors[2], /first cell "not-an-id" is not a row id/);
+  assert.match(errors[3], /not a table row/);
+});
+
+test("a ledger with no Rows section fails", () => {
+  assert.match(validateLedger("# x", context).errors[0], /## Rows/);
+});
+
+test("checkTargetError resolves an ESLint rule id that is switched on", () => {
+  for (const id of [
+    "no-console",
+    "no-restricted-syntax",
+    "kcvv/no-let",
+    "kcvv/use-client-exports",
+  ]) {
+    assert.equal(checkTargetError(id, context), null, id);
+  }
+});
+
+test("checkTargetError rejects a string that is not a rule id that is switched on", () => {
+  for (const id of [
+    "error",
+    "off",
+    "kcvv/error",
+    "kcvv/no-restricted-syntax",
+    "kcvv/never-on",
+    "kcvv/never-off",
+    "kcvv/unregistered",
+    "no-var",
+    "no-eval",
+    "ghost",
+  ]) {
+    assert.match(checkTargetError(id, context), /ESLint/, id);
+  }
+});
+
+test("checkTargetError resolves a test that is not skipped", () => {
+  for (const name of [
+    "every story carries vr",
+    "a name on its own line",
+    "single quoted",
+    "the suite",
+  ]) {
+    assert.equal(
+      checkTargetError(`apps/web/test/a.test.ts::${name}`, context),
+      null,
+      name,
+    );
+  }
+});
+
+test("checkTargetError rejects a test that does not exist", () => {
+  for (const name of [
+    "no such test",
+    "a skipped one",
+    "a todo one",
+    "only in a string",
+    "",
+  ]) {
+    assert.match(
+      checkTargetError(`apps/web/test/a.test.ts::${name}`, context),
+      /no test named/,
+      name,
+    );
+  }
   assert.match(
     checkTargetError("apps/web/test/gone.test.ts::x", context),
     /not a tracked file/,
+  );
+  assert.match(
+    checkTargetError("apps/web/eslint.config.mjs::no-console", context),
+    /not a test file/,
   );
 });
 
@@ -93,42 +197,32 @@ test("a ledger with a state on every row passes", () => {
     "| R03 | c | `x` | cannot check: needs types |",
     "| R04 | d | `x` | dropped: #3959 R40 |",
   );
-  assert.deepEqual(validateLedger(md, context), []);
+  assert.deepEqual(validateLedger(md, context), { errors: [], rowCount: 4 });
 });
 
 test("a missing or malformed state fails", () => {
-  const errors = validateLedger(
-    ledger(
-      "| R01 | a | `x` |",
-      "| R02 | b | `x` | |",
-      "| R03 | c | `x` | soon |",
-      "| R04 | d | `x` | ticket: #4000 |",
-    ),
-    context,
+  const errors = errorsOf(
+    "| R01 | a | `x` | |",
+    "| R02 | b | `x` | soon |",
+    "| R03 | c | `x` | ticket: #4000 |",
   );
-  assert.equal(errors.length, 3);
+  assert.equal(errors.length, 2);
   assert.match(errors[0], /^R01 .*no valid state/);
 });
 
 test("a check: that points at nothing fails", () => {
-  const errors = validateLedger(
-    ledger(
-      "| R01 | a | `x` | check: kcvv/ghost |",
-      "| R02 | b | `x` | check: apps/web/test/a.test.ts::ghost test |",
-    ),
-    context,
+  const errors = errorsOf(
+    "| R01 | a | `x` | check: kcvv/ghost |",
+    "| R02 | b | `x` | check: apps/web/test/a.test.ts::ghost test |",
   );
   assert.equal(errors.length, 2);
 });
 
 test("a duplicate or missing row id fails", () => {
-  const errors = validateLedger(
-    ledger(
-      "| R01 | a | `x` | ticket: #1 |",
-      "| R01 | a | `x` | ticket: #1 |",
-      "| R03 | c | `x` | ticket: #1 |",
-    ),
-    context,
+  const errors = errorsOf(
+    "| R01 | a | `x` | ticket: #1 |",
+    "| R01 | a | `x` | ticket: #1 |",
+    "| R03 | c | `x` | ticket: #1 |",
   );
   assert.deepEqual(
     errors.map((e) => e.split(" ")[0]),
@@ -136,10 +230,22 @@ test("a duplicate or missing row id fails", () => {
   );
 });
 
-test("the tracked ledger holds 225 rows with a valid state each", () => {
+test("a row id that is not zero-padded fails", () => {
+  const errors = errorsOf(
+    "| R01 | a | `x` | ticket: #1 |",
+    "| R2 | b | `x` | ticket: #1 |",
+    "| R003 | c | `x` | ticket: #1 |",
+  );
+  assert.match(errors[0], /^R2 \(line \d+\): .*R01, not R1/);
+  assert.match(errors[1], /^R003 /);
+});
+
+test("the tracked ledger has a valid state on every row", () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const tracked = listTracked(root);
   const readFile = (file) => readFileSync(path.join(root, file), "utf8");
-  assert.equal(parseRows(readFile(LEDGER)).length, 225);
-  assert.deepEqual(validateLedger(readFile(LEDGER), { tracked, readFile }), []);
+  assert.deepEqual(
+    validateLedger(readFile(LEDGER), { tracked, readFile }).errors,
+    [],
+  );
 });

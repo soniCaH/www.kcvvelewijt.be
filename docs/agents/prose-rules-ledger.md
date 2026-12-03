@@ -8,17 +8,17 @@ The 225 rules that live only in prose and that a tool could check (#3946), with 
 
 Every row ends in exactly one, in its last cell:
 
-| State                    | Meaning                                                                                   |
-| ------------------------ | ----------------------------------------------------------------------------------------- |
-| `check: <target>`        | A tool holds the rule today. The target must exist (see the two forms below).             |
-| `ticket: #N`             | A ticket builds the check. `N` is a real issue number.                                    |
-| `cannot check: <reason>` | No cheap check exists. The reason says why.                                               |
-| `dropped: <ruling>`      | The rule is gone, with the ruling that dropped it (for example `dropped: #3959 R40 ...`). |
+| State                    | Meaning                                                                                                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `check: <target>`        | A tool holds the rule today. The target must exist (see the two forms below).                                     |
+| `ticket: #N`             | A ticket builds the check. `N` is checked for shape only (`#` and digits); the script does not look the issue up. |
+| `cannot check: <reason>` | No cheap check exists. The reason says why.                                                                       |
+| `dropped: <ruling>`      | The rule is gone, with the ruling that dropped it (for example `dropped: #3959 R40 ...`).                         |
 
 A `check:` target has one of two forms, and the script verifies each against the tracked files:
 
-- **An ESLint rule id**, for example `check: kcvv/no-let`. The id must appear as a quoted string in a tracked `eslint.config.mjs` or in `apps/web/eslint-rules/`. For a `kcvv/<name>` id the quoted `"<name>"` is enough, because the repo registers those under the `kcvv` plugin.
-- **A test**, written `<path>::<test name>`, for example `check: apps/web/test/vr/structural-assertions.test.ts::every story file carries vr`. The path must be a tracked file and must contain the test name.
+- **An ESLint rule id**, for example `check: kcvv/no-let`. A tracked `eslint.config.mjs` must have the id as a rules key with a level that is not `off`. A `kcvv/<name>` id must also be a rule the `kcvv` plugin object in that config registers.
+- **A test**, written `<path>::<test name>`, for example `check: apps/web/test/vr/structural-assertions.test.ts::every story file carries vr`. The path must be a tracked `*.test.*` or `*.spec.*` file, and the name must be the first string argument of a `test(`, `it(` or `describe(` call (a `.skip` or `.todo` call does not count).
 
 When a ticket builds its check, it flips its rows by editing the last cell of each row, one line per row. The table is not padded (`prettier-ignore`), so that edit is a one-line diff.
 
