@@ -125,6 +125,34 @@ describe("<DocumentCard> through <DocumentGroup>", () => {
     expect(screen.getByText("PDF · 1 BLAD")).toBeInTheDocument();
   });
 
+  it("renders a minimal card (title and file only): footer reads just PDF, no pill, no intro", () => {
+    const { container } = render(
+      <DocumentGroup
+        value={group([
+          {
+            _key: "min",
+            title: "Kaal document",
+            fileUrl: "https://cdn.sanity.io/files/abc/production/kaal.pdf",
+          },
+        ])}
+      />,
+    );
+    const li = container.querySelector("li")!;
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Kaal document." }),
+    ).toBeInTheDocument();
+    expect(li.querySelector('[data-variant="pill-jersey-deep"]')).toBeNull();
+    expect(li.querySelectorAll("p")).toHaveLength(0);
+    expect(li.querySelector('[data-tone="muted"]')!.textContent).toBe("PDF");
+    const link = screen.getByRole("link", {
+      name: "Download Kaal document (PDF)",
+    });
+    expect(link).toHaveAttribute(
+      "href",
+      "https://cdn.sanity.io/files/abc/production/kaal.pdf",
+    );
+  });
+
   it("writes BLADEN for more than one page", () => {
     render(<DocumentGroup value={group([card(1, { pageCount: 34 })])} />);
     expect(screen.getByText("PDF · 34 BLADEN")).toBeInTheDocument();
