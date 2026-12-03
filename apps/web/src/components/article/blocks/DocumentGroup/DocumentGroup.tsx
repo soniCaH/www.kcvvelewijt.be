@@ -2,11 +2,7 @@ import { useId } from "react";
 import { SectionHeader } from "@/components/design-system";
 import { DocumentCard } from "./DocumentCard";
 import { fullWidthFlags, hasExtra } from "./documentLayout";
-import type { DocumentCardValue, DocumentGroupValue } from "./types";
-
-const isShowable = (doc: DocumentCardValue): boolean => {
-  return Boolean(doc.title && doc.fileUrl);
-};
+import { isShowable, type DocumentGroupValue } from "./types";
 
 export interface DocumentGroupProps {
   value: DocumentGroupValue;

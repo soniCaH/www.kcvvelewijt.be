@@ -25,3 +25,14 @@ export interface DocumentGroupValue {
   title?: string | null;
   documents?: DocumentCardValue[] | null;
 }
+
+/** A card that can render: it has a title and a file to open. */
+export type ShowableDocument = DocumentCardValue & {
+  title: string;
+  fileUrl: string;
+};
+
+/** The one place that decides a card is worth rendering (a card whose file asset is gone would promise a download it cannot give). */
+export const isShowable = (doc: DocumentCardValue): doc is ShowableDocument => {
+  return Boolean(doc.title && doc.fileUrl);
+};

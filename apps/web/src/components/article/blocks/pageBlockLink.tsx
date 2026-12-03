@@ -12,8 +12,10 @@ import { cn } from "@/lib/utils/cn";
  * `jersey-deep-dark` box: there the marker is invisible, because the link used
  * to take the text's own colour, so a dark link is warm yellow and underlined
  * (the underline carries it for readers who cannot tell the colours apart).
+ * An external link opens a new tab in both tones, so it always carries the
+ * glyph and the screen-reader announcement (`<ExternalMark>`).
  */
-export const PageBlockLink = ({
+const PageBlockLink = ({
   tone,
   href,
   children,
@@ -47,7 +49,26 @@ export const PageBlockLink = ({
       rel={isExternal ? "noopener noreferrer" : undefined}
     >
       {children}
-      {isExternal && tone === "light" ? <ExternalMark /> : null}
+      {isExternal ? <ExternalMark /> : null}
     </a>
   );
 };
+
+const linkMarkFor = (tone: "light" | "dark") => {
+  const LinkMark = ({
+    children,
+    value,
+  }: {
+    children?: ReactNode;
+    value?: { href?: string };
+  }) => (
+    <PageBlockLink tone={tone} href={value?.href}>
+      {children}
+    </PageBlockLink>
+  );
+  return LinkMark;
+};
+
+/** Portable Text `marks.link` renderers of the Page block texts: cream surface and dark box. */
+export const lightLinkMark = linkMarkFor("light");
+export const darkLinkMark = linkMarkFor("dark");

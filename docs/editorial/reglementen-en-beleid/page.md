@@ -17,7 +17,7 @@ Hieronder vind je al onze afspraken: van Trots op 55, onze gedragscode (55 is on
 
 [Voor wie: Iedereen in de club]
 
-Onze gedragscode in vijf regels, voor iedereen in de club: er is maar één plezantste compagnie, onze begeleiders zijn rolmodellen, onze spelers worden onze grootste supporters, onze ouders voelen zich betrokken, en onze omgeving is trots op onze club.
+Onze gedragscode in vijf regels, voor iedereen in de club: er is maar 1 plezantste compagnie, onze begeleiders zijn rolmodellen, onze spelers worden onze grootste supporters, onze ouders voelen zich betrokken, en onze omgeving is trots op onze club.
 
 [Download: Trots op 55 (PDF, 1 blad)]
 

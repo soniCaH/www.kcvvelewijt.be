@@ -1,6 +1,7 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
 import {DocumentPdfIcon} from '@sanity/icons/DocumentPdf'
 import {linkAnnotation} from './blocks/link-annotation'
+import {documentCardPreviewSelect, prepareDocumentCardPreview} from './preview/document-card-preview'
 
 /** Longest "Voor wie" label that still fits on one line in the green pill on desktop. */
 const DOCUMENT_AUDIENCE_MAX = 40
@@ -95,13 +96,7 @@ export const documentCard = defineType({
     }),
   ],
   preview: {
-    select: {title: 'title', audience: 'audience', pageCount: 'pageCount'},
-    prepare({title, audience, pageCount}: {title?: string; audience?: string; pageCount?: number}) {
-      const pages = pageCount === undefined ? undefined : `${pageCount} ${pageCount === 1 ? 'blad' : 'bladen'}`
-      return {
-        title: title ?? 'Document',
-        subtitle: [audience, pages].filter(Boolean).join(' · '),
-      }
-    },
+    select: documentCardPreviewSelect,
+    prepare: prepareDocumentCardPreview,
   },
 })

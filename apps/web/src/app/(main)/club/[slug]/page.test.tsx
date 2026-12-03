@@ -249,6 +249,51 @@ describe("/club/[slug] page", () => {
       expect(body.className).toContain("pb-10");
     });
 
+    it("renders only its own band on the membership page, never both", async () => {
+      mockFindBySlug.mockReturnValue(
+        Effect.succeed(
+          makePage({
+            slug: "praktische-informatie",
+            title: "Praktische Informatie",
+            closingCta,
+          }),
+        ),
+      );
+
+      const page = await DynamicClubPage({
+        params: Promise.resolve({ slug: "praktische-informatie" }),
+      });
+      render(page);
+
+      expect(
+        screen.getByRole("region", { name: "Staat je vraag er niet bij?" }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole("region")).toHaveLength(1);
+      expect(
+        screen.queryByRole("link", { name: /naar het formulier/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("trims the emphasis before it reaches the heading", async () => {
+      mockFindBySlug.mockReturnValue(
+        Effect.succeed(
+          makePage({
+            closingCta: { ...closingCta, emphasis: "  er niet bij " },
+          }),
+        ),
+      );
+
+      const page = await DynamicClubPage({
+        params: Promise.resolve({ slug: "downloads" }),
+      });
+      const { container } = render(page);
+
+      const accent = container.querySelector(
+        '[aria-label="Staat je vraag er niet bij?"] em',
+      );
+      expect(accent?.textContent).toBe("er niet bij");
+    });
+
     it("renders no band when the page has none", async () => {
       mockFindBySlug.mockReturnValue(Effect.succeed(makePage()));
 

@@ -1,4 +1,4 @@
-const hasText = (value: unknown): boolean => typeof value === 'string' && value.trim().length > 0
+import {hasText} from './call-to-action'
 
 /** `page.closingCta` as seen from inside its own object (`ctx.parent` of each sub-field). */
 export interface ClosingCtaValue {

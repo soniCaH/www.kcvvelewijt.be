@@ -93,8 +93,21 @@ const DynamicClubPage = async ({ params }: Props) => {
   // "EINDE ARTIKEL" closer (#3911).
   const isDocumentIndex = body.some((block) => block._type === "documentGroup");
   const cta = page.closingCta;
+  // Only a complete band renders. Its emphasis is trimmed because the Studio
+  // validation trims both sides before checking it is part of the heading.
   const closingCta =
-    cta?.heading && cta.lead && cta.buttonLabel && cta.href ? cta : null;
+    cta?.heading && cta.lead && cta.buttonLabel && cta.href
+      ? {
+          heading: cta.heading,
+          emphasis: cta.emphasis?.trim() || undefined,
+          lead: cta.lead,
+          buttonLabel: cta.buttonLabel,
+          href: cta.href,
+        }
+      : null;
+  // One closing band per page: a page's own `closingCta` wins over the
+  // hard-coded membership band.
+  const showMembershipBand = !closingCta && slug === MEMBERSHIP_INFO_SLUG;
 
   return (
     <div className="bg-cream min-h-screen">
@@ -133,7 +146,7 @@ const DynamicClubPage = async ({ params }: Props) => {
             // back a step (#3306): the membership page's hard-coded band and a
             // page's own `closingCta` (#3911). Its top is under the hero seam,
             // an opening, and keeps `<ArticleBody>`'s own air.
-            (slug === MEMBERSHIP_INFO_SLUG || closingCta) && "pb-10 sm:pb-14",
+            (showMembershipBand || closingCta) && "pb-10 sm:pb-14",
           )}
           content={body}
           dropCap={!isDocumentIndex}
@@ -143,24 +156,24 @@ const DynamicClubPage = async ({ params }: Props) => {
 
       {closingCta ? (
         <CtaBand
-          ariaLabel={closingCta.heading!}
-          heading={closingCta.heading!}
+          ariaLabel={closingCta.heading}
+          heading={closingCta.heading}
           emphasis={
             closingCta.emphasis
               ? { text: closingCta.emphasis, tone: "warm" }
               : undefined
           }
-          lead={closingCta.lead!}
+          lead={closingCta.lead}
           buttonLabel={
             <>
               {closingCta.buttonLabel} <span aria-hidden="true">+</span>
             </>
           }
-          href={closingCta.href!}
+          href={closingCta.href}
         />
       ) : null}
 
-      {slug === MEMBERSHIP_INFO_SLUG ? (
+      {showMembershipBand ? (
         <CtaBand
           ariaLabel="Interesse doorgeven"
           heading="Klaar om lid te worden?"

@@ -1,6 +1,7 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
 import {InfoOutlineIcon} from '@sanity/icons/InfoOutline'
 import {linkAnnotation} from './blocks/link-annotation'
+import {infoBoxPreviewSelect, prepareInfoBoxPreview} from './preview/info-box-preview'
 
 /**
  * A dark green highlight box in the page body: one large italic line, smaller
@@ -55,9 +56,7 @@ export const infoBox = defineType({
     }),
   ],
   preview: {
-    select: {headline: 'headline'},
-    prepare({headline}: {headline?: string}) {
-      return {title: headline ?? 'Uitgelicht kader', subtitle: 'Uitgelicht kader'}
-    },
+    select: infoBoxPreviewSelect,
+    prepare: prepareInfoBoxPreview,
   },
 })

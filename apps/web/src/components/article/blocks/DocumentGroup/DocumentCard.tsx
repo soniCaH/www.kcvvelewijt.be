@@ -3,7 +3,6 @@ import type {
   PortableTextBlock,
   PortableTextComponents,
 } from "@portabletext/react";
-import type { ReactNode } from "react";
 import {
   DownloadButton,
   EditorialHeading,
@@ -11,21 +10,9 @@ import {
   TapedCard,
 } from "@/components/design-system";
 import { cn } from "@/lib/utils/cn";
-import { PageBlockLink } from "../pageBlockLink";
+import { lightLinkMark } from "../pageBlockLink";
 import { hasExtra, pageCountLabel } from "./documentLayout";
-import type { DocumentCardValue } from "./types";
-
-const LinkMark = ({
-  children,
-  value,
-}: {
-  children?: ReactNode;
-  value?: { href?: string };
-}) => (
-  <PageBlockLink tone="light" href={value?.href}>
-    {children}
-  </PageBlockLink>
-);
+import type { ShowableDocument } from "./types";
 
 const INTRO_COMPONENTS: PortableTextComponents = {
   block: {
@@ -33,7 +20,7 @@ const INTRO_COMPONENTS: PortableTextComponents = {
       <p className="text-body-sm text-ink mt-2">{children}</p>
     ),
   },
-  marks: { link: LinkMark },
+  marks: { link: lightLinkMark },
 };
 
 const EXTRA_COMPONENTS: PortableTextComponents = {
@@ -55,11 +42,11 @@ const EXTRA_COMPONENTS: PortableTextComponents = {
     ),
   },
   listItem: { bullet: ({ children }) => <li>{children}</li> },
-  marks: { link: LinkMark },
+  marks: { link: lightLinkMark },
 };
 
 export interface DocumentCardProps {
-  doc: DocumentCardValue;
+  doc: ShowableDocument;
   /** Spans both columns of the group's desktop grid (see `fullWidthFlags`). */
   fullWidth: boolean;
 }
@@ -71,15 +58,11 @@ export interface DocumentCardProps {
  * new tab like every other download). Rendered as an `<li>` of
  * `<DocumentGroup>`'s list.
  *
- * Renders nothing without a title and a file URL: a card whose file asset is
- * gone would promise a download it cannot give.
+ * The caller leaves out cards that cannot render (`isShowable`).
  */
 export const DocumentCard = ({ doc, fullWidth }: DocumentCardProps) => {
-  if (!doc.title || !doc.fileUrl) return null;
-  const pages = doc.pageCount ?? undefined;
-  const label = pages
-    ? `${doc.title} (PDF, ${pageCountLabel(pages)})`
-    : doc.title;
+  const pages = doc.pageCount ? pageCountLabel(doc.pageCount) : null;
+  const label = `${doc.title} (${["PDF", pages].filter(Boolean).join(", ")})`;
 
   return (
     <TapedCard
@@ -113,13 +96,9 @@ export const DocumentCard = ({ doc, fullWidth }: DocumentCardProps) => {
         </div>
       ) : null}
       <div className="border-ink/20 mt-auto flex items-center justify-between gap-4 border-t pt-4">
-        {pages ? (
-          <MonoLabel tone="muted">
-            PDF · {pageCountLabel(pages).toUpperCase()}
-          </MonoLabel>
-        ) : (
-          <MonoLabel tone="muted">PDF</MonoLabel>
-        )}
+        <MonoLabel tone="muted">
+          {["PDF", pages?.toUpperCase()].filter(Boolean).join(" · ")}
+        </MonoLabel>
         <DownloadButton
           variant="compact"
           href={doc.fileUrl}

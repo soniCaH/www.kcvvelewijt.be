@@ -11,7 +11,11 @@ vi.mock("../sanity/client", () => ({
 }));
 
 import { sanityClient } from "../sanity/client";
-import { PageRepository, PageRepositoryLive } from "./page.repository";
+import {
+  PAGE_BY_SLUG_QUERY,
+  PageRepository,
+  PageRepositoryLive,
+} from "./page.repository";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mockFetch = sanityClient.fetch as any as ReturnType<typeof vi.fn>;
@@ -177,6 +181,20 @@ describe("PageRepository", () => {
       );
 
       expect(page?.heroImageUrl).toBeNull();
+    });
+  });
+
+  describe("PAGE_BY_SLUG_QUERY projection (#3911)", () => {
+    it("projects the file URL, size and name of every card of a documentGroup", () => {
+      expect(PAGE_BY_SLUG_QUERY).toContain(
+        '_type == "documentGroup" => { documents[]{ ..., "fileUrl": file.asset->url, "fileSize": file.asset->size, "fileMimeType": file.asset->mimeType, "fileOriginalFilename": file.asset->originalFilename } }',
+      );
+    });
+
+    it("projects the closing call to action's five fields", () => {
+      expect(PAGE_BY_SLUG_QUERY).toContain(
+        "closingCta{ heading, emphasis, lead, buttonLabel, href }",
+      );
     });
   });
 });

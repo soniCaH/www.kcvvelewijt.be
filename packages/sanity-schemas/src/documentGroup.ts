@@ -1,5 +1,6 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
 import {DocumentsIcon} from '@sanity/icons/Documents'
+import {documentGroupPreviewSelect, prepareDocumentGroupPreview} from './preview/document-group-preview'
 
 /**
  * A titled group of `documentCard`s, shown wider than the text column: two
@@ -31,13 +32,7 @@ export const documentGroup = defineType({
     }),
   ],
   preview: {
-    select: {title: 'title', documents: 'documents'},
-    prepare({title, documents}: {title?: string; documents?: unknown[]}) {
-      const count = documents?.length ?? 0
-      return {
-        title: title ?? 'Documentengroep',
-        subtitle: `${count} ${count === 1 ? 'document' : 'documenten'}`,
-      }
-    },
+    select: documentGroupPreviewSelect,
+    prepare: prepareDocumentGroupPreview,
   },
 })

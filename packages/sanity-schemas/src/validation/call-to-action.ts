@@ -1,4 +1,4 @@
-const hasText = (value: unknown): boolean =>
+export const hasText = (value: unknown): boolean =>
   typeof value === 'string' && value.trim().length > 0
 
 /**

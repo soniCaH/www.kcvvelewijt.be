@@ -23,14 +23,14 @@ const body = [
 ] as PortableTextBlock[];
 
 describe("<InfoBox>", () => {
-  it("is a landmark named by its large line", () => {
+  it("is a region named by its large line", () => {
     render(
       <InfoBox
         value={{ headline: "Elk kind moet zich veilig voelen.", body }}
       />,
     );
     expect(
-      screen.getByRole("complementary", {
+      screen.getByRole("region", {
         name: "Elk kind moet zich veilig voelen.",
       }),
     ).toBeInTheDocument();
@@ -50,6 +50,35 @@ describe("<InfoBox>", () => {
     expect(
       screen.getByRole("link", { name: "Hier vind je ze" }),
     ).toHaveAttribute("href", "/hulp?categorie=gedrag#hulp");
+  });
+
+  it("announces an external link that opens a new tab, in the dark tone too", () => {
+    const external = [
+      {
+        _type: "block",
+        _key: "x",
+        style: "normal",
+        markDefs: [
+          {
+            _type: "link",
+            _key: "e",
+            href: "https://www.voetbalvlaanderen.be",
+          },
+        ],
+        children: [
+          {
+            _type: "span",
+            _key: "1",
+            text: "Voetbal Vlaanderen",
+            marks: ["e"],
+          },
+        ],
+      },
+    ] as PortableTextBlock[];
+    render(<InfoBox value={{ headline: "Kop", body: external }} />);
+    const link = screen.getByRole("link", { name: /Voetbal Vlaanderen/ });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveTextContent("(opent in een nieuw tabblad)");
   });
 
   it("shows the shield by default and none for icon 'none'", () => {

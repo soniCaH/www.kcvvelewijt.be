@@ -4,9 +4,8 @@ import type {
   PortableTextComponents,
 } from "@portabletext/react";
 import { useId } from "react";
-import type { ReactNode } from "react";
 import { ShieldCheck } from "@/lib/icons.redesign";
-import { PageBlockLink } from "../pageBlockLink";
+import { darkLinkMark } from "../pageBlockLink";
 
 export interface InfoBoxValue {
   _key?: string;
@@ -22,17 +21,7 @@ const BODY_COMPONENTS: PortableTextComponents = {
     normal: ({ children }) => <p className="text-body-md">{children}</p>,
   },
   marks: {
-    link: ({
-      children,
-      value,
-    }: {
-      children?: ReactNode;
-      value?: { href?: string };
-    }) => (
-      <PageBlockLink tone="dark" href={value?.href}>
-        {children}
-      </PageBlockLink>
-    ),
+    link: darkLinkMark,
   },
 };
 
@@ -42,11 +31,12 @@ export interface InfoBoxProps {
 
 /**
  * <InfoBox> — the dark green highlight box of a Page body (#3911): an optional
- * icon, one large italic line and smaller text under it. A complementary
- * landmark named by its own large line, so no extra label is authored.
+ * icon, one large italic line and smaller text under it. A region named by
+ * its own large line, so no extra label is authored. (Not an `<aside>`: a
+ * named complementary landmark inside `<main>` breaks axe's
+ * `landmark-complementary-is-top-level`.)
  *
- * Links in the text are warm yellow and underlined (`<PageBlockLink
- * tone="dark">`): on this surface the cream-surface marker is invisible.
+ * Links in the text are warm yellow and underlined (`darkLinkMark`): on this surface the cream-surface marker is invisible.
  * Renders nothing without a headline.
  */
 export const InfoBox = ({ value }: InfoBoxProps) => {
@@ -55,7 +45,7 @@ export const InfoBox = ({ value }: InfoBoxProps) => {
   const showIcon = (value.icon ?? "shield") === "shield";
 
   return (
-    <aside
+    <section
       data-info-box="true"
       aria-labelledby={headlineId}
       className="bg-jersey-deep-dark text-cream border-ink shadow-paper-md mt-8 mb-10 flex flex-col gap-4 border-2 p-6 sm:flex-row sm:items-start sm:p-8"
@@ -74,6 +64,6 @@ export const InfoBox = ({ value }: InfoBoxProps) => {
           <PortableText value={value.body} components={BODY_COMPONENTS} />
         ) : null}
       </div>
-    </aside>
+    </section>
   );
 };
