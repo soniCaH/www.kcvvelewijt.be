@@ -14,7 +14,8 @@
     "lint:sh": "git ls-files -z '*.sh' '.husky/*' | xargs -0 shellcheck",
     "lint:md": "markdownlint-cli2",
     "lint:doc-paths": "node scripts/check-doc-paths.mjs",
-    "test:doc-paths": "node --test scripts/check-doc-paths.test.mjs",
+    "lint:prose-rules": "node scripts/check-prose-rules.mjs",
+    "test:doc-paths": "node --test scripts/check-doc-paths.test.mjs scripts/check-prose-rules.test.mjs",
     "knip": "knip --include dependencies,devDependencies,optionalPeerDependencies,unlisted,binaries",
     "knip:code": "knip",
     "prepare": "husky"
