@@ -264,9 +264,12 @@ describe("MembershipForm", () => {
         { error: "Controleer je gegevens.", fields: {} },
       ],
       [
-        "a 5xx response",
+        "a 5xx response, even with field errors",
         503,
-        { error: "Het formulier is momenteel niet beschikbaar." },
+        {
+          error: "Het formulier is momenteel niet beschikbaar.",
+          fields: { birthDate: "Ongeldig." },
+        },
       ],
     ])("fires nothing for %s", async (_label, status, body) => {
       reply(status, body);
