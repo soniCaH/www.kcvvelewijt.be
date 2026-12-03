@@ -3,5 +3,18 @@
   "outputDirectory": ".next",
   "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
   "installCommand": "cd ../.. && pnpm install",
-  "regions": ["cdg1"]
+  "regions": ["cdg1"],
+  "routes": [
+    {
+      "src": "/(wedstrijd|tegenstander|ploegen)/(.+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(meta-externalagent|meta-webindexer).*"
+        }
+      ],
+      "mitigate": { "action": "deny" }
+    }
+  ]
 }
