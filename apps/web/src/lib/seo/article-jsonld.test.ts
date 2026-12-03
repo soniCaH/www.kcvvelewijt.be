@@ -480,6 +480,18 @@ describe("buildEventJsonLdInput", () => {
     expect(result?.name).toBe("Event Title");
   });
 
+  it("drops a blank address instead of emitting an empty streetAddress", () => {
+    const result = buildEventJsonLdInput(
+      {
+        ...baseArticle,
+        articleType: "event",
+        body: [eventFact({ date: "2026-04-27", address: "   " })],
+      },
+      SHARE_URL,
+    );
+    expect(result?.address).toBeUndefined();
+  });
+
   it("forwards location + address when set", () => {
     const result = buildEventJsonLdInput(
       {

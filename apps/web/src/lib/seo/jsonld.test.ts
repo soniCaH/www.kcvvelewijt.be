@@ -11,7 +11,7 @@ import {
   buildSportsTeamJsonLd,
   buildSportsEventJsonLd,
   buildEventJsonLd,
-  buildEventPageJsonLd,
+  buildEventPageJsonLdInput,
   type NewsArticleInput,
   type PersonInput,
   type SportsTeamInput,
@@ -668,7 +668,7 @@ describe("buildSportsEventJsonLd", () => {
   });
 });
 
-describe("buildEventPageJsonLd", () => {
+describe("buildEventPageJsonLdInput", () => {
   const event = {
     title: "Quiz Night",
     dateStart: "2026-04-27T19:00:00.000Z",
@@ -678,12 +678,22 @@ describe("buildEventPageJsonLd", () => {
   };
   const url = "https://www.kcvvelewijt.be/evenementen/quiz-night";
 
-  it("emits an Event with a Place for an event that has a location", () => {
-    const result = buildEventPageJsonLd(event, url) as AnyJsonLd;
-    expect(result["@type"]).toBe("Event");
-    expect(result.name).toBe("Quiz Night");
-    expect(result.location["@type"]).toBe("Place");
-    expect(result.location.name).toBe("Kantine KCVV");
+  it("maps an event that has a location and a start date", () => {
+    expect(buildEventPageJsonLdInput(event, url)).toEqual({
+      name: "Quiz Night",
+      startDate: "2026-04-27T19:00:00.000Z",
+      endDate: undefined,
+      location: "Kantine KCVV",
+      url,
+      image: undefined,
+    });
+  });
+
+  it("trims the location", () => {
+    expect(
+      buildEventPageJsonLdInput({ ...event, location: "  Kantine KCVV " }, url)
+        ?.location,
+    ).toBe("Kantine KCVV");
   });
 
   it.each([
@@ -691,8 +701,19 @@ describe("buildEventPageJsonLd", () => {
     ["undefined", undefined],
     ["empty", ""],
     ["whitespace-only", "  \n "],
-  ])("emits nothing when the location is %s", (_label, location) => {
-    expect(buildEventPageJsonLd({ ...event, location }, url)).toBeUndefined();
+  ])("returns undefined when the location is %s", (_label, location) => {
+    expect(
+      buildEventPageJsonLdInput({ ...event, location }, url),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    ["empty", ""],
+    ["whitespace-only", "  "],
+  ])("returns undefined when the start date is %s", (_label, dateStart) => {
+    expect(
+      buildEventPageJsonLdInput({ ...event, dateStart }, url),
+    ).toBeUndefined();
   });
 });
 

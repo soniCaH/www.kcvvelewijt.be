@@ -368,31 +368,35 @@ export const buildEventJsonLd = (
   };
 };
 
+/** The slice of an event page's view model that `Event` JSON-LD reads. */
+export interface EventPageJsonLdSource {
+  title: string;
+  dateStart: string;
+  dateEnd?: string | null;
+  coverImageUrl?: string | null;
+  location?: string | null;
+}
+
 /**
- * `Event` JSON-LD for `/evenementen/[slug]`. An event with no (or a blank)
- * place sends no `Event` at all: Google flags it `Missing field "location"`
- * and there is no honest fallback place (#3910).
+ * Maps an event page's view model to `EventJsonLdInput`, or `undefined` when
+ * Google would flag the `Event`: no (or a blank) place, or a blank start date
+ * (the repository coalesces a missing `dateStart` to `""`). Mirrors the
+ * article path's `buildEventJsonLdInput` guards (#3910).
  */
-export const buildEventPageJsonLd = (
-  event: {
-    title: string;
-    dateStart: string;
-    dateEnd?: string | null;
-    coverImageUrl?: string | null;
-    location?: string | null;
-  },
+export const buildEventPageJsonLdInput = (
+  event: EventPageJsonLdSource,
   url: string,
-): WithContext<EventSchema> | undefined => {
+): EventJsonLdInput | undefined => {
   const location = event.location?.trim();
-  if (!location) return undefined;
-  return buildEventJsonLd({
+  if (!location || !event.dateStart.trim()) return undefined;
+  return {
     name: event.title,
     startDate: event.dateStart,
     endDate: event.dateEnd ?? undefined,
+    location,
     url,
     image: event.coverImageUrl ?? undefined,
-    location,
-  });
+  };
 };
 
 export const buildSportsEventJsonLd = (

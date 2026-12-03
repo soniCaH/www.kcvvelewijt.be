@@ -164,7 +164,7 @@ export const buildEventJsonLdInput = (
     startDate: withTime(ev.date, ev.startTime),
     endDate,
     location,
-    address: ev.address,
+    address: ev.address?.trim() || undefined,
     url: shareUrl,
     image: article.coverImageUrl ?? undefined,
   };
