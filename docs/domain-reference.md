@@ -426,7 +426,7 @@ The matchday sponsor of one Match: the Sponsor that offered the match ball (#391
 
 **Homepage band (#3918):** `<MatchbalBand>` sits right under "Eerste ploegen" and names the next coming Match **of any Team** that has a `matchbal` (`pickMatchbalBand`, `apps/web/src/components/home/MatchbalBand/matchbal-band.ts`), with that Team in the green tag (a match between two KCVV teams is in both lists; the home side's entry, `is_home`, names the tag). Date, time, Team and "has it started" come only from the cached coming-matches list (`BffService.getUpcomingMatches`, #3920), never a live match detail call: Kevin, 2026-11-29, accepted that a moved kick-off can show the old time, or keep the band up past the real kick-off, for up to a day. No upcoming Matchbal Match, a Match that has kicked off, a postponed or cancelled one, a pitch reservation (an upcoming tournament fixture still counts), or a failed read: no band. The list read is `SponsorRepository.findAllMatchbal`, tagged `matchbal` and `sponsors`.
 
-**Tracking:** `sponsor_impression` and `sponsor_click` with `source: "match"` on the Match page and `source: "matchbal"` on the homepage band; the season report counts each as its own surface.
+**Tracking:** `sponsor_impression` and `sponsor_click` with `source: "match"` on the Match page and `source: "matchbal"` on the homepage band; the season report counts each as its own surface. The season report also counts the saved `/share` cards with the Matchbal plate (`share_image_saved` + hashed `sponsor_id`) as "Posts met je logo" (#3926).
 
 ### Page
 

@@ -66,7 +66,8 @@ application-default set-quota-project` does not work: it needs the Cloud
 Run:
 
 ```bash
-# Dry run: prints impressions / clicks per surface for each Sponsor, writes nothing.
+# Dry run: prints impressions / clicks per surface, team-line clicks and the posts line
+# for each Sponsor, writes nothing.
 GOOGLE_CLOUD_QUOTA_PROJECT=kcvv-elewijt SANITY_DATASET=production \
   pnpm --filter @kcvv/sanity-ops sponsor-report --dry-run
 
@@ -99,3 +100,9 @@ measured on that surface; the raw click counts cover the whole range. Clicks on
 a Sponsor's name in "Gesteund door" (`sponsor_team_line_click`) are a separate
 line, shown only when the range has such clicks, and are not in the rate. The
 line was removed from the team page in #3915, so ranges after that show none.
+
+Every page also has the line "Posts met je logo: N": the `/share` cards saved
+with the Sponsor's Matchbal plate (`share_image_saved` with the hashed
+`sponsor_id`, #3926). It is its own figure, never added to impressions, clicks or
+the rate, and reads "Nog geen meetgegevens" when there are none. The dry run
+prints it per Sponsor as "posts met je logo".

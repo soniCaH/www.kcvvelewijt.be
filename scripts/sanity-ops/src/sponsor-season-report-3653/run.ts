@@ -20,7 +20,7 @@ import {
   type Ga4Row,
   type SponsorInput,
 } from "./build-report";
-import { renderReportPage } from "./render";
+import { dryRunLine, renderReportPage } from "./render";
 import { parseSpotlightWeeks, validateRange } from "./validate-input";
 
 const PROPERTY_ID = process.env.GA4_PROPERTY_ID ?? "530024143";
@@ -29,6 +29,7 @@ const EVENTS = [
   "sponsor_click",
   "sponsor_featured_click",
   "sponsor_team_line_click",
+  "share_image_saved",
 ];
 /** Git-ignored (`.gitignore`): the reports hold a client's numbers. */
 const outputDir = ({ from, to }: { from: string; to: string }) =>
@@ -233,18 +234,7 @@ const main = async () => {
 
   console.log(`${range.from} tot ${range.to}: ${rows.length} GA4 rows`);
   for (const report of reports) {
-    // What the report keeps: impressions / clicks per surface.
-    const counts = [
-      ...report.surfaces.map(
-        (s) => `${s.surface} ${s.impressions}/${s.clicks}`,
-      ),
-      ...(report.teamLineClicks === undefined
-        ? []
-        : [`team line ${report.teamLineClicks}`]),
-    ].join(", ");
-    console.log(
-      `  ${report.name}: ${report.hasData ? counts : "nog geen meetgegevens"}`,
-    );
+    console.log(dryRunLine(report));
   }
 
   if (values["dry-run"]) return console.log("\nDry run: nothing written.");

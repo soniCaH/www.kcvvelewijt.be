@@ -207,6 +207,44 @@ describe("buildReport", () => {
     });
   });
 
+  describe("posts with the sponsor's logo (#3926)", () => {
+    it("sums the saved /share cards of the Sponsor, whatever the source and day", () => {
+      const [report] = build({
+        rows: [
+          row("garage", "share_image_saved", "(not set)", 3, "20261201"),
+          row("garage", "share_image_saved", "", 2, "20261202"),
+          row("other", "share_image_saved", "(not set)", 9),
+        ],
+      });
+      expect(report.sharedPosts).toBe(5);
+    });
+
+    it("never adds them to impressions, clicks or the rate", () => {
+      const [report] = build({
+        rows: [
+          row("garage", "sponsor_impression", "homepage", 200),
+          row("garage", "sponsor_click", "homepage", 5),
+          row("garage", "share_image_saved", "homepage", 7),
+        ],
+      });
+      expect(report.sharedPosts).toBe(7);
+      expect(surface(report, "homepage").impressions).toBe(200);
+      expect(surface(report, "homepage").clicks).toBe(5);
+      expect(surface(report, "homepage").clickThroughRate).toBeCloseTo(0.025);
+      expect(
+        report.surfaces.reduce((n, s) => n + s.impressions + s.clicks, 0),
+      ).toBe(205);
+    });
+
+    it("is 0 without saved cards, and counts as data when there are some", () => {
+      expect(build()[0].sharedPosts).toBe(0);
+      const [report] = build({
+        rows: [row("garage", "share_image_saved", "(not set)", 1)],
+      });
+      expect(report.hasData).toBe(true);
+    });
+  });
+
   it("gives a Sponsor without rows the no-data state", () => {
     const [report] = build();
     expect(report.hasData).toBe(false);

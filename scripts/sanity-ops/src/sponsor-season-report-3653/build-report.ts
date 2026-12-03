@@ -90,6 +90,13 @@ export interface SponsorReport {
    * removed in #3915, so a later range would only ever show 0.
    */
   teamLineClicks?: number;
+  /**
+   * `/share` cards saved with the Sponsor's Matchbal plate on
+   * (`share_image_saved` with the hashed `sponsor_id`, #3926). Its own figure,
+   * like `teamLineClicks`: not an impression, not a click, not in the rate.
+   * 0 means no data.
+   */
+  sharedPosts: number;
   /** False when GA4 holds no event for this Sponsor in the range. */
   hasData: boolean;
   range: DateRange;
@@ -170,15 +177,17 @@ export const buildReport = ({
     }
   }
 
-  const teamLineClicks = new Map<string, number>();
-  for (const row of rows) {
-    if (row.eventName !== "sponsor_team_line_click") continue;
-    if (!byHash.has(row.sponsorId)) continue;
-    teamLineClicks.set(
-      row.sponsorId,
-      (teamLineClicks.get(row.sponsorId) ?? 0) + row.count,
-    );
-  }
+  // Sum of the rows of one event per known Sponsor, whatever the source or day.
+  const sumByHash = (eventName: string) => {
+    const sums = new Map<string, number>();
+    for (const row of rows) {
+      if (row.eventName !== eventName || !byHash.has(row.sponsorId)) continue;
+      sums.set(row.sponsorId, (sums.get(row.sponsorId) ?? 0) + row.count);
+    }
+    return sums;
+  };
+  const teamLineClicks = sumByHash("sponsor_team_line_click");
+  const sharedPosts = sumByHash("share_image_saved");
 
   const counted = rows.flatMap((row) => {
     const surface = surfaceOf(row);
@@ -229,6 +238,7 @@ export const buildReport = ({
         };
       });
       const lineClicks = teamLineClicks.get(hash) ?? 0;
+      const posts = sharedPosts.get(hash) ?? 0;
       return {
         name: sponsor.name,
         tier: sponsor.tier,
@@ -237,8 +247,11 @@ export const buildReport = ({
         spotlightWeeks: spotlightWeeks[sponsor.name] ?? [],
         surfaces,
         ...(lineClicks > 0 && { teamLineClicks: lineClicks }),
+        sharedPosts: posts,
         hasData:
-          lineClicks > 0 || surfaces.some((s) => s.impressions + s.clicks > 0),
+          lineClicks > 0 ||
+          posts > 0 ||
+          surfaces.some((s) => s.impressions + s.clicks > 0),
         range,
       };
     })

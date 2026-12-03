@@ -53,6 +53,11 @@ const STYLE = `
   footer { margin-top: 28pt; padding-top: 10pt; border-top: 2px solid #007c46; font-size: 9.5pt; }
 `;
 
+/** Posts are their own line: they alone do not earn the table of zeros. */
+const hasTableData = (report: SponsorReport) =>
+  report.teamLineClicks !== undefined ||
+  report.surfaces.some((s) => s.impressions + s.clicks > 0);
+
 const renderTable = (report: SponsorReport) => `
   <table>
     <thead>
@@ -73,6 +78,8 @@ ${
     : `  <p>Klikken op de naam bij de ploeg: ${formatNumber(report.teamLineClicks)}</p>`
 }
   <p class="note">Een vertoning is het logo van de sponsor dat minstens een seconde voor de helft in beeld stond. Klikratio staat er pas vanaf ${MIN_IMPRESSIONS_FOR_RATE} vertoningen: daaronder zegt een percentage niets. Het percentage telt enkel de klikken sinds de vertoningen gemeten worden.</p>`;
+
+const NO_DATA = "Nog geen meetgegevens";
 
 export const renderReportPage = (report: SponsorReport): string => {
   const name = escapeHtml(report.name);
@@ -99,10 +106,16 @@ export const renderReportPage = (report: SponsorReport): string => {
   <h1>${name}</h1>
   <p class="period">Zichtbaarheid op kcvvelewijt.be, ${formatDate(report.range.from)} tot en met ${formatDate(report.range.to)}</p>
 ${
-  report.hasData
+  hasTableData(report)
     ? `  <h2>Zichtbaarheid per plaats</h2>${renderTable(report)}`
-    : `  <p class="empty">Nog geen meetgegevens.</p>`
+    : `  <p class="empty">${NO_DATA}.</p>`
 }
+  <p>Posts met je logo: ${report.sharedPosts > 0 ? formatNumber(report.sharedPosts) : NO_DATA}</p>${
+    report.sharedPosts > 0
+      ? `
+  <p class="note">Een post is een kaart met het logo van de sponsor die uit de deeltool is opgeslagen: of ze ook gepost is, zien we niet.</p>`
+      : ""
+  }
   <h2>Gesteunde ploegen</h2>
   <p>${teams}</p>${spotlight}
   <footer>
@@ -111,4 +124,16 @@ ${
 </body>
 </html>
 `;
+};
+
+/** The dry run's line per Sponsor: impressions / clicks per surface, team-line clicks and posts. */
+export const dryRunLine = (report: SponsorReport): string => {
+  const counts = [
+    ...report.surfaces.map((s) => `${s.surface} ${s.impressions}/${s.clicks}`),
+    ...(report.teamLineClicks === undefined
+      ? []
+      : [`team line ${report.teamLineClicks}`]),
+    `posts met je logo ${report.sharedPosts > 0 ? report.sharedPosts : NO_DATA.toLowerCase()}`,
+  ].join(", ");
+  return `  ${report.name}: ${report.hasData ? counts : NO_DATA.toLowerCase()}`;
 };
