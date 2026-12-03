@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { Schema as S } from "effect";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 // Safe despite the env mutation below: `robots()` reads
 // `process.env.VERCEL_ENV` inside its body at call time, so nothing is captured
@@ -16,8 +16,8 @@ const VercelJson = S.parseJson(
     routes: S.Array(
       S.Struct({
         src: S.String,
-        has: S.Array(S.Struct({ key: S.String, value: S.String })),
-        mitigate: S.Struct({ action: S.String }),
+        has: S.optional(S.Array(S.Struct({ key: S.String, value: S.String }))),
+        mitigate: S.optional(S.Struct({ action: S.String })),
       }),
     ),
   }),
@@ -80,31 +80,40 @@ describe("robots.ts", () => {
     expect(rules[0].allow).toContain("/llms.txt");
   });
 
-  // #3949: vercel.json blocks the Meta crawlers (the block), robots.txt names
-  // them (the signal). Both must list the same agents and prefixes.
-  it("lists the same agents and prefixes as the vercel.json deny rule", () => {
-    process.env.VERCEL_ENV = "production";
-    const config = S.decodeUnknownSync(VercelJson)(
-      readFileSync(resolve(__dirname, "../../vercel.json"), "utf8"),
-    );
-    const denies = config.routes.filter((r) => r.mitigate.action === "deny");
-    expect(denies).toHaveLength(1);
+  describe("vercel.json Meta deny rule", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
 
-    // src `/(a|b)/(.+)` -> prefixes `/a/`, `/b/`; header `.*(x|y).*` -> agents x, y
-    const prefixes = /^\/\(([^)]+)\)\/\(\.\+\)$/
-      .exec(denies[0].src)?.[1]
-      .split("|")
-      .map((name) => `/${name}/`);
-    const agents = /^\.\*\(([^)]+)\)\.\*$/
-      .exec(denies[0].has.find((h) => h.key === "user-agent")?.value ?? "")?.[1]
-      .split("|");
-    expect(prefixes).toBeDefined();
-    expect(agents).toBeDefined();
+    // #3949: vercel.json blocks the Meta crawlers (the block), robots.txt names
+    // them (the signal). Both must list the same agents and prefixes.
+    it("lists the same agents and prefixes as the vercel.json deny rule", () => {
+      vi.stubEnv("VERCEL_ENV", "production");
+      const config = S.decodeUnknownSync(VercelJson)(
+        readFileSync(resolve(__dirname, "../../vercel.json"), "utf8"),
+      );
+      const denies = config.routes.filter((r) => r.mitigate?.action === "deny");
+      // On purpose: a second deny rule must be added to this test deliberately.
+      expect(denies).toHaveLength(1);
 
-    const groups = (
-      robots().rules as { userAgent: string; disallow: string[] }[]
-    ).filter((g) => g.userAgent !== "*");
-    expect(groups.map((g) => g.userAgent)).toEqual(agents);
-    groups.forEach((g) => expect(g.disallow).toEqual(prefixes));
+      // src `/(a|b)/(.+)` -> prefixes `/a/`, `/b/`; header `.*(x|y).*` -> agents x, y
+      const prefixes = /^\/\(([^)]+)\)\/\(\.\+\)$/
+        .exec(denies[0].src)?.[1]
+        .split("|")
+        .map((name) => `/${name}/`);
+      const agents = /^\.\*\(([^)]+)\)\.\*$/
+        .exec(
+          denies[0].has?.find((h) => h.key === "user-agent")?.value ?? "",
+        )?.[1]
+        .split("|");
+      expect(prefixes).toBeDefined();
+      expect(agents).toBeDefined();
+
+      const groups = (
+        robots().rules as { userAgent: string; disallow: string[] }[]
+      ).filter((g) => g.userAgent !== "*");
+      expect(groups.map((g) => g.userAgent)).toEqual(agents);
+      groups.forEach((g) => expect(g.disallow).toEqual(prefixes));
+    });
   });
 });
