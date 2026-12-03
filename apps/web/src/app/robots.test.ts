@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { Schema as S } from "effect";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
 // Safe despite the env mutation below: `robots()` reads
@@ -6,6 +10,18 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 // previous in-body `await import()` bought nothing either — no
 // `vi.resetModules()`, so it returned the same cached module every time.)
 import robots from "./robots";
+
+const VercelJson = S.parseJson(
+  S.Struct({
+    routes: S.Array(
+      S.Struct({
+        src: S.String,
+        has: S.Array(S.Struct({ key: S.String, value: S.String })),
+        mitigate: S.Struct({ action: S.String }),
+      }),
+    ),
+  }),
+);
 
 describe("robots.ts", () => {
   const saved: { value?: string } = {};
@@ -27,11 +43,21 @@ describe("robots.ts", () => {
     const result = robots();
 
     expect(result).toEqual({
-      rules: {
-        userAgent: "*",
-        allow: ["/", "/llms.txt"],
-        disallow: ["/tegenstander/"],
-      },
+      rules: [
+        {
+          userAgent: "*",
+          allow: ["/", "/llms.txt"],
+          disallow: ["/tegenstander/"],
+        },
+        {
+          userAgent: "meta-externalagent",
+          disallow: ["/wedstrijd/", "/tegenstander/", "/ploegen/"],
+        },
+        {
+          userAgent: "meta-webindexer",
+          disallow: ["/wedstrijd/", "/tegenstander/", "/ploegen/"],
+        },
+      ],
       sitemap: "https://www.kcvvelewijt.be/sitemap.xml",
     });
   });
@@ -49,8 +75,36 @@ describe("robots.ts", () => {
   it("explicitly allows /llms.txt in production", () => {
     process.env.VERCEL_ENV = "production";
     const result = robots();
-    const rules = result.rules as { allow: string[] };
+    const rules = result.rules as { allow: string[] }[];
 
-    expect(rules.allow).toContain("/llms.txt");
+    expect(rules[0].allow).toContain("/llms.txt");
+  });
+
+  // #3949: vercel.json blocks the Meta crawlers (the block), robots.txt names
+  // them (the signal). Both must list the same agents and prefixes.
+  it("lists the same agents and prefixes as the vercel.json deny rule", () => {
+    process.env.VERCEL_ENV = "production";
+    const config = S.decodeUnknownSync(VercelJson)(
+      readFileSync(resolve(__dirname, "../../vercel.json"), "utf8"),
+    );
+    const denies = config.routes.filter((r) => r.mitigate.action === "deny");
+    expect(denies).toHaveLength(1);
+
+    // src `/(a|b)/(.+)` -> prefixes `/a/`, `/b/`; header `.*(x|y).*` -> agents x, y
+    const prefixes = /^\/\(([^)]+)\)\/\(\.\+\)$/
+      .exec(denies[0].src)?.[1]
+      .split("|")
+      .map((name) => `/${name}/`);
+    const agents = /^\.\*\(([^)]+)\)\.\*$/
+      .exec(denies[0].has.find((h) => h.key === "user-agent")?.value ?? "")?.[1]
+      .split("|");
+    expect(prefixes).toBeDefined();
+    expect(agents).toBeDefined();
+
+    const groups = (
+      robots().rules as { userAgent: string; disallow: string[] }[]
+    ).filter((g) => g.userAgent !== "*");
+    expect(groups.map((g) => g.userAgent)).toEqual(agents);
+    groups.forEach((g) => expect(g.disallow).toEqual(prefixes));
   });
 });
