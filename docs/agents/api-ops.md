@@ -211,7 +211,7 @@ inherit `[[ratelimits]]`, so both blocks are declared twice
   grant is the count. Add a PSD call site without `acquireToken` and it goes
   uncounted. The old KV key `psd:calls:YYYY-MM-DD` (a non-atomic
   get/+1/put that lost increments) is gone; leftovers expire on their own.
-- **How the budget was chosen (re-set 2026-10-19).** It shipped at 600, the
+- **How the budget was chosen (re-set 2026-10-19 and 2026-12-01).** It shipped at 600, the
   ticket's no-history default. That missed that the count includes the
   nightly sync: on go-live day the sync's share plus overnight crawler traffic
   hit 804 by 08:00 UTC, and every cold miss was refused for the rest of the
@@ -230,7 +230,15 @@ inherit `[[ratelimits]]`, so both blocks are declared twice
   refreshes are never refused. Measured: 1 237 calls on 2026-11-29 with a
   budget of 850, about 390 past it. 1 400 + ~400 overshoot is ~1 800, which
   leaves ~10 % of 2 000 free. Production never goes above 1 400. Staging keeps
-  850: it shares the same key and its 365-day cache needs no more.
+  850: its 365-day cache needs no more.
+  Two limits on that margin. Production (`kcvv-api`) and staging
+  (`kcvv-api-staging`) each have their own `PSD_GATE` Durable Object, so each
+  counts only its own calls, yet both use the same PSD key, and so does the
+  `uitbetaling` import. The ~10 % holds only if staging's and the import's real
+  daily use is small; staging's 850 is its own ceiling, counted separately, not
+  its usage. And the ~400 overshoot is one day's measurement (2026-11-29, budget
+  850): cold misses refused at 850 now go through and add their own background
+  refreshes. Measure again after the first days at 1 400.
   The DO keeps today only; to re-measure, use the GraphQL query above.
 
 ### `/related` (`handlers/related.ts`)

@@ -133,8 +133,7 @@ describe("wrangler.toml declares the #3468 ceilings in production and staging", 
     expect(staging).toEqual({ names: both, ids: ["2001", "2002"], limits });
   });
 
-  // 2 000 PSD calls/day on the club's key; ~400 background overshoot on top of
-  // the budget leaves ~10 % free at 1 400 (#3948). Staging shares the key.
+  // Why these bounds: docs/agents/api-ops.md -> "How the budget was chosen" (#3948).
   it.each([
     ["[vars]", 1400],
     ["[env.staging.vars]", 850],

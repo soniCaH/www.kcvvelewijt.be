@@ -33,10 +33,8 @@ SEARCH_INDEX_PRUNE_DRY_RUN = "false"
 # (about $1.60/day at 2026-10 prices).
 AI_ANSWER_DAILY_CAP = "2000"
 # PSD calls per UTC day (the PsdGate DO's daily count, #3490) after which a cold
-# cache miss fails fast. The count includes the 02:00 UTC sync (~300 calls). Not a
-# hard stop: background refreshes are never refused (~400 overshoot measured), so
-# 1400 + ~400 stays under PSD's 2000/day with ~10% free. Never above 1400. See
-# "How the budget was chosen" in docs/agents/api-ops.md.
+# cache miss fails fast. The count includes the 02:00 UTC sync. Never above 1400
+# (#3948). Why: docs/agents/api-ops.md -> "How the budget was chosen".
 PSD_ONDEMAND_DAILY_BUDGET = "1400"
 # SANITY_API_TOKEN is a secret — set via: wrangler secret put SANITY_API_TOKEN
 # SANITY_WEBHOOK_SECRET is a secret — set via: wrangler secret put SANITY_WEBHOOK_SECRET
@@ -113,8 +111,8 @@ SEARCH_INDEX_NAME = "kcvv-search-staging"
 # Mirrors the top-level SEARCH_INDEX_PRUNE_DRY_RUN — relevant here too since
 # the manual backfill documented above runs the same runSanityIndexSync (#2831).
 SEARCH_INDEX_PRUNE_DRY_RUN = "false"
-# Mirrors the top-level AI ceiling (#3468). The PSD budget stays at 850: staging
-# shares the production key and its 365-day cache needs no more (#3948).
+# Mirrors the top-level AI ceiling (#3468). The PSD budget stays at 850 (#3948):
+# docs/agents/api-ops.md -> "How the budget was chosen".
 AI_ANSWER_DAILY_CAP = "2000"
 PSD_ONDEMAND_DAILY_BUDGET = "850"
 # SANITY_API_TOKEN is a secret — set via: wrangler secret put SANITY_API_TOKEN --env staging
