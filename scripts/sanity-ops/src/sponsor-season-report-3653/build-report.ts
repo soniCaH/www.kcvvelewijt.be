@@ -90,6 +90,13 @@ export interface SponsorReport {
    * removed in #3915, so a later range would only ever show 0.
    */
   teamLineClicks?: number;
+  /**
+   * `/share` cards saved with the Sponsor's Matchbal plate on
+   * (`share_image_saved` with the hashed `sponsor_id`, #3926). Its own figure,
+   * like `teamLineClicks`: not an impression, not a click, not in the rate.
+   * 0 means no data.
+   */
+  sharedPosts: number;
   /** False when GA4 holds no event for this Sponsor in the range. */
   hasData: boolean;
   range: DateRange;
@@ -180,6 +187,16 @@ export const buildReport = ({
     );
   }
 
+  const sharedPosts = new Map<string, number>();
+  for (const row of rows) {
+    if (row.eventName !== "share_image_saved") continue;
+    if (!byHash.has(row.sponsorId)) continue;
+    sharedPosts.set(
+      row.sponsorId,
+      (sharedPosts.get(row.sponsorId) ?? 0) + row.count,
+    );
+  }
+
   const counted = rows.flatMap((row) => {
     const surface = surfaceOf(row);
     if (!byHash.has(row.sponsorId) || !surface) return [];
@@ -229,6 +246,7 @@ export const buildReport = ({
         };
       });
       const lineClicks = teamLineClicks.get(hash) ?? 0;
+      const posts = sharedPosts.get(hash) ?? 0;
       return {
         name: sponsor.name,
         tier: sponsor.tier,
@@ -237,8 +255,11 @@ export const buildReport = ({
         spotlightWeeks: spotlightWeeks[sponsor.name] ?? [],
         surfaces,
         ...(lineClicks > 0 && { teamLineClicks: lineClicks }),
+        sharedPosts: posts,
         hasData:
-          lineClicks > 0 || surfaces.some((s) => s.impressions + s.clicks > 0),
+          lineClicks > 0 ||
+          posts > 0 ||
+          surfaces.some((s) => s.impressions + s.clicks > 0),
         range,
       };
     })

@@ -72,7 +72,7 @@ ${
     ? ""
     : `  <p>Klikken op de naam bij de ploeg: ${formatNumber(report.teamLineClicks)}</p>`
 }
-  <p class="note">Een vertoning is het logo van de sponsor dat minstens een seconde voor de helft in beeld stond. Klikratio staat er pas vanaf ${MIN_IMPRESSIONS_FOR_RATE} vertoningen: daaronder zegt een percentage niets. Het percentage telt enkel de klikken sinds de vertoningen gemeten worden.</p>`;
+  <p class="note">Een vertoning is het logo van de sponsor dat minstens een seconde voor de helft in beeld stond. Klikratio staat er pas vanaf ${MIN_IMPRESSIONS_FOR_RATE} vertoningen: daaronder zegt een percentage niets. Het percentage telt enkel de klikken sinds de vertoningen gemeten worden. Een post is een kaart met het logo van de sponsor die uit de deeltool is opgeslagen: of ze ook gepost is, zien we niet.</p>`;
 
 export const renderReportPage = (report: SponsorReport): string => {
   const name = escapeHtml(report.name);
@@ -103,6 +103,7 @@ ${
     ? `  <h2>Zichtbaarheid per plaats</h2>${renderTable(report)}`
     : `  <p class="empty">Nog geen meetgegevens.</p>`
 }
+  <p>Posts met je logo: ${report.sharedPosts > 0 ? formatNumber(report.sharedPosts) : "Nog geen meetgegevens"}</p>
   <h2>Gesteunde ploegen</h2>
   <p>${teams}</p>${spotlight}
   <footer>
@@ -111,4 +112,18 @@ ${
 </body>
 </html>
 `;
+};
+
+const NO_DATA = "nog geen meetgegevens";
+
+/** The dry run's line per Sponsor: impressions / clicks per surface, team-line clicks and posts. */
+export const dryRunLine = (report: SponsorReport): string => {
+  const counts = [
+    ...report.surfaces.map((s) => `${s.surface} ${s.impressions}/${s.clicks}`),
+    ...(report.teamLineClicks === undefined
+      ? []
+      : [`team line ${report.teamLineClicks}`]),
+    `posts met je logo ${report.sharedPosts > 0 ? report.sharedPosts : NO_DATA}`,
+  ].join(", ");
+  return `  ${report.name}: ${report.hasData ? counts : NO_DATA}`;
 };

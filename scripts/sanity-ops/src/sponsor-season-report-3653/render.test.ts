@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildReport, type Ga4Row } from "./build-report";
 import { hashMemberId } from "./hash-member-id";
-import { renderReportPage } from "./render";
+import { dryRunLine, renderReportPage } from "./render";
 
 const RAW_ID = "sponsor-0a1b2c3d-secret";
 
@@ -68,11 +68,59 @@ describe("renderReportPage", () => {
     expect(render([], ["U15"])).not.toContain("Klikken op de naam");
   });
 
+  it("shows the posts line with the count, apart from the table", () => {
+    const html = render([
+      row("sponsor_impression", "homepage", 200),
+      row("share_image_saved", "(not set)", 4),
+    ]);
+    expect(html).toContain("<p>Posts met je logo: 4</p>");
+    expect(html).not.toMatch(/<tr>.*Posts met je logo/);
+  });
+
+  it("says 'Nog geen meetgegevens' on the posts line without saved cards", () => {
+    const html = render([row("sponsor_impression", "homepage", 3)]);
+    expect(html).toContain("<p>Posts met je logo: Nog geen meetgegevens</p>");
+    // Also on a page with no data at all.
+    expect(render([])).toContain(
+      "<p>Posts met je logo: Nog geen meetgegevens</p>",
+    );
+  });
+
   it("carries the minimum-not-estimate footer and no raw id", () => {
     const html = render([row("sponsor_impression", "homepage", 3)]);
     expect(html).toContain("minimum, geen schatting");
     expect(html).toMatch(/adblocker/i);
     expect(html).toMatch(/toestemming/i);
     expect(html).not.toContain(RAW_ID);
+  });
+});
+
+describe("dryRunLine", () => {
+  const line = (rows: Ga4Row[]) => {
+    const [report] = buildReport({
+      sponsors: [{ id: RAW_ID, name: "Garage", active: true, teams: [] }],
+      rows,
+      spotlightWeeks: {},
+      range: { from: "2026-07-01", to: "2027-06-30" },
+    });
+    return dryRunLine(report);
+  };
+
+  it("prints the post count after the surface counts", () => {
+    expect(
+      line([
+        row("sponsor_impression", "homepage", 200),
+        row("share_image_saved", "(not set)", 4),
+      ]),
+    ).toBe(
+      "  Garage: homepage 200/0, team 0/0, sponsors 0/0, match 0/0, matchbal 0/0, posts met je logo 4",
+    );
+  });
+
+  it("says no data for the posts when there are none", () => {
+    expect(line([row("sponsor_click", "team", 1)])).toContain(
+      "posts met je logo nog geen meetgegevens",
+    );
+    expect(line([])).toBe("  Garage: nog geen meetgegevens");
   });
 });
