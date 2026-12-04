@@ -77,7 +77,8 @@ describe("NavTakeover", () => {
     expect(screen.getByLabelText(/sluit menu/i)).toBeInTheDocument();
   });
 
-  it("locks body scroll while open and restores it on close", () => {
+  it("locks scroll on the root element while open and restores its previous value on close", () => {
+    document.documentElement.style.overflow = "scroll";
     const { rerender } = render(
       <NavTakeover
         open
@@ -88,7 +89,8 @@ describe("NavTakeover", () => {
         <NavTakeoverItem label="Home" href="/" />
       </NavTakeover>,
     );
-    expect(document.body.style.overflow).toBe("hidden");
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    expect(document.body.style.overflow).toBe("");
     rerender(
       <NavTakeover
         open={false}
@@ -99,7 +101,8 @@ describe("NavTakeover", () => {
         <NavTakeoverItem label="Home" href="/" />
       </NavTakeover>,
     );
-    expect(document.body.style.overflow).toBe("");
+    expect(document.documentElement.style.overflow).toBe("scroll");
+    document.documentElement.style.overflow = "";
   });
 
   it("calls onOpenChange(false) when ✕ is clicked", async () => {
