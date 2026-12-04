@@ -132,7 +132,9 @@ KV, DO, PSD, Sanity or AI work. The comparison is constant-time
 - **The web side.** `BffService` (every `HttpApiClient` request) and the
   `api/search` / `api/membership` / `api/darts` route handlers send the header from the
   server-only `BFF_SHARED_SECRET` env var — never `NEXT_PUBLIC_`, never in a
-  `"use client"` file. CI passes `secrets.BFF_SHARED_SECRET` (GitHub
+  `"use client"` file: `apps/web/src/lib/env/server.ts` imports `server-only`, so a client import fails
+  `next build` (lint rule `kcvv/server-only-env` holds the line; Vitest and Storybook alias the package
+  to `apps/web/tests/server-only-stub.ts`). CI passes `secrets.BFF_SHARED_SECRET` (GitHub
   environment secret in `Production` and `Preview`) to the Next build and E2E.
 - **Rollout order.** Set the secret everywhere first — production and staging
   worker (`wrangler secret put BFF_SHARED_SECRET [--env staging]`), Vercel

@@ -5,7 +5,9 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 import storybook from "eslint-plugin-storybook";
 import { useClientExports } from "./eslint-rules/use-client-exports.mjs";
+import { useServerDecodesFirst } from "./eslint-rules/use-server-decodes-first.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
+import * as prose from "./eslint-rules/prose-rule-selectors.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -251,6 +253,42 @@ const kcvvPlugin = {
     // A real rule, not a selector: "component or type" needs the export's name and kind.
     "use-client-exports": useClientExports,
     "no-mock-own-module": noMockOwnModule,
+    // The zero-break prose rules (#3970): selectors in `eslint-rules/prose-rule-selectors.mjs`,
+    // the files each one covers (and its allow list) in the blocks below.
+    "server-only-env": builtinRules.get("no-restricted-syntax"),
+    "no-story-argtypes-action": builtinRules.get("no-restricted-syntax"),
+    "story-title-group": builtinRules.get("no-restricted-syntax"),
+    "no-story-a11y-override": builtinRules.get("no-restricted-syntax"),
+    "no-story-vitest-browser": builtinRules.get("no-restricted-imports"),
+    "no-unstable-cache": builtinRules.get("no-restricted-imports"),
+    "link-new-tab-rel": builtinRules.get("no-restricted-syntax"),
+    "no-parse-int": builtinRules.get("no-restricted-syntax"),
+    "no-match-row-kind-import": builtinRules.get("no-restricted-syntax"),
+    "no-e2e-data-skip": builtinRules.get("no-restricted-syntax"),
+    "no-rounded": builtinRules.get("no-restricted-syntax"),
+    "no-text-jersey": builtinRules.get("no-restricted-syntax"),
+    "no-scroll-margin-target": builtinRules.get("no-restricted-syntax"),
+    "no-off-curve-motion": builtinRules.get("no-restricted-syntax"),
+    "no-hover-lift": builtinRules.get("no-restricted-syntax"),
+    "no-grayscale": builtinRules.get("no-restricted-syntax"),
+    "no-icon-library-import": builtinRules.get("no-restricted-imports"),
+    "no-table-element": builtinRules.get("no-restricted-syntax"),
+    "no-black-italic-accent": builtinRules.get("no-restricted-syntax"),
+    "no-free-jersey-seed": builtinRules.get("no-restricted-syntax"),
+    "no-bare-hover-reveal": builtinRules.get("no-restricted-syntax"),
+    "no-soft-tint": builtinRules.get("no-restricted-syntax"),
+    "no-raw-psd-shape": builtinRules.get("no-restricted-syntax"),
+    "no-hand-copied-held-open-frame": builtinRules.get("no-restricted-syntax"),
+    "no-chrome-width": builtinRules.get("no-restricted-syntax"),
+    "no-static-search-decoders": builtinRules.get("no-restricted-imports"),
+    "no-json-ld-literal": builtinRules.get("no-restricted-syntax"),
+    "no-gradient-fill": builtinRules.get("no-restricted-syntax"),
+    "no-suffixed-stamnummer": builtinRules.get("no-restricted-syntax"),
+    "no-retired-motto": builtinRules.get("no-restricted-syntax"),
+    "no-stray-sparkle": builtinRules.get("no-restricted-syntax"),
+    "no-jeugd-sponsor-import": builtinRules.get("no-restricted-syntax"),
+    // A real rule, not a selector: a decoder inside a nested function never runs.
+    "use-server-decodes-first": useServerDecodesFirst,
   },
 };
 
@@ -284,6 +322,10 @@ const JSON_CAST_SELECTORS = [
   ),
   'CallExpression[callee.property.name="json"][typeArguments.params.length>0]',
 ].map((selector) => ({ selector, message: JSON_CAST_MESSAGE }));
+
+// The files the zero-break prose rules (#3970) cover: product code and stories, never a test.
+const SRC_FILES = ["**/src/**/*.{ts,tsx}"];
+const TEST_FILES = ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"];
 
 const eslintConfig = [
   ...nextCoreWebVitals,
@@ -680,6 +722,323 @@ const eslintConfig = [
           ],
         },
       ],
+    },
+  },
+  // ---- The zero-break prose rules (#3970). One own rule ID each, like `kcvv/no-let` above, so no
+  // other `no-restricted-*` block can replace one and a suppression counts one rule. An allow list
+  // is a named file list in `ignores`: a new entry is a deliberate edit in review, never a line in
+  // `eslint-suppressions.json`.
+  {
+    // R04: the server env module is `server-only` (apps/api/CLAUDE.md). Vitest and Storybook alias the
+    // package to an empty module (vitest.config.ts, .storybook/main.ts).
+    files: ["src/lib/env/server.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/server-only-env": ["error", ...prose.SERVER_ONLY_ENV] },
+  },
+  {
+    // R06, R08, R133: story conventions (apps/web/CLAUDE.md, docs/agents/testing-ops.md).
+    files: ["**/*.stories.{ts,tsx}"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-story-argtypes-action": ["error", ...prose.NO_ARGTYPES_ACTION],
+      "kcvv/story-title-group": ["error", ...prose.STORY_TITLE_GROUP],
+      "kcvv/no-story-a11y-override": ["error", ...prose.NO_STORY_A11Y_OVERRIDE],
+      // R134: a story sets the viewport with `globals.viewport`, never by hand.
+      "kcvv/no-story-vitest-browser": [
+        "error",
+        {
+          paths: [
+            {
+              name: "vitest/browser",
+              message:
+                "A story never imports `vitest/browser` to set the viewport by hand — set `globals.viewport` (docs/agents/testing-ops.md). Rule: #3970.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // R11: no web-side data cache in front of a BFF read (apps/web/CLAUDE.md). The allow list is the
+    // `.ics` route (its documented exception) and the two files that cache a Sanity read.
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "src/app/api/calendar.ics/route.ts",
+      "src/app/api/search/route.ts",
+      "src/lib/server/short-links.ts",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-unstable-cache": [
+        "error",
+        {
+          paths: [
+            {
+              name: "next/cache",
+              importNames: ["unstable_cache"],
+              message:
+                "No web-side data cache in front of a BFF read: the BFF owns caching (apps/web/CLAUDE.md). Rule: #3970.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // R12: a PSD id from a URL goes through `parsePsdId` (lib/utils/psd-id.ts).
+    files: ["**/src/app/**/*.{ts,tsx}"],
+    ignores: TEST_FILES,
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-parse-int": ["error", ...prose.NO_PARSE_INT] },
+  },
+  {
+    // R13: `matchRowKind()` is imported in 10 listed files. The allow list: the function's own file
+    // and the nine that decide a row's kind from a raw match.
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "src/lib/utils/match-display.ts",
+      "src/lib/utils/ical.ts",
+      "src/lib/mappers/match.mapper.ts",
+      "src/components/match/transform.ts",
+      "src/components/home/MatchbalBand/matchbal-band.ts",
+      "src/components/home/FirstTeamsBlock/first-teams.ts",
+      "src/app/(main)/kalender/utils.ts",
+      "src/app/(main)/wedstrijd/\\[matchId\\]/utils.ts",
+      "src/app/(main)/nieuws/\\[slug\\]/utils.ts",
+      "src/app/(main)/nieuws/\\[slug\\]/page.tsx",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-match-row-kind-import": [
+        "error",
+        ...prose.NO_MATCH_ROW_KIND_IMPORT,
+      ],
+    },
+  },
+  {
+    // R14: no E2E spec skips on data (docs/agents/testing-ops.md).
+    files: ["**/test/e2e/**/*.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-e2e-data-skip": ["error", ...prose.NO_E2E_DATA_SKIP] },
+  },
+  {
+    // R217: a link that opens a new tab carries `rel="noopener noreferrer"`, whatever its href.
+    // Stories and tests render links too, so every `.tsx` file counts.
+    files: ["**/*.{jsx,tsx}"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/link-new-tab-rel": ["error", ...prose.LINK_NEW_TAB_REL] },
+  },
+  {
+    // The design rules that read a class string (apps/web/DESIGN.md): R83 shape, R91 `jersey` text,
+    // R92 anchor offsets, R93 curve and loops, R94 hover lift, R98 black italic, R100 hover reveal.
+    files: SRC_FILES,
+    ignores: TEST_FILES,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-rounded": ["error", ...prose.NO_ROUNDED],
+      "kcvv/no-text-jersey": ["error", ...prose.NO_TEXT_JERSEY],
+      "kcvv/no-scroll-margin-target": [
+        "error",
+        ...prose.NO_SCROLL_MARGIN_TARGET,
+      ],
+      "kcvv/no-off-curve-motion": ["error", ...prose.NO_OFF_CURVE_MOTION],
+      "kcvv/no-hover-lift": ["error", ...prose.NO_HOVER_LIFT],
+      "kcvv/no-black-italic-accent": ["error", ...prose.NO_BLACK_ITALIC_ACCENT],
+      "kcvv/no-bare-hover-reveal": ["error", ...prose.NO_BARE_HOVER_REVEAL],
+    },
+  },
+  {
+    // R95: greyscale belongs to sponsor logos. The allow list is `components/sponsors/` and the past
+    // `EventDetailBlock` card, whose greyscaled facts are locked in
+    // docs/design/mockups/go-live-art3-event-hero-strip/locked.md.
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "**/src/components/sponsors/**",
+      "**/src/components/article/blocks/EventDetailBlock/EventDetailBlock.tsx",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-grayscale": ["error", ...prose.NO_GRAYSCALE] },
+  },
+  {
+    // R101: the soft status tints are the Alert's (allow list: `design-system/Alert/`).
+    files: SRC_FILES,
+    ignores: [...TEST_FILES, "**/src/components/design-system/Alert/**"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-soft-tint": ["error", ...prose.NO_SOFT_TINT] },
+  },
+  {
+    // R111: the held-open frame is imported (allow list: where the constant is defined).
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "**/src/components/home/FirstTeamsBlock/FirstTeamsBlock.tsx",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-hand-copied-held-open-frame": [
+        "error",
+        ...prose.NO_HAND_COPIED_HELD_OPEN_FRAME,
+      ],
+    },
+  },
+  {
+    // R125: the 1440 chrome width (allow list: the two chrome files).
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "**/src/components/layout/SiteHeader/SiteHeader.tsx",
+      "**/src/components/layout/SiteFooter/SiteFooter.tsx",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-chrome-width": ["error", ...prose.NO_CHROME_WIDTH] },
+  },
+  {
+    // R210 (#3959): no gradient as a surface fill. The allow list is the three files with a gradient
+    // on purpose: the edge fade of `<ScrollHint>` (two files) and the photo overlay of `<IdentityBand>`.
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "**/src/components/design-system/ScrollHint/ScrollOverlay.tsx",
+      "**/src/components/design-system/ScrollHint/ScrollRail.tsx",
+      "**/src/components/home/IdentityBand/IdentityBand.tsx",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-gradient-fill": ["error", ...prose.NO_GRADIENT_FILL],
+    },
+  },
+  {
+    // R132: JSON-LD renders only through `<JsonLd>`.
+    files: SRC_FILES,
+    ignores: [...TEST_FILES, "**/src/components/seo/JsonLd.tsx"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-json-ld-literal": ["error", ...prose.NO_JSON_LD_LITERAL],
+    },
+  },
+  {
+    // R218, R219: two brand facts (apps/web/PRODUCT.md → Brand Commitments).
+    files: SRC_FILES,
+    ignores: TEST_FILES,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-suffixed-stamnummer": ["error", ...prose.NO_SUFFIXED_STAMNUMMER],
+      "kcvv/no-retired-motto": ["error", ...prose.NO_RETIRED_MOTTO],
+    },
+  },
+  {
+    // R220 (#3959): `✦` is allowed in two files: the section divider, and the `✦ SLIM` postmark of
+    // the search answer card.
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "**/src/components/design-system/QASectionDivider/QASectionDivider.tsx",
+      "**/src/components/search/SearchAnswerCard.tsx",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-stray-sparkle": ["error", ...prose.NO_STRAY_SPARKLE] },
+  },
+  {
+    // R96: icons come from the single icon source, `src/lib/icons.redesign.ts` (the allow list).
+    // Every linted file counts: source, stories, tests and `.storybook/`.
+    files: ["**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}"],
+    ignores: ["src/lib/icons.redesign.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-icon-library-import": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@phosphor-icons/*",
+                "lucide-react",
+                "react-icons",
+                "react-icons/*",
+                "@heroicons/*",
+                "@tabler/icons-react",
+                "@radix-ui/react-icons",
+              ],
+              message:
+                "Icons come from the single icon source: import from `@/lib/icons.redesign`, the only file that imports an icon library (apps/web/DESIGN.md → Iconography). Rule: #3970.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // R97: the table skin has two call sites (the allow list).
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "**/src/components/team/StandingsTable/StandingsTable.tsx",
+      "**/src/components/article/blocks/HtmlTableBlock/HtmlTableBlock.tsx",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-table-element": ["error", ...prose.NO_TABLE_ELEMENT] },
+  },
+  {
+    // R99: a jersey seed is built by `playerFigureSeed`.
+    // The allow list is the vocabulary story: it shows seeds that are not a player's.
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "**/src/components/design-system/JerseyIllustration/JerseyIllustration.vocabulary.stories.tsx",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-free-jersey-seed": ["error", ...prose.NO_FREE_JERSEY_SEED],
+    },
+  },
+  {
+    // R105: a raw `Psd*` shape never appears in the web app, tests and stories included.
+    files: ["**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-raw-psd-shape": ["error", ...prose.NO_RAW_PSD_SHAPE] },
+  },
+  {
+    // R130: the search decoders are a lazy chunk: a static import is a break, a type import is not.
+    files: SRC_FILES,
+    ignores: TEST_FILES,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-static-search-decoders": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/search-decoders"],
+              allowTypeImports: true,
+              message: prose.SEARCH_DECODERS_MESSAGE,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // R221: the /jeugd page carries no sponsor placement.
+    files: ["**/src/app/(landing)/jeugd/**/*.{ts,tsx}"],
+    ignores: TEST_FILES,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-jeugd-sponsor-import": [
+        "error",
+        ...prose.NO_JEUGD_SPONSOR_IMPORT,
+      ],
+    },
+  },
+  {
+    // R74: a `"use server"` export decodes its arguments on its first line.
+    files: SRC_FILES,
+    ignores: TEST_FILES,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/use-server-decodes-first": "error",
     },
   },
 ];

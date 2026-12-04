@@ -74,6 +74,8 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./src"),
       "@test-fixtures": path.resolve(__dirname, "./test/fixtures"),
+      // `server-only` throws outside a server build; `lib/env/server.ts` imports it (R04, #3970).
+      "server-only": path.resolve(__dirname, "./tests/server-only-stub.ts"),
     },
   },
 });

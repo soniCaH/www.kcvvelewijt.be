@@ -1862,11 +1862,7 @@ html {
   border: 0 none;
 }
 .vo-tree li:last-child::before {
-  border-radius: 0 4px 0 0;
   border-right: 2px solid var(--color-ink);
-}
-.vo-tree li:first-child::after {
-  border-radius: 4px 0 0 0;
 }
 /* Vertical stub dropping from a parent down to its children row. */
 .vo-tree ul::before {

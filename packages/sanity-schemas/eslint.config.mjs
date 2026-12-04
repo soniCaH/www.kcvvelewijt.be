@@ -7,6 +7,8 @@ const kcvvPlugin = {
   rules: {
     "no-let": builtinRules.get("no-restricted-syntax"),
     "no-default-function": builtinRules.get("no-restricted-syntax"),
+    // A staff function is a "role", never a "position" (R112, #3970).
+    "no-staff-position-field": builtinRules.get("no-restricted-syntax"),
   },
 };
 
@@ -61,6 +63,22 @@ export default [
           selector: "ExportDefaultDeclaration > FunctionDeclaration",
           message:
             "No `export default function` — write `const Name = () => …;` then `export default Name;`. Rule: #3865.",
+        },
+      ],
+    },
+  },
+  {
+    // R112: a staff function is a "role": "position" is for players only (GLOSSARY.md → Role).
+    // Proven on a bad sample in `apps/web/test/lint/code-shape-rules.test.ts`.
+    files: ["src/staffMember.ts", "src/organigramNode.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-staff-position-field": [
+        "error",
+        {
+          selector: 'Property[key.name="name"] > Literal[value=/^position/]',
+          message:
+            'A staff function is a "role": a field named `position*` on a staff schema is wrong — "position" is for players only (GLOSSARY.md → Role, docs/domain-reference.md). Rule: #3970.',
         },
       ],
     },

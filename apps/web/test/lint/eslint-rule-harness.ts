@@ -10,6 +10,7 @@
 import { join } from "node:path";
 
 import { ESLint } from "eslint";
+import { beforeAll, describe, expect, it } from "vitest";
 
 export const webDir = join(import.meta.dirname, "..", "..");
 
@@ -38,4 +39,117 @@ export const lintFixtures = async (
     ),
   );
   return messages;
+};
+
+/**
+ * One rule, proven on bad and good samples at one file path. `exempt` lists the allow-list files
+ * of the rule (the first violation must pass there), `outOfScope` lists files the rule does not
+ * cover (the first violation must pass there too): both prove the `files` / `ignores` of the
+ * config block, not only the selector.
+ */
+export type RuleCase = {
+  rule: string;
+  /** Path of the fixture, relative to `cwd` (a `.tsx` path lets the samples hold JSX). */
+  file: string;
+  violations: string[];
+  allowed: string[];
+  exempt?: string[];
+  outOfScope?: string[];
+  /** The workspace whose ESLint config holds the rule; `apps/web` by default. */
+  cwd?: string;
+};
+
+const count = async (
+  eslint: ESLint,
+  rule: string,
+  source: string,
+  file: string,
+) => {
+  const [result] = await eslint.lintText(source, { filePath: file });
+  // A parse error or an ignored path reports no rule: counted as 0 it would let every allowed,
+  // allow-list and out-of-scope sample pass without the rule ever running.
+  const broken = result.messages.filter((message) => message.ruleId === null);
+  if (result.fatalErrorCount > 0 || broken.length > 0) {
+    throw new Error(
+      `${file} was not linted cleanly (${broken.map(({ message }) => message).join("; ")}) for: ${source}`,
+    );
+  }
+  return result.messages.filter((message) => message.ruleId === rule).length;
+};
+
+/**
+ * Registers a `describe` per case. ESLint loads once, in `beforeAll` (the Next config takes
+ * seconds and must not be charged to a test's timeout); each source is linted there too.
+ */
+export const proveRuleCases = (cases: RuleCase[]) => {
+  const reported = new Map<string, number>();
+  // Allow-list and out-of-scope files that ESLint holds a config for: the rule was left out of
+  // their block on purpose, not because the path is ignored altogether.
+  const linted = new Map<string, boolean>();
+  const key = (rule: string, file: string, source: string) =>
+    `${rule}|${file}|${source}`;
+  const ruleIds = new Set(cases.map(({ rule }) => rule));
+
+  beforeAll(async () => {
+    const engines = new Map<string, ESLint>();
+    const engineFor = (cwd: string) => {
+      const known = engines.get(cwd);
+      if (known) return known;
+      const engine = new ESLint({
+        cwd,
+        ruleFilter: ({ ruleId }) => ruleIds.has(ruleId),
+      });
+      engines.set(cwd, engine);
+      return engine;
+    };
+    await Promise.all(
+      cases.flatMap(
+        ({
+          rule,
+          file,
+          violations,
+          allowed,
+          exempt = [],
+          outOfScope = [],
+          cwd = webDir,
+        }) => {
+          const engine = engineFor(cwd);
+          const run = (source: string, at: string) =>
+            count(engine, rule, source, join(cwd, at)).then((n) =>
+              reported.set(key(rule, at, source), n),
+            );
+          return [
+            ...violations.map((source) => run(source, file)),
+            ...allowed.map((source) => run(source, file)),
+            ...[...exempt, ...outOfScope].flatMap((at) => [
+              run(violations[0], at),
+              engine
+                .calculateConfigForFile(join(cwd, at))
+                .then((config) => linted.set(key(rule, at, ""), !!config)),
+            ]),
+          ];
+        },
+      ),
+    );
+  }, 120_000);
+
+  describe.each(cases)(
+    "$rule",
+    ({ rule, file, violations, allowed, exempt = [], outOfScope = [] }) => {
+      it.each(violations)("forbids %s", (source) => {
+        expect(reported.get(key(rule, file, source))).toBeGreaterThan(0);
+      });
+      it.each(allowed)("allows %s", (source) => {
+        expect(reported.get(key(rule, file, source))).toBe(0);
+      });
+      it.each(exempt)("leaves its allow-list file %s alone", (at) => {
+        expect(linted.get(key(rule, at, ""))).toBe(true);
+        expect(reported.get(key(rule, at, violations[0]))).toBe(0);
+      });
+      it.each(outOfScope)("does not cover %s", (at) => {
+        expect(linted.get(key(rule, at, ""))).toBe(true);
+        expect(reported.get(key(rule, at, violations[0]))).toBe(0);
+      });
+    },
+  );
 };

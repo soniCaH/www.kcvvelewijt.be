@@ -257,36 +257,41 @@ export const fetchOpponentData = cache(async function fetchOpponentData(
       // Staying narrow is the better of two imperfect outcomes, not a
       // guarantee that throwing is free.
       const results: SquadHistoryResult[] = yield* Effect.all(
-        seniorTeams.map((team) => {
+        seniorTeams.flatMap((team) => {
           // selectSeniorTeams only admits teams carrying a psdId.
           // team.displayName is already the canonical display name
           // (teamDisplayName, resolved by TeamRepository's toTeamNavVM) —
           // taken as-is, never re-derived.
           const psdId = team.psdId!;
+          // A psdId `parsePsdId` rejects (blank, leading zero, junk) is no squad to read.
+          const teamId = parsePsdId(psdId);
+          if (teamId === null) return [];
           const squadTeam = { psdId, squadLabel: team.displayName };
-          return bff.getOpponentHistory(parseInt(psdId, 10), clubId).pipe(
-            Effect.map((history) => ({ team: squadTeam, history })),
-            Effect.catchTag("HttpNotFound", () =>
-              Effect.succeed({ team: squadTeam, history: null }),
+          return [
+            bff.getOpponentHistory(teamId, clubId).pipe(
+              Effect.map((history) => ({ team: squadTeam, history })),
+              Effect.catchTag("HttpNotFound", () =>
+                Effect.succeed({ team: squadTeam, history: null }),
+              ),
+              // A transient upstream failure (PSD's daily budget spent, a 5xx)
+              // costs this squad's section only: one refused B-ploeg read
+              // 500'd the whole page while the A-ploeg history was cached.
+              Effect.catchTags({
+                HttpServiceUnavailable: () =>
+                  Effect.succeed({
+                    team: squadTeam,
+                    history: null,
+                    unavailable: true,
+                  }),
+                HttpBadGateway: () =>
+                  Effect.succeed({
+                    team: squadTeam,
+                    history: null,
+                    unavailable: true,
+                  }),
+              }),
             ),
-            // A transient upstream failure (PSD's daily budget spent, a 5xx)
-            // costs this squad's section only: one refused B-ploeg read
-            // 500'd the whole page while the A-ploeg history was cached.
-            Effect.catchTags({
-              HttpServiceUnavailable: () =>
-                Effect.succeed({
-                  team: squadTeam,
-                  history: null,
-                  unavailable: true,
-                }),
-              HttpBadGateway: () =>
-                Effect.succeed({
-                  team: squadTeam,
-                  history: null,
-                  unavailable: true,
-                }),
-            }),
-          );
+          ];
         }),
         { concurrency: 3 },
       );

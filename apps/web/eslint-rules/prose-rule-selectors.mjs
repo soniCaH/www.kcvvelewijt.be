@@ -1,0 +1,294 @@
+// The selectors and messages of the zero-break prose rules (#3970), one `kcvv/*` rule id each.
+// `eslint.config.mjs` registers the ids and decides which files each one covers; this file holds
+// what each one looks for. Every selector is proven on a bad sample in `test/lint/`.
+//
+// The newline trap of `eslint.config.mjs` applies: esquery does not parse a selector holding a
+// newline and fails silently, so every pattern below is a one-line string. `\\x2F` is `/` (esquery
+// ends a regex at the first slash, escaped or not).
+
+/** A class string, in a plain string literal or a template literal. */
+const classString = (pattern) =>
+  `:matches(Literal[value=/${pattern}/], TemplateElement[value.raw=/${pattern}/])`;
+
+/** Any text a visitor can read: a string, a template or JSX text. */
+const visibleText = (pattern, flags = "") =>
+  `:matches(Literal[value=/${pattern}/${flags}], TemplateElement[value.raw=/${pattern}/${flags}], JSXText[value=/${pattern}/${flags}])`;
+
+/** One class string that holds every token (each a whole class: no `-` or word char around it). */
+const allTokens = (...tokens) =>
+  `^${tokens.map((token) => `(?=[\\s\\S]*(?<![\\w-])${token}(?![\\w-]))`).join("")}`;
+
+const rule = (selector, message) => ({ selector, message });
+
+// R83 (DESIGN.md → Shape): a rectangle has radius 0. `rounded-none` and `rounded-full` stay legal
+// (a circle is `rounded-full`), also behind a side (`rounded-t-none`).
+const ROUNDED_PATTERN =
+  "(?<![\\w-])rounded(?!-(?:(?:t|r|b|l|s|e|tl|tr|bl|br|ss|se|es|ee)-)?(?:none|full)(?![\\w-]))(?:-|(?![\\w-]))";
+
+export const NO_ROUNDED = [
+  rule(
+    classString(ROUNDED_PATTERN),
+    "A rectangle has radius 0 — no `rounded-*` other than `rounded-none` or `rounded-full` (apps/web/DESIGN.md → Shape). A circle is `rounded-full`. Rule: #3970.",
+  ),
+  rule(
+    'Property[key.name="borderRadius"]:not([value.value=0]):not([value.value="0"]):not([value.value="50%"])',
+    "A rectangle has radius 0 — an inline `borderRadius` is `0` or `50%` (a circle), nothing else (apps/web/DESIGN.md → Shape). Rule: #3970.",
+  ),
+];
+
+// R91 (DESIGN.md → Colors): `jersey` is the bright green. A surface, a rule or a ring, never text.
+export const NO_TEXT_JERSEY = [
+  rule(
+    classString("(?<![\\w-])text-jersey(?![\\w-])"),
+    "`jersey` (the bright green) is never a text colour — text is `text-jersey-deep` (apps/web/DESIGN.md → Colors). Rule: #3970.",
+  ),
+];
+
+// R92 (DESIGN.md → Anchors): the offset below the sticky header is `scroll-padding-top` on the root.
+export const NO_SCROLL_MARGIN_TARGET = [
+  rule(
+    classString("(?<![\\w-])scroll-mt-"),
+    "An anchor target never carries a hand-written `scroll-mt-*` — the offset is `scroll-padding-top` on the root, set once in globals.css (apps/web/DESIGN.md → Anchors). Rule: #3970.",
+  ),
+];
+
+// R93 (DESIGN.md → Motion): one curve, three loops. `animate-none` and `animate-pulse` are the loops
+// a class may name; every other `animate-*` is a loop the system has not drawn.
+export const NO_OFF_CURVE_MOTION = [
+  rule(
+    classString("(?<![\\w-])ease-(?:in-out|in|linear)(?![\\w-])"),
+    "One curve — no `ease-in`, `ease-in-out` or `ease-linear`; the curve is the `@theme` default (apps/web/DESIGN.md → Motion). Rule: #3970.",
+  ),
+  rule(
+    classString(
+      "(?<![\\w-])animate-(?!pulse(?![\\w-])|none(?![\\w-]))[a-z\\[]",
+    ),
+    "Three loops — no `animate-*` other than `animate-pulse` and `animate-none` (apps/web/DESIGN.md → Motion). Rule: #3970.",
+  ),
+];
+
+// R94 (DESIGN.md → Motion): interactive paper presses down.
+export const NO_HOVER_LIFT = [
+  rule(
+    classString("hover:-translate-y-"),
+    "Interactive paper presses down, it never lifts — no `hover:-translate-y-*` (apps/web/DESIGN.md → Motion). Rule: #3970.",
+  ),
+];
+
+// R95 (DESIGN.md → Photographs): greyscale belongs to sponsor logos. The one other use is the past
+// `EventDetailBlock` card, locked in docs/design/mockups/go-live-art3-event-hero-strip/locked.md.
+export const NO_GRAYSCALE = [
+  rule(
+    classString("(?<!\\w)grayscale(?!\\w)"),
+    "Greyscale belongs to sponsor logos alone (`components/sponsors/`) and the past event card (`EventDetailBlock`, locked in docs/design/mockups/go-live-art3-event-hero-strip/locked.md) — every other photo stays in colour (apps/web/DESIGN.md → Photographs). Rule: #3970.",
+  ),
+];
+
+// R98 (DESIGN.md → Typography): Freight Big Pro has no 900 italic.
+export const NO_BLACK_ITALIC_ACCENT = [
+  rule(
+    classString(allTokens("font-display-big", "font-black", "italic")),
+    "A Freight Big Pro accent is never black italic — the family has no 900 italic, so the browser fakes one (apps/web/DESIGN.md → Typography). Rule: #3970.",
+  ),
+];
+
+// R100 (CardInteractions.mdx): a hover reveal is the `reveal-on-hover` utility.
+export const NO_BARE_HOVER_REVEAL = [
+  rule(
+    classString(
+      "^(?=[\\s\\S]*(?<![\\w-])opacity-0(?![\\w-]))(?=[\\s\\S]*group-hover(?:\\x2F[\\w-]+)?:opacity-100)",
+    ),
+    "A hover reveal rests on the `reveal-on-hover` utility (it also reveals on focus and on touch), never a bare `opacity-0` with `group-hover:opacity-100` (apps/web/src/stories/foundation/CardInteractions.mdx). Rule: #3970.",
+  ),
+];
+
+// R101 (Colors.mdx): the soft tints are the Alert's.
+export const NO_SOFT_TINT = [
+  rule(
+    classString("(?<=[a-z0-9\\]])-(?:alert|warning|success)-soft(?![\\w-])"),
+    "`alert-soft`, `warning-soft` and `success-soft` are the Alert variants' tints — use `<Alert>` or `<AlertBadge>` (apps/web/src/stories/foundation/Colors.mdx). Rule: #3970.",
+  ),
+];
+
+// R111 (domain-reference.md → held-open frame): one constant, imported.
+export const NO_HAND_COPIED_HELD_OPEN_FRAME = [
+  rule(
+    classString(allTokens("border-dashed", "border-2", "border-cream\\x2F40")),
+    "The dark held-open frame is the `HELD_OPEN_FRAME` constant (components/home/FirstTeamsBlock/FirstTeamsBlock.tsx): import it, never hand-copy its classes (docs/domain-reference.md). Rule: #3970.",
+  ),
+];
+
+// R125 (apps/web/CLAUDE.md): the 1440 chrome width is the site chrome's.
+export const NO_CHROME_WIDTH = [
+  rule(
+    classString("max-w-\\[1440px\\]"),
+    "`max-w-[1440px]` is chrome-only: `SiteHeader` and `SiteFooter` (apps/web/CLAUDE.md). Page content sits in the page measure. Rule: #3970.",
+  ),
+];
+
+// R210 (DESIGN.md → Surfaces): no gradient fill; the three allow-listed files fade or overlay.
+export const NO_GRADIENT_FILL = [
+  rule(
+    classString("(?<![\\w-])bg-(?:gradient|linear|radial|conic)-"),
+    "No gradient as a surface fill — the two uses are the edge fade of `<ScrollHint>` and the photo overlay of `<IdentityBand>` (apps/web/DESIGN.md → Surfaces). Rule: #3970.",
+  ),
+];
+
+// R132 (apps/web/CLAUDE.md → JSON-LD).
+export const NO_JSON_LD_LITERAL = [
+  rule(
+    `:matches(Literal[value=/application\\x2Fld\\+json/], TemplateElement[value.raw=/application\\x2Fld\\+json/])`,
+    "JSON-LD renders only through `<JsonLd>` (components/seo/JsonLd.tsx) — no `application/ld+json` literal elsewhere (apps/web/CLAUDE.md). Rule: #3970.",
+  ),
+];
+
+// R218 (PRODUCT.md → Brand Commitments): the stamnummer is `55`.
+export const NO_SUFFIXED_STAMNUMMER = [
+  rule(
+    visibleText("(?<![\\w.-])55[-.]24(?!\\d)"),
+    "The stamnummer is `55`, never `55-24` or another suffixed form (apps/web/PRODUCT.md → Brand Commitments). Rule: #3970.",
+  ),
+];
+
+// R219 (PRODUCT.md → Brand Commitments): the club motto is not that phrase.
+export const NO_RETIRED_MOTTO = [
+  rule(
+    visibleText("meer dan een (?:voetbal)?club", "i"),
+    'The club motto is never "meer dan een club" or a variant of it (apps/web/PRODUCT.md → Brand Commitments). Rule: #3970.',
+  ),
+];
+
+// R220 (qasectiondivider-locked.md, 8s5-slim-antwoord-card-locked.md): the four-pointed star.
+export const NO_STRAY_SPARKLE = [
+  rule(
+    visibleText("✦"),
+    "The four-pointed `✦` belongs to `<QASectionDivider>` and the `✦ SLIM` postmark of the search answer card; `★` closes an article (docs/design/mockups/phase-3-a-tier-c-figures/qasectiondivider-locked.md). Rule: #3970.",
+  ),
+];
+
+// R13: one function decides a match `kind`.
+const MATCH_ROW_KIND_MESSAGE =
+  "`matchRowKind()` decides a match `kind` once: code that holds a raw match calls it, code that holds a view-model reads `.kind` (docs/domain-reference.md). A new caller is a deliberate edit of the allow list in eslint.config.mjs. Rule: #3970.";
+export const NO_MATCH_ROW_KIND_IMPORT = [
+  rule(
+    ':matches(ImportSpecifier[imported.name="matchRowKind"], ExportSpecifier[local.name="matchRowKind"])',
+    MATCH_ROW_KIND_MESSAGE,
+  ),
+  // A namespace import, or a value `export * from`, reaches `matchRowKind` without naming it.
+  rule(
+    "ImportDeclaration[source.value=/(?:^|\\x2F)match-display$/] > ImportNamespaceSpecifier",
+    MATCH_ROW_KIND_MESSAGE,
+  ),
+  rule(
+    'ExportAllDeclaration[source.value=/(?:^|\\x2F)match-display$/][exportKind!="type"]',
+    MATCH_ROW_KIND_MESSAGE,
+  ),
+];
+
+// R12: a PSD id from a URL is read by `parsePsdId` (lib/utils/psd-id.ts), which is strict.
+export const NO_PARSE_INT = [
+  rule(
+    ':matches(CallExpression[callee.name="parseInt"], CallExpression[callee.object.name="Number"][callee.property.name="parseInt"])',
+    '`parseInt("123abc")` is `123`: a loose parse of a PSD id turns every junk suffix into a fresh cache entry. Read a PSD id with `parsePsdId` (lib/utils/psd-id.ts) (apps/web/CLAUDE.md). Rule: #3970.',
+  ),
+];
+
+// R14: an E2E spec that skips on data hides a regression behind a green run. A skip on the
+// viewport or the browser is not data: `viewport.width < 1024`, `viewport!.width < 1024`,
+// `isMobile`, `!isMobile`, `browserName === "webkit"`.
+const NOT_A_DATA_SKIP = [
+  '[arguments.0.left.object.name="viewport"]',
+  '[arguments.0.left.object.expression.name="viewport"]',
+  '[arguments.0.name="isMobile"]',
+  '[arguments.0.argument.name="isMobile"]',
+  '[arguments.0.left.name="isMobile"]',
+  '[arguments.0.name="browserName"]',
+  '[arguments.0.left.name="browserName"]',
+].join(", ");
+export const NO_E2E_DATA_SKIP = [
+  rule(
+    `CallExpression[callee.property.name=/^(?:skip|fixme)$/]:not(:matches(${NOT_A_DATA_SKIP}))`,
+    "A missing subject is a red, never a skip: an E2E spec never skips on data, so a broken fixture is seen. A skip that depends on the viewport or the browser (`viewport`, `isMobile`, `browserName`) is fine (docs/agents/testing-ops.md). Rule: #3970.",
+  ),
+];
+
+// R97: the table skin has two call sites.
+export const NO_TABLE_ELEMENT = [
+  rule(
+    'JSXOpeningElement[name.name="table"]',
+    "The table skin has exactly two call sites: `<StandingsTable>` and `<HtmlTableBlock>` (apps/web/DESIGN.md → Tables). Render a table through one of them. Rule: #3970.",
+  ),
+];
+
+// R99: a player's jersey seed comes from `playerFigureSeed`.
+export const NO_FREE_JERSEY_SEED = [
+  rule(
+    'JSXOpeningElement[name.name="JerseyIllustration"] > JSXAttribute[name.name="seed"] > :matches(Literal, JSXExpressionContainer[expression.type!="CallExpression"], JSXExpressionContainer[expression.callee.name!="playerFigureSeed"])',
+    "A player's `<JerseyIllustration seed>` is built by `playerFigureSeed(...)`, never a free string (apps/web/DESIGN.md → Player figures). Rule: #3970.",
+  ),
+];
+
+// R105: a raw `Psd*` shape stays behind the BFF. `PsdApi` (the contract's HttpApi class) and `PsdId` are not shapes.
+export const NO_RAW_PSD_SHAPE = [
+  rule(
+    "Identifier[name=/^Psd(?!(?:Api|Id)$)/]",
+    "A raw `Psd*` shape is a BFF implementation detail: it never appears outside `apps/api` — use the contract's own type (docs/domain-reference.md). Rule: #3970.",
+  ),
+];
+
+// R130: the search decoders are a lazy chunk.
+export const SEARCH_DECODERS_MESSAGE =
+  "The search decoders are loaded with `import()`, never statically — they are a lazy chunk (apps/web/CLAUDE.md). Rule: #3970.";
+
+// R74 is a hand-written rule: eslint-rules/use-server-decodes-first.mjs.
+
+// R217: a link that opens a new tab carries `rel="noopener noreferrer"`, whatever its href. An
+// element with a spread (`{...linkProps}`) is not seen: its props are not literal.
+export const LINK_NEW_TAB_REL = [
+  rule(
+    'JSXOpeningElement:has(> JSXAttribute[name.name="target"][value.value="_blank"]):not(:has(> JSXSpreadAttribute)):not(:has(> JSXAttribute[name.name="rel"][value.value=/(?:^|\\s)noopener(?:\\s|$)/][value.value=/(?:^|\\s)noreferrer(?:\\s|$)/]))',
+    'A link that opens a new tab carries `rel="noopener noreferrer"` — both words, on every href (docs/design/mockups/phase-7-ultras/7u1-register-locked.md). Rule: #3970.',
+  ),
+];
+
+// R04: the server env module is server-only; a client import fails the build.
+export const SERVER_ONLY_ENV = [
+  rule(
+    'Program:not(:has(> ImportDeclaration[source.value="server-only"]))',
+    '`lib/env/server.ts` carries `import "server-only"`: the BFF secret is never read in a `"use client"` file, and a client import of this module fails the build (apps/api/CLAUDE.md). Vitest and Storybook alias the package to an empty module. Rule: #3970.',
+  ),
+];
+
+// R06: stories wire a handler with `fn()`.
+export const NO_ARGTYPES_ACTION = [
+  rule(
+    ':matches(Property[key.name="argTypes"], Property[key.value="argTypes"]) Property[key.name="action"]',
+    "A story handler is `fn()` in `args`, never `argTypes: { x: { action } }` (apps/web/CLAUDE.md). Rule: #3970.",
+  ),
+];
+
+// R08: a story title starts with one of the five groups.
+const STORY_META =
+  ":matches(VariableDeclarator[id.name='meta'] > ObjectExpression, VariableDeclarator[id.name='meta'] > :matches(TSSatisfiesExpression, TSAsExpression) > ObjectExpression, ExportDefaultDeclaration > ObjectExpression, ExportDefaultDeclaration > :matches(TSSatisfiesExpression, TSAsExpression) > ObjectExpression)";
+export const STORY_TITLE_GROUP = [
+  rule(
+    `${STORY_META} > Property[key.name='title'] > Literal:not([value=/^(?:Foundation|UI|Layout|Pages)\\x2F|^Features\\x2F[^\\x2F]+\\x2F/])`,
+    "A story title starts with `Foundation/`, `UI/`, `Features/<Domain>/`, `Layout/` or `Pages/` (apps/web/CLAUDE.md → Storybook). Rule: #3970.",
+  ),
+];
+
+// R133: the a11y parameters are set in .storybook/preview.ts only.
+export const NO_STORY_A11Y_OVERRIDE = [
+  rule(
+    ':matches(Property[key.name="a11y"], Property[key.value="a11y"])',
+    "No story overrides `parameters.a11y`; `color-contrast` is switched off in `.storybook/preview.ts` only (docs/agents/testing-ops.md). Rule: #3970.",
+  ),
+];
+
+// R221: the /jeugd page carries no sponsor placement.
+export const NO_JEUGD_SPONSOR_IMPORT = [
+  rule(
+    "ImportDeclaration[source.value=/sponsor/i]",
+    "The /jeugd page carries no sponsor placement — nothing under `app/(landing)/jeugd` imports a sponsor component or sponsor data (docs/design/mockups/phase-7-jeugd/7j0-data-reality-locked.md). Rule: #3970.",
+  ),
+];
