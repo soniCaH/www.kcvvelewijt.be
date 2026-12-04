@@ -1,8 +1,11 @@
+import "server-only";
 import { Either, ParseResult, Schema as S } from "effect";
 
 /**
  * The only place the server reads `process.env` (#3879); ESLint bans it in the
- * rest of `src`. Never import this from a `'use client'` file. Importing it
+ * rest of `src`. Never import this from a `'use client'` file: `import "server-only"`
+ * makes `next build` fail on it (Vitest and Storybook alias the package to
+ * `tests/server-only-stub.ts`, which is empty). Importing it
  * decodes nothing, so `next build`, Storybook, VR and Vitest load modules that
  * use it without the server secrets; a read decodes, and the caller decides
  * what a missing var means (`BffService` throws, the proxies answer 503). The
