@@ -110,16 +110,14 @@ export const NavTakeover = ({
   useEffect(() => {
     if (!open) return;
 
-    // On <html>, not <body> (#4036): <html> carries `overflow-x-clip`
-    // (#2912), so the root's own overflow is not `visible` and <body>'s value
-    // is never propagated to the viewport. A body lock only made <body> a
-    // scroll container and the page behind kept scrolling. `hidden` on the
-    // root propagates to the viewport, creates no scroll container for the
-    // sticky <SiteHeader>, and still clips x; the inline value is restored on
-    // close, which hands x back to the class's `clip`.
+    // Locked on <html>, not <body>, and the vanished scrollbar's width is
+    // reserved: DESIGN.md "The Scroll Lock Rule" (#4036).
     const root = document.documentElement;
     const previousOverflow = root.style.overflow;
+    const previousPaddingRight = root.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - root.clientWidth;
     root.style.overflow = "hidden";
+    root.style.paddingRight = `${scrollbarWidth}px`;
 
     const focusables =
       panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
@@ -135,6 +133,7 @@ export const NavTakeover = ({
 
     return () => {
       root.style.overflow = previousOverflow;
+      root.style.paddingRight = previousPaddingRight;
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [open, onOpenChange]);

@@ -45,10 +45,11 @@ export const RootDocument = ({
       // and both failed — verified with a real scroll attempt, not just a
       // `scrollWidth` read, since `clip` can leave that inflated without
       // anything actually being reachable). Dropping either one silently
-      // reintroduces the bug. Must stay `clip`, never `hidden`: `hidden`
-      // creates a scroll container that the sticky <SiteHeader> positions
-      // against, which breaks it (confirmed: parks the header at y:-1200
-      // instead of y:0). See `apps/web/test/e2e/homepage.spec.ts`'s #2912
+      // reintroduces the bug. The class must stay `clip`, never `hidden`:
+      // `hidden` creates a scroll container that the sticky <SiteHeader>
+      // positions against, which breaks it (confirmed: parks the header at
+      // y:-1200 instead of y:0). A temporary inline lock on <html> while the
+      // nav takeover is open is allowed (#4036). See `apps/web/test/e2e/homepage.spec.ts`'s #2912
       // test and `apps/web/DESIGN.md`'s press-down section for the guard
       // contract every future full-bleed press-down consumer relies on.
       className={`${ibmPlexMono.variable} overflow-x-clip`}

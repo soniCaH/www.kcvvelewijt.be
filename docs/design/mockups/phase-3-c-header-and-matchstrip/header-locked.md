@@ -170,7 +170,7 @@ type NavTakeoverItemProps = {
 
 ## Required (blocking) implementation behaviour
 
-- **a11y focus trap.** When drawer opens, focus moves to the first nav item; on close, focus returns to the hamburger (the `<Button variant="ghost" size="sm">` that triggered open). Tab-cycle is trapped inside `<NavTakeover>` until close. Must coexist with the Drawer scroll lock (`document.body.style.overflow = 'hidden'`) and the locked Q1 sticky `<PageHeader>` — sticky behaviour must not fight scroll lock or focus management. Active route handling stays on `usePathname()` inside `<NavTakeover.Item>` (same approach as existing `PageHeader`).
+- **a11y focus trap.** When drawer opens, focus moves to the first nav item; on close, focus returns to the hamburger (the `<Button variant="ghost" size="sm">` that triggered open). Tab-cycle is trapped inside `<NavTakeover>` until close. Must coexist with the Drawer scroll lock (`overflow: hidden` on `document.documentElement`, #4036) and the locked Q1 sticky `<PageHeader>` — sticky behaviour must not fight scroll lock or focus management. Active route handling stays on `usePathname()` inside `<NavTakeover.Item>` (same approach as existing `PageHeader`).
 
 ## Open follow-ups (non-blocking)
 
