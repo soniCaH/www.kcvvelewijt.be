@@ -83,11 +83,11 @@ export const UpLink = ({
       data-testid="up-link"
       data-tone={tone}
       onClick={() => {
-        // Reuses the already-registered `page_slug` dimension for the
+        // Reuses the existing `page_slug` param (unregistered, `registered: false`) for the
         // source route rather than minting a new one — the `nav_` family's
         // own convention (`nav_link_click` / `footer_link_click` mint none
         // of their own either, #2419/#2400) and GA4's 50 event-scoped
-        // custom-dimension cap is already exceeded.
+        // custom-dimension cap held 48 on 2026-12-04.
         trackEvent("nav_parent_click", {
           page_slug: pathname ?? "",
           destination: href,

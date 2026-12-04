@@ -54,4 +54,76 @@ describe("analytics-taxonomy", () => {
       ).toBeTruthy();
     }
   });
+
+  // GA4 property 530024143 held 48 of 50 event-scoped dimensions on
+  // 2026-12-04 (Admin API, #3962): these 47 taxonomy params plus
+  // `short_link_name`. A drift in either direction is red: a new unflagged
+  // param mints a dimension the property may not have a slot for.
+  const GA4_REGISTERED_PARAMS = [
+    "action",
+    "article_id_hashed",
+    "article_slug",
+    "article_type",
+    "card_type",
+    "category",
+    "channel",
+    "contact_type",
+    "cta",
+    "department",
+    "destination",
+    "dwell_seconds",
+    "error_code",
+    "event_date",
+    "event_slug",
+    "event_type",
+    "filter_type",
+    "gallery_slug",
+    "had_results",
+    "has_prior_club",
+    "has_subject",
+    "has_ticket_url",
+    "is_minor",
+    "kalender_type",
+    "match_id",
+    "member_id",
+    "node_id",
+    "path_id",
+    "position",
+    "query_length",
+    "query_text",
+    "related_article_id_hashed",
+    "result_title",
+    "result_type",
+    "results_count",
+    "role",
+    "source",
+    "sponsor_id",
+    "subject_kind",
+    "tag",
+    "target_type",
+    "team_slug",
+    "tier",
+    "video_position",
+    "video_provider",
+    "video_source",
+    "view",
+  ];
+
+  // A dimension sent to GA4 outside GTM goes on this list.
+  const SERVER_SENT_DIMENSIONS = ["short_link_name"];
+
+  const registeredParams = () =>
+    params.filter((p) => p.registered !== false).map((p) => p.parameterName);
+
+  it("registered params plus server-sent dimensions stay within GA4's 50 dimension cap", () => {
+    expect(
+      registeredParams().length + SERVER_SENT_DIMENSIONS.length,
+    ).toBeLessThanOrEqual(50);
+  });
+
+  it("the params without registered: false equal the dimensions GA4 holds", () => {
+    expect([...registeredParams()].sort()).toEqual(
+      [...GA4_REGISTERED_PARAMS].sort(),
+    );
+  });
 });
