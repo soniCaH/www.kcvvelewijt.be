@@ -12,17 +12,17 @@ Staging Sanity Studio deployed to sanity.io. Near-mirror of `apps/studio` (produ
 
 ## Where Things Live
 
-- **Schemas and validation** — defined in `packages/sanity-schemas` (schema types in `packages/sanity-schemas/src/`, validation rules in `packages/sanity-schemas/src/validation/`). Never add `defineType`/`defineField` or validation logic here.
-- **Studio UI customizations** (Document Actions, custom inputs, structure fragments) — defined in `packages/sanity-studio`. Never add React components here.
+- **Schemas and validation** — defined in `packages/sanity-schemas` (schema types in `packages/sanity-schemas/src/`, validation rules in `packages/sanity-schemas/src/validation/`). Never add `defineType`/`defineField` (lint rule `kcvv/no-define-schema-outside-schemas`, #3971) or validation logic here.
+- **Studio UI customizations** (Document Actions, custom inputs, structure fragments) — defined in `packages/sanity-studio`. Never add React components here: lint (#3971) fails a `react`, `react-dom` or `@sanity/ui` import (`kcvv/no-react-import`) and a `.tsx` file (`kcvv/no-tsx-file`); `import()` and `require()` of them are not seen.
 - **App-level wiring** — `sanity.config.ts` and `structure.ts` assemble the above into a runnable Studio. This is the only place those packages are composed together.
 
 ## sanity.config.ts — Hardcoded Dataset
 
-The dataset is hardcoded to `'staging'`, so no env var or `.env` file can repoint it.
+The dataset is hardcoded to `'staging'`, so no env var or `.env` file can repoint it. Lint rule `kcvv/no-env-dataset` (#3971) fails `process.env` and `import.meta.env` in `sanity.config.ts` and `sanity.cli.ts`; `kcvv/document-actions-spread-prev` and `kcvv/preview-action-once-at-module-level` hold the `document.actions` and `createPreviewAction` rules of `apps/studio/CLAUDE.md` here too.
 
 ## sanity.config.ts — "Voorbeeld" Origin
 
-"Voorbeeld" (`createPreviewAction`) is registered exactly as in `apps/studio/sanity.config.ts`; only the web origin differs: `http://localhost:3000`, the web app run locally against the staging dataset (#3661). Known limit: the button works only while the web app runs locally on port 3000. Start the web app with `NEXT_PUBLIC_SANITY_DATASET=staging pnpm --filter @kcvv/web dev`: the web client defaults to the production dataset when the variable is unset. Never point it at the production site.
+"Voorbeeld" (`createPreviewAction`) is registered exactly as in `apps/studio/sanity.config.ts`; only the web origin differs: `http://localhost:3000`, the web app run locally against the staging dataset (#3661). Known limit: the button works only while the web app runs locally on port 3000. Start the web app with `NEXT_PUBLIC_SANITY_DATASET=staging pnpm --filter @kcvv/web dev`: the web client defaults to the production dataset when the variable is unset. Never point it at the production site: lint rule `kcvv/no-production-site` (#3971) fails a `kcvvelewijt.be` string or template in any `.ts` file of this app.
 
 ## structure.ts — Must Mirror Production
 

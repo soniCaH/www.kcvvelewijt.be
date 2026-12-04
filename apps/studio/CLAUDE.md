@@ -13,17 +13,17 @@ Production Sanity Studio deployed to sanity.io. See the root `.claude/CLAUDE.md`
 
 ## Where Things Live
 
-- **Schemas** — defined in `packages/sanity-schemas`. Never add `defineType`/`defineField` here.
-- **Studio UI customizations** (Document Actions, custom inputs, structure fragments, validators) — defined in `packages/sanity-studio`. Do not add Document Actions or general Studio UI React components to `apps/studio`; those belong in `packages/sanity-studio`.
+- **Schemas** — defined in `packages/sanity-schemas`. Never add `defineType`/`defineField` here (lint rule `kcvv/no-define-schema-outside-schemas`, #3971).
+- **Studio UI customizations** (Document Actions, custom inputs, structure fragments, validators) — defined in `packages/sanity-studio`. Do not add Document Actions or general Studio UI React components to `apps/studio`; those belong in `packages/sanity-studio`. Lint (#3971) fails a `react`, `react-dom` or `@sanity/ui` import (`kcvv/no-react-import`) and a `.tsx` file (`kcvv/no-tsx-file`); `import()` and `require()` of them are not seen.
 - **App-level wiring** — `sanity.config.ts` and `structure.ts` assemble the above into a runnable Studio. This is the only place those packages are composed together.
 
 ## sanity.config.ts Rules
 
 - Import `schemaTypes` from `./schemaTypes` (which re-exports from `@kcvv/sanity-studio`)
 - Import the `structure` resolver from `./structure`
-- Register Document Actions via `document.actions` — always spread `prev` first: `(prev) => [...prev, MyAction]`
-- "Voorbeeld" (`createPreviewAction`) is built once at module level with this Studio's web origin (`https://www.kcvvelewijt.be`, the site that reads this dataset) and registered for every schema type `hasPreviewPath` accepts (the one table in `@kcvv/sanity-studio`); staging must never point at the production site (its origin is `http://localhost:3000`, see `apps/studio-staging/CLAUDE.md`).
-- Dataset is hardcoded to `'production'`. Never read it from env: an untracked `.env.local` must not be able to bind this studio to staging.
+- Register Document Actions via `document.actions` — always spread `prev` first: `(prev) => [...prev, MyAction]`. Lint rule `kcvv/document-actions-spread-prev` (`scripts/studio-actions-spread-prev.mjs`, #3971) fails an `actions` that is not an inline function returning a list that starts from its first parameter.
+- "Voorbeeld" (`createPreviewAction`, lint rule `kcvv/preview-action-once-at-module-level`, #3971: a call inside a function, or a second call, is red) is built once at module level with this Studio's web origin (`https://www.kcvvelewijt.be`, the site that reads this dataset) and registered for every schema type `hasPreviewPath` accepts (the one table in `@kcvv/sanity-studio`); staging must never point at the production site (its origin is `http://localhost:3000`, see `apps/studio-staging/CLAUDE.md`).
+- Dataset is hardcoded to `'production'`. Never read it from env: an untracked `.env.local` must not be able to bind this studio to staging. Lint rule `kcvv/no-env-dataset` (#3971) fails `process.env` and `import.meta.env` in `sanity.config.ts` and `sanity.cli.ts`.
 - **`dev` edits PRODUCTION data.** Try unreleased studio code in `@kcvv/studio-staging`.
 
 ## structure.ts Conventions

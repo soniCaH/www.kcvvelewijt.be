@@ -86,8 +86,9 @@ export const proveRuleCases = (cases: RuleCase[]) => {
   // Allow-list and out-of-scope files that ESLint holds a config for: the rule was left out of
   // their block on purpose, not because the path is ignored altogether.
   const linted = new Map<string, boolean>();
-  const key = (rule: string, file: string, source: string) =>
-    `${rule}|${file}|${source}`;
+  // `cwd` is part of the key: two workspaces can hold the same rule id at the same relative path.
+  const key = (cwd: string, rule: string, file: string, source: string) =>
+    `${cwd}|${rule}|${file}|${source}`;
   const ruleIds = new Set(cases.map(({ rule }) => rule));
 
   beforeAll(async () => {
@@ -116,7 +117,7 @@ export const proveRuleCases = (cases: RuleCase[]) => {
           const engine = engineFor(cwd);
           const run = (source: string, at: string) =>
             count(engine, rule, source, join(cwd, at)).then((n) =>
-              reported.set(key(rule, at, source), n),
+              reported.set(key(cwd, rule, at, source), n),
             );
           return [
             ...violations.map((source) => run(source, file)),
@@ -125,7 +126,7 @@ export const proveRuleCases = (cases: RuleCase[]) => {
               run(violations[0], at),
               engine
                 .calculateConfigForFile(join(cwd, at))
-                .then((config) => linted.set(key(rule, at, ""), !!config)),
+                .then((config) => linted.set(key(cwd, rule, at, ""), !!config)),
             ]),
           ];
         },
@@ -135,20 +136,28 @@ export const proveRuleCases = (cases: RuleCase[]) => {
 
   describe.each(cases)(
     "$rule",
-    ({ rule, file, violations, allowed, exempt = [], outOfScope = [] }) => {
+    ({
+      rule,
+      file,
+      violations,
+      allowed,
+      exempt = [],
+      outOfScope = [],
+      cwd = webDir,
+    }) => {
       it.each(violations)("forbids %s", (source) => {
-        expect(reported.get(key(rule, file, source))).toBeGreaterThan(0);
+        expect(reported.get(key(cwd, rule, file, source))).toBeGreaterThan(0);
       });
       it.each(allowed)("allows %s", (source) => {
-        expect(reported.get(key(rule, file, source))).toBe(0);
+        expect(reported.get(key(cwd, rule, file, source))).toBe(0);
       });
       it.each(exempt)("leaves its allow-list file %s alone", (at) => {
-        expect(linted.get(key(rule, at, ""))).toBe(true);
-        expect(reported.get(key(rule, at, violations[0]))).toBe(0);
+        expect(linted.get(key(cwd, rule, at, ""))).toBe(true);
+        expect(reported.get(key(cwd, rule, at, violations[0]))).toBe(0);
       });
       it.each(outOfScope)("does not cover %s", (at) => {
-        expect(linted.get(key(rule, at, ""))).toBe(true);
-        expect(reported.get(key(rule, at, violations[0]))).toBe(0);
+        expect(linted.get(key(cwd, rule, at, ""))).toBe(true);
+        expect(reported.get(key(cwd, rule, at, violations[0]))).toBe(0);
       });
     },
   );
