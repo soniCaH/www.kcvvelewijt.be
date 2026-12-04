@@ -107,6 +107,26 @@ const PageDoc = S.Struct({
   title: S.String,
   bodyText: S.NullOr(S.String),
   fileAttachmentLabels: S.Array(S.String),
+  pageBlocks: S.Array(
+    S.Struct({
+      _type: S.String,
+      headline: S.optional(S.NullOr(S.String)),
+      text: S.optional(S.NullOr(S.String)),
+      title: S.optional(S.NullOr(S.String)),
+      cards: S.optional(
+        S.NullOr(
+          S.Array(
+            S.Struct({
+              title: S.optional(S.NullOr(S.String)),
+              audience: S.optional(S.NullOr(S.String)),
+              intro: S.optional(S.NullOr(S.String)),
+              extra: S.optional(S.NullOr(S.String)),
+            }),
+          ),
+        ),
+      ),
+    }),
+  ),
   slug: S.String,
 });
 

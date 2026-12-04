@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { Effect, Exit, Layer, Logger } from "effect";
 import { GALLERY_QUERY, runSanityIndexSync } from "./sanity-index-sync";
-import { GALLERY_INDEXABLE_FILTER } from "./index-queries";
+import { GALLERY_INDEXABLE_FILTER, type PageBlock } from "./index-queries";
 import {
   EmbeddingError,
   EmbeddingService,
@@ -55,6 +55,7 @@ const mockPage = {
   title: "Over KCVV Elewijt",
   bodyText: "KCVV Elewijt is een voetbalclub uit Elewijt.",
   fileAttachmentLabels: [] as string[],
+  pageBlocks: [] as PageBlock[],
 };
 
 const mockGallery = {

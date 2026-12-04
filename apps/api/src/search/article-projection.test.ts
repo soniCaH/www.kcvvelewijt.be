@@ -8,6 +8,7 @@ import {
   buildArticleExcerpt,
   buildArticleIndexText,
   buildPageIndexText,
+  flattenPageBlocks,
   buildResponsibilityIndexText,
 } from "./index-queries";
 import { ARTICLE_QUERY } from "./sanity-index-sync";
@@ -284,6 +285,99 @@ describe("PAGE_INDEX_PROJECTION evaluated against fixture documents", () => {
     const text = indexTextForPage(row);
     expect(text).toContain("Aangiftes");
     expect(text).toContain("Ongevalsaangifte");
+  });
+});
+
+describe("PAGE_INDEX_PROJECTION: documentGroup and infoBox (#4029)", () => {
+  const documentGroup = (title: string, documents: unknown[]) => ({
+    _type: "documentGroup",
+    title,
+    documents,
+  });
+  const documentCard = (over: Record<string, unknown>) => ({
+    _type: "documentCard",
+    title: "Intern reglement jeugd",
+    audience: "Jeugdspelers en ouders",
+    intro: [block("Wat je van onze jeugdwerking mag verwachten.")],
+    ...over,
+  });
+  const infoBox = (headline: string, body?: unknown[]) => ({
+    _type: "infoBox",
+    headline,
+    ...(body ? { body } : {}),
+  });
+  const indexTextForPage = (row: Record<string, unknown>) =>
+    buildPageIndexText(
+      row as unknown as Parameters<typeof buildPageIndexText>[0],
+    );
+
+  it("indexes every text a document group and an info box show, in document order", async () => {
+    const row = await projectPage(
+      page({
+        _id: "reglementen",
+        title: "Reglementen",
+        body: [
+          infoBox("Trots op 55 jaar jeugdwerking", [block("Samen veilig.")]),
+          documentGroup("Samen veilig en respectvol", [
+            documentCard({
+              extra: [block("Afspraak over de kleedkamer.")],
+            }),
+            documentCard({ title: "Ethische code", audience: "Trainers" }),
+          ]),
+        ],
+      }),
+    );
+
+    expect(row["bodyText"]).toBeNull();
+    expect(
+      flattenPageBlocks(
+        row["pageBlocks"] as Parameters<typeof flattenPageBlocks>[0],
+      ),
+    ).toEqual([
+      "Trots op 55 jaar jeugdwerking",
+      "Samen veilig.",
+      "Samen veilig en respectvol",
+      "Intern reglement jeugd",
+      "Jeugdspelers en ouders",
+      "Wat je van onze jeugdwerking mag verwachten.",
+      "Afspraak over de kleedkamer.",
+      "Ethische code",
+      "Trainers",
+      "Wat je van onze jeugdwerking mag verwachten.",
+    ]);
+    expect(indexTextForPage(row)).not.toContain("null");
+  });
+
+  it("survives groups without documents, a draft group with no documents key, and sparse cards", async () => {
+    const row = await projectPage(
+      page({
+        _id: "leeg",
+        title: "Leeg",
+        body: [
+          documentGroup("Een groep", []),
+          { _type: "documentGroup", title: "Een conceptgroep" },
+          documentGroup("Nog een groep", [
+            documentCard({ intro: undefined }),
+            {},
+          ]),
+          infoBox("Alleen een zin"),
+        ],
+      }),
+    );
+
+    expect(
+      flattenPageBlocks(
+        row["pageBlocks"] as Parameters<typeof flattenPageBlocks>[0],
+      ),
+    ).toEqual([
+      "Een groep",
+      "Een conceptgroep",
+      "Nog een groep",
+      "Intern reglement jeugd",
+      "Jeugdspelers en ouders",
+      "Alleen een zin",
+    ]);
+    expect(indexTextForPage(row)).not.toContain("null");
   });
 });
 

@@ -4,6 +4,8 @@ import {
   buildArticleMetadata,
   buildArticleIndexText,
   buildPageIndexText,
+  flattenPageBlocks,
+  type PageBlock,
   buildPageMetadata,
   buildResponsibilityIndexText,
   buildResponsibilityMetadata,
@@ -237,6 +239,7 @@ describe("buildPageIndexText", () => {
       title: "Over KCVV Elewijt",
       bodyText: "KCVV Elewijt is een voetbalclub uit Elewijt.",
       fileAttachmentLabels: [],
+      pageBlocks: [],
     });
 
     expect(result).toContain("Over KCVV Elewijt");
@@ -248,6 +251,7 @@ describe("buildPageIndexText", () => {
       title: "Lege pagina",
       bodyText: null,
       fileAttachmentLabels: [],
+      pageBlocks: [],
     });
 
     expect(result).toBe("Lege pagina");
@@ -264,6 +268,7 @@ describe("buildPageIndexText", () => {
         "Ongevalsaangifte",
         "Reglement van Inwendige Orde",
       ],
+      pageBlocks: [],
     });
 
     expect(result).toContain("Ongevalsaangifte");
@@ -277,11 +282,77 @@ describe("buildPageIndexText", () => {
       title: "Downloads",
       bodyText: null,
       fileAttachmentLabels: ["Ongevalsaangifte"],
+      pageBlocks: [],
     });
 
     expect(result).not.toBe("");
     expect(result).toContain("Downloads");
     expect(result).toContain("Ongevalsaangifte");
+  });
+});
+
+describe("buildPageIndexText: document cards and info boxes (#4029)", () => {
+  const pageBlocks: PageBlock[] = [
+    { _type: "infoBox", headline: "Trots op 55", text: "Samen veilig." },
+    {
+      _type: "documentGroup",
+      title: "Samen veilig en respectvol",
+      cards: [
+        {
+          title: "Intern reglement jeugd",
+          audience: "Jeugdspelers en ouders",
+          intro: "Wat je mag verwachten.",
+          extra: "",
+        },
+        { title: "Ethische code", audience: "Trainers", intro: null },
+      ],
+    },
+  ];
+
+  it("keeps document order, each card's words together, and drops empties", () => {
+    expect(flattenPageBlocks(pageBlocks)).toEqual([
+      "Trots op 55",
+      "Samen veilig.",
+      "Samen veilig en respectvol",
+      "Intern reglement jeugd",
+      "Jeugdspelers en ouders",
+      "Wat je mag verwachten.",
+      "Ethische code",
+      "Trainers",
+    ]);
+  });
+
+  it("indexes the block text next to the body", () => {
+    expect(
+      buildPageIndexText({
+        title: "Reglementen",
+        bodyText: null,
+        fileAttachmentLabels: [],
+        pageBlocks: pageBlocks.slice(0, 1),
+      }),
+    ).toBe("Reglementen. Trots op 55 Samen veilig.");
+  });
+
+  it("drops a group with no cards key at all", () => {
+    expect(
+      flattenPageBlocks([{ _type: "documentGroup", title: "Leeg" }]),
+    ).toEqual(["Leeg"]);
+  });
+
+  it("gives a cards-only page an excerpt, and keeps the prose first when there is any", () => {
+    const doc = {
+      slug: "reglementen",
+      title: "Reglementen",
+      fileAttachmentLabels: [],
+      pageBlocks,
+    };
+
+    expect(buildPageMetadata({ ...doc, bodyText: null })["excerpt"]).toBe(
+      "Trots op 55 Samen veilig. Samen veilig en respectvol Intern reglement jeugd Jeugdspelers en ouders Wat je mag verwachten. Ethische code Trainers",
+    );
+    expect(buildPageMetadata({ ...doc, bodyText: "Proza." })["excerpt"]).toBe(
+      "Proza.",
+    );
   });
 });
 
@@ -293,6 +364,7 @@ describe("buildPageMetadata", () => {
         title: "Over KCVV Elewijt",
         bodyText: "KCVV Elewijt is een voetbalclub uit Elewijt.",
         fileAttachmentLabels: [],
+        pageBlocks: [],
       }),
     ).toEqual({
       slug: "over-kcvv",
@@ -309,6 +381,7 @@ describe("buildPageMetadata", () => {
         title: "Lege pagina",
         bodyText: null,
         fileAttachmentLabels: [],
+        pageBlocks: [],
       }),
     ).toHaveProperty("excerpt", "");
   });
@@ -320,6 +393,7 @@ describe("buildPageMetadata", () => {
         title: "Lange pagina",
         bodyText: "x".repeat(300),
         fileAttachmentLabels: [],
+        pageBlocks: [],
       }),
     ).toHaveProperty("excerpt", "x".repeat(200));
   });
@@ -338,6 +412,7 @@ describe("buildPageMetadata", () => {
           "Ongevalsaangifte",
           "Reglement van Inwendige Orde",
         ],
+        pageBlocks: [],
       }),
     ).toHaveProperty(
       "excerpt",
@@ -352,6 +427,7 @@ describe("buildPageMetadata", () => {
         title: "Downloads",
         bodyText: "Aangiftes. Reglementen",
         fileAttachmentLabels: ["Ongevalsaangifte"],
+        pageBlocks: [],
       }),
     ).toHaveProperty("excerpt", "Aangiftes. Reglementen");
   });
