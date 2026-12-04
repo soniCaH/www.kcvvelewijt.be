@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { VideoBlock } from "./VideoBlock";
 import { fixtureImage } from "@test-fixtures/images";
+import { expectNoSidewaysScroll } from "@test-storybook/noSidewaysScroll";
 
 /**
  * Phase 5 (#1849) re-frames the renderer around `<TapedFigure>` plus a
@@ -219,6 +220,15 @@ export const WidthBleed: Story = {
     },
   },
   parameters: { layout: "fullscreen" },
+};
+
+// Classic-scrollbar proof for the `breakout-bleed` width (#4028). `play`
+// only, no pixels, so no `vr` capture.
+export const WidthBleedNoSidewaysScroll: Story = {
+  ...WidthBleed,
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvBreakout900" } },
+  play: expectNoSidewaysScroll,
 };
 
 // ─── Aspect coverage (#1856) ─────────────────────────────────────────────

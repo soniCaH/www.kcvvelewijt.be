@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { PortableTextBlock } from "@portabletext/react";
 import { fixtureImage } from "@test-fixtures/images";
+import { expectNoSidewaysScroll } from "@test-storybook/noSidewaysScroll";
 import { ArticleBody } from "./ArticleBody";
 import { RelatedRow } from "@/components/related/RelatedRow";
 
@@ -1160,3 +1161,17 @@ export const WithArticleImageWidths: Story = {
     },
   },
 };
+
+// Classic-scrollbar proof for the `wide` and `bleed` breakouts (#4028): the
+// page must not scroll sideways at the widths where `--container-wide` meets a
+// 15px scrollbar. `play` only, no pixels, so no `vr` capture.
+const noSidewaysScroll = (viewport: string): Story => ({
+  args: { content: WITH_ARTICLE_IMAGE_WIDTHS_CONTENT },
+  tags: ["!vr"],
+  globals: { viewport: { value: viewport } },
+  play: expectNoSidewaysScroll,
+});
+
+export const NoSidewaysScroll768 = noSidewaysScroll("kcvvBreakout768");
+export const NoSidewaysScroll900 = noSidewaysScroll("kcvvBreakout900");
+export const NoSidewaysScroll1040 = noSidewaysScroll("kcvvBreakout1040");
