@@ -46,7 +46,7 @@ Audit/spec generators sometimes flag features as "missing" because no top-level 
 
 ### Storybook navigation structure (MANDATORY)
 
-Use these top-level groups — ordered by `storySort` in `.storybook/preview.ts` (it only sorts; nothing rejects a wrong group):
+Use these top-level groups — ordered by `storySorts` in `.storybook/main.ts` (it only sorts; nothing rejects a wrong group):
 
 | Group         | What goes here                                                                                                                                                                                       | title prefix         |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |

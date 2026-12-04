@@ -11,6 +11,11 @@ const config: StorybookConfig = {
     "../src/**/*.mdx",
     "../src/**/*.stories.@(js|jsx|mjs|ts|tsx)",
   ],
+  // Sidebar order. Storybook 11 reads this config key only: the old
+  // `parameters.options.storySort` in `preview.ts` is ignored (#3975).
+  storySorts: [
+    { order: ["Foundation", "UI", "Features", "Layout", "Pages", "*"] },
+  ],
   addons: [
     "@storybook/addon-docs",
     "@storybook/addon-onboarding",

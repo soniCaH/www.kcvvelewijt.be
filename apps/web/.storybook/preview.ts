@@ -106,11 +106,6 @@ const preview: Preview = {
         },
       },
     },
-    options: {
-      storySort: {
-        order: ["Foundation", "UI", "Features", "Layout", "Pages", "*"],
-      },
-    },
     controls: {
       matchers: {
         color: /(background|color)$/i,
