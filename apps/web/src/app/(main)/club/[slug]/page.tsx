@@ -89,6 +89,29 @@ const DynamicClubPage = async ({ params }: Props) => {
   if (!page) return notFound();
 
   const body = (page.body ?? []) as PortableTextBlock[];
+  // A page of document cards or file rows is an index, not an article: no drop
+  // cap (it would swell the first letter of a one-line link) and no "EINDE
+  // ARTIKEL" closer (#3911).
+  const isDocumentIndex = body.some(
+    (block) =>
+      block._type === "documentGroup" || block._type === "fileAttachment",
+  );
+  const cta = page.closingCta;
+  // Only a complete band renders. Its emphasis is trimmed because the Studio
+  // validation trims both sides before checking it is part of the heading.
+  const closingCta =
+    cta?.heading && cta.lead && cta.buttonLabel && cta.href
+      ? {
+          heading: cta.heading,
+          emphasis: cta.emphasis?.trim() || undefined,
+          lead: cta.lead,
+          buttonLabel: cta.buttonLabel,
+          href: cta.href,
+        }
+      : null;
+  // One closing band per page: a page's own `closingCta` wins over the
+  // hard-coded membership band.
+  const showMembershipBand = !closingCta && slug === MEMBERSHIP_INFO_SLUG;
 
   return (
     <div className="bg-cream min-h-screen">
@@ -123,16 +146,38 @@ const DynamicClubPage = async ({ params }: Props) => {
         <ArticleBody
           className={cn(
             "article-body",
-            // The membership page's body sits above a `<CtaBand>` seam, so
-            // its bottom side gives back a step (#3306). Its top is under
-            // the hero seam, an opening, and keeps `<ArticleBody>`'s own air.
-            slug === MEMBERSHIP_INFO_SLUG && "pb-10 sm:pb-14",
+            // A body that sits above a `<CtaBand>` seam gives its bottom side
+            // back a step (#3306): the membership page's hard-coded band and a
+            // page's own `closingCta` (#3911). Its top is under the hero seam,
+            // an opening, and keeps `<ArticleBody>`'s own air.
+            (showMembershipBand || closingCta) && "pb-10 sm:pb-14",
           )}
           content={body}
+          dropCap={!isDocumentIndex}
+          endMark={!isDocumentIndex}
         />
       ) : null}
 
-      {slug === MEMBERSHIP_INFO_SLUG ? (
+      {closingCta ? (
+        <CtaBand
+          ariaLabel={closingCta.heading}
+          heading={closingCta.heading}
+          emphasis={
+            closingCta.emphasis
+              ? { text: closingCta.emphasis, tone: "warm" }
+              : undefined
+          }
+          lead={closingCta.lead}
+          buttonLabel={
+            <>
+              {closingCta.buttonLabel} <span aria-hidden="true">+</span>
+            </>
+          }
+          href={closingCta.href}
+        />
+      ) : null}
+
+      {showMembershipBand ? (
         <CtaBand
           ariaLabel="Interesse doorgeven"
           heading="Klaar om lid te worden?"

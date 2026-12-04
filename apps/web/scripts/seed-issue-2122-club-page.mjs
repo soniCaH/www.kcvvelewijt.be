@@ -47,7 +47,7 @@ const FILE_ATTACHMENT_SOURCE = join(
   "..",
   "public",
   "downloads",
-  "reglement_inwendige_orde_2022.pdf",
+  "leerplan-jeugdopleiding-2019.pdf",
 );
 
 /** A bullet-list item block (the shared module only ships paragraph/heading). */

@@ -1,11 +1,16 @@
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 
 export type DropCapParagraphTone = "jersey" | "ink";
 export type DropCapParagraphAs = "p" | "div";
 
 export interface DropCapParagraphProps {
-  children: string;
+  /**
+   * The paragraph's content: a string, or inline nodes (links, emphasis) when
+   * the source paragraph carries marks. `::first-letter` reaches the first
+   * letter through inline elements, so the cap styles the same letter either way.
+   */
+  children: ReactNode;
   as?: DropCapParagraphAs;
   tone?: DropCapParagraphTone;
   className?: string;
@@ -33,7 +38,9 @@ export const DropCapParagraph = ({
   tone = "jersey",
   className,
 }: DropCapParagraphProps) => {
-  if (!children || children.trim().length === 0) {
+  const isEmpty =
+    !children || (typeof children === "string" && children.trim().length === 0);
+  if (isEmpty) {
     if (process.env.NODE_ENV === "development") {
       console.warn(
         "[DropCapParagraph] received empty or whitespace-only children",

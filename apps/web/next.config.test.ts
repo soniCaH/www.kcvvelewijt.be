@@ -106,7 +106,7 @@ describe("next.config redirects", () => {
     expect(match?.permanent).toBe(true);
     // `public/downloads/*.pdf` is served under the same prefix. Host-scoped
     // rules (`has`, #3579) never answer for the main site, so they are skipped.
-    const pdf = "/downloads/reglement_inwendige_orde_2022.pdf";
+    const pdf = "/downloads/leerplan-jeugdopleiding-2019.pdf";
     expect(
       redirects.filter((r) => !r.has && getPathMatch(r.source)(pdf)),
     ).toEqual([]);
@@ -331,27 +331,37 @@ describe("next.config redirects", () => {
     }
   });
 
-  it("routes the Gatsby content-hashed PDF URLs to their migrated copies (#2960)", async () => {
-    const redirects = await nextConfig.redirects!();
+  it.each([
+    "/static/reglement_inwendige_orde_2022-823bb0914d959fb88bd234cfdbe94df5.pdf",
+    "/static/2022-2023_-_De_ideale_voetbalgrootouder-9258184a39461d932c725c054e3007f9.pdf",
+    "/downloads/intern-reglement-jeugd-2026.pdf",
+    "/downloads/opleidingsvisie-jeugd-2024.pdf",
+    "/downloads/reglement_inwendige_orde_2022.pdf",
+    "/downloads/2022-2023_-_De_ideale_voetbalgrootouder.pdf",
+  ])(
+    "sends the retired policy PDF %s to /club/reglementen with 308 (#3911)",
+    async (source) => {
+      const redirects = await nextConfig.redirects!();
 
-    const expected = [
-      {
-        source:
-          "/static/reglement_inwendige_orde_2022-823bb0914d959fb88bd234cfdbe94df5.pdf",
-        destination: "/downloads/reglement_inwendige_orde_2022.pdf",
-      },
-      {
-        source:
-          "/static/2022-2023_-_De_ideale_voetbalgrootouder-9258184a39461d932c725c054e3007f9.pdf",
-        destination: "/downloads/2022-2023_-_De_ideale_voetbalgrootouder.pdf",
-      },
-    ];
-
-    for (const { source, destination } of expected) {
       const match = redirects.find((r) => r.source === source);
       expect(match, `Missing redirect for ${source}`).toBeDefined();
-      expect(match!.destination).toBe(destination);
+      expect(match!.destination).toBe("/club/reglementen");
       expect(match!.permanent).toBe(true);
+    },
+  );
+
+  it("keeps serving the two PDFs that stay in public/downloads (#3911)", async () => {
+    const redirects = await nextConfig.redirects!();
+
+    for (const file of [
+      "leerplan-jeugdopleiding-2019.pdf",
+      "insurance_medical_attest_template_nl.pdf",
+    ]) {
+      expect(
+        redirects.filter(
+          (r) => !r.has && getPathMatch(r.source)(`/downloads/${file}`),
+        ),
+      ).toEqual([]);
     }
   });
 });

@@ -222,11 +222,93 @@ export type HtmlTable = {
   html?: string;
 };
 
+export type InfoBox = {
+  _type: "infoBox";
+  headline?: string;
+  body?: Array<{
+    children?: Array<{
+      marks?: Array<string>;
+      text?: string;
+      _type: "span";
+      _key: string;
+    }>;
+    style?: "normal";
+    listItem?: never;
+    markDefs?: Array<{
+      href?: string;
+      _type: "link";
+      _key: string;
+    }>;
+    level?: number;
+    _type: "block";
+    _key: string;
+  }>;
+  icon?: "shield" | "none";
+};
+
+export type DocumentGroup = {
+  _type: "documentGroup";
+  title?: string;
+  documents?: Array<
+    {
+      _key: string;
+    } & DocumentCard
+  >;
+};
+
 export type SanityFileAssetReference = {
   _ref: string;
   _type: "reference";
   _weak?: boolean;
   [internalGroqTypeReferenceTo]?: "sanity.fileAsset";
+};
+
+export type DocumentCard = {
+  _type: "documentCard";
+  title?: string;
+  audience?: string;
+  intro?: Array<{
+    children?: Array<{
+      marks?: Array<string>;
+      text?: string;
+      _type: "span";
+      _key: string;
+    }>;
+    style?: "normal";
+    listItem?: never;
+    markDefs?: Array<{
+      href?: string;
+      _type: "link";
+      _key: string;
+    }>;
+    level?: number;
+    _type: "block";
+    _key: string;
+  }>;
+  file?: {
+    asset?: SanityFileAssetReference;
+    media?: unknown;
+    _type: "file";
+  };
+  pageCount?: number;
+  extra?: Array<{
+    children?: Array<{
+      marks?: Array<string>;
+      text?: string;
+      _type: "span";
+      _key: string;
+    }>;
+    style?: "normal" | "h4";
+    listItem?: "bullet";
+    markDefs?: Array<{
+      href?: string;
+      _type: "link";
+      _key: string;
+    }>;
+    level?: number;
+    _type: "block";
+    _key: string;
+  }>;
 };
 
 export type FileAttachment = {
@@ -772,7 +854,20 @@ export type Page = {
     | ({
         _key: string;
       } & FileAttachment)
+    | ({
+        _key: string;
+      } & DocumentGroup)
+    | ({
+        _key: string;
+      } & InfoBox)
   >;
+  closingCta?: {
+    heading?: string;
+    emphasis?: string;
+    lead?: string;
+    buttonLabel?: string;
+    href?: string;
+  };
   metaDescription?: string;
   ogImage?: {
     asset?: SanityImageAssetReference;
@@ -1174,7 +1269,10 @@ export type AllSanitySchemaTypes =
   | HomePage
   | Banner
   | HtmlTable
+  | InfoBox
+  | DocumentGroup
   | SanityFileAssetReference
+  | DocumentCard
   | FileAttachment
   | EventReference
   | PhotoGallery
@@ -2340,7 +2438,7 @@ export type PAGES_QUERY_RESULT = Array<{
 
 // Source: ../web/src/lib/repositories/page.repository.ts
 // Variable: PAGE_BY_SLUG_QUERY
-// Query: *[_type == "page" && slug.current == $slug][0] {  "id": _id, "title": coalesce(title, ""), "slug": coalesce(slug.current, ""),  "heroImageUrl": heroImage.asset->url + "?w=1600&q=80&fm=webp&fit=max",  metaDescription,  "ogImageUrl": ogImage.asset->url + "?w=1200&h=630&q=80&fm=webp&fit=crop&crop=focalpoint&fp-x=" + string(coalesce(ogImage.hotspot.x, 0.5)) + "&fp-y=" + string(coalesce(ogImage.hotspot.y, 0.5)),  body[]{ ..., "fileUrl": file.asset->url, "fileSize": file.asset->size, "fileMimeType": file.asset->mimeType, "fileOriginalFilename": file.asset->originalFilename, "asset": select(_type == "image" => asset->{ "url": url + "?w=800&q=80&fm=webp&fit=max", title, description, creditLine, metadata{dimensions, lqip} }, _type == "articleImage" => image.asset->{ "url": url + "?w=800&q=80&fm=webp&fit=max", title, description, creditLine, metadata{dimensions, lqip} }) }}
+// Query: *[_type == "page" && slug.current == $slug][0] {  "id": _id, "title": coalesce(title, ""), "slug": coalesce(slug.current, ""),  "heroImageUrl": heroImage.asset->url + "?w=1600&q=80&fm=webp&fit=max",  metaDescription,  "ogImageUrl": ogImage.asset->url + "?w=1200&h=630&q=80&fm=webp&fit=crop&crop=focalpoint&fp-x=" + string(coalesce(ogImage.hotspot.x, 0.5)) + "&fp-y=" + string(coalesce(ogImage.hotspot.y, 0.5)),  closingCta{ heading, emphasis, lead, buttonLabel, href },  body[]{ ..., "fileUrl": file.asset->url, "fileSize": file.asset->size, "fileMimeType": file.asset->mimeType, "fileOriginalFilename": file.asset->originalFilename, _type == "documentGroup" => { documents[]{ ..., "fileUrl": file.asset->url, "fileSize": file.asset->size, "fileMimeType": file.asset->mimeType, "fileOriginalFilename": file.asset->originalFilename } }, "asset": select(_type == "image" => asset->{ "url": url + "?w=800&q=80&fm=webp&fit=max", title, description, creditLine, metadata{dimensions, lqip} }, _type == "articleImage" => image.asset->{ "url": url + "?w=800&q=80&fm=webp&fit=max", title, description, creditLine, metadata{dimensions, lqip} }) }}
 export type PAGE_BY_SLUG_QUERY_RESULT = {
   id: string;
   title: string | "";
@@ -2348,6 +2446,13 @@ export type PAGE_BY_SLUG_QUERY_RESULT = {
   heroImageUrl: string | null;
   metaDescription: string | null;
   ogImageUrl: string | null;
+  closingCta: {
+    heading: string | null;
+    emphasis: string | null;
+    lead: string | null;
+    buttonLabel: string | null;
+    href: string | null;
+  } | null;
   body: Array<
     | {
         _key: string;
@@ -2401,6 +2506,68 @@ export type PAGE_BY_SLUG_QUERY_RESULT = {
       }
     | {
         _key: string;
+        _type: "documentGroup";
+        title?: string;
+        documents: Array<{
+          _key: string;
+          _type: "documentCard";
+          title?: string;
+          audience?: string;
+          intro?: Array<{
+            children?: Array<{
+              marks?: Array<string>;
+              text?: string;
+              _type: "span";
+              _key: string;
+            }>;
+            style?: "normal";
+            listItem?: never;
+            markDefs?: Array<{
+              href?: string;
+              _type: "link";
+              _key: string;
+            }>;
+            level?: number;
+            _type: "block";
+            _key: string;
+          }>;
+          file?: {
+            asset?: SanityFileAssetReference;
+            media?: unknown;
+            _type: "file";
+          };
+          pageCount?: number;
+          extra?: Array<{
+            children?: Array<{
+              marks?: Array<string>;
+              text?: string;
+              _type: "span";
+              _key: string;
+            }>;
+            style?: "h4" | "normal";
+            listItem?: "bullet";
+            markDefs?: Array<{
+              href?: string;
+              _type: "link";
+              _key: string;
+            }>;
+            level?: number;
+            _type: "block";
+            _key: string;
+          }>;
+          fileUrl: string | null;
+          fileSize: number | null;
+          fileMimeType: string | null;
+          fileOriginalFilename: string | null;
+        }> | null;
+        fileUrl: null;
+        fileSize: null;
+        fileMimeType: null;
+        fileOriginalFilename: null;
+        asset: null;
+      }
+    | {
+        _key: string;
         _type: "fileAttachment";
         file?: {
           asset?: SanityFileAssetReference;
@@ -2412,6 +2579,35 @@ export type PAGE_BY_SLUG_QUERY_RESULT = {
         fileSize: number | null;
         fileMimeType: string | null;
         fileOriginalFilename: string | null;
+        asset: null;
+      }
+    | {
+        _key: string;
+        _type: "infoBox";
+        headline?: string;
+        body?: Array<{
+          children?: Array<{
+            marks?: Array<string>;
+            text?: string;
+            _type: "span";
+            _key: string;
+          }>;
+          style?: "normal";
+          listItem?: never;
+          markDefs?: Array<{
+            href?: string;
+            _type: "link";
+            _key: string;
+          }>;
+          level?: number;
+          _type: "block";
+          _key: string;
+        }>;
+        icon?: "none" | "shield";
+        fileUrl: null;
+        fileSize: null;
+        fileMimeType: null;
+        fileOriginalFilename: null;
         asset: null;
       }
   > | null;
@@ -2949,7 +3145,7 @@ declare global {
     '*[_type == "homePage"][0] {\n    "bannerSlotA": bannerSlotA-> {\n      "imageUrl": image.asset->url + "?w=1200&q=80&fm=webp&fit=max",\n      "imageDimensions": image.asset->metadata.dimensions{width, height},\n      alt,\n      href\n    },\n    "bannerSlotB": bannerSlotB-> {\n      "imageUrl": image.asset->url + "?w=1200&q=80&fm=webp&fit=max",\n      "imageDimensions": image.asset->metadata.dimensions{width, height},\n      alt,\n      href\n    },\n    "bannerSlotC": bannerSlotC-> {\n      "imageUrl": image.asset->url + "?w=1200&q=80&fm=webp&fit=max",\n      "imageDimensions": image.asset->metadata.dimensions{width, height},\n      alt,\n      href\n    },\n    "matchesSliderPlaceholder": matchesSliderPlaceholder {\n      nextSeasonKickoff,\n      announcementText,\n      announcementHref,\n      "highlightImage": highlightImage {\n        alt,\n        "asset": asset->{\n          "url": url + "?w=1344&h=320&q=80&fm=webp&fit=crop&crop=focalpoint&fp-x=" + string(coalesce(^.hotspot.x, 0.5)) + "&fp-y=" + string(coalesce(^.hotspot.y, 0.5)),\n          "lqip": metadata.lqip\n        }\n      }\n    },\n    "youthPlayerCount": youthPlayerCount,\n    "youthTeamCount": youthTeamCount\n  }': HOMEPAGE_QUERY_RESULT;
     '*[_type == "jeugdLandingPage"][0] {\n  editorialCards[] {\n    tag, title, description, arrowText, href,\n    "imageUrl": image.asset->url + "?w=900&q=80&fm=webp",\n    position, cardType\n  }\n}': JEUGD_LANDING_PAGE_QUERY_RESULT;
     '*[_type == "page" && defined(slug.current)] | order(title asc) {\n  "id": _id, "title": coalesce(title, ""), "slug": coalesce(slug.current, ""),\n  "updatedAt": _updatedAt\n}': PAGES_QUERY_RESULT;
-    '*[_type == "page" && slug.current == $slug][0] {\n  "id": _id, "title": coalesce(title, ""), "slug": coalesce(slug.current, ""),\n  "heroImageUrl": heroImage.asset->url + "?w=1600&q=80&fm=webp&fit=max",\n  metaDescription,\n  "ogImageUrl": ogImage.asset->url + "?w=1200&h=630&q=80&fm=webp&fit=crop&crop=focalpoint&fp-x=" + string(coalesce(ogImage.hotspot.x, 0.5)) + "&fp-y=" + string(coalesce(ogImage.hotspot.y, 0.5)),\n  body[]{ ..., "fileUrl": file.asset->url, "fileSize": file.asset->size, "fileMimeType": file.asset->mimeType, "fileOriginalFilename": file.asset->originalFilename, "asset": select(_type == "image" => asset->{ "url": url + "?w=800&q=80&fm=webp&fit=max", title, description, creditLine, metadata{dimensions, lqip} }, _type == "articleImage" => image.asset->{ "url": url + "?w=800&q=80&fm=webp&fit=max", title, description, creditLine, metadata{dimensions, lqip} }) }\n}': PAGE_BY_SLUG_QUERY_RESULT;
+    '*[_type == "page" && slug.current == $slug][0] {\n  "id": _id, "title": coalesce(title, ""), "slug": coalesce(slug.current, ""),\n  "heroImageUrl": heroImage.asset->url + "?w=1600&q=80&fm=webp&fit=max",\n  metaDescription,\n  "ogImageUrl": ogImage.asset->url + "?w=1200&h=630&q=80&fm=webp&fit=crop&crop=focalpoint&fp-x=" + string(coalesce(ogImage.hotspot.x, 0.5)) + "&fp-y=" + string(coalesce(ogImage.hotspot.y, 0.5)),\n  closingCta{ heading, emphasis, lead, buttonLabel, href },\n  body[]{ ..., "fileUrl": file.asset->url, "fileSize": file.asset->size, "fileMimeType": file.asset->mimeType, "fileOriginalFilename": file.asset->originalFilename, _type == "documentGroup" => { documents[]{ ..., "fileUrl": file.asset->url, "fileSize": file.asset->size, "fileMimeType": file.asset->mimeType, "fileOriginalFilename": file.asset->originalFilename } }, "asset": select(_type == "image" => asset->{ "url": url + "?w=800&q=80&fm=webp&fit=max", title, description, creditLine, metadata{dimensions, lqip} }, _type == "articleImage" => image.asset->{ "url": url + "?w=800&q=80&fm=webp&fit=max", title, description, creditLine, metadata{dimensions, lqip} }) }\n}': PAGE_BY_SLUG_QUERY_RESULT;
     '*[_type == "photoGallery" && defined(slug.current)] | order(publishedAt desc) [$offset...$end] {\n  "id": _id,\n  "title": coalesce(title, ""),\n  "slug": coalesce(slug.current, ""),\n  "publishedAt": coalesce(publishedAt, ""),\n  "imageCount": coalesce(count(images), 0),\n  "coverUrl": images[0].asset->url,\n  "coverLqip": images[0].asset->metadata.lqip\n}': GALLERIES_QUERY_RESULT;
     '*[_type == "photoGallery" && slug.current == $slug][0] {\n  "id": _id,\n  "updatedAt": _updatedAt,\n  "title": coalesce(title, ""),\n  "slug": coalesce(slug.current, ""),\n  "publishedAt": coalesce(publishedAt, ""),\n  "descriptionText": pt::text(description),\n  "descriptionRich": description,\n  "images": images[]{\n    "url": asset->url,\n    "lqip": asset->metadata.lqip,\n    "alt": coalesce(alt, ""),\n    "caption": coalesce(caption, ""),\n    "credit": coalesce(credit, ^.defaultCredit, "")\n  },\n  "linkedEvent": linkedEvent-> {\n    "id": _id,\n    "title": coalesce(pt::text(title), title, ""),\n    "slug": coalesce(slug.current, ""),\n    "dateStart": coalesce(dateStart, ""),\n    dateEnd,\n    "coverImageUrl": coverImage.asset->url + "?w=800&h=450&q=80&fm=webp&fit=crop&crop=focalpoint&fp-x=" + string(coalesce(coverImage.hotspot.x, 0.5)) + "&fp-y=" + string(coalesce(coverImage.hotspot.y, 0.5))\n  }\n}': GALLERY_BY_SLUG_QUERY_RESULT;
     '*[_type == "photoGallery" && linkedMatch == $matchId && defined(slug.current)] | order(publishedAt asc) {\n  "id": _id,\n  "title": coalesce(title, ""),\n  "slug": coalesce(slug.current, ""),\n  "publishedAt": coalesce(publishedAt, ""),\n  "imageCount": coalesce(count(images), 0),\n  "coverUrl": images[0].asset->url,\n  "coverLqip": images[0].asset->metadata.lqip\n}': GALLERIES_BY_MATCH_QUERY_RESULT;

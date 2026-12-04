@@ -33,6 +33,7 @@ const page: PageVM = {
   heroImageUrl: null,
   metaDescription: null,
   ogImageUrl: null,
+  closingCta: null,
   body: [],
 };
 

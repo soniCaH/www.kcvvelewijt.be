@@ -488,6 +488,22 @@ export const Short: Story = {
   },
 };
 
+/** `dropCap={false}`: the first paragraph stays a plain paragraph (a page of document cards, #3911). */
+export const WithoutDropCap: Story = {
+  args: {
+    content: MEDIUM_CONTENT,
+    dropCap: false,
+  },
+};
+
+/** `endMark={false}`: the body ends on its last block, no "EINDE ARTIKEL" (#3911). */
+export const WithoutEndMark: Story = {
+  args: {
+    content: MEDIUM_CONTENT,
+    endMark: false,
+  },
+};
+
 export const Medium: Story = {
   args: {
     content: MEDIUM_CONTENT,

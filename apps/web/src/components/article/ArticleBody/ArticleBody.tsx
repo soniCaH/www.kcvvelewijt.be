@@ -39,6 +39,15 @@ import {
 } from "@/components/article/VideoBlock";
 import { HtmlTableBlock } from "@/components/article/blocks/HtmlTableBlock";
 import {
+  DocumentGroup,
+  hasShowableDocuments,
+  type DocumentGroupValue,
+} from "@/components/article/blocks/DocumentGroup";
+import {
+  InfoBox,
+  type InfoBoxValue,
+} from "@/components/article/blocks/InfoBox";
+import {
   resolveInternalLinkHref,
   type InternalLinkReference,
 } from "@/lib/utils/resolve-internal-link-href";
@@ -83,6 +92,8 @@ import { cn } from "@/lib/utils/cn";
  *   - `fileAttachment` routes to `<DownloadButton>`
  *     (fileattachment-htmltable-locked §5.1).
  *   - `htmlTable` routes to `<HtmlTableBlock>` (§5.2).
+ *   - `documentGroup` routes to `<DocumentGroup>` and `infoBox` to `<InfoBox>`
+ *     (page bodies only, #3911).
  *   - `link` / `internalLink` marks ship cream-surface Phase 5 styling.
  *   - `<EndMark>` closes the body when any content was rendered.
  */
@@ -141,6 +152,17 @@ export interface ArticleBodyProps {
    * `py-12 sm:py-16` for every other consumer.
    */
   endMarkOwnsTrailingGap?: boolean;
+  /**
+   * Lift the first normal paragraph into the drop-cap lead (default true). A
+   * page that is an index of documents (`documentGroup`, #3911) opens with a
+   * plain lead sentence instead.
+   */
+  dropCap?: boolean;
+  /**
+   * Close the body with `<EndMark>` (default true). A document index page
+   * (#3911) ends on its cards and the closing band, not on "EINDE ARTIKEL".
+   */
+  endMark?: boolean;
   className?: string;
 }
 
@@ -260,6 +282,12 @@ const blockHasRenderableOutput = (block: PortableTextBlock): boolean => {
   }
   if (block._type === "htmlTable") {
     return ((block as HtmlTableValue).html ?? "").trim().length > 0;
+  }
+  if (block._type === "infoBox") {
+    return Boolean((block as InfoBoxValue).headline);
+  }
+  if (block._type === "documentGroup") {
+    return hasShowableDocuments(block as DocumentGroupValue);
   }
   // qaBlock / eventFact / videoBlock / unknown types are assumed to
   // render — they own their own empty-state checks.
@@ -414,6 +442,20 @@ const buildBlockquoteGroupComponents = (
       ...ARTICLE_BLOCK_STYLE_HANDLERS,
       blockquote: BlockquoteGroupParagraph,
     },
+  };
+};
+
+const DropCapNormal = ({ children }: { children?: ReactNode }) => {
+  return <DropCapParagraph tone="ink">{children}</DropCapParagraph>;
+};
+
+/** The outer `components` with `normal` swapped for the drop-cap paragraph, so the first paragraph keeps its marks. */
+const buildDropCapComponents = (
+  base: PortableTextComponents,
+): PortableTextComponents => {
+  return {
+    ...base,
+    block: { ...ARTICLE_BLOCK_STYLE_HANDLERS, normal: DropCapNormal },
   };
 };
 
@@ -797,6 +839,10 @@ export const buildComponents = ({
       if (!value.html) return null;
       return <HtmlTableBlock html={value.html} />;
     },
+    documentGroup: ({ value }: { value: DocumentGroupValue }) => (
+      <DocumentGroup value={value} />
+    ),
+    infoBox: ({ value }: { value: InfoBoxValue }) => <InfoBox value={value} />,
   };
 
   const components: PortableTextComponents = {
@@ -911,12 +957,17 @@ export const ArticleBody = ({
   articleSlug,
   articleType,
   endMarkOwnsTrailingGap = false,
+  dropCap = true,
+  endMark = true,
   className,
 }: ArticleBodyProps) => {
-  const dropCapIdx = content.findIndex(isNormalParagraph);
+  const dropCapIdx = dropCap ? content.findIndex(isNormalParagraph) : -1;
   const hasDropCap = dropCapIdx >= 0;
   const dropCapBlock = hasDropCap ? content[dropCapIdx] : null;
   const dropCapText = dropCapBlock ? extractBlockText(dropCapBlock) : "";
+  // The drop-cap paragraph is the block's own rendering with a `normal`
+  // handler that wraps it in <DropCapParagraph>, so links and emphasis in the
+  // first paragraph survive.
   const beforeDropCap = hasDropCap ? content.slice(0, dropCapIdx) : content;
   const afterDropCap = hasDropCap ? content.slice(dropCapIdx + 1) : [];
 
@@ -930,7 +981,7 @@ export const ArticleBody = ({
   // render, inside BlockquoteGroup) — it depends only on `components`,
   // which is itself already built once per render.
   const blockquoteGroupComponents = buildBlockquoteGroupComponents(components);
-  const closesWithEndMark = hasRenderableBody(content);
+  const closesWithEndMark = endMark && hasRenderableBody(content);
 
   return (
     <div
@@ -954,8 +1005,11 @@ export const ArticleBody = ({
               blockquoteGroupComponents,
             )
           : null}
-        {hasDropCap && dropCapText.length > 0 ? (
-          <DropCapParagraph tone="ink">{dropCapText}</DropCapParagraph>
+        {dropCapBlock && dropCapText.length > 0 ? (
+          <PortableText
+            value={[dropCapBlock]}
+            components={buildDropCapComponents(components)}
+          />
         ) : null}
         {afterDropCap.length > 0
           ? renderSegments(

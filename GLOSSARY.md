@@ -50,6 +50,10 @@ _Avoid_: return round
 **Season**:
 The football year a match or team belongs to, written `’25/’26`. _Seizoen_.
 
+**Sportsite**:
+The club's grounds in the Driesstraat in Elewijt: the pitches, the kleedkamers and the kantine. _Sportsite_.
+_Avoid_: stadion, complex
+
 ### Teams
 
 **Team**:
@@ -135,7 +139,7 @@ The Sponsor that offered the match ball for one Match; the Match page names it. 
 What a sponsor bought; a name, not a rank. [Values](docs/domain-reference.md#sponsor).
 
 **Page**:
-A plain content page written in the Studio, shown under `/club/`. _Pagina_.
+A plain content page written in the Studio, shown under `/club/`. Its body can hold document cards, a highlight box and a closing band. _Pagina_. [Details](docs/domain-reference.md#page).
 
 **Short Link**:
 A one-word path on the club site (`/stage`) that sends visitors to a target the board sets; a real page always wins over it. _Korte link_. [Details](docs/domain-reference.md#short-link).
@@ -206,7 +210,7 @@ The club's own API between the website and its data sources (Backend For Fronten
 _Avoid_: Footbalisto, Drupal API
 
 **PSD**:
-ProSoccerData, the outside provider that owns matches, rankings, statistics, players, teams and staff membership.
+ProSoccerData, the outside provider that owns matches, rankings, statistics, players, teams and staff membership. For members and parents it is also the club's official channel: announcements, match and training schedules and their changes, and afmelden.
 _Avoid_: Footbalisto
 
 **Sanity**:

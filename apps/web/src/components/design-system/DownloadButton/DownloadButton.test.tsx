@@ -175,4 +175,49 @@ describe("DownloadButton", () => {
     );
     expect(screen.getByTestId("file-type-stamp").textContent).toContain("MP4");
   });
+
+  describe("compact variant (#3911)", () => {
+    it("shows 'Download' and names the file in the accessible name", () => {
+      render(
+        <DownloadButton
+          variant="compact"
+          href="https://cdn.sanity.io/files/abc/production/trots-op-55-a1b2c3d4.pdf"
+          label="Trots op 55 (PDF, 1 blad)"
+        />,
+      );
+      const link = screen.getByRole("link", {
+        name: "Download Trots op 55 (PDF, 1 blad)",
+      });
+      expect(link).toHaveTextContent("Download");
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      expect(link).toHaveAttribute("data-download-variant", "compact");
+    });
+
+    it("renders no card chrome (no stamp, no size)", () => {
+      render(
+        <DownloadButton
+          variant="compact"
+          href="https://example.com/file.pdf"
+          label="Test"
+          fileSize={1000}
+        />,
+      );
+      expect(screen.queryByTestId("file-type-stamp")).toBeNull();
+      expect(screen.queryByTestId("file-size")).toBeNull();
+    });
+
+    it("drops an unsafe href instead of linking to it", () => {
+      render(
+        <DownloadButton
+          variant="compact"
+          href="javascript:alert(1)"
+          label="Test"
+        />,
+      );
+      expect(screen.getByLabelText("Download Test")).not.toHaveAttribute(
+        "href",
+      );
+    });
+  });
 });

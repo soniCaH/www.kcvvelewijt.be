@@ -1,5 +1,7 @@
 import {defineField, defineType} from 'sanity'
-import {LinkIcon} from '@sanity/icons/Link'
+import {linkAnnotation} from './blocks/link-annotation'
+import {validateClosingCtaEmphasis, validateClosingCtaRequired} from './validation/closing-cta'
+import type {ClosingCtaValue} from './validation/closing-cta'
 import {validateLink} from './validation/link'
 
 export const page = defineType({
@@ -68,34 +70,96 @@ export const page = defineType({
           // Same `link` annotation as article.body: Sanity's default one rejects
           // relative hrefs, so an internal link (/club/cashless/voorwaarden, #3569)
           // would block publishing. No `internalLink` here — pages don't carry it.
-          marks: {
-            annotations: [
-              {
-                name: 'link',
-                title: 'Link',
-                type: 'object',
-                icon: LinkIcon,
-                fields: [
-                  {
-                    name: 'href',
-                    title: 'URL',
-                    type: 'url',
-                    validation: (r) =>
-                      r
-                        .required()
-                        .uri({allowRelative: true, scheme: ['http', 'https', 'mailto', 'tel']})
-                        .custom(validateLink),
-                  },
-                ],
-              },
-            ],
-          },
+          marks: {annotations: [linkAnnotation()]},
         },
         {type: 'articleImage'},
         {type: 'fileAttachment'},
+        {type: 'documentGroup'},
+        {type: 'infoBox'},
       ],
       description:
-        'De inhoud van de pagina: opgemaakte tekst, afbeeldingen en bijlagen (bijv. een PDF met reglement). Dit is wat bezoekers als hoofdtekst lezen. "Tussentitel" toont een groene divider.',
+        'De inhoud van de pagina: opgemaakte tekst, afbeeldingen en bijlagen (bijv. een PDF met reglement). Dit is wat bezoekers als hoofdtekst lezen. "Tussentitel" toont een groene divider. Voor een pagina met meerdere documenten: gebruik "Documentengroep" (kaarten met PDF, bladen en uitleg) en eventueel een "Uitgelicht kader".',
+    }),
+    defineField({
+      name: 'closingCta',
+      title: 'Afsluitende oproep',
+      type: 'object',
+      group: 'inhoud',
+      description:
+        'Optioneel: een brede groene band onder aan de pagina met kop, tekst en knop (dezelfde band als op /jeugd en /sponsors). Laat alles leeg voor een pagina zonder band. Vul je één veld in, dan zijn ze allemaal verplicht.',
+      fields: [
+        defineField({
+          name: 'heading',
+          title: 'Kop',
+          type: 'string',
+          description: 'De koptekst van de band, bijv. "Staat je vraag er niet bij?". Verschijnt groot en cursief.',
+          validation: (r) =>
+            r.custom((value, ctx) =>
+              validateClosingCtaRequired(
+                ctx.parent as ClosingCtaValue | undefined,
+                value,
+                'Verplicht. Je vulde een afsluitende oproep in, dus alle velden zijn nodig: zonder kop heeft de band geen kop.',
+              ),
+            ),
+        }),
+        defineField({
+          name: 'emphasis',
+          title: 'Accentwoord',
+          type: 'string',
+          description:
+            'Optioneel: een woord of korte reeks uit de kop die geel geaccentueerd wordt. Moet letterlijk voorkomen in de kop hierboven.',
+          validation: (r) =>
+            r.custom((value, ctx) =>
+              validateClosingCtaEmphasis(ctx.parent as ClosingCtaValue | undefined, value),
+            ),
+        }),
+        defineField({
+          name: 'lead',
+          title: 'Tekst',
+          type: 'string',
+          description: 'Eén regel onder de kop, bijv. "Op de hulppagina vind je altijd de juiste persoon.".',
+          validation: (r) =>
+            r.custom((value, ctx) =>
+              validateClosingCtaRequired(
+                ctx.parent as ClosingCtaValue | undefined,
+                value,
+                'Verplicht. Je vulde een afsluitende oproep in, dus alle velden zijn nodig: zonder tekst blijft de band leeg onder de kop.',
+              ),
+            ),
+        }),
+        defineField({
+          name: 'buttonLabel',
+          title: 'Knoptekst',
+          type: 'string',
+          description: 'Tekst op de knop, bijv. "Naar de hulppagina".',
+          validation: (r) =>
+            r.custom((value, ctx) =>
+              validateClosingCtaRequired(
+                ctx.parent as ClosingCtaValue | undefined,
+                value,
+                'Verplicht. Je vulde een afsluitende oproep in, dus alle velden zijn nodig: zonder knoptekst heeft de knop geen label.',
+              ),
+            ),
+        }),
+        defineField({
+          name: 'href',
+          title: 'Link',
+          type: 'url',
+          description:
+            'Waar de knop naartoe leidt: een pad op de site (bijv. /hulp) of een volledige link (https://…).',
+          validation: (r) =>
+            r
+              .uri({allowRelative: true, scheme: ['http', 'https', 'mailto', 'tel']})
+              .custom((value, ctx) => {
+                const required = validateClosingCtaRequired(
+                  ctx.parent as ClosingCtaValue | undefined,
+                  value,
+                  'Verplicht. Je vulde een afsluitende oproep in, dus alle velden zijn nodig: zonder link doet de knop niets.',
+                )
+                return required === true ? validateLink(value) : required
+              }),
+        }),
+      ],
     }),
     defineField({
       name: 'metaDescription',

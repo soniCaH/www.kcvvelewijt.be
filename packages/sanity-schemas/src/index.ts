@@ -70,6 +70,11 @@ export {event} from './event'
 export {photoGallery} from './photoGallery'
 export {page} from './page'
 export {fileAttachment} from './fileAttachment'
+export {documentCard} from './documentCard'
+export {documentGroup} from './documentGroup'
+export {infoBox} from './infoBox'
+export {validateClosingCtaRequired, validateClosingCtaEmphasis} from './validation/closing-cta'
+export type {ClosingCtaValue} from './validation/closing-cta'
 export {htmlTable} from './htmlTable'
 export {banner} from './banner'
 export {homePage} from './homePage'
@@ -113,6 +118,9 @@ import {event} from './event'
 import {photoGallery} from './photoGallery'
 import {page} from './page'
 import {fileAttachment} from './fileAttachment'
+import {documentCard} from './documentCard'
+import {documentGroup} from './documentGroup'
+import {infoBox} from './infoBox'
 import {htmlTable} from './htmlTable'
 import {banner} from './banner'
 import {homePage} from './homePage'
@@ -146,6 +154,9 @@ export const schemaTypes = [
   photoGallery,
   page,
   fileAttachment,
+  documentCard,
+  documentGroup,
+  infoBox,
   htmlTable,
   banner,
   homePage,

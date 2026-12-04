@@ -2,11 +2,21 @@
 
 import { DownloadSimple } from "@/lib/icons.redesign";
 import { cn } from "@/lib/utils/cn";
+import { isSafeHref } from "@/lib/utils/is-safe-href";
 import { PRESS_DOWN_CLASSES } from "../press-down";
+import { getButtonClasses } from "../Button/button-styles";
 
 export interface DownloadButtonProps {
   /** File download URL */
   href: string;
+  /**
+   * `card` (default) — the taped file card with its stamp, size and label.
+   * `compact` — a small stamped "Download" button for a spot that already
+   * names the file (a document card's footer, #3911): the visible text is
+   * "Download" and `label` is the file's accessible name. Same URL handling
+   * (safe-protocol check, new tab) as the card.
+   */
+  variant?: "card" | "compact";
   /** Display label — falls back to cleaned filename from URL */
   label?: string;
   /** MIME type for icon + colour detection — falls back to URL extension */
@@ -94,16 +104,6 @@ const getExtension = (str: string): string | undefined => {
   return match?.[1]?.toLowerCase();
 };
 
-const SAFE_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
-
-const isSafeHref = (href: string): boolean => {
-  try {
-    return SAFE_PROTOCOLS.has(new URL(href).protocol);
-  } catch {
-    return false;
-  }
-};
-
 const normalizeMimeType = (mimeType: string): string => {
   return mimeType.split(";")[0].trim().toLowerCase();
 };
@@ -155,6 +155,7 @@ const formatFileSize = (bytes: number): string => {
 
 export const DownloadButton = ({
   href,
+  variant = "card",
   label,
   mimeType,
   fileSize,
@@ -165,6 +166,26 @@ export const DownloadButton = ({
   const fileType = detectFileType(mimeType, href, fileName);
   const displayLabel = label ?? extractLabelFromUrl(href) ?? fileType.subtitle;
   const safeHref = isSafeHref(href) ? href : undefined;
+
+  if (variant === "compact") {
+    return (
+      <a
+        href={safeHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-download-variant="compact"
+        aria-label={`Download ${displayLabel}`}
+        className={cn(
+          getButtonClasses({ variant: "primary", size: "sm" }),
+          "inline-flex items-center gap-2 whitespace-nowrap",
+          className,
+        )}
+      >
+        <DownloadSimple size={14} aria-hidden="true" />
+        Download
+      </a>
+    );
+  }
 
   // TapedCard + stenciled corner stamp + jersey-deep CTA.
   // Composes its own paper frame so the press-down hover applies to the

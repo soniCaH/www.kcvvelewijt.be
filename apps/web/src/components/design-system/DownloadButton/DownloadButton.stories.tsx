@@ -51,6 +51,25 @@ export const CardPdf: Story = {
   },
 };
 
+// ─── Compact variant ───────────────────────────────────────────────────────
+
+export const Compact: Story = {
+  name: "Compact — stamped Download button (#3911)",
+  args: {
+    variant: "compact",
+    href: "https://files.example.com/trots-op-55-a1b2c3d4.pdf",
+    label: "Trots op 55 (PDF, 1 blad)",
+    mimeType: "application/pdf",
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-fit">
+        <Story />
+      </div>
+    ),
+  ],
+};
+
 export const CardWord: Story = {
   name: "Card — Word (DOCX)",
   args: {

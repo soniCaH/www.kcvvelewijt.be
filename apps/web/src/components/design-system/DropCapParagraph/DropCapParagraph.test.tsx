@@ -15,6 +15,20 @@ describe("DropCapParagraph", () => {
     expect((container.firstChild as HTMLElement).tagName).toBe("P");
   });
 
+  it("keeps inline nodes (a link) inside the drop-cap paragraph", () => {
+    const { container } = render(
+      <DropCapParagraph>
+        <a href="/club/reglementen">Reglementen en beleid</a>
+      </DropCapParagraph>,
+    );
+    const root = container.firstChild as HTMLElement;
+    expect(root.className).toContain("first-letter:[initial-letter:3]");
+    expect(root.querySelector("a")).toHaveAttribute(
+      "href",
+      "/club/reglementen",
+    );
+  });
+
   it("as='div' renders a <div>", () => {
     const { container } = render(
       <DropCapParagraph as="div">Hello.</DropCapParagraph>,

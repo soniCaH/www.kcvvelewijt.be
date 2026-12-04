@@ -122,6 +122,88 @@ describe("<ArticleBody>", () => {
       expect(container.querySelector('[data-tone="ink"]')).toBeNull();
     });
 
+    it("skips DropCap when dropCap is false (#3911)", () => {
+      const content = [
+        paragraph("Eerste alinea."),
+        paragraph("Tweede alinea."),
+      ];
+      const { container } = render(
+        <ArticleBody content={content} dropCap={false} />,
+      );
+      expect(container.querySelector('[data-tone="ink"]')).toBeNull();
+      expect(screen.getByText("Eerste alinea.")).toBeInTheDocument();
+    });
+
+    it("omits the EndMark when endMark is false (#3911)", () => {
+      const content = [paragraph("Een alinea.")];
+      const { rerender } = render(<ArticleBody content={content} />);
+      expect(screen.getByText("EINDE ARTIKEL")).toBeInTheDocument();
+      rerender(<ArticleBody content={content} endMark={false} />);
+      expect(screen.queryByText("EINDE ARTIKEL")).not.toBeInTheDocument();
+    });
+
+    it("renders the page-only document blocks (#3911)", () => {
+      const content = [
+        {
+          _type: "infoBox",
+          _key: "ib",
+          headline: "Elk kind moet zich veilig voelen.",
+        },
+        {
+          _type: "documentGroup",
+          _key: "dg",
+          title: "Samen veilig",
+          documents: [
+            {
+              _key: "d1",
+              title: "Trots op 55",
+              audience: "Iedereen",
+              pageCount: 1,
+              fileUrl: "https://cdn.sanity.io/files/a/b/trots.pdf",
+            },
+          ],
+        },
+      ] as unknown as PortableTextBlock[];
+      render(<ArticleBody content={content} />);
+      expect(
+        screen.getByText("Elk kind moet zich veilig voelen."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Trots op 55.")).toBeInTheDocument();
+    });
+
+    it("counts a populated infoBox and documentGroup as renderable, an empty one not (EndMark)", () => {
+      const infoBox = (headline: string) =>
+        [
+          { _type: "infoBox", _key: "ib", headline },
+        ] as unknown as PortableTextBlock[];
+      const group = (fileUrl: string | null) =>
+        [
+          {
+            _type: "documentGroup",
+            _key: "dg",
+            title: "Groep",
+            documents: [{ _key: "d", title: "Doc", fileUrl }],
+          },
+        ] as unknown as PortableTextBlock[];
+
+      const populatedBox = render(<ArticleBody content={infoBox("Kop")} />);
+      expect(populatedBox.queryByText("EINDE ARTIKEL")).not.toBeNull();
+      populatedBox.unmount();
+      const emptyBox = render(<ArticleBody content={infoBox("")} />);
+      expect(emptyBox.queryByText("EINDE ARTIKEL")).toBeNull();
+      emptyBox.unmount();
+
+      const populatedGroup = render(
+        <ArticleBody
+          content={group("https://cdn.sanity.io/files/a/b/doc.pdf")}
+        />,
+      );
+      expect(populatedGroup.queryByText("EINDE ARTIKEL")).not.toBeNull();
+      populatedGroup.unmount();
+      const emptyGroup = render(<ArticleBody content={group(null)} />);
+      expect(emptyGroup.queryByText("EINDE ARTIKEL")).toBeNull();
+    });
+
     it("skips DropCap when the body is empty", () => {
       const { container } = render(<ArticleBody content={[]} />);
       expect(container.querySelector('[data-tone="ink"]')).toBeNull();
@@ -158,18 +240,28 @@ describe("<ArticleBody>", () => {
       expect(accentEm?.textContent).toBe("groene cursief");
     });
 
-    it("flattens marks on the first paragraph (DropCap-target limitation)", () => {
-      // DropCapParagraph takes a `string` child so the CSS :first-letter
-      // pseudo-element targets a top-level text node. Marks inside the
-      // first paragraph therefore render as plain text — a documented
-      // limitation tracked in the Phase 5 PRD §11 follow-ups.
+    it("keeps the marks of the first paragraph inside the drop cap", () => {
       const content = [paragraphWithAccent("Een ", "groene cursief")];
       const { container } = render(<ArticleBody content={content} />);
-      expect(
-        container.querySelector("em.text-jersey-deep.font-black.italic"),
-      ).toBeNull();
       const dropcap = container.querySelector('[data-tone="ink"]');
+      expect(dropcap?.className).toContain("first-letter:[initial-letter:3]");
       expect(dropcap?.textContent).toBe("Een groene cursief");
+      expect(
+        dropcap?.querySelector("em.text-jersey-deep.font-black.italic")
+          ?.textContent,
+      ).toBe("groene cursief");
+    });
+
+    it("keeps a link in the first paragraph, with its href, inside the drop cap", () => {
+      const content = [
+        paragraphWithLink("Reglementen en beleid", "/club/reglementen"),
+      ];
+      const { container } = render(<ArticleBody content={content} />);
+      const dropcap = container.querySelector('[data-tone="ink"]');
+      expect(dropcap?.className).toContain("first-letter:[initial-letter:3]");
+      const link = dropcap?.querySelector("a");
+      expect(link).toHaveAttribute("href", "/club/reglementen");
+      expect(link?.textContent).toBe("Reglementen en beleid");
     });
   });
 

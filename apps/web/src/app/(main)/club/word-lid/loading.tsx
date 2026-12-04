@@ -15,6 +15,7 @@
  * #2570).
  */
 
+import Link from "next/link";
 import {
   EditorialLink,
   PageContainer,
@@ -22,7 +23,6 @@ import {
 } from "@/components/design-system";
 import { PageHero } from "@/components/layout/PageHero";
 import { MembershipForm } from "@/components/club/MembershipForm/MembershipForm";
-import { INTERN_REGLEMENT_JEUGD_PDF } from "@/lib/constants";
 
 const WordLidLoading = () => {
   return (
@@ -44,9 +44,9 @@ const WordLidLoading = () => {
             </EditorialLink>
           </p>
           <p className="text-body-md mt-2">
-            <a href={INTERN_REGLEMENT_JEUGD_PDF} className="prose-link">
-              Intern reglement jeugd (pdf)
-            </a>
+            <Link href="/club/reglementen" className="prose-link">
+              Reglementen en beleid
+            </Link>
           </p>
         </PageHero>
 

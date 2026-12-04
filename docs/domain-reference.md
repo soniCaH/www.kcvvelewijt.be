@@ -438,6 +438,12 @@ A generic static content page.
 
 **Route:** `/club/[slug]`, under the standard `<PageHero>`.
 
+**Body blocks:** text (with the `link` annotation), `articleImage`, `fileAttachment` (a plain `<DownloadButton>` row), and, for a page of documents (#3911): `documentGroup` ("Documentengroep", a heading plus `documentCard`s), `documentCard` ("Document": title, "voor wie" label, intro, a PDF, the page count and optional extra content) and `infoBox` ("Uitgelicht kader", the dark green box). They are page-only: the article schema does not list them. A page whose body has a `documentGroup` renders without the drop cap and the "EINDE ARTIKEL" closer. The groups break out of the prose column to the page container's width, in two columns from `md`; a card alone in its row, or one with `extra`, spans both columns (`fullWidthFlags`), so a group never shows an empty half row.
+
+**Closing band:** the optional `closingCta` object (kop, accentwoord, tekst, knoptekst, link) renders `<CtaBand>` after the body. The membership page's band is still hard-coded in `club/[slug]/page.tsx` (`MEMBERSHIP_INFO_SLUG`); moving it to `closingCta` is a follow-up.
+
+**`/club/reglementen` ("Reglementen en beleid"):** the eight club policy PDFs, kept as Sanity file assets, never in `public/`. The copy is `docs/editorial/reglementen-en-beleid/page.md`; `scripts/sanity-ops/src/reglementen-3911/` writes the Page (staging first, then production, `--dataset` and `--pdf-dir` as arguments). The script has two steps, `--step page` (before the merge) and `--step downloads` (after the new code is deployed; it refuses when the Page does not exist). The second rewrites the `/club/downloads` page (the `/club` overview's "Downloads" tile): it keeps the Aangiftes and drops the policy PDF rows and their headings for one line linking to `/club/reglementen`. The old `/downloads/` and `/static/` PDF URLs redirect to it (`next.config.ts`). Both the "Onze opleidingsvisie" and the "Reglementen en beleid" tiles on `/jeugd` link to it.
+
 **Page or hand-written route:** a `/club/*` page is a Sanity `page` by default. It stays a hand-written route only when it **needs code** (live data, a form, an interactive tool) **or opens with its own top banner**. A body piece the `page` schema has no block for is not a reason to stay hand-written; add the block instead (#3309).
 
 ### Short link

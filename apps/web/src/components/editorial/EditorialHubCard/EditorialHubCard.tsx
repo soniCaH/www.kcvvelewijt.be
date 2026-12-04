@@ -41,20 +41,6 @@ export interface EditorialHubCardProps {
   /** `next/image` `sizes` hint for the cover (news or nav). */
   sizes?: string;
   /**
-   * Render a plain `<a target="_blank">` instead of `next/link` — for a card
-   * whose target is a document, not a route (#2960).
-   *
-   * `next/link` has no file-extension guard: with the default `auto` intent
-   * it prefetches on viewport entry and only discards the response after the
-   * request, by `content-type`. A 642 KB PDF tile therefore costs every
-   * visitor that download just for scrolling past. The click is also an MPA
-   * navigation in the same tab, and the file is served
-   * `content-disposition: inline`, so "Download" would replace the site with
-   * an inline viewer. `target="_blank"` + `rel="noopener noreferrer"` is the
-   * treatment every other out-of-app link in this repo already uses.
-   */
-  external?: boolean;
-  /**
    * Pre-hashed article id (`hashMemberId`), news variant only. Emitted as an
    * inert `data-article-id-hashed` marker for page-scoped click-delegation
    * analytics (e.g. `<EditorialHubAnalytics>`). No raw id reaches the DOM.
@@ -97,20 +83,10 @@ export const EditorialHubCard = ({
   icon,
   sizes,
   articleIdHashed,
-  external = false,
 }: EditorialHubCardProps) => {
   const isNav = variant === "nav";
-  // One element, two tags: `next/link` for a route, a plain anchor for a
-  // document (see `external`). Everything below — classes, analytics markers,
-  // children — is identical either way.
-  const Wrapper = external ? "a" : TravelLink;
-  const externalProps = external
-    ? { href, target: "_blank" as const, rel: "noopener noreferrer" }
-    : {};
-
   const card = (
-    <Wrapper
-      {...externalProps}
+    <TravelLink
       // Inert analytics markers — read by a page-scoped click-delegation
       // wrapper (<EditorialHubAnalytics>); no per-card onClick.
       data-card-type={variant}
@@ -198,15 +174,14 @@ export const EditorialHubCard = ({
         </span>
       </div>
       <LinkPendingDots tone={isNav ? "light" : "default"} placement="corner" />
-    </Wrapper>
+    </TravelLink>
   );
 
   // A news card that opens an article lets its cover grow into the article's
   // own cover (#3405), the photo alone — never the scrim, pill or glyph around
-  // it. A nav tile's cover is not the destination's picture, and a document is
-  // no route.
+  // it. A nav tile's cover is not the destination's picture.
   return (
-    <TravelScope kind={isNav || external ? undefined : "article"} href={href}>
+    <TravelScope kind={isNav ? undefined : "article"} href={href}>
       {card}
     </TravelScope>
   );
