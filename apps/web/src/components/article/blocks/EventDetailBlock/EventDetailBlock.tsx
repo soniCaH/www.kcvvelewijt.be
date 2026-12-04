@@ -354,7 +354,7 @@ const Note = ({ blocks }: { blocks: PortableTextBlock[] }) => {
  * agenda. Contained to `--container-wide`, never full-bleed.
  *
  * Past-event behaviour: the tag pill becomes a muted `Afgelopen`, the
- * whole card dims to 90%, and the CTA row is hidden. `isPast` is computed
+ * whole card greyscales, and the CTA row is hidden. `isPast` is computed
  * page-level via `deriveIsPast` so this stays a pure renderer.
  */
 export const EventDetailBlock = ({
@@ -411,7 +411,7 @@ export const EventDetailBlock = ({
           tape={[{ color: "warm", length: "md", seed: title ?? value.date }]}
           padding="lg"
           rotation={-0.4}
-          className={cn(isPast && "opacity-90", className)}
+          className={cn(isPast && "opacity-90 grayscale-[0.35]", className)}
         >
           <section
             data-event-detail-block="true"
