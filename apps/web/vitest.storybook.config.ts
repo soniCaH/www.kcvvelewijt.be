@@ -65,7 +65,30 @@ declare module "vitest" {
 // testing-ops.md` → "Opt-in via the `vr` tag"). This project never captures
 // a screenshot and never touches `test/vr/__snapshots__/`.
 export default defineConfig({
-  plugins: [storybookTest({ configDir: path.join(dirname, ".storybook") })],
+  plugins: [
+    storybookTest({ configDir: path.join(dirname, ".storybook") }),
+    // Storybook 11 applies the framework's `react` alias after
+    // `resolve.alias` below, so the framework alias wins and
+    // `react/compiler-runtime` becomes `.../react/index.js/compiler-runtime`.
+    // A `post` config hook runs after the framework's and puts this one in
+    // front (#3955). The alias block below explains why the sibling file is
+    // the right target.
+    {
+      name: "react-compiler-runtime-alias",
+      enforce: "post",
+      config: () => ({
+        resolve: {
+          alias: [
+            {
+              find: /^react\/compiler-runtime$/,
+              replacement:
+                require.resolve("next/dist/compiled/react/compiler-runtime.js"),
+            },
+          ],
+        },
+      }),
+    },
+  ],
   resolve: {
     alias: {
       "@": path.resolve(dirname, "./src"),

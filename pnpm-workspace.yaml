@@ -24,7 +24,7 @@ overrides:
   "smol-toml@<1.9.1": "1.9.1"
   # @storybook/test-runner pins uuid ^8.3.2 (dev only).
   "uuid@<11.1.1": "11.1.1"
-  # @storybook/addon-mcp 0.7.0 resolves valibot 1.2.0.
+  # @storybook/addon-mcp (via @tmcp/adapter-valibot) resolves an older valibot.
   "valibot@<1.4.2": "1.4.2"
   # @tailwindcss/typography pins postcss-selector-parser 6.0.10 exactly.
   "postcss-selector-parser@<6.1.5": "6.1.6"
@@ -81,19 +81,19 @@ minimumReleaseAgeExclude:
   # Renovate security update: joi@17.13.9 || 18.3.1 || 18.3.2
   - joi@17.13.9 || 18.3.1 || 18.3.2
   # Renovate security update: @storybook/addon-a11y@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - "@storybook/addon-a11y@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9"
+  - "@storybook/addon-a11y@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9 || 11.0.2"
   # Renovate security update: @storybook/addon-docs@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - "@storybook/addon-docs@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9"
+  - "@storybook/addon-docs@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9 || 11.0.2"
   # Renovate security update: @storybook/addon-onboarding@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - "@storybook/addon-onboarding@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9"
+  - "@storybook/addon-onboarding@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9 || 11.0.2"
   # Renovate security update: @storybook/addon-vitest@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - "@storybook/addon-vitest@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9"
+  - "@storybook/addon-vitest@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9 || 11.0.2"
   # Renovate security update: @storybook/nextjs-vite@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - "@storybook/nextjs-vite@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9"
+  - "@storybook/nextjs-vite@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9 || 11.0.2"
   # Renovate security update: eslint-plugin-storybook@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - eslint-plugin-storybook@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
+  - eslint-plugin-storybook@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9 || 11.0.2
   # Renovate security update: storybook@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - storybook@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
+  - storybook@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9 || 11.0.2
   # Renovate security update: groq-js@2.0.1 || 2.0.3
   - groq-js@2.0.1 || 2.0.3
   # Renovate security update: @tailwindcss/postcss@4.3.5
@@ -116,3 +116,11 @@ minimumReleaseAgeExclude:
   - "@portabletext/react@8.0.2"
   # Renovate security update: @types/node@24.19.4
   - "@types/node@24.19.4"
+  # #3975 (2026-12-04): Storybook 11.0.2 was published 2026-12-03, younger than 3 days. The six
+  # entries above carry it for the direct dependencies; these are the packages it pulls in.
+  # Drop `|| 11.0.2` and these lines once 11.0.2 is older than minimumReleaseAge on a later bump.
+  - "@storybook/addon-mcp@11.0.2"
+  - "vite-plugin-storybook-nextjs@11.0.2"
+  - "@storybook/react-vite@11.0.2"
+  - "@storybook/builder-vite@11.0.2"
+  - "@storybook/react@11.0.2"

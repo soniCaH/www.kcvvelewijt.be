@@ -47,7 +47,7 @@ npm run test:coverage
 
 ## 📦 How Caching Works
 
-Vitest 4.x uses Vite's `cacheDir` option to determine where to store cache files, rather than a fixed `node_modules/.vitest` path.
+Vitest uses Vite's `cacheDir` option to determine where to store cache files, rather than a fixed `node_modules/.vitest` path.
 
 Dependency caching is handled within this configurable directory. Note that `results.json` is **not** the internal cache format; it is produced only when using the JSON reporter (via `--reporter=json` and `--outputFile`) and is separate from the execution cache.
 

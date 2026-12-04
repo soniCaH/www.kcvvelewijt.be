@@ -88,7 +88,7 @@ PSD_API_KEY=...
 ### Development Tools
 
 - **[Turborepo](https://turbo.build/)** — monorepo build orchestration
-- **[Storybook 10](https://storybook.js.org/)** — component development and visual testing
+- **[Storybook 11](https://storybook.js.org/)** — component development and visual testing
 - **[Vitest](https://vitest.dev/)** — unit testing
 - **[ESLint](https://eslint.org/)** + **[Prettier](https://prettier.io/)** — linting and formatting
 - **[Husky](https://typicode.github.io/husky/)** — git hooks (lint-staged, commitlint, type-check)
@@ -196,7 +196,7 @@ See Storybook Foundation stories (`pnpm --filter @kcvv/web storybook`) and `apps
 ## Testing
 
 - **Unit tests:** Vitest. Run: `pnpm test`
-- **Component stories:** Storybook 10 with interaction tests. Run: `pnpm --filter @kcvv/web storybook`
+- **Component stories:** Storybook 11 with interaction tests. Run: `pnpm --filter @kcvv/web storybook`
 - **E2E:** Playwright — specs for homepage, article detail, events, matches + route smoke-tests (`apps/web/test/e2e/`)
 
 ---

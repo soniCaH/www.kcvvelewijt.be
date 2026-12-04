@@ -354,6 +354,13 @@ const eslintConfig = [
     },
   },
   {
+    // `tests/vitest-matchers.d.ts` augments Vitest's generic `Assertion<R, T>`.
+    // TypeScript demands the same type-parameter names as the original, so `T`
+    // cannot be renamed `_T` and stays unused in the one overload it adds.
+    files: ["tests/vitest-matchers.d.ts"],
+    rules: { "@typescript-eslint/no-unused-vars": "off" },
+  },
+  {
     // Motion Vocabulary bans (DESIGN.md → Motion, #2658). Test/spec files
     // are exempt — #2507 established the bare `animate-pulse` token as the
     // correct thing to write in a test selector (e.g.
