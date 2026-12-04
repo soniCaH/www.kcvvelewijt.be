@@ -111,7 +111,7 @@ describe("SiteContents", () => {
     // #2793 review: the tint must bleed to the viewport, not clip to the
     // content column — and the heading/rows must sit inside their own
     // padded wrapper rather than touching the tint's edge directly.
-    expect(nieuws).toHaveClass("w-screen");
+    expect(nieuws).toHaveClass("breakout-bleed");
     const paddedWrapper = nieuws.querySelector<HTMLElement>(":scope > div");
     expect(paddedWrapper).toHaveClass("px-4");
     expect(paddedWrapper).toContainElement(nieuws.querySelector("h2"));

@@ -964,9 +964,20 @@
        of breaking after "ple-". Long compounds ("doorzettingsvermogen") still
        hyphenate. Inherited -> covers every `hyphens-auto` heading. */
     hyphenate-limit-chars: 8 4 4;
+    /* Painted on the root as well as on `<body>`: a `<body>` with
+       `container-type` (below) no longer hands its background to the canvas,
+       so without this the page below the content went white (measured in the
+       VR captures of an empty story). */
+    background: var(--color-cream);
   }
 
   body {
+    /* The page's own width for `cqw` (the `breakout-*` utilities below).
+       Containment is on the inline axis only and `<body>` is a block that
+       fills `<html>`, so nothing about its size changes; `position: fixed`
+       descendants stay viewport-relative (measured in Chromium, Firefox and
+       WebKit). */
+    container-type: inline-size;
     background: var(--color-cream);
     color: var(--color-ink);
     font-family: var(--font-family-body);
@@ -1251,14 +1262,28 @@
   }
 }
 
-/* Full-bleed breakout utility — pulls an element to viewport width */
-.full-bleed {
-  position: relative;
-  left: 50%;
-  right: 50%;
-  margin-left: -50vw;
-  margin-right: -50vw;
-  width: 100vw;
+/* Breakouts: an element inside a centred column that must be wider than it.
+   Sized in `cqw` of `<body>` (an inline-size container, see the base rule),
+   never in `vw`: `100vw` counts a classic scrollbar (Chrome on Windows, ~15px)
+   and the content box does not, so a `vw` breakout scrolled the page sideways
+   (#4028). `<body>` is as wide as the content box, so `100cqw` is the width
+   the page really has. Overlay scrollbars (macOS) take no width, so there the
+   two are equal and nothing moves. `50%` is half the parent column, which
+   must be centred. `cqw` reads the NEAREST inline-size container, so nothing
+   between `<body>` and a breakout may be one.
+   - `breakout-wide`: out to `--container-wide`, or the content width if
+     that is narrower. Pair it with `md:`, the phone keeps the column.
+   - `breakout-bleed`: out to both edges of the content width. */
+@utility breakout-wide {
+  width: auto;
+  max-width: var(--container-wide);
+  margin-inline: calc(50% - min(50cqw, var(--container-wide) / 2));
+}
+
+@utility breakout-bleed {
+  width: 100cqw;
+  max-width: 100cqw;
+  margin-inline: calc(50% - 50cqw);
 }
 
 /* ===== <EventFactInline> alternating polaroid rotations =====================

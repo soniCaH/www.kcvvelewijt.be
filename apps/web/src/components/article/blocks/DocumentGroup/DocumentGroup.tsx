@@ -35,7 +35,7 @@ export const DocumentGroup = ({ value }: DocumentGroupProps) => {
     <section
       data-document-group="true"
       aria-labelledby={headingId}
-      className="mt-14 w-full md:mx-[calc(50%-min(50vw,calc(var(--container-wide)/2)))] md:w-auto md:max-w-[var(--container-wide)] md:px-8"
+      className="md:breakout-wide mt-14 w-full md:px-8"
     >
       <SectionHeader id={headingId} title={value.title} />
       <ul className="mt-8 grid gap-6 md:grid-cols-2">

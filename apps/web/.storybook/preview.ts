@@ -89,6 +89,21 @@ const preview: Preview = {
           name: "Event strip sm (700)",
           styles: { width: "700px", height: "900px" },
         },
+        // The full-bleed breakout play fixtures (#4028): the three widths the
+        // issue names, where `--container-wide` (1040) meets a classic
+        // scrollbar's ~15px and the wide breakout used to overflow.
+        kcvvBreakout768: {
+          name: "Breakout 768",
+          styles: { width: "768px", height: "900px" },
+        },
+        kcvvBreakout900: {
+          name: "Breakout 900",
+          styles: { width: "900px", height: "900px" },
+        },
+        kcvvBreakout1040: {
+          name: "Breakout 1040",
+          styles: { width: "1040px", height: "900px" },
+        },
       },
     },
     options: {

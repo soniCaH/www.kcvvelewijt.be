@@ -626,14 +626,11 @@ const renderArticleImage = (value: ArticleImageValue): ReactNode => {
   // Wrapper carries the width treatment. `prose` is the default
   // (no override — already inside the body's prose container). `wide`
   // breaks out via negative margins on `md:` and above; on `<640px`
-  // it collapses to prose. `bleed` pins to viewport edges via
-  // `mx-[calc(50%-50vw)] max-w-[100vw]` (the canonical Phase 5
-  // full-bleed escape).
+  // it collapses to prose. `bleed` pins to the content-width edges. Both are
+  // the shared `breakout-*` utilities in globals.css (#4028).
   const wrapperClass = (() => {
-    if (width === "wide")
-      return "my-8 mx-auto w-full md:w-auto md:max-w-[var(--container-wide,1040px)] md:mx-[calc(50%-min(50vw,calc(var(--container-wide,1040px)/2)))]";
-    if (width === "bleed")
-      return "my-8 mx-[calc(50%-50vw)] w-screen max-w-[100vw]";
+    if (width === "wide") return "my-8 mx-auto w-full md:breakout-wide";
+    if (width === "bleed") return "my-8 breakout-bleed";
     return "my-8 mx-auto w-full";
   })();
 
