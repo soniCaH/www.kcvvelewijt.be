@@ -1,0 +1,22 @@
+{
+  "lists": [
+    {
+      "file": ".dependency-cruiser-known-violations.json",
+      "format": "dependency-cruiser",
+      "groups": {
+        "package-through-exports-api-contract": "short",
+        "package-through-exports-sanity-schemas": "short",
+        "package-through-exports-sanity-studio": "short",
+        "package-unexported-subpath": "short",
+        "app-not-to-app": "short",
+        "package-not-to-app": "short",
+        "web-lib-not-to-components-or-app": "short",
+        "no-circular": "short",
+        "test-only-code-from-tests-and-stories": "short",
+        "studio-migrations-not-in-root-barrel": "short",
+        "api-job-alert-not-to-incident-or-gate": "short",
+        "api-gate-do-only-from-worker-entry": "short"
+      }
+    }
+  ]
+}
