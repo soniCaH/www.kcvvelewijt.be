@@ -46,7 +46,7 @@ Audit/spec generators sometimes flag features as "missing" because no top-level 
 
 ### Storybook navigation structure (MANDATORY)
 
-Use these top-level groups — ordered by `storySort` in `.storybook/preview.ts` (it only sorts; nothing rejects a wrong group):
+Use these top-level groups — ordered by `storySorts` in `.storybook/main.ts` (it only sorts; nothing rejects a wrong group):
 
 | Group         | What goes here                                                                                                                                                                                       | title prefix         |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
@@ -60,7 +60,7 @@ Use these top-level groups — ordered by `storySort` in `.storybook/preview.ts`
 
 ### MDX table gotcha
 
-MDX 2 (Storybook 10) does **not** parse GFM pipe-table syntax (`| col |`) without `remark-gfm`. Always use native HTML `<table>` elements in `.mdx` files.
+MDX in Storybook 11 still does **not** parse GFM pipe-table syntax (`| col |`) without `remark-gfm` (a pipe table in a throwaway `.mdx` compiled to a literal `<p>` on 2026-12-04, #3975). Always use native HTML `<table>` elements in `.mdx` files.
 
 ### Phase history
 

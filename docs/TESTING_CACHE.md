@@ -47,7 +47,7 @@ npm run test:coverage
 
 ## 📦 How Caching Works
 
-Vitest 4.x uses Vite's `cacheDir` option to determine where to store cache files, rather than a fixed `node_modules/.vitest` path.
+Vitest uses Vite's `cacheDir` option to determine where to store cache files, rather than a fixed `node_modules/.vitest` path.
 
 Dependency caching is handled within this configurable directory. Note that `results.json` is **not** the internal cache format; it is produced only when using the JSON reporter (via `--reporter=json` and `--outputFile`) and is separate from the execution cache.
 
@@ -56,7 +56,11 @@ Dependency caching is handled within this configurable directory. Note that `res
 ```text
 <cacheDir>/
 └── deps/            # Dependency graph
+
+node_modules/.vitest-cache/   # Transformed modules (`fsModuleCache`, Vitest 5)
 ```
+
+Vitest 5 keeps its transformed-module cache in `node_modules/.vitest-cache` (the monorepo root `node_modules`), next to the `cacheDir` and not inside it. Deleting `cacheDir` by hand leaves it behind; `vitest --clearCache` (`pnpm test:clear-cache`) clears both. The Vitest 4 workspaces (`apps/api`, `packages/sanity-studio`, `scripts/sanity-ops`) have no such directory.
 
 ## 🧹 Managing the Cache
 

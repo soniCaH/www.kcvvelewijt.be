@@ -24,7 +24,7 @@ overrides:
   "smol-toml@<1.9.1": "1.9.1"
   # @storybook/test-runner pins uuid ^8.3.2 (dev only).
   "uuid@<11.1.1": "11.1.1"
-  # @storybook/addon-mcp 0.7.0 resolves valibot 1.2.0.
+  # @storybook/addon-mcp (via @tmcp/adapter-valibot) resolves an older valibot.
   "valibot@<1.4.2": "1.4.2"
   # @tailwindcss/typography pins postcss-selector-parser 6.0.10 exactly.
   "postcss-selector-parser@<6.1.5": "6.1.6"
@@ -35,6 +35,12 @@ overrides:
   # while the parents ask for the old ranges. katex 0.18.11 is deprecated on npm, so 0.18.10 is the newest usable 0.18.x.
   "glob@>=9 <14.0.2": "14.0.6"
   "minimatch@>=7 <11.0.9": "11.0.9"
+# #3975 (2026-12-04): `@storybook/test-runner` 0.26.1 (the latest; it runs the VR layer) declares
+# `storybook ^10.6.0-0` as its peer and no release names 11 yet. Remove this rule once a test-runner
+# release ships an 11 range.
+peerDependencyRules:
+  allowedVersions:
+    "@storybook/test-runner>storybook": "^11.0.0"
 minimumReleaseAgeExclude:
   # Renovate security update: @sanity/ui@4.4.9 || 4.4.10
   - "@sanity/ui@4.4.9 || 4.4.10"
@@ -80,20 +86,6 @@ minimumReleaseAgeExclude:
   - next@16.4.3 || 16.4.5 || 16.4.6
   # Renovate security update: joi@17.13.9 || 18.3.1 || 18.3.2
   - joi@17.13.9 || 18.3.1 || 18.3.2
-  # Renovate security update: @storybook/addon-a11y@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - "@storybook/addon-a11y@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9"
-  # Renovate security update: @storybook/addon-docs@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - "@storybook/addon-docs@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9"
-  # Renovate security update: @storybook/addon-onboarding@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - "@storybook/addon-onboarding@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9"
-  # Renovate security update: @storybook/addon-vitest@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - "@storybook/addon-vitest@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9"
-  # Renovate security update: @storybook/nextjs-vite@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - "@storybook/nextjs-vite@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9"
-  # Renovate security update: eslint-plugin-storybook@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - eslint-plugin-storybook@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  # Renovate security update: storybook@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
-  - storybook@10.6.5 || 10.6.6 || 10.6.7 || 10.6.8 || 10.6.9
   # Renovate security update: groq-js@2.0.1 || 2.0.3
   - groq-js@2.0.1 || 2.0.3
   # Renovate security update: @tailwindcss/postcss@4.3.5
@@ -116,3 +108,20 @@ minimumReleaseAgeExclude:
   - "@portabletext/react@8.0.2"
   # Renovate security update: @types/node@24.19.4
   - "@types/node@24.19.4"
+  # #3975 (2026-12-04): Storybook 11.0.2 was published 2026-12-03, younger than 3 days. Direct
+  # devDependencies of apps/web: storybook, eslint-plugin-storybook, @storybook/addon-a11y,
+  # addon-docs, addon-mcp, addon-onboarding, addon-vitest, nextjs-vite. The rest are packages
+  # they pull in. Delete this whole block once 11.0.2 is older than minimumReleaseAge. It
+  # replaces the old exclusions for Storybook 10.6.x, which no workspace resolves any more.
+  - "@storybook/addon-a11y@11.0.2"
+  - "@storybook/addon-docs@11.0.2"
+  - "@storybook/addon-mcp@11.0.2"
+  - "@storybook/addon-onboarding@11.0.2"
+  - "@storybook/addon-vitest@11.0.2"
+  - "@storybook/nextjs-vite@11.0.2"
+  - "@storybook/builder-vite@11.0.2"
+  - "@storybook/react-vite@11.0.2"
+  - "@storybook/react@11.0.2"
+  - "eslint-plugin-storybook@11.0.2"
+  - "storybook@11.0.2"
+  - "vite-plugin-storybook-nextjs@11.0.2"
