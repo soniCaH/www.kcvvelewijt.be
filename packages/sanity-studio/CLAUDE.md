@@ -9,7 +9,7 @@ Studio UI layer consumed by both `apps/studio` (production) and `apps/studio-sta
 | Schema definitions (`defineType`, `defineField`)                            | `packages/sanity-schemas`       |
 | Document Actions, custom inputs, structure builders, validators, migrations | `packages/sanity-studio` ← here |
 
-Never put `defineType`/`defineField` calls in non-schema packages. Do not add Document Actions or general Studio UI React components to `packages/sanity-schemas`. Small schema preview helpers (e.g. the existing `organigramNode-preview` utility) may remain in `packages/sanity-schemas` until they are migrated here.
+Never put `defineType`/`defineField` calls in non-schema packages (lint rule `kcvv/no-define-schema-outside-schemas`, #3971, in this package's source; its tests build fixture types with them). Do not add Document Actions or general Studio UI React components to `packages/sanity-schemas`. Small schema preview helpers (e.g. the existing `organigramNode-preview` utility) may remain in `packages/sanity-schemas` until they are migrated here.
 
 ## Key Rule: Every Change Ships to Both Studios
 
@@ -38,7 +38,7 @@ src/
 - Extract pure logic (mutation builders, queries) into a sibling `build-<action>-mutations.ts` — keeps the React component thin and the logic unit-testable
 - Actions are registered in the studio `defineConfig` in `apps/studio/` and `apps/studio-staging/` — this package exports the component, the studio app wires it in
 - Gate visibility with early-return null checks: `if (type !== 'staffMember') return null`
-- A factory action (`createPreviewAction({webOrigin})`, "Voorbeeld", #3619) is created **once at module level** in each studio's `sanity.config.ts` (a new component per `actions` call would remount it), then registered for the types that should have it. It writes a short-lived per-user secret via `@sanity/preview-url-secret/create-secret` (an `@internal` export — the version is pinned exactly) and opens the web app's `/api/preview/enable` in a new tab; the public path comes from `buildPreviewPath` (`actions/build-preview-path.ts`), the one type-to-URL table. `apps/studio` registers it for every type `hasPreviewPath` accepts (article, event, page, photoGallery — add a new type to the table in `build-preview-path.ts`, not to the config); `apps/studio-staging` does not register it yet (#3661, staging origin undecided). The per-studio difference is the `webOrigin`.
+- A factory action (`createPreviewAction({webOrigin})`, "Voorbeeld", #3619) is created **once at module level** in each studio's `sanity.config.ts` (a new component per `actions` call would remount it; lint rule `kcvv/preview-action-once-at-module-level`, #3971), then registered for the types that should have it. It writes a short-lived per-user secret via `@sanity/preview-url-secret/create-secret` (an `@internal` export — the version is pinned exactly) and opens the web app's `/api/preview/enable` in a new tab; the public path comes from `buildPreviewPath` (`actions/build-preview-path.ts`), the one type-to-URL table. `apps/studio` registers it for every type `hasPreviewPath` accepts (article, event, page, photoGallery — add a new type to the table in `build-preview-path.ts`, not to the config); `apps/studio-staging` does not register it yet (#3661, staging origin undecided). The per-studio difference is the `webOrigin`.
 
 ## Tools (top-nav tabs)
 
@@ -87,7 +87,7 @@ The pure filter (`filterLauncherTemplates`) lives in its own file separate from 
 
 ## Validators
 
-- Same conventions as `packages/sanity-schemas/src/validation/` — pure functions, no async, exported from `src/validation/`
+- Same conventions as `packages/sanity-schemas/src/validation/` — a validator never changes anything and may be async only to read the dataset (lint rule `kcvv/no-mutating-validator`, #3971), exported from `src/validation/`
 - When a validator is used by both a schema field and a Studio UI component, it lives here (not in sanity-schemas) so both packages can import it
 
 ## Preview Helpers
@@ -108,7 +108,7 @@ Everything public is exported by name from `src/index.ts`. Rules:
 
 - Export the component and its registration helper separately (`ArticleTagsInput` + `applyArticleTagsInput`)
 - Export types with `export type { ... }` to avoid runtime leakage
-- No default exports from the barrel — named only
+- No default exports from the barrel — named only (lint rule `kcvv/no-default-export-in-barrel`, #3971: every `src/**/index.ts`, the sub-barrels too; `export { default as X } from` is a named export and passes)
 - **Migrations are an exception**: they live in the separate `src/migrations/index.ts` sub-barrel (consumed as `@kcvv/sanity-studio/migrations`). See the **Migrations** section above for why mixing them into the root barrel breaks the deployed Studio
 
 ## Editor-UX Rework — Adding a New Doc Type (Checklist)

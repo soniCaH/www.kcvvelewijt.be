@@ -1,0 +1,224 @@
+/**
+ * Proves the zero-break prose rules of the Sanity packages and the ops scripts (#3971, ledger rows
+ * R27, R28, R31, R35, R108, R113 and R122). The rules live in each workspace's own
+ * `eslint.config.mjs`; `packages/sanity-schemas` and `scripts/sanity-ops` hold no lint harness, so
+ * the fixtures run here with that workspace's config (the `cwd` option), like R112 does. A selector
+ * that fails to parse fails silently, so each bad sample must be reported and each good form must
+ * not be.
+ */
+import { join } from "node:path";
+
+import { proveRuleCases, webDir, type RuleCase } from "./eslint-rule-harness";
+
+const root = join(webDir, "..", "..");
+const schemas = join(root, "packages", "sanity-schemas");
+const studio = join(root, "packages", "sanity-studio");
+const ops = join(root, "scripts", "sanity-ops");
+
+// The same three rules guard both Sanity packages (a twin config): one list of samples for each.
+const validatorCases = (cwd: string): RuleCase[] => [
+  {
+    rule: "kcvv/no-mutating-validator",
+    cwd,
+    file: "src/validation/fixture.ts",
+    violations: [
+      'const v = async (value, context) => { await context.getClient({ apiVersion: "x" }).create({ _type: "a" }); };',
+      'const v = async (value, context) => { await context.getClient({ apiVersion: "x" }).patch(id).set({ a: 1 }).commit(); };',
+      "const v = async (value, context) => { await client.delete(id); };",
+      "const v = async (value, context) => { await client.transaction().commit(); };",
+      "const v = async (value, context) => { await client.createOrReplace(doc); };",
+      "const v = async (value, context) => { await client.createIfNotExists(doc); };",
+      "const v = async (value, context) => { await client.mutate([]); };",
+      'const v = async (value) => { await fetch("https://example.test/check"); };',
+      "const v = async (value) => { await globalThis.fetch(url); };",
+      "const v = async (value) => { await window.fetch(url); };",
+      "const v = async (value) => { await self.fetch(url); };",
+      "const v = (value, context) => context.getClient({ apiVersion: 'x' }).patch(id);",
+    ],
+    allowed: [
+      'const v = async (value, context) => { const hit = await context.getClient({ apiVersion: "x" }).fetch(query, params); return hit ? "taken" : true; };',
+      "const v = async (value, context) => (await context.getDocument(id)) ? true : 'missing';",
+      "const v = (value) => (value ? true : 'Verplicht');",
+      "const a = create(x);",
+      "const a = patch(x);",
+      "const a = cache.get(key);",
+    ],
+    outOfScope: [
+      "src/validation/fixture.test.ts",
+      cwd === schemas ? "src/article.ts" : "src/actions/fixture.ts",
+    ],
+  },
+  {
+    rule: "kcvv/no-default-export-in-barrel",
+    cwd,
+    file: "src/index.ts",
+    violations: [
+      "const Foo = 1;\nexport default Foo;",
+      "export default () => 1;",
+      "const a = 1;\nexport { a as default };",
+      'export { default } from "./a";',
+      'export * as default from "./a";',
+      'export { x as "default" } from "./a";',
+    ],
+    allowed: [
+      'export { a } from "./a";',
+      'export * from "./a";',
+      'export * as ns from "./a";',
+      'export { default as Foo } from "./foo";',
+      'export type { T } from "./t";',
+    ],
+    // A file that is not a barrel may have a default export; a sub-barrel is a barrel.
+    outOfScope: ["src/not-a-barrel.ts"],
+  },
+  {
+    rule: "kcvv/no-default-export-in-barrel",
+    cwd,
+    file: "src/preview/index.ts",
+    violations: ["const Foo = 1;\nexport default Foo;"],
+    allowed: ['export { a } from "./a";'],
+  },
+  {
+    rule: "kcvv/no-guidance-abstraction",
+    cwd,
+    file: "src/article.ts",
+    violations: [
+      "const s = withPlaceholder(x);",
+      "const sectionIntro = {};",
+      "const o = { withPlaceholder: 1 };",
+      'import { sectionIntro } from "./intro";',
+      'import { g } from "./article-guidance";',
+      'import { g } from "./article-guidance.ts";',
+      'import { g } from "../article-guidance.js";',
+      'export { g } from "./article-guidance";',
+      'export * from "./article-guidance";',
+    ],
+    allowed: [
+      'const description = "inline guidance";',
+      'import { g } from "./guide-content";',
+      'import { g } from "./guidance-helpers";',
+      'import { g } from "./my-guidance-notes";',
+      "const withPlaceholders = 1;",
+      "const placeholder = 1;",
+    ],
+    outOfScope: ["src/article.test.ts"],
+  },
+  {
+    rule: "kcvv/no-guidance-file",
+    cwd,
+    file: "src/article-guidance.ts",
+    violations: ["export const a = 1;"],
+    allowed: [],
+    outOfScope: [
+      "src/article.ts",
+      "src/guidance.ts",
+      "src/article-guidance-notes.ts",
+    ],
+  },
+  {
+    rule: "kcvv/no-guidance-file",
+    cwd,
+    file: "src/deep/section-guidance.tsx",
+    violations: ["export const a = 1;"],
+    allowed: [],
+  },
+];
+
+const REACT_VIOLATIONS = [
+  'import { useState } from "react";',
+  'import React from "react";',
+  'import * as R from "react";',
+  'import { createRoot } from "react-dom/client";',
+  'import { jsx } from "react/jsx-runtime";',
+  'import { Card } from "@sanity/ui";',
+  'import { vars } from "@sanity/ui/theme";',
+  'export { useState } from "react";',
+  'import type { FC } from "react";',
+];
+
+const REACT_ALLOWED = [
+  'import { LinkIcon } from "@sanity/icons/Link";',
+  'import { defineField } from "sanity";',
+  'import { x } from "./react-helpers";',
+  'import x from "reactive-lib";',
+  'import { y } from "react-is";',
+];
+
+const cases: RuleCase[] = [
+  {
+    rule: "kcvv/no-react-import",
+    cwd: schemas,
+    file: "src/article.ts",
+    violations: REACT_VIOLATIONS,
+    allowed: REACT_ALLOWED,
+  },
+  {
+    rule: "kcvv/field-name-camel-case",
+    cwd: schemas,
+    file: "src/article.ts",
+    violations: [
+      "const f = defineField({ name: 'first_name', type: 'string' });",
+      "const f = defineField({ name: 'first-name', type: 'string' });",
+      "const f = defineField({ name: 'FirstName', type: 'string' });",
+      "const f = defineField({ name: '_key', type: 'string' });",
+      "const f = defineField({ name: '1st', type: 'string' });",
+      "const f = defineField({ name: '', type: 'string' });",
+      "const t = defineType({ name: 'x', type: 'object', fields: [{ name: 'my_field', type: 'string' }] });",
+      "const t = defineField({ name: 'x', type: 'object', fields: [{ name: 'MyField', type: 'string' }] });",
+    ],
+    allowed: [
+      "const f = defineField({ name: 'firstName', type: 'string' });",
+      "const f = defineField({ name: 'psdId', type: 'string' });",
+      "const f = defineField({ name: 'h2Title', type: 'string' });",
+      "const f = defineField({ name: 'url', type: 'url' });",
+      "const t = defineType({ name: 'Some_Type', type: 'object', fields: [] });",
+      "const f = defineField({ title: 'First_Name', name: 'firstName', type: 'string' });",
+      "const f = other({ name: 'a_b' });",
+      "const t = defineType({ name: 'x', type: 'object', fields: [{ name: 'myField', type: 'string' }] });",
+    ],
+  },
+  ...validatorCases(schemas),
+  ...validatorCases(studio),
+  {
+    rule: "kcvv/no-define-schema-outside-schemas",
+    cwd: studio,
+    file: "src/actions/fixture.ts",
+    violations: [
+      'import { defineType } from "sanity";',
+      'import { defineField } from "sanity";',
+      'import { defineType as dt } from "sanity";',
+      'import * as s from "sanity";',
+      'import { defineField } from "@sanity/types";',
+      'export { defineType } from "sanity";',
+    ],
+    allowed: [
+      'import { defineConfig, useClient } from "sanity";',
+      'import type { SchemaTypeDefinition } from "sanity";',
+      'import { defineType } from "./local";',
+    ],
+    // A test builds fixture types with them.
+    outOfScope: ["src/actions/fixture.test.ts"],
+  },
+  {
+    rule: "kcvv/no-sanity-client-build",
+    cwd: ops,
+    file: "src/foo/run.ts",
+    violations: [
+      'import { createClient } from "@sanity/client";',
+      'import { createClient as make } from "@sanity/client";',
+      'import * as sc from "@sanity/client";',
+      'import { getCliClient } from "sanity/cli";',
+      'import { createClient } from "next-sanity";',
+      'import { createClient } from "sanity";',
+      'export { createClient } from "@sanity/client";',
+    ],
+    allowed: [
+      'import type { SanityClient } from "@sanity/client";',
+      'import { client } from "../shared/sanity-client";',
+      'import { defineCliConfig } from "sanity/cli";',
+      'import { x } from "@sanity/client-helpers";',
+    ],
+    exempt: ["src/shared/sanity-client.ts"],
+  },
+];
+
+proveRuleCases(cases);
