@@ -5,6 +5,7 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 import storybook from "eslint-plugin-storybook";
 import { useClientExports } from "./eslint-rules/use-client-exports.mjs";
+import { useServerDecodesFirst } from "./eslint-rules/use-server-decodes-first.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
 import * as prose from "./eslint-rules/prose-rule-selectors.mjs";
 
@@ -286,7 +287,8 @@ const kcvvPlugin = {
     "no-retired-motto": builtinRules.get("no-restricted-syntax"),
     "no-stray-sparkle": builtinRules.get("no-restricted-syntax"),
     "no-jeugd-sponsor-import": builtinRules.get("no-restricted-syntax"),
-    "use-server-decodes-first": builtinRules.get("no-restricted-syntax"),
+    // A real rule, not a selector: a decoder inside a nested function never runs.
+    "use-server-decodes-first": useServerDecodesFirst,
   },
 };
 
@@ -1036,10 +1038,7 @@ const eslintConfig = [
     ignores: TEST_FILES,
     plugins: { kcvv: kcvvPlugin },
     rules: {
-      "kcvv/use-server-decodes-first": [
-        "error",
-        ...prose.USE_SERVER_DECODES_FIRST,
-      ],
+      "kcvv/use-server-decodes-first": "error",
     },
   },
 ];

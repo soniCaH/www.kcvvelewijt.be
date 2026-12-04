@@ -71,10 +71,14 @@ const cases: RuleCase[] = [
       'const a = <a href="/relatief" target="_blank">x</a>;',
       'const a = <Link href="https://example.com" target="_blank">x</Link>;',
       'const a = <a href={url} target="_blank" rel="external">x</a>;',
+      // The words must be whole tokens, not substrings.
+      'const a = <a href="/x" target="_blank" rel="notnoopener notnoreferrer">x</a>;',
+      'const a = <a href="/x" target="_blank" rel="noopener-x noreferrer">x</a>;',
     ],
     allowed: [
       'const a = <a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a>;',
       'const a = <a href="/relatief" target="_blank" rel="noreferrer noopener">x</a>;',
+      'const a = <a href="/x" target="_blank" rel="  noopener   noreferrer ">x</a>;',
       'const a = <Link href="https://example.com" target="_blank" rel="noopener noreferrer">x</Link>;',
       'const a = <a href="https://example.com">x</a>;',
       'const a = <a href="https://example.com" target="_self">x</a>;',

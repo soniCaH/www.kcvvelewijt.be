@@ -15,9 +15,11 @@ import { webDir } from "./eslint-rule-harness";
 const reuseExistingServerValues = (source: string) => {
   const found: string[] = [];
   const visit = (node: ts.Node) => {
+    // `reuseExistingServer:` and `"reuseExistingServer":` are the same key.
     if (
       ts.isPropertyAssignment(node) &&
-      node.name.getText() === "reuseExistingServer"
+      (ts.isIdentifier(node.name) || ts.isStringLiteralLike(node.name)) &&
+      node.name.text === "reuseExistingServer"
     ) {
       found.push(node.initializer.getText());
     }
@@ -57,5 +59,16 @@ describe("playwright.config.ts", () => {
     expect(reuseExistingServerValues("const c = { webServer: {} };")).toEqual(
       [],
     );
+    // A quoted key is the same property.
+    expect(
+      reuseExistingServerValues(
+        'const c = { webServer: { "reuseExistingServer": true } };',
+      ),
+    ).toEqual(["true"]);
+    expect(
+      reuseExistingServerValues(
+        "const c = { webServer: { 'reuseExistingServer': false, reuseExistingServer: true } };",
+      ),
+    ).toEqual(["false", "true"]);
   });
 });

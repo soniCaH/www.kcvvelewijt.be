@@ -44,8 +44,13 @@ const cases: RuleCase[] = [
       'import { otherClubSide, matchRowKind } from "@/lib/utils/match-display";',
       'export { matchRowKind } from "@/lib/utils/match-display";',
       'import * as display from "@/lib/utils/match-display";',
+      'export * from "@/lib/utils/match-display";',
+      'export * as display from "@/lib/utils/match-display";',
     ],
-    allowed: ['import { otherClubSide } from "@/lib/utils/match-display";'],
+    allowed: [
+      'import { otherClubSide } from "@/lib/utils/match-display";',
+      'export type * from "@/lib/utils/match-display";',
+    ],
     exempt: [
       "src/lib/utils/match-display.ts",
       "src/lib/utils/ical.ts",

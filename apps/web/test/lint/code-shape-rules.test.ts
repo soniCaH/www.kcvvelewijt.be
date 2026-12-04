@@ -49,6 +49,11 @@ const cases: RuleCase[] = [
     violations: [
       '"use server";\nexport const a = async (p: P) => {\n  const x = p.offset;\n  return x;\n};',
       '"use server";\nexport async function a(p: P) {\n  return p;\n}',
+      // A decoder inside a nested function never runs.
+      '"use server";\nexport const a = async (p: P) => {\n  const later = () => decodeParams(p);\n  return later;\n};',
+      '"use server";\nexport const a = async (p: P) => {\n  const d = [p].map(() => decodeParams(p));\n  return d;\n};',
+      // `decodeURIComponent` decodes a URL, not the argument.
+      '"use server";\nexport const a = async (p: P) => {\n  decodeURIComponent("x");\n  return p;\n};',
       // A concise body is its own first line.
       '"use server";\nexport const a = async (p: P) => repo.delete(p.id);',
       '"use server";\nexport const a = async function (p: P) {\n  return repo.delete(p.id);\n};',

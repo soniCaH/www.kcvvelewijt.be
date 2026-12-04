@@ -174,9 +174,13 @@ export const NO_MATCH_ROW_KIND_IMPORT = [
     ':matches(ImportSpecifier[imported.name="matchRowKind"], ExportSpecifier[local.name="matchRowKind"])',
     MATCH_ROW_KIND_MESSAGE,
   ),
-  // A namespace import reaches `matchRowKind` without naming it.
+  // A namespace import, or a value `export * from`, reaches `matchRowKind` without naming it.
   rule(
     "ImportDeclaration[source.value=/(?:^|\\x2F)match-display$/] > ImportNamespaceSpecifier",
+    MATCH_ROW_KIND_MESSAGE,
+  ),
+  rule(
+    'ExportAllDeclaration[source.value=/(?:^|\\x2F)match-display$/][exportKind!="type"]',
     MATCH_ROW_KIND_MESSAGE,
   ),
 ];
@@ -236,39 +240,13 @@ export const NO_RAW_PSD_SHAPE = [
 export const SEARCH_DECODERS_MESSAGE =
   "The search decoders are loaded with `import()`, never statically — they are a lazy chunk (apps/web/CLAUDE.md). Rule: #3970.";
 
-// R74: a `"use server"` export is a public endpoint; it decodes its arguments first.
-const DECODE_CALL =
-  ":matches(CallExpression[callee.name=/^decode/], CallExpression[callee.property.name=/^decode/], CallExpression[callee.callee.property.name=/^decode/])";
-const USE_SERVER =
-  'Program:has(> ExpressionStatement[directive="use server"]) > ExportNamedDeclaration';
-const FUNCTION_NODE = ":matches(ArrowFunctionExpression, FunctionExpression)";
-const USE_SERVER_MESSAGE =
-  '"use server" makes an export a public endpoint: its first line decodes the arguments (`decodeXxx(params)`) before anything reads them (apps/web/CLAUDE.md). Rule: #3970.';
-// The exported function: a declaration, a `const` function or arrow, or one wrapped in one or two
-// calls (`withAuth(async (p) => …)`). An action with no parameters has nothing to decode.
-const ACTION_FUNCTIONS = [
-  `${USE_SERVER} > FunctionDeclaration`,
-  `${USE_SERVER} > VariableDeclaration > VariableDeclarator > ${FUNCTION_NODE}`,
-  `${USE_SERVER} > VariableDeclaration > VariableDeclarator > CallExpression > ${FUNCTION_NODE}`,
-  `${USE_SERVER} > VariableDeclaration > VariableDeclarator > CallExpression > CallExpression > ${FUNCTION_NODE}`,
-].map((locator) => `${locator}[params.length>0]`);
-export const USE_SERVER_DECODES_FIRST = ACTION_FUNCTIONS.flatMap((action) => [
-  rule(
-    `${action} > BlockStatement > :first-child:not(:has(${DECODE_CALL}))`,
-    USE_SERVER_MESSAGE,
-  ),
-  // A concise body (`async (p) => repo.delete(p.id)`) is its own first line.
-  rule(
-    `${action}[body.type!="BlockStatement"]:not(:has(${DECODE_CALL}))`,
-    USE_SERVER_MESSAGE,
-  ),
-]);
+// R74 is a hand-written rule: eslint-rules/use-server-decodes-first.mjs.
 
 // R217: a link that opens a new tab carries `rel="noopener noreferrer"`, whatever its href. An
 // element with a spread (`{...linkProps}`) is not seen: its props are not literal.
 export const LINK_NEW_TAB_REL = [
   rule(
-    'JSXOpeningElement:has(> JSXAttribute[name.name="target"][value.value="_blank"]):not(:has(> JSXSpreadAttribute)):not(:has(> JSXAttribute[name.name="rel"][value.value=/noopener/][value.value=/noreferrer/]))',
+    'JSXOpeningElement:has(> JSXAttribute[name.name="target"][value.value="_blank"]):not(:has(> JSXSpreadAttribute)):not(:has(> JSXAttribute[name.name="rel"][value.value=/(?:^|\\s)noopener(?:\\s|$)/][value.value=/(?:^|\\s)noreferrer(?:\\s|$)/]))',
     'A link that opens a new tab carries `rel="noopener noreferrer"` — both words, on every href (docs/design/mockups/phase-7-ultras/7u1-register-locked.md). Rule: #3970.',
   ),
 ];
