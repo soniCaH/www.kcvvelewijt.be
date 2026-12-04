@@ -4,17 +4,17 @@
 
 Turborepo monorepo (pnpm). TypeScript strict, Effect, Tailwind v4.
 
-| App/Package         | Path                       | Host               | Test layers ([notes](../docs/agents/testing-ops.md#test-layers-per-workspace)) |
-| ------------------- | -------------------------- | ------------------ | ------------------------------------------------------------------------------ |
-| Next.js web         | `apps/web/`                | Vercel             | Static, Build, Vitest, Storybook VR (owns accessibility, gates), E2E           |
-| Sanity Studio       | `apps/studio/`             | sanity.io          | Static, Build                                                                  |
-| Sanity Studio (stg) | `apps/studio-staging/`     | sanity.io          | Static, Build                                                                  |
-| Sanity schemas      | `packages/sanity-schemas/` | (library)          | Static                                                                         |
-| Sanity Studio UI    | `packages/sanity-studio/`  | (library)          | Static, Vitest                                                                 |
-| API contract        | `packages/api-contract/`   | (library)          | Static, Vitest, Build                                                          |
-| BFF (CF Workers)    | `apps/api/`                | Cloudflare Workers | Static, Vitest, Contract (real workerd)                                        |
-| Sanity ops scripts  | `scripts/sanity-ops/`      | (run by hand)      | Static, Vitest                                                                 |
-| Root scripts        | `scripts/*.mjs`            | (run by hand, CI)  | Static, node:test (`pnpm test:doc-paths`: check-doc-paths, check-prose-rules)  |
+| App/Package         | Path                       | Host               | Test layers ([notes](../docs/agents/testing-ops.md#test-layers-per-workspace))               |
+| ------------------- | -------------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
+| Next.js web         | `apps/web/`                | Vercel             | Static, Build, Vitest, Storybook VR (owns accessibility, gates), E2E                         |
+| Sanity Studio       | `apps/studio/`             | sanity.io          | Static, Build                                                                                |
+| Sanity Studio (stg) | `apps/studio-staging/`     | sanity.io          | Static, Build                                                                                |
+| Sanity schemas      | `packages/sanity-schemas/` | (library)          | Static                                                                                       |
+| Sanity Studio UI    | `packages/sanity-studio/`  | (library)          | Static, Vitest                                                                               |
+| API contract        | `packages/api-contract/`   | (library)          | Static, Vitest, Build                                                                        |
+| BFF (CF Workers)    | `apps/api/`                | Cloudflare Workers | Static, Vitest, Contract (real workerd)                                                      |
+| Sanity ops scripts  | `scripts/sanity-ops/`      | (run by hand)      | Static, Vitest                                                                               |
+| Root scripts        | `scripts/*.mjs`            | (run by hand, CI)  | Static, node:test (`pnpm test:doc-paths`: check-doc-paths, check-prose-rules, check-ratchet) |
 
 App-specific rules → `apps/web/CLAUDE.md` | api-contract conventions → `packages/api-contract/CLAUDE.md`
 
