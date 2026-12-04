@@ -4,7 +4,7 @@
  * fails to parse fails silently, so each bad sample must be reported, each good form must not be,
  * and each allow-list or out-of-scope file must pass the same bad sample.
  */
-import { proveRuleCases, type RuleCase } from "./eslint-rule-harness";
+import { proveRuleCases, type RuleCase } from "../eslint-rule-harness";
 
 const NOT_SOURCE = ["src/psd/transforms.test.ts", "src/index.test.ts"];
 
