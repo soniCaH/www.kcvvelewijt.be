@@ -25,8 +25,8 @@ Audit/spec generators sometimes flag features as "missing" because no top-level 
 
 ### When to update UI stories
 
-- **New design system component** (`src/components/design-system/<Name>/`) → create `<Name>.stories.tsx` alongside with title `UI/<Name>`, add `tags: ["autodocs"]`, write a Playground + all variant stories. Also add to barrel `src/components/design-system/index.ts`.
-- **New icon** added to `src/lib/icons.redesign.ts` (Phosphor Fill wrappers — the single icon source; Lucide was retired in #2154) → add a `fillWrapper` export there AND a `vi.mock` factory entry + import + wrappers-array row in `icons.redesign.test.tsx` (skipping the test sync makes `fillWrapper(undefined)` throw at module load → the whole file fails with 0 tests), and add it to the `Foundation/Spacing & Icons` icon grid in `src/stories/foundation/SpacingAndIcons.mdx`.
+- **New design system component** (`src/components/design-system/<Name>/`) → create `<Name>.stories.tsx` alongside with title `UI/<Name>`, add `tags: ["autodocs"]`, write one story per variant (a `Playground` is allowed, not required). Also add to barrel `src/components/design-system/index.ts`.
+- **New icon** added to `src/lib/icons.redesign.ts` (Phosphor Fill wrappers — the single icon source; Lucide was retired in #2154) → add a `fillWrapper` export there AND a `vi.mock` factory entry + import + wrappers-array row in `icons.redesign.test.tsx` (skipping the test sync makes `fillWrapper(undefined)` throw at module load → the whole file fails with 0 tests). The `Foundation/Spacing & Icons` icon grid generates itself from every export of that module.
 - **Existing component changed** (new variant, new prop) → update the corresponding story and test files.
 
 ### When to update Foundation MDX

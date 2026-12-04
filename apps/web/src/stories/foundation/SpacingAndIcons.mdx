@@ -1,20 +1,13 @@
 import { Meta } from "@storybook/addon-docs/blocks";
-import {
-  MagnifyingGlass, X, List, CaretDown, ArrowRight, ArrowSquareOut, CheckCircle,
-  Info, Warning,
-  House, Envelope, Phone, MapPin,
-  User, UsersThree,
-  Heart, Handshake, SoccerBall, Ticket,
-  FacebookLogo, InstagramLogo, ShareNetwork, DownloadSimple,
-} from '@/lib/icons.redesign';
+import * as Icons from '@/lib/icons.redesign';
 
 <Meta title="Foundation/Spacing & Icons" />
 
-export const IconGrid = ({ icons, label }) => (
+export const IconGrid = ({ label }) => (
   <div style={{ marginBottom: '24px' }}>
     <div style={{ fontSize: '13px', fontWeight: 600, color: '#9a9da2', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</div>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-      {icons.map(({ Icon, name }) => (
+      {Object.entries(Icons).filter(([, Icon]) => typeof Icon === 'function').map(([name, Icon]) => (
         <div key={name} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', padding: '10px', background: '#f8f9fb', borderRadius: '8px', minWidth: '72px' }}>
           <Icon size={20} color="#31404b" />
           <div style={{ fontSize: '10px', color: '#9a9da2', fontFamily: 'monospace', textAlign: 'center' }}>{name}</div>
@@ -98,46 +91,10 @@ through the wrapper module `@/lib/icons.redesign`. Each wrapper defaults
 `aria-label`, and `aria-hidden`. Import the glyph you need by name from that
 module — there is no string-name lookup or `<Icon>` wrapper component.
 
-The grids below show a representative subset; see `src/lib/icons.redesign.ts`
-for the full export list.
+The grid below is generated from every export of that module, so a new icon
+appears in it by itself.
 
-<IconGrid label="Navigation & UI" icons={[
-  { Icon: MagnifyingGlass, name: 'MagnifyingGlass' },
-  { Icon: X, name: 'X' },
-  { Icon: List, name: 'List' },
-  { Icon: CaretDown, name: 'CaretDown' },
-  { Icon: ArrowRight, name: 'ArrowRight' },
-  { Icon: ArrowSquareOut, name: 'ArrowSquareOut' },
-]} />
-
-<IconGrid label="Status & Feedback" icons={[
-  { Icon: Info, name: 'Info' },
-  { Icon: CheckCircle, name: 'CheckCircle' },
-  { Icon: Warning, name: 'Warning' },
-]} />
-
-<IconGrid label="Social & Sharing" icons={[
-  { Icon: FacebookLogo, name: 'FacebookLogo' },
-  { Icon: InstagramLogo, name: 'InstagramLogo' },
-  { Icon: ShareNetwork, name: 'ShareNetwork' },
-  { Icon: DownloadSimple, name: 'DownloadSimple' },
-]} />
-
-<IconGrid label="Contact & Location" icons={[
-  { Icon: House, name: 'House' },
-  { Icon: Envelope, name: 'Envelope' },
-  { Icon: Phone, name: 'Phone' },
-  { Icon: MapPin, name: 'MapPin' },
-]} />
-
-<IconGrid label="People & Club" icons={[
-  { Icon: User, name: 'User' },
-  { Icon: UsersThree, name: 'UsersThree' },
-  { Icon: Heart, name: 'Heart' },
-  { Icon: Handshake, name: 'Handshake' },
-  { Icon: SoccerBall, name: 'SoccerBall' },
-  { Icon: Ticket, name: 'Ticket' },
-]} />
+<IconGrid label="All icons" />
 
 ---
 

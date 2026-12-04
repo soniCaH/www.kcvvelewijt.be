@@ -195,7 +195,7 @@ See Storybook Foundation stories (`pnpm --filter @kcvv/web storybook`) and `apps
 
 ## Testing
 
-- **Unit tests:** Vitest — target 80%+ coverage. Run: `pnpm test`
+- **Unit tests:** Vitest. Run: `pnpm test`
 - **Component stories:** Storybook 10 with interaction tests. Run: `pnpm --filter @kcvv/web storybook`
 - **E2E:** Playwright — specs for homepage, article detail, events, matches + route smoke-tests (`apps/web/test/e2e/`)
 

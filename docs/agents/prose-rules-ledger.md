@@ -66,7 +66,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R37 | The Studio package does not import a studio app's internals. | `packages/sanity-studio/CLAUDE.md:86` | ticket: #3966 |
 | R38 | Every `UI/` and `Features/` story file sets `tags: ["autodocs"]`. | `apps/web/CLAUDE.md:44`, `apps/web/CLAUDE.md:28` | ticket: #3972 |
 | R39 | A design-system component has a story titled `UI/<Name>` and is in the barrel. | `apps/web/CLAUDE.md:28`, `apps/web/CLAUDE.md:100`, `docs/design/mockups/phase-3-b-editorial-hero/announcement-locked.md:137` | ticket: #3972 |
-| R40 | Dropped by #3959: the icon grid generates itself from every export of `apps/web/src/lib/icons.redesign.ts`; the `CLAUDE.md` step and the "representative subset" line are deleted. | `apps/web/CLAUDE.md:29`, `apps/web/src/stories/foundation/SpacingAndIcons.mdx:101` | ticket: #3974 |
+| R40 | Dropped by #3959: the icon grid generates itself from every export of `apps/web/src/lib/icons.redesign.ts`; the `CLAUDE.md` step and the "representative subset" line are deleted. | `apps/web/CLAUDE.md:29`, `apps/web/src/stories/foundation/SpacingAndIcons.mdx:94` | dropped: #3959 R40 (the icon grid generates itself from every export of `icons.redesign.ts`) |
 | R41 | A new colour or type token gets its Foundation MDX entry. | `apps/web/CLAUDE.md:34`, `apps/web/CLAUDE.md:35` | ticket: #4003 |
 | R42 | `vr: { disable: true }` carries the four-line comment (reason, repro, approver, date). | `docs/agents/testing-ops.md:695`, `docs/agents/testing-ops.md:735` | ticket: #4007 |
 | R43 | A `vr-skip` tag has its reason on a comment line. | `docs/agents/testing-ops.md:814` | ticket: #4007 |
@@ -108,7 +108,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R79 | The required checks on `main` never name the VR shards. | `docs/agents/branch-protection.md:5` | cannot check: the setting lives in GitHub; reading it needs an admin-scoped token in CI. |
 | R80 | The Sanity webhook's GROQ filter lists every type the index handler accepts. | `docs/agents/api-ops.md:9` | cannot check: the filter lives in the Sanity project; reading it needs a management token. |
 | R81 | The one Vercel firewall rate-limit rule exists with its documented values. | `docs/agents/vercel-firewall.md:5` | cannot check: the rule lives in the Vercel dashboard; reading it needs a Vercel token. |
-| R82 | Dropped by #3959: no coverage floor; the README loses "target 80%+". | `README.md:198` | ticket: #3974 |
+| R82 | Dropped by #3959: no coverage floor; the README loses "target 80%+". | `README.md:198` | dropped: #3959 R82 (no coverage floor, #3941) |
 | R83 | A rectangle has radius 0: no `rounded-*` other than `rounded-none`/`rounded-full`, no non-zero `border-radius` in CSS (a circle is 50%). | `apps/web/DESIGN.md:427`, `apps/web/DESIGN.md:441`, `apps/web/DESIGN.md:599`, `apps/web/DESIGN.md:616` | ticket: #3970 |
 | R84 | No blur anywhere: no blurred shadow, `blur-*`, `backdrop-blur-*`, `drop-shadow-*`. | `apps/web/DESIGN.md:374`, `apps/web/DESIGN.md:601`, `apps/web/DESIGN.md:614` | ticket: #4002 |
 | R85 | A shadow is a named token. A new offset is a new token in `globals.css` and in `DESIGN.md`, never a literal. `DESIGN.md` states the real token count. | `apps/web/DESIGN.md:380`, `apps/web/DESIGN.md:601`, `apps/web/src/stories/foundation/Colors.mdx:278` | ticket: #4002 |
@@ -122,7 +122,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R93 | One curve, three loops: no `ease-in`/`ease-in-out`/`ease-linear` utility and no `animate-*` other than `animate-pulse`/`animate-none`. | `apps/web/DESIGN.md:400`, `apps/web/DESIGN.md:402`, `apps/web/DESIGN.md:423` | ticket: #3970 |
 | R94 | Interactive paper presses down, it never lifts: no `hover:-translate-y-*`. | `apps/web/DESIGN.md:376`, `apps/web/DESIGN.md:602` | ticket: #3970 |
 | R95 | Greyscale belongs to sponsor logos alone. | `apps/web/DESIGN.md:606`, `apps/web/PRODUCT.md:75`, `docs/design/mockups/phase-7-sponsors/data-reality-locked.md:72` | ticket: #3970 |
-| R96 | Icons come from the single icon source: no icon-library import outside `apps/web/src/lib/icons.redesign.ts`. | `apps/web/DESIGN.md:608`, `apps/web/PRODUCT.md:74`, `apps/web/src/stories/foundation/SpacingAndIcons.mdx:95`, `apps/web/CLAUDE.md:29`, `docs/plans/2026-04-27-redesign-master-design.md:769` | ticket: #3970 |
+| R96 | Icons come from the single icon source: no icon-library import outside `apps/web/src/lib/icons.redesign.ts`. | `apps/web/DESIGN.md:608`, `apps/web/PRODUCT.md:74`, `apps/web/src/stories/foundation/SpacingAndIcons.mdx:88`, `apps/web/CLAUDE.md:29`, `docs/plans/2026-04-27-redesign-master-design.md:769` | ticket: #3970 |
 | R97 | The table skin has exactly two call sites: `<StandingsTable>` and `<HtmlTableBlock>`. | `apps/web/DESIGN.md:529`, `apps/web/DESIGN.md:531` | ticket: #3970 |
 | R98 | A Freight Big Pro accent is never black italic (no 900 italic exists). | `apps/web/DESIGN.md:282`, `apps/web/DESIGN.md:622`, `docs/design/mockups/phase-10-scheurkalender/sk2-poster-layout-locked.md:42` | ticket: #3970 |
 | R99 | A player's `<JerseyIllustration seed>` is built by `playerFigureSeed`, never a free string. | `apps/web/DESIGN.md:553` | ticket: #3970 |
@@ -206,9 +206,9 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R177 | Every HTTP error class has a runtime `HttpApiSchema.getStatusError` assertion. | `packages/api-contract/CLAUDE.md:48` | ticket: #3977 |
 | R178 | A commit body line never starts with `#`. | `.claude/CLAUDE.md:32` | ticket: #4009 |
 | R179 | An issue branch is `feat/issue-<N>` (the worktree script makes it). `research/<name>` and `prototype/<name>` are never merged. Bots use their own prefix. | parent `CLAUDE.md:13` | ticket: #3973 |
-| R180 | Dropped by #3959: blockers are native GitHub dependencies; `docs/agents/issue-tracker.md` loses its two "fall back to a `Blocked by` line" clauses. | parent `CLAUDE.md:29` | ticket: #3974 |
+| R180 | Dropped by #3959: blockers are native GitHub dependencies; `docs/agents/issue-tracker.md` loses its two "fall back to a `Blocked by` line" clauses. | parent `CLAUDE.md:29` | dropped: #3959 R180 (blockers are native GitHub dependencies) |
 | R181 | The gate is run as the four task names, never through a composite script (`check-all` stays deleted). | `.claude/CLAUDE.md:33` | ticket: #3973 |
-| R182 | A design-system story file has title `UI/<Name>`, the `autodocs` tag and one story per variant. A `Playground` is allowed, not required. | `apps/web/CLAUDE.md:28` | ticket: #3974 |
+| R182 | A design-system story file has title `UI/<Name>`, the `autodocs` tag and one story per variant. A `Playground` is allowed, not required. | `apps/web/CLAUDE.md:28` | dropped: #3959 R182 (a `Playground` story is allowed, not required) |
 | R183 | A design-system component has a `<Name>.test.tsx` beside it. | `apps/web/CLAUDE.md:101` | ticket: #4007 |
 | R184 | A subject read's `.pipe(Effect.orDie)` carries a one-line comment saying why. | `apps/web/CLAUDE.md:122` | ticket: #3977 |
 | R185 | A segment that awaits `searchParams` exports no `revalidate`. | `apps/web/CLAUDE.md:129` | ticket: #3972 |
@@ -224,7 +224,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R195 | VR triggering has no label gate. | `docs/agents/testing-ops.md:555`, `docs/agents/testing-ops.md:953` | ticket: #3973 |
 | R196 | A VR scoping pattern never contains `\|`; several prefixes go as separate words. | `docs/agents/testing-ops.md:460` | ticket: #4009 |
 | R197 | Never a blanket `git checkout -- test/vr/__snapshots__/`; discard by prefix. | `docs/agents/testing-ops.md:352` | ticket: #4009 |
-| R198 | An entry has an `_Avoid_:` line only when a competing word exists. | `docs/agents/domain.md:31` | ticket: #3974 |
+| R198 | An entry has an `_Avoid_:` line only when a competing word exists. | `docs/agents/domain.md:31` | dropped: #3959 R198 (an `_Avoid_:` line only when a competing word exists) |
 | R199 | Staging keeps `crons = []`: no scheduled job on the staging worker. | `docs/agents/api-ops.md:100`, `docs/agents/api-ops.md:110`, `apps/api/CLAUDE.md:187` | ticket: #3973 |
 | R200 | `SYNC_MANUAL_RUN` is never set in `apps/api/wrangler.toml` (only through `wrangler dev --var` in `scripts/trigger-psd-sync.sh`). | `docs/agents/api-ops.md:68` | ticket: #3973 |
 | R201 | A page that renders on demand from a PSD id sits under a path the firewall rule matches (`^/(tegenstander\|wedstrijd)/`). | `docs/agents/vercel-firewall.md:3`, `docs/agents/vercel-firewall.md:15` | ticket: #3972 |
