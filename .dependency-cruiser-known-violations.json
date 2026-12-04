@@ -1,0 +1,966 @@
+[
+  {
+    "type": "dependency",
+    "from": "apps/api/src/forms/darts-emails.test.ts",
+    "to": "apps/web/src/data/darts.json",
+    "unresolvedTo": "../../../web/src/data/darts.json",
+    "dependencyTypes": ["local", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "app-not-to-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/api/src/forms/darts-emails.ts",
+    "to": "apps/web/src/data/darts.json",
+    "unresolvedTo": "../../../web/src/data/darts.json",
+    "dependencyTypes": ["local", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "app-not-to-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/api/src/handlers/darts.ts",
+    "to": "apps/web/src/data/darts.json",
+    "unresolvedTo": "../../../web/src/data/darts.json",
+    "dependencyTypes": ["local", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "app-not-to-app"
+    }
+  },
+  {
+    "type": "cycle",
+    "from": "apps/api/src/cache/daily-ceiling.ts",
+    "to": "apps/api/src/cache/kv-cache.ts",
+    "unresolvedTo": "./kv-cache",
+    "dependencyTypes": ["local", "type-only", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/api/src/cache/kv-cache.ts",
+        "dependencyTypes": ["local", "type-only", "import"]
+      },
+      {
+        "name": "apps/api/src/cache/daily-ceiling.ts",
+        "dependencyTypes": ["local", "import"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/api/src/cache/kv-cache.ts",
+    "to": "apps/api/src/psd/background.ts",
+    "unresolvedTo": "../psd/background",
+    "dependencyTypes": ["local", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/api/src/psd/background.ts",
+        "dependencyTypes": ["local", "import"]
+      },
+      {
+        "name": "apps/api/src/cache/kv-cache.ts",
+        "dependencyTypes": ["local", "type-only", "import"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/api/src/psd/background.ts",
+    "to": "apps/api/src/psd/service.ts",
+    "unresolvedTo": "./service",
+    "dependencyTypes": ["local", "type-only", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/api/src/psd/service.ts",
+        "dependencyTypes": ["local", "type-only", "import"]
+      },
+      {
+        "name": "apps/api/src/cache/kv-cache.ts",
+        "dependencyTypes": ["local", "import"]
+      },
+      {
+        "name": "apps/api/src/psd/background.ts",
+        "dependencyTypes": ["local", "import"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/api/src/psd/background.ts",
+    "to": "apps/api/src/search/vectorize.ts",
+    "unresolvedTo": "../search/vectorize",
+    "dependencyTypes": ["local", "type-only", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/api/src/search/vectorize.ts",
+        "dependencyTypes": ["local", "type-only", "import"]
+      },
+      {
+        "name": "apps/api/src/cache/kv-cache.ts",
+        "dependencyTypes": ["local", "import"]
+      },
+      {
+        "name": "apps/api/src/psd/background.ts",
+        "dependencyTypes": ["local", "import"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/api/src/search/index-manifest.ts",
+    "to": "apps/api/src/cache/kv-cache.ts",
+    "unresolvedTo": "../cache/kv-cache",
+    "dependencyTypes": ["local", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/api/src/cache/kv-cache.ts",
+        "dependencyTypes": ["local", "import"]
+      },
+      {
+        "name": "apps/api/src/psd/background.ts",
+        "dependencyTypes": ["local", "import"]
+      },
+      {
+        "name": "apps/api/src/search/vectorize.ts",
+        "dependencyTypes": ["local", "type-only", "import"]
+      },
+      {
+        "name": "apps/api/src/search/index-manifest.ts",
+        "dependencyTypes": ["local", "import"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/article/ArticleBody/ArticleBody.tsx",
+    "to": "apps/web/src/components/article/blocks/EventFactInline/index.ts",
+    "unresolvedTo": "@/components/article/blocks/EventFactInline",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/article/blocks/EventFactInline/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/blocks/EventFactInline/EventFactInline.tsx",
+        "dependencyTypes": ["local", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/ArticleBody.tsx",
+        "dependencyTypes": ["local", "export"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/article/ArticleBody/ArticleBody.tsx",
+    "to": "apps/web/src/components/article/blocks/QaBlock/index.ts",
+    "unresolvedTo": "@/components/article/blocks/QaBlock",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/article/blocks/QaBlock/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/blocks/QaBlock/QaBlock.tsx",
+        "dependencyTypes": ["local", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/QARow/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/QARow/QARow.tsx",
+        "dependencyTypes": ["local", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/ArticleBody.tsx",
+        "dependencyTypes": ["local", "export"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/article/ArticleBody/ArticleBody.tsx",
+    "to": "apps/web/src/components/article/blocks/TransferFactCard/index.ts",
+    "unresolvedTo": "@/components/article/blocks/TransferFactCard",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/article/blocks/TransferFactCard/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/blocks/TransferFactCard/TransferFactCard.tsx",
+        "dependencyTypes": ["local", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/ArticleBody.tsx",
+        "dependencyTypes": ["local", "export"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/article/ArticleBody/index.ts",
+    "to": "apps/web/src/components/article/ArticleBody/qaBlocksToTailSection.ts",
+    "unresolvedTo": "./qaBlocksToTailSection",
+    "dependencyTypes": ["local", "export"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/article/ArticleBody/qaBlocksToTailSection.ts",
+        "dependencyTypes": ["local", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/blocks/QaBlock/QaBlock.tsx",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/QARow/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/QARow/QARow.tsx",
+        "dependencyTypes": ["local", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/article/ArticleBody/index.ts",
+    "to": "apps/web/src/components/article/ArticleBody/QaTailSection.tsx",
+    "unresolvedTo": "./QaTailSection",
+    "dependencyTypes": ["local", "export"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/article/ArticleBody/QaTailSection.tsx",
+        "dependencyTypes": ["local", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/qaBlocksToTailSection.ts",
+        "dependencyTypes": ["local", "type-only", "import"]
+      },
+      {
+        "name": "apps/web/src/components/article/blocks/QaBlock/QaBlock.tsx",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/QARow/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/QARow/QARow.tsx",
+        "dependencyTypes": ["local", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/article/ArticleBody/QaTailSection.tsx",
+    "to": "apps/web/src/components/article/blocks/QaBlock/index.ts",
+    "unresolvedTo": "@/components/article/blocks/QaBlock",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/article/blocks/QaBlock/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/blocks/QaBlock/QaBlock.tsx",
+        "dependencyTypes": ["local", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/QARow/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/QARow/QARow.tsx",
+        "dependencyTypes": ["local", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/QaTailSection.tsx",
+        "dependencyTypes": ["local", "export"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/article/blocks/QaBlock/index.ts",
+    "to": "apps/web/src/components/article/blocks/QaBlock/QaGroupRapidFire.tsx",
+    "unresolvedTo": "./QaGroupRapidFire",
+    "dependencyTypes": ["local", "type-only", "export"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/article/blocks/QaBlock/QaGroupRapidFire.tsx",
+        "dependencyTypes": ["local", "type-only", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/blocks/QaBlock/QaBlock.tsx",
+        "dependencyTypes": ["local", "type-only", "import"]
+      },
+      {
+        "name": "apps/web/src/components/article/QARow/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/QARow/QARow.tsx",
+        "dependencyTypes": ["local", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "apps/web/src/components/article/ArticleBody/ArticleBody.tsx",
+        "dependencyTypes": ["local", "export"]
+      },
+      {
+        "name": "apps/web/src/components/article/blocks/QaBlock/index.ts",
+        "dependencyTypes": [
+          "aliased",
+          "aliased-tsconfig",
+          "aliased-tsconfig-paths",
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/article/blocks/QaBlock/QaBlock.tsx",
+    "to": "apps/web/src/components/article/blocks/QaBlock/QaGroupRapidFire.tsx",
+    "unresolvedTo": "./QaGroupRapidFire",
+    "dependencyTypes": ["local", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/article/blocks/QaBlock/QaGroupRapidFire.tsx",
+        "dependencyTypes": ["local", "import"]
+      },
+      {
+        "name": "apps/web/src/components/article/blocks/QaBlock/QaBlock.tsx",
+        "dependencyTypes": ["local", "type-only", "import"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/design-system/Button/button-styles.ts",
+    "to": "apps/web/src/components/design-system/Button/Button.tsx",
+    "unresolvedTo": "./Button",
+    "dependencyTypes": ["local", "type-only", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/design-system/Button/Button.tsx",
+        "dependencyTypes": ["local", "type-only", "import"]
+      },
+      {
+        "name": "apps/web/src/components/design-system/Button/button-styles.ts",
+        "dependencyTypes": ["local", "import"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/design-system/UpLink/up-link-air.ts",
+    "to": "apps/web/src/components/design-system/UpLink/UpLink.tsx",
+    "unresolvedTo": "./UpLink",
+    "dependencyTypes": ["local", "type-only", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/design-system/UpLink/UpLink.tsx",
+        "dependencyTypes": ["local", "type-only", "import"]
+      },
+      {
+        "name": "apps/web/src/components/design-system/UpLink/up-link-air.ts",
+        "dependencyTypes": ["local", "import"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/search/SearchFilters.tsx",
+    "to": "apps/web/src/components/search/SearchInterface.tsx",
+    "unresolvedTo": "./SearchInterface",
+    "dependencyTypes": ["local", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/search/SearchInterface.tsx",
+        "dependencyTypes": ["local", "import"]
+      },
+      {
+        "name": "apps/web/src/components/search/SearchFilters.tsx",
+        "dependencyTypes": ["local", "import"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/search/SearchInterface.tsx",
+    "to": "apps/web/src/components/search/SearchResults.tsx",
+    "unresolvedTo": "./SearchResults",
+    "dependencyTypes": ["local", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/search/SearchResults.tsx",
+        "dependencyTypes": ["local", "import"]
+      },
+      {
+        "name": "apps/web/src/components/search/SearchInterface.tsx",
+        "dependencyTypes": ["local", "type-only", "import"]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "apps/web/src/components/search/SearchResult.tsx",
+    "to": "apps/web/src/components/search/SearchInterface.tsx",
+    "unresolvedTo": "./SearchInterface",
+    "dependencyTypes": ["local", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "apps/web/src/components/search/SearchInterface.tsx",
+        "dependencyTypes": ["local", "import"]
+      },
+      {
+        "name": "apps/web/src/components/search/SearchResults.tsx",
+        "dependencyTypes": ["local", "import"]
+      },
+      {
+        "name": "apps/web/src/components/search/SearchResult.tsx",
+        "dependencyTypes": ["local", "import"]
+      }
+    ]
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/brand-token-mirrors.test.ts",
+    "to": "apps/web/src/components/design-system/HighlighterStroke/strokes.ts",
+    "unresolvedTo": "@/components/design-system/HighlighterStroke/strokes",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/brand-token-mirrors.test.ts",
+    "to": "apps/web/src/components/share/constants.ts",
+    "unresolvedTo": "@/components/share/constants",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/mappers/match.mapper.test.ts",
+    "to": "apps/web/src/components/match/match.fixtures.ts",
+    "unresolvedTo": "@/components/match/match.fixtures",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/mappers/match.mapper.test.ts",
+    "to": "apps/web/src/components/match/test-narrowing.ts",
+    "unresolvedTo": "@/components/match/test-narrowing",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/mappers/match.mapper.test.ts",
+    "to": "apps/web/src/components/match/types.ts",
+    "unresolvedTo": "@/components/match/types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/mappers/match.mapper.ts",
+    "to": "apps/web/src/components/match/types.ts",
+    "unresolvedTo": "@/components/match/types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/og/share-card.tsx",
+    "to": "apps/web/src/components/share/constants.ts",
+    "unresolvedTo": "@/components/share/constants",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/portable-text/segmentArticleBody.ts",
+    "to": "apps/web/src/components/article/blocks/TransferFact/types.ts",
+    "unresolvedTo": "@/components/article/blocks/TransferFact/types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/repositories/event.repository.ts",
+    "to": "apps/web/src/components/event/event-type-style.ts",
+    "unresolvedTo": "@/components/event/event-type-style",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/server/match-data.ts",
+    "to": "apps/web/src/components/home/FirstTeamsBlock/first-teams.ts",
+    "unresolvedTo": "@/components/home/FirstTeamsBlock/first-teams",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/server/match-data.ts",
+    "to": "apps/web/src/components/match/transform.ts",
+    "unresolvedTo": "@/components/match/transform",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/server/match-data.ts",
+    "to": "apps/web/src/components/match/types.ts",
+    "unresolvedTo": "@/components/match/types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/utils/article-related-items.test.ts",
+    "to": "apps/web/src/components/related/types.ts",
+    "unresolvedTo": "@/components/related/types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/utils/article-related-items.ts",
+    "to": "apps/web/src/components/related/types.ts",
+    "unresolvedTo": "@/components/related/types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/utils/card-subject-artefact.tsx",
+    "to": "apps/web/src/components/design-system/index.ts",
+    "unresolvedTo": "@/components/design-system",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/utils/match-display.ts",
+    "to": "apps/web/src/components/match/MatchStatusBadge/index.ts",
+    "unresolvedTo": "@/components/match/MatchStatusBadge",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/web/src/lib/utils/match-display.ts",
+    "to": "apps/web/src/components/match/types.ts",
+    "unresolvedTo": "@/components/match/types",
+    "dependencyTypes": [
+      "aliased",
+      "aliased-tsconfig",
+      "aliased-tsconfig-paths",
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-not-to-components-or-app"
+    }
+  }
+]

@@ -15,7 +15,10 @@
     "lint:md": "markdownlint-cli2",
     "lint:doc-paths": "node scripts/check-doc-paths.mjs",
     "lint:prose-rules": "node scripts/check-prose-rules.mjs",
-    "test:doc-paths": "node --test scripts/check-doc-paths.test.mjs scripts/check-prose-rules.test.mjs",
+    "lint:borders": "node scripts/check-borders.mjs",
+    "lint:ratchet": "node scripts/check-ratchet.mjs",
+    "borders:shrink": "depcruise apps packages scripts/sanity-ops --config .dependency-cruiser.cjs --ts-config apps/web/tsconfig.json --baseline .dependency-cruiser-known-violations.json --baseline-mode shrink-only && prettier --write .dependency-cruiser-known-violations.json",
+    "test:doc-paths": "node --test scripts/check-doc-paths.test.mjs scripts/check-prose-rules.test.mjs scripts/check-ratchet.test.mjs",
     "knip": "knip --include dependencies,devDependencies,optionalPeerDependencies,unlisted,binaries",
     "knip:code": "knip",
     "prepare": "husky"
@@ -23,6 +26,7 @@
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
     "@commitlint/config-conventional": "21.2.4",
+    "dependency-cruiser": "18.9.0",
     "eslint": "10.15.0",
     "husky": "9.1.7",
     "knip": "6.47.0",
