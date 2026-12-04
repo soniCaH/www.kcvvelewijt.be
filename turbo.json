@@ -40,6 +40,8 @@
         "$TURBO_ROOT$/scripts/check-borders.mjs",
         "$TURBO_ROOT$/scripts/check-ratchet.mjs",
         "$TURBO_ROOT$/scripts/ratchet-lists.json",
+        "$TURBO_ROOT$/apps/web/eslint-suppressions.json",
+        "$TURBO_ROOT$/apps/api/eslint-suppressions.json",
         "$TURBO_ROOT$/scripts/no-mock-own-module.mjs",
         "$TURBO_ROOT$/packages/*/package.json"
       ]

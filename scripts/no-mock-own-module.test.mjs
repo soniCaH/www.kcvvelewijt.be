@@ -28,6 +28,12 @@ const OWN = [
   "vi.mock(`./helper`);",
   'vi.mock(import("./helper"));',
   'vi.doMock("@/lib/effect/runtime", () => ({}));',
+  "vi.mock(`@/lib/repositories/${repo}.repository`);",
+  "vi.mock(`./${name}`);",
+  'vi.mock("./helper" as const);',
+  'vi.mock("./helper" satisfies string);',
+  'sb.mock(import("../src/lib/env/client.ts"), { spy: true });',
+  'sb.mock("@/lib/env/client");',
   'vi.mock(\n  "@/lib/repositories/team.repository",\n  () => ({}),\n);',
 ];
 
@@ -42,6 +48,10 @@ const THIRD_PARTY = [
   'vi.mock("yet-another-react-lightbox/plugins/zoom");',
   'vi.mock("node:fs");',
   'vi.mock(import("next/headers"));',
+  "vi.mock(`next/${name}`);",
+  'vi.mock("next/navigation" as const);',
+  'sb.mock("next/navigation", { spy: true });',
+  "vi.mock(`${base}/helper`);",
   'vi.doMock("server-only", () => ({}));',
   "vi.mock(variable);",
   'vi.fn("./helper");',

@@ -1,4 +1,9 @@
 {
+  ".storybook/preview.ts": {
+    "kcvv/no-mock-own-module": {
+      "count": 1
+    }
+  },
   "src/app/(landing)/(home)/page.test.tsx": {
     "kcvv/no-mock-own-module": {
       "count": 7

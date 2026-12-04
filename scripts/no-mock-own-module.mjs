@@ -10,25 +10,36 @@
 //
 // shortcut: "own" is decided by the specifier text (`./`, `../`, `/`, `@/`, `@kcvv/`, and the web
 // test aliases), not by resolving it. A new path alias must be added to OWN_SPECIFIER. Only the
-// `vi` object is read; `const { mock } = vi` or `vitest.mock(...)` is not.
+// `vi` and `sb` (Storybook's `sb.mock`) objects are read; `const { mock } = vi` or `vitest.mock(...)`
+// is not, and neither is a first argument that is a plain variable. A template literal is judged by
+// its fixed start (`@/lib/${name}` is ours), a `as const` or `satisfies` cast is looked through.
 const OWN_SPECIFIER =
   /^(\.{1,2}(\/|$)|\/|@\/|@kcvv\/|@test-fixtures\/|@test-storybook\/)/;
 
-// The string a mock names: `"./a"`, a template without expressions, or `import("./a")`.
+// The string a mock names: `"./a"`, `import("./a")`, a template (its fixed start when it has
+// expressions), with a `as const`, `satisfies` or `!` wrapper looked through.
 const specifierOf = (argument) => {
   if (argument?.type === "ImportExpression")
     return specifierOf(argument.source);
+  if (
+    argument?.type === "TSAsExpression" ||
+    argument?.type === "TSSatisfiesExpression" ||
+    argument?.type === "TSNonNullExpression"
+  )
+    return specifierOf(argument.expression);
   if (argument?.type === "Literal" && typeof argument.value === "string")
     return argument.value;
-  if (argument?.type === "TemplateLiteral" && argument.expressions.length === 0)
+  if (argument?.type === "TemplateLiteral")
     return argument.quasis[0].value.cooked;
   return null;
 };
 
-const isViMockCall = ({ callee }) =>
+const MOCKERS = new Set(["vi", "sb"]);
+
+const isMockCall = ({ callee }) =>
   callee.type === "MemberExpression" &&
   callee.object.type === "Identifier" &&
-  callee.object.name === "vi" &&
+  MOCKERS.has(callee.object.name) &&
   !callee.computed &&
   (callee.property.name === "mock" || callee.property.name === "doMock");
 
@@ -39,18 +50,22 @@ export const noMockOwnModule = {
     schema: [],
     messages: {
       ownModule:
-        "`vi.{{method}}` of `{{specifier}}`: a test never fakes a module this repo owns. Run the real module and fake the edge below it (the Sanity client library, the network, a third-party widget). Rule: docs/agents/testing-ops.md, #3968.",
+        "`{{caller}}.{{method}}` of `{{specifier}}`: a test never fakes a module this repo owns. Run the real module and fake the edge below it (the Sanity client library, the network, a third-party widget). Rule: docs/agents/testing-ops.md, #3968.",
     },
   },
   create: (context) => ({
     CallExpression: (node) => {
-      if (!isViMockCall(node)) return;
+      if (!isMockCall(node)) return;
       const specifier = specifierOf(node.arguments[0]);
       if (specifier === null || !OWN_SPECIFIER.test(specifier)) return;
       context.report({
         node: node.arguments[0],
         messageId: "ownModule",
-        data: { method: node.callee.property.name, specifier },
+        data: {
+          caller: node.callee.object.name,
+          method: node.callee.property.name,
+          specifier,
+        },
       });
     },
   }),
