@@ -46,6 +46,8 @@ export default defineConfig({
       exclude: [
         "**/*.stories.*",
         "src/stories/**",
+        // Helpers of `<module>/tests/` (#3967): test code, never product code.
+        "src/**/tests/**",
         "**/*.mocks.ts",
         // Story and test data, never logic: a story-only decorator in one
         // showed as 0% on the #3925 patch.

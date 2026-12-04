@@ -1,0 +1,3845 @@
+[
+  {
+    "type": "module",
+    "from": "apps/web/src/components/analytics/EmptyStateUndoTracker.test.tsx",
+    "to": "apps/web/src/components/analytics/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/analytics/ErrorAnalytics.test.tsx",
+    "to": "apps/web/src/components/analytics/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/analytics/PageViewTracker.test.tsx",
+    "to": "apps/web/src/components/analytics/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/analytics/TrackInView.test.tsx",
+    "to": "apps/web/src/components/analytics/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/ArticleBody/ArticleBody.serializer-completeness.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/ArticleBody/ArticleBody.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/ArticleBody/QaTailSection.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/ArticleBody/qaBlocksToTailSection.test.ts",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/ArticleBody/resolvePullQuoteSpeaker.test.ts",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/ArticleBodyMotion/ArticleBodyMotion.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/ArticleCredits/ArticleCredits.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/ArticleCtaAnalytics/ArticleCtaAnalytics.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/ArticleCtaBand/ArticleCtaBand.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/ArticleMetadata/ArticleMetadata.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/CategoryFilters/CategoryFilters.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/EditorialHero/EditorialHero.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/EditorialHero/to-editorial-hero-props.test.ts",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/NewsCard/NewsCard.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/QARow/QARow.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/SubjectAttribution/resolveSubject.test.ts",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/VideoBlock/VideoBlock.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/VideoBlock/parseEmbedUrl.test.ts",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/DocumentGroup/DocumentGroup.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/DocumentGroup/documentLayout.test.ts",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/EventDetailBlock/EventDetailBlock.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/EventFact/format-time-range.test.ts",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/EventFact/types.test.ts",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/EventFactInline/EventFactInline.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/HtmlTableBlock/HtmlTableBlock.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/HtmlTableBlock/HtmlTableView.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/InfoBox/InfoBox.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/MatchGoalsBlock/MatchGoalsBlock.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/QaBlock/QaBlock.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/QaBlock/QaGroupRapidFire.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/TransferFact/types.test.ts",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/article/blocks/TransferFactCard/TransferFactCard.test.tsx",
+    "to": "apps/web/src/components/article/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/calendar/CalendarAgenda/CalendarAgenda.test.tsx",
+    "to": "apps/web/src/components/calendar/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/calendar/CalendarMonth/CalendarMonth.test.tsx",
+    "to": "apps/web/src/components/calendar/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/calendar/CalendarSubscribePanel/CalendarSubscribePanel.test.tsx",
+    "to": "apps/web/src/components/calendar/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/calendar/CalendarWeek/CalendarWeek.test.tsx",
+    "to": "apps/web/src/components/calendar/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/calendar/CalendarWidget/CalendarWidget.test.tsx",
+    "to": "apps/web/src/components/calendar/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/calendar/calendar-analytics.test.ts",
+    "to": "apps/web/src/components/calendar/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/club/ClubEditorialHub/ClubEditorialHub.test.tsx",
+    "to": "apps/web/src/components/club/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/club/ContactPage/ContactPage.test.tsx",
+    "to": "apps/web/src/components/club/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/club/ContactPage/MapEmbed.test.tsx",
+    "to": "apps/web/src/components/club/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/club/MembershipForm/MembershipForm.test.tsx",
+    "to": "apps/web/src/components/club/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/club/MembershipForm/TurnstileWidget.test.tsx",
+    "to": "apps/web/src/components/club/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/club/SiteContents/SiteContents.test.tsx",
+    "to": "apps/web/src/components/club/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/club/SiteContents/SiteContentsAnalytics.test.tsx",
+    "to": "apps/web/src/components/club/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/darts/DartsSignup/DartsSignup.test.tsx",
+    "to": "apps/web/src/components/darts/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/Alert/Alert.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/Alert/AlertBadge.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/BracketAffordance/BracketAffordance.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/Button/Button.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/ClippedCard/ClippedCard.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/Crest/Crest.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/CtaBand/CtaBand.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/Divider/Divider.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/DownloadButton/DownloadButton.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/DropCapParagraph/DropCapParagraph.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/EditorialByline/EditorialByline.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/EditorialHeading/EditorialHeading.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/EditorialHeroShell/EditorialHeroShell.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/EditorialKicker/EditorialKicker.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/EditorialLead/EditorialLead.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/EditorialLink/EditorialLink.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/EmptyState/EmptyState.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/EndMark/EndMark.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/ErrorState/ErrorState.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/ExternalMark/ExternalMark.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/FilterTabs/FilterTabs.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/HeightGrow/HeightGrow.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/HighlighterStroke/HighlighterStroke.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/HorizontalSlider/HorizontalSlider.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/Input/Input.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/JerseyIllustration/JerseyIllustration.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/JerseyIllustration/jersey-shirt-pattern.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/JerseyIllustration/player-figure-variant.test.ts",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/JerseyShirt/JerseyShirt.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/Label/Label.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/LeaderDotRow/LeaderDotRow.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/LinkButton/LinkButton.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/LinkPendingDots/LinkPendingDots.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/LoadMoreFooter/LoadMoreFooter.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/LoadingAnnouncement/LoadingAnnouncement.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/MonoLabel/MonoLabel.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/MonoLabelRow/MonoLabelRow.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/NumberDisplay/NumberDisplay.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/PageContainer/PageContainer.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/PullQuote/PullQuote.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/QASectionDivider/QASectionDivider.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/QuoteMark/QuoteMark.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/RemovableChip/RemovableChip.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/RoundAvatar/RoundAvatar.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/ScrollHint/ScrollArrowButton.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/ScrollHint/ScrollOverlay.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/ScrollHint/ScrollRail.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/ScrollHint/useScrollHint.test.ts",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/SectionHeader/SectionHeader.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/SectionKicker/SectionKicker.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/SectionNavChip/SectionNavChip.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/SectionStack/SectionStack.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/SectionTransition/SectionTransition.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/Select/Select.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/Skeleton/Skeleton.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/Spinner/Spinner.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/StampBadge/StampBadge.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/StripedSeam/StripedSeam.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/SubjectAvatar/SubjectAvatar.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/SubjectAvatar/SubjectAvatarCluster.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/TapeStrip/TapeStrip.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/TapedCard/TapedCard.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/TapedCardGrid/TapedCardGrid.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/TapedFigure/TapedFigure.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/Textarea/Textarea.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/TextareaCounter/TextareaCounter.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/UpLink/UpLink.test.tsx",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/_internal/field-vr-focus.test.ts",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/design-system/press-down.test.ts",
+    "to": "apps/web/src/components/design-system/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/editorial/EditorialHubAnalytics/EditorialHubAnalytics.test.tsx",
+    "to": "apps/web/src/components/editorial/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/editorial/EditorialHubCard/EditorialHubCard.test.tsx",
+    "to": "apps/web/src/components/editorial/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/event/EventHero/EventHero.test.tsx",
+    "to": "apps/web/src/components/event/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/event/EventMonthList/EventMonthList.test.tsx",
+    "to": "apps/web/src/components/event/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/event/EventMonthList/group-events-by-month.test.ts",
+    "to": "apps/web/src/components/event/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/event/EventViewTracker/EventViewTracker.test.tsx",
+    "to": "apps/web/src/components/event/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/event/EventsBrowser/EventsBrowser.test.tsx",
+    "to": "apps/web/src/components/event/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/event/TicketStub/TicketStub.test.tsx",
+    "to": "apps/web/src/components/event/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/gallery/GalleryCard/GalleryCard.test.tsx",
+    "to": "apps/web/src/components/gallery/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/gallery/GalleryLightbox/GalleryLightbox.chunk-failure.test.tsx",
+    "to": "apps/web/src/components/gallery/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/gallery/GalleryLightbox/GalleryLightbox.lazy.test.tsx",
+    "to": "apps/web/src/components/gallery/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/gallery/GalleryLightbox/GalleryLightbox.test.tsx",
+    "to": "apps/web/src/components/gallery/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/ClubshopBanner/ClubshopBanner.test.tsx",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/FeaturedEventBand/FeaturedEventBand.test.tsx",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/FeaturedEventBand/to-featured-event.test.ts",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/FeaturedUitgelichtRow/FeaturedUitgelichtRow.test.tsx",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/FirstTeamsBlock/FirstTeamsBlock.test.tsx",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/FirstTeamsBlock/first-teams-analytics.test.ts",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/FirstTeamsBlock/first-teams.test.ts",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/FirstTeamsBlock/placeholder-rule.test.ts",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/HomepageAnalytics/HomepageAnalytics.test.tsx",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/IdentityBand/IdentityBand.test.tsx",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/MatchbalBand/MatchbalBand.test.tsx",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/MatchbalBand/matchbal-band.test.ts",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/NewsGrid/NewsGrid.test.tsx",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/SponsorsSection/SponsorsSection.test.tsx",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/UpcomingMatches/UpcomingMatches.test.tsx",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/UpcomingMatches/upcoming-matches-analytics.test.ts",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/home/YouthSection/YouthSection.test.tsx",
+    "to": "apps/web/src/components/home/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/hulp/HulpFinder/ContactCard.test.tsx",
+    "to": "apps/web/src/components/hulp/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/hulp/HulpFinder/HulpFinder.test.tsx",
+    "to": "apps/web/src/components/hulp/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/hulp/HulpFinder/QuestionCard.test.tsx",
+    "to": "apps/web/src/components/hulp/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/hulp/HulpFinder/categoryMeta.test.ts",
+    "to": "apps/web/src/components/hulp/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/hulp/HulpFinder/resolveContact.test.ts",
+    "to": "apps/web/src/components/hulp/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/hulp/HulpFinder/split-display-name.test.ts",
+    "to": "apps/web/src/components/hulp/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/hulp/TeamCard/TeamCard.test.tsx",
+    "to": "apps/web/src/components/hulp/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/jeugd/JeugdCtaBand/JeugdCtaBand.test.tsx",
+    "to": "apps/web/src/components/jeugd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/jeugd/JeugdEditorialGrid/JeugdEditorialGrid.test.tsx",
+    "to": "apps/web/src/components/jeugd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/jeugd/JeugdVisie/JeugdVisie.test.tsx",
+    "to": "apps/web/src/components/jeugd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/AccentStrip/AccentStrip.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/CookieConsentBanner/CookieConsentBanner.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/GoogleTagManagerLoader/GoogleTagManagerLoader.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/HashHistorySync/HashHistorySync.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/MatchStrip/MatchStrip.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/MatchStrip/MatchStripSkeleton.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/MatchStrip/MatchStripView.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/NavTakeover/NavTakeover.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/PageHero/PageHero.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/PageHero/PageHeroSkeleton.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/PreviewBanner/PreviewBanner.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/ScrollToTop/ScrollToTop.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/SiteFooter/FooterAnalytics.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/SiteFooter/SiteFooter.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/SiteFooter/footerLinks.test.ts",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/SiteHeader/SiteHeader.test.tsx",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/menuItems.test.ts",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/layout/nav-reachability.test.ts",
+    "to": "apps/web/src/components/layout/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/match/MatchEvents/MatchEvents.test.tsx",
+    "to": "apps/web/src/components/match/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/match/MatchEventsSection/MatchEventsSection.test.tsx",
+    "to": "apps/web/src/components/match/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/match/MatchHero/MatchHero.test.tsx",
+    "to": "apps/web/src/components/match/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/match/MatchHero/MatchHero.travel.test.tsx",
+    "to": "apps/web/src/components/match/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/match/MatchLineup/MatchLineup.test.tsx",
+    "to": "apps/web/src/components/match/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/match/MatchLineupSection/MatchLineupSection.test.tsx",
+    "to": "apps/web/src/components/match/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/match/MatchPracticalAnalytics/MatchPracticalAnalytics.test.tsx",
+    "to": "apps/web/src/components/match/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/match/MatchStandingsSection/MatchStandingsSection.test.tsx",
+    "to": "apps/web/src/components/match/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/match/MatchStatusBadge/MatchStatusBadge.test.tsx",
+    "to": "apps/web/src/components/match/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/match/MatchTravelLink/MatchTravelLink.test.tsx",
+    "to": "apps/web/src/components/match/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/match/MatchdaySponsor/MatchdaySponsor.test.tsx",
+    "to": "apps/web/src/components/match/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/match/transform.test.ts",
+    "to": "apps/web/src/components/match/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/ClubBook/ClubBook.test.tsx",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/ClubBook/PdfButton.test.tsx",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/ClubBook/club-book.fixture.test.ts",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/ClubBook/club-book.test.ts",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/ClubBook/open-row.test.ts",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/HubSearch/HubSearch.test.tsx",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/HubSearch/hub-search.test.ts",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/OrganigramExplorer/OrganigramExplorer.test.tsx",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/OrganigramExplorer/OrganigramOverview.test.tsx",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/OrganigramExplorer/VolledigOrganigram.test.tsx",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/OrganigramExplorer/card-state.test.ts",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/OrganigramExplorer/spotlight-tree.test.ts",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/OrganigramHero/OrganigramHero.test.tsx",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/OrganigramHero/structure-index.test.ts",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/organigram/OrganigramSectionNav/OrganigramSectionNav.test.tsx",
+    "to": "apps/web/src/components/organigram/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/player/BioBlock/BioBlock.test.tsx",
+    "to": "apps/web/src/components/player/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/player/PlayerHero/PlayerHero.test.tsx",
+    "to": "apps/web/src/components/player/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/player/QuotesBlock/QuotesBlock.test.tsx",
+    "to": "apps/web/src/components/player/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/related/RelatedRow/RelatedRow.analytics.test.tsx",
+    "to": "apps/web/src/components/related/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/related/RelatedRow/RelatedRow.test.tsx",
+    "to": "apps/web/src/components/related/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/related/mergeRelatedRow.test.ts",
+    "to": "apps/web/src/components/related/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/scheurkalender/PosterPrintScale.test.tsx",
+    "to": "apps/web/src/components/scheurkalender/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/scheurkalender/PrintButton.test.tsx",
+    "to": "apps/web/src/components/scheurkalender/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/scheurkalender/PrintDate.test.tsx",
+    "to": "apps/web/src/components/scheurkalender/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/scheurkalender/ScheurkalenderPage.test.tsx",
+    "to": "apps/web/src/components/scheurkalender/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/SearchAnswerCard.test.tsx",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/SearchFilters.test.tsx",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/SearchForm.test.tsx",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/SearchInterface.test.tsx",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/SearchMasthead.test.tsx",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/SearchNoResultsCard.test.tsx",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/SearchPreSearchCard.test.tsx",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/SearchRelated.test.tsx",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/SearchResult.test.tsx",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/SearchResults.test.tsx",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/index.test.ts",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/search-field-styles.test.ts",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/search-form-vr-focus.test.ts",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/search/useSemanticAugment.test.ts",
+    "to": "apps/web/src/components/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/seo/JsonLd.test.tsx",
+    "to": "apps/web/src/components/seo/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/FullTimeTemplate/FullTimeTemplate.test.tsx",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/GoalKcvvTemplate/GoalKcvvTemplate.test.tsx",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/GoalOpponentTemplate/GoalOpponentTemplate.test.tsx",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/HalftimeTemplate/HalftimeTemplate.test.tsx",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/KickoffTemplate/KickoffTemplate.test.tsx",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/SharePage/SharePage.test.tsx",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/SquarePreGameTemplate/SquarePreGameTemplate.test.tsx",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/SquareResultTemplate/SquareResultTemplate.test.tsx",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/looks/AfficheLook.test.tsx",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/looks/PlakboekLook.test.tsx",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/looks/block-layout.test.ts",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/looks/share-content.test.ts",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/shared/ShareFrame.test.tsx",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/shared/ShareSponsor.test.tsx",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/share/shared/theme.test.ts",
+    "to": "apps/web/src/components/share/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/FeaturedSponsorCard/FeaturedSponsorCard.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/HoofdSponsorTile/HoofdSponsorTile.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/PackageExplainer/PackageExplainer.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/SponsorCtaBand/SponsorCtaBand.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/SponsorHero/SponsorHero.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/SponsorTiers/SponsorTiers.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/SponsorTile/SponsorTile.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/SponsorWallTracker/SponsorWallTracker.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/SponsorWallTracker/wall-clicks.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/SponsorWallTracker/wall-impressions.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/SponsorsAnalytics/SponsorsAnalytics.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/SponsorsBlock/SponsorsBlock.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/SponsorsPage/SponsorsPage.test.tsx",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/formatSponsorAlt.test.ts",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/selectFeaturedSponsor.test.ts",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/sponsors/sortByTierThenName.test.ts",
+    "to": "apps/web/src/components/sponsors/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/staff/StaffHero/StaffHero.test.tsx",
+    "to": "apps/web/src/components/staff/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/staff/StaffRoles/StaffRoles.test.tsx",
+    "to": "apps/web/src/components/staff/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/CompetitiveStatusLine/CompetitiveStatusLine.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/SquadGrid/PersonCardRun.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/SquadGrid/PlayerCard.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/SquadGrid/SquadGrid.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/StandingsSection/StandingsSection.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/StandingsTable/StandingsTable.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/TeamEditorial/TeamEditorial.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/TeamEnrolmentCta/TeamEnrolmentCta.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/TeamFlagship/TeamFlagship.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/TeamHero/TeamHero.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/TeamHero/TeamPhotoLightbox.chunk-failure.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/TeamMatchesSection/TeamAgendaRow.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/TeamMatchesSection/TeamMatchesSection.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/TeamMatchesSection/match-visibility.test.ts",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/TeamStaff/TeamStaff.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/team/YouthDirectory/YouthDirectory.test.tsx",
+    "to": "apps/web/src/components/team/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/travel/Travel.test.tsx",
+    "to": "apps/web/src/components/travel/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/travel/TravelDestination.test.tsx",
+    "to": "apps/web/src/components/travel/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/components/travel/TravelSources.test.tsx",
+    "to": "apps/web/src/components/travel/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-components-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/analytics/empty-state-undo-attrs.test.ts",
+    "to": "apps/web/src/lib/analytics/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/analytics/field-names.test.ts",
+    "to": "apps/web/src/lib/analytics/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/analytics/gtm-consent.test.ts",
+    "to": "apps/web/src/lib/analytics/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/analytics/sanitize-query.test.ts",
+    "to": "apps/web/src/lib/analytics/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/analytics/sponsor-attrs.test.ts",
+    "to": "apps/web/src/lib/analytics/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/analytics/track-event.test.ts",
+    "to": "apps/web/src/lib/analytics/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/brand-token-mirrors.test.ts",
+    "to": "apps/web/src/lib/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/effect/classify-bff-failure.test.ts",
+    "to": "apps/web/src/lib/effect/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/effect/degrade-if-permanent.test.ts",
+    "to": "apps/web/src/lib/effect/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/effect/runtime.test.ts",
+    "to": "apps/web/src/lib/effect/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/effect/services/BffService.test.ts",
+    "to": "apps/web/src/lib/effect/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/env/client.test.ts",
+    "to": "apps/web/src/lib/env/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/env/server.test.ts",
+    "to": "apps/web/src/lib/env/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/icons.redesign.test.tsx",
+    "to": "apps/web/src/lib/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/image/sanity-image-loader.test.ts",
+    "to": "apps/web/src/lib/image/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/image/sanity-image.test.tsx",
+    "to": "apps/web/src/lib/image/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/mappers/match.mapper.test.ts",
+    "to": "apps/web/src/lib/mappers/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/og/share-card.test.tsx",
+    "to": "apps/web/src/lib/og/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/portable-text/findPullquoteText.test.ts",
+    "to": "apps/web/src/lib/portable-text/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/portable-text/segmentArticleBody.test.ts",
+    "to": "apps/web/src/lib/portable-text/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/article.repository.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/event.repository.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/form-routing.repository.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/homepage.repository.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/image-cdn-params.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/jeugd-landing-page.repository.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/page.repository.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/player.repository.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/preview-detail-reads.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/responsibility.repository.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/sponsor.repository.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/staff.repository.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/repositories/team.repository.test.ts",
+    "to": "apps/web/src/lib/repositories/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/responsibility-utils.test.ts",
+    "to": "apps/web/src/lib/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/sanity/client.test.ts",
+    "to": "apps/web/src/lib/sanity/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/sanity/fetch-groq.test.ts",
+    "to": "apps/web/src/lib/sanity/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/sanity/images.test.ts",
+    "to": "apps/web/src/lib/sanity/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/sanity/portable-text-bridge.test.ts",
+    "to": "apps/web/src/lib/sanity/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/seo/article-jsonld.test.ts",
+    "to": "apps/web/src/lib/seo/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/seo/jsonld.test.ts",
+    "to": "apps/web/src/lib/seo/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/seo/legacy-redirect.test.ts",
+    "to": "apps/web/src/lib/seo/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/seo/page-metadata.test.ts",
+    "to": "apps/web/src/lib/seo/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/server/match-data.test.ts",
+    "to": "apps/web/src/lib/server/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/server/short-link-click.test.ts",
+    "to": "apps/web/src/lib/server/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/server/short-links.test.ts",
+    "to": "apps/web/src/lib/server/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/short-links/top-level-names.test.ts",
+    "to": "apps/web/src/lib/short-links/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/article-related-items.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/article-type-label.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/card-subject-artefact.test.tsx",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/cn.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/competitive-block-state.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/dates.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/empty-state-copy.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/event-datetime.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/event-hero-format.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/event-ics.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/event-uid.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/group-teams.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/ical.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/initials.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/is-safe-href.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/match-display.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/match-youth-team.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/pagination.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/psd-id.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/reading-time.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/resolve-internal-link-href.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/safe-decode.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/same-page-anchor.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/scroll-into-view.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/season.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/site-contents.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/slugify.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/team-display-name.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/team-href.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/web/src/lib/utils/travel.test.ts",
+    "to": "apps/web/src/lib/utils/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-test-location"
+    }
+  },
+  {
+    "type": "pair",
+    "from": "apps/web/src/lib/effect",
+    "to": "apps/web/src/lib/server",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-sibling-modules"
+    }
+  },
+  {
+    "type": "pair",
+    "from": "apps/web/src/lib/repositories",
+    "to": "apps/web/src/lib/utils",
+    "rule": {
+      "severity": "error",
+      "name": "web-lib-sibling-modules"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/auth/bff-key.workerd.test.ts",
+    "to": "apps/api/src/auth/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/cache/daily-ceiling.test.ts",
+    "to": "apps/api/src/cache/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/cache/kv-cache-live.workerd.test.ts",
+    "to": "apps/api/src/cache/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/cache/kv-cache.test.ts",
+    "to": "apps/api/src/cache/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/config.test.ts",
+    "to": "apps/api/src/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/config.workerd.test.ts",
+    "to": "apps/api/src/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/email/resend.test.ts",
+    "to": "apps/api/src/email/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/forms/darts-emails.test.ts",
+    "to": "apps/api/src/forms/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/forms/darts-emails.workerd.test.ts",
+    "to": "apps/api/src/forms/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/forms/membership-emails.test.ts",
+    "to": "apps/api/src/forms/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/forms/membership-rules.test.ts",
+    "to": "apps/api/src/forms/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/forms/turnstile.test.ts",
+    "to": "apps/api/src/forms/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/handlers/darts.test.ts",
+    "to": "apps/api/src/handlers/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/handlers/error-mapping.test.ts",
+    "to": "apps/api/src/handlers/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/handlers/forms.test.ts",
+    "to": "apps/api/src/handlers/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/handlers/matches-stampede.workerd.test.ts",
+    "to": "apps/api/src/handlers/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/handlers/matches.test.ts",
+    "to": "apps/api/src/handlers/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/handlers/opponent.test.ts",
+    "to": "apps/api/src/handlers/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/handlers/ranking.test.ts",
+    "to": "apps/api/src/handlers/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/handlers/related.test.ts",
+    "to": "apps/api/src/handlers/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/handlers/search.test.ts",
+    "to": "apps/api/src/handlers/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/index.scheduled.test.ts",
+    "to": "apps/api/src/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/index.test.ts",
+    "to": "apps/api/src/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/lint/no-json-cast-rule.test.ts",
+    "to": "apps/api/src/lint/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/errors.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/fetch-json.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/gate-do.workerd.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/gate-logic.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/incident.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/job-alert.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/match-team-index.workerd.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/opponent.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/schemas-player-team.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/schemas.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/service.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/slack-alert.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/transforms.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/unknown-id-ceilings.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/venue.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/psd/wall-clock.test.ts",
+    "to": "apps/api/src/psd/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/reconciliation.test.ts",
+    "to": "apps/api/src/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/sanity/config.test.ts",
+    "to": "apps/api/src/sanity/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/sanity/form-routing-query.test.ts",
+    "to": "apps/api/src/sanity/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/sanity/mutation.test.ts",
+    "to": "apps/api/src/sanity/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/sanity/projection.test.ts",
+    "to": "apps/api/src/sanity/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/search/ai-answer.test.ts",
+    "to": "apps/api/src/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/search/article-projection.test.ts",
+    "to": "apps/api/src/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/search/embedding.test.ts",
+    "to": "apps/api/src/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/search/index-queries.test.ts",
+    "to": "apps/api/src/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/search/prune-outcome.test.ts",
+    "to": "apps/api/src/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/search/related-handler.test.ts",
+    "to": "apps/api/src/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/search/sanity-index-sync.test.ts",
+    "to": "apps/api/src/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/search/search-handler.test.ts",
+    "to": "apps/api/src/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/search/vectorize.test.ts",
+    "to": "apps/api/src/search/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/sync/birthday-post.test.ts",
+    "to": "apps/api/src/sync/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/sync/cleanup-outcome.test.ts",
+    "to": "apps/api/src/sync/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/sync/image-upload-utils.test.ts",
+    "to": "apps/api/src/sync/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/sync/psd-sanity-sync.test.ts",
+    "to": "apps/api/src/sync/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/sync/psd-team-client.test.ts",
+    "to": "apps/api/src/sync/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/sync/run-sync.test.ts",
+    "to": "apps/api/src/sync/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/sync/staff-gaps-check.test.ts",
+    "to": "apps/api/src/sync/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/test-helpers/wrangler-workerd-test-config-parity.test.ts",
+    "to": "apps/api/src/test-helpers/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/webhooks/darts-paid-handler.test.ts",
+    "to": "apps/api/src/webhooks/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/webhooks/index-handler.test.ts",
+    "to": "apps/api/src/webhooks/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/webhooks/sanity-signature.test.ts",
+    "to": "apps/api/src/webhooks/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/webhooks/schemas.test.ts",
+    "to": "apps/api/src/webhooks/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "module",
+    "from": "apps/api/src/webhooks/wrangler-config.test.ts",
+    "to": "apps/api/src/webhooks/tests/",
+    "rule": {
+      "severity": "error",
+      "name": "api-test-location"
+    }
+  },
+  {
+    "type": "pair",
+    "from": "apps/api/src/cache",
+    "to": "apps/api/src/psd",
+    "rule": {
+      "severity": "error",
+      "name": "api-sibling-modules"
+    }
+  },
+  {
+    "type": "pair",
+    "from": "apps/api/src/psd",
+    "to": "apps/api/src/sanity",
+    "rule": {
+      "severity": "error",
+      "name": "api-sibling-modules"
+    }
+  }
+]

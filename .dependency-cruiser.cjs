@@ -36,23 +36,89 @@ const workspaces = [
   "scripts/sanity-ops",
 ];
 
+// What a test file and test-only code are: one list, `scripts/test-code.json`, also read by
+// `scripts/check-modules.mjs`, so the two cannot disagree on what counts as a test (#3967).
+const TEST_CODE = readJson("scripts/test-code.json");
+const TEST_DIRS = `(${TEST_CODE.testDirs.join("|")})/`;
+
 // Test code and stories: the only places test-only code may be imported from.
 const TESTS_AND_STORIES = [
-  String.raw`\.(test|spec)\.[cm]?[jt]sx?$`,
+  TEST_CODE.testFile,
   String.raw`\.stories\.[cm]?[jt]sx?$`,
-  String.raw`(^|/)__tests__/`,
+  `(^|/)${TEST_DIRS}`,
   String.raw`^apps/web/\.storybook/`,
   String.raw`^apps/web/tests?/`,
   String.raw`(^|/)vitest[^/]*\.config\.[cm]?[jt]s$`,
 ];
-// Test-only code: helpers, fixtures, mocks and the lint-rule harness.
+// Test-only code: helpers, fixtures, mocks, `tests/` folders and the lint-rule harness.
 const TEST_ONLY = [
-  String.raw`(^|/)test-helpers/`,
+  `(^|/)${TEST_DIRS}`,
   String.raw`^apps/api/src/lint/`,
-  String.raw`[.-](fixtures?|mocks?)\.[cm]?[jt]sx?$`,
-  String.raw`(^|/)__fixtures__/`,
+  TEST_CODE.fixtureFile,
   String.raw`^apps/web/tests?/`,
 ];
+
+// Module trees (#3958, #3961, #3967): every immediate child folder of a tree is a module. The root files of a
+// module are public; every sub-folder is private, its `index.ts` included. Tests live in `<module>/tests/`
+// and import root files only. The location of a test and the sibling rule are in `scripts/check-modules.mjs`; the trees are listed in `scripts/module-trees.json`
+// (depcruise judges imports, not where a file sits). `$1` is the module of the importer.
+const MODULE_TREES = readJson("scripts/module-trees.json");
+const moduleRules = ({ id, dir }) => {
+  const tree = escape(dir);
+  const inModule = `^${tree}/([^/]+)/`;
+  const outsideModules = `^${tree}/[^/]+/`;
+  const privateFiles = `^${tree}/[^/]+/[^/]+/`;
+  // Test code. A test sits in a module (`$1`) or outside every module of the tree.
+  const insideTests = [
+    `${inModule}.*${TEST_CODE.testFile}`,
+    `${inModule}${TEST_DIRS}`,
+    `${inModule}.*/${TEST_DIRS}`,
+  ];
+  const looseTests = [
+    TEST_CODE.testFile,
+    `(^|/)${TEST_DIRS}`,
+    "^apps/web/tests?/",
+  ];
+  // The same rule is written for an importer inside a module (the module is `$1`) and for one outside
+  // every module of the tree (a file in the tree root, or elsewhere): they share one name.
+  const rule = (name, comment, inside, outside, to) => [
+    { name, comment, severity: "error", from: inside, to: to.inside },
+    { name, comment, severity: "error", from: outside, to: to.outside },
+  ];
+  return [
+    ...rule(
+      `${id}-deep-import`,
+      `${dir}/<module>/<sub-folder>/ is private: code outside the module reaches a module through its root files only, type-only imports included. A type that outsiders need goes in a root file.`,
+      { path: inModule, pathNot: insideTests },
+      { pathNot: [outsideModules, ...looseTests] },
+      {
+        inside: { path: privateFiles, pathNot: `^${tree}/$1/` },
+        outside: { path: privateFiles },
+      },
+    ),
+    ...rule(
+      `${id}-test-through-entry`,
+      `A test imports root files only, also of its own module: nothing from a sub-folder, nothing from another module's tests/. ${dir}/<module>/tests/ is where tests live.`,
+      { path: insideTests },
+      { path: looseTests, pathNot: outsideModules },
+      {
+        // The `tests/` of the importer's module, and the `tests/` of the tree root (where `$1` is `tests`).
+        inside: {
+          path: privateFiles,
+          pathNot: [`^${tree}/$1/tests/`, `^${tree}/tests/`],
+        },
+        outside: { path: privateFiles },
+      },
+    ),
+    {
+      name: `${id}-tests-folder-private`,
+      comment: `${dir}/<module>/tests/ is private to tests: a story or a source file never imports it. A fixture that a story also uses lives outside tests/.`,
+      severity: "error",
+      from: { path: inModule, pathNot: insideTests },
+      to: { path: `^${tree}/$1/tests/` },
+    },
+  ];
+};
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -116,6 +182,8 @@ module.exports = {
       from: { pathNot: [...TESTS_AND_STORIES, ...TEST_ONLY] },
       to: { path: TEST_ONLY },
     },
+    // (6) Modules: root files public, sub-folders private, tests through root files (#3967).
+    ...MODULE_TREES.flatMap(moduleRules),
     // Rows of the prose-rules ledger (docs/agents/prose-rules-ledger.md).
     {
       name: "studio-migrations-not-in-root-barrel",

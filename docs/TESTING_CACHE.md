@@ -175,7 +175,7 @@ Always run the full suite before pushing to ensure nothing is broken.
 
 ### 2. Organize Tests Well
 
-- Keep test files next to source files
+- Tests live in `<module>/tests/` and import the module's root files only (`docs/agents/module-borders.md`); a test beside its source file is an old break
 - Use descriptive test names
 - Group related tests in `describe` blocks
 
