@@ -1,0 +1,14 @@
+[
+  {
+    "id": "web-components",
+    "dir": "apps/web/src/components",
+    "siblings": false
+  },
+  { "id": "web-lib", "dir": "apps/web/src/lib", "siblings": true },
+  {
+    "id": "api",
+    "dir": "apps/api/src",
+    "siblings": true,
+    "testOnlyModules": ["lint"]
+  }
+]

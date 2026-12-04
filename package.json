@@ -17,8 +17,8 @@
     "lint:prose-rules": "node scripts/check-prose-rules.mjs",
     "lint:borders": "node scripts/check-borders.mjs",
     "lint:ratchet": "node scripts/check-ratchet.mjs",
-    "borders:shrink": "depcruise apps packages scripts/sanity-ops --config .dependency-cruiser.cjs --ts-config apps/web/tsconfig.json --baseline .dependency-cruiser-known-violations.json --baseline-mode shrink-only && prettier --write .dependency-cruiser-known-violations.json",
-    "test:doc-paths": "node --test scripts/check-doc-paths.test.mjs scripts/check-prose-rules.test.mjs scripts/check-ratchet.test.mjs",
+    "borders:shrink": "depcruise apps packages scripts/sanity-ops --config .dependency-cruiser.cjs --ts-config apps/web/tsconfig.json --baseline .dependency-cruiser-known-violations.json --baseline-mode shrink-only && prettier --write .dependency-cruiser-known-violations.json && node scripts/check-modules.mjs --shrink",
+    "test:doc-paths": "node --test scripts/check-doc-paths.test.mjs scripts/check-prose-rules.test.mjs scripts/check-ratchet.test.mjs scripts/check-modules.test.mjs",
     "knip": "knip --include dependencies,devDependencies,optionalPeerDependencies,unlisted,binaries",
     "knip:code": "knip",
     "prepare": "husky"

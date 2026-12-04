@@ -15,7 +15,27 @@
         "test-only-code-from-tests-and-stories": "short",
         "studio-migrations-not-in-root-barrel": "short",
         "api-job-alert-not-to-incident-or-gate": "short",
-        "api-gate-do-only-from-worker-entry": "short"
+        "api-gate-do-only-from-worker-entry": "short",
+        "web-components-deep-import": "guarded",
+        "web-components-test-through-entry": "guarded",
+        "web-components-tests-folder-private": "guarded",
+        "web-lib-deep-import": "short",
+        "web-lib-test-through-entry": "guarded",
+        "web-lib-tests-folder-private": "guarded",
+        "api-deep-import": "guarded",
+        "api-test-through-entry": "guarded",
+        "api-tests-folder-private": "guarded"
+      }
+    },
+    {
+      "file": ".module-borders-known-violations.json",
+      "format": "dependency-cruiser",
+      "groups": {
+        "web-components-test-location": "guarded",
+        "web-lib-test-location": "guarded",
+        "api-test-location": "guarded",
+        "web-lib-sibling-modules": "guarded",
+        "api-sibling-modules": "guarded"
       }
     }
   ]
