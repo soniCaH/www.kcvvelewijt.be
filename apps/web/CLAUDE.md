@@ -94,15 +94,15 @@ Every page wraps its content in `<PageContainer>` (`@/components/design-system`)
 
 ### Design system locations
 
-| Concern           | Path                                                                          |
-| ----------------- | ----------------------------------------------------------------------------- |
-| Component source  | `src/components/design-system/<Name>/`                                        |
-| Component stories | `src/components/design-system/<Name>/<Name>.stories.tsx` (title: `UI/<Name>`) |
-| Component tests   | `src/components/design-system/<Name>/<Name>.test.tsx`                         |
-| Barrel export     | `src/components/design-system/index.ts`                                       |
-| Icons             | `src/lib/icons.redesign.ts` (Phosphor Fill — `"use client"`)                  |
-| Foundation docs   | `src/stories/foundation/`                                                     |
-| Design tokens     | `src/app/globals.css` (`@theme {}`)                                           |
+| Concern           | Path                                                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Component source  | `src/components/design-system/<Name>/`                                                                                                  |
+| Component stories | `src/components/design-system/<Name>/<Name>.stories.tsx` (title: `UI/<Name>`)                                                           |
+| Component tests   | `src/components/design-system/tests/<Name>.test.tsx` (a new test; an old one sits beside its component until its slice moves it, #3967) |
+| Barrel export     | `src/components/design-system/index.ts`                                                                                                 |
+| Icons             | `src/lib/icons.redesign.ts` (Phosphor Fill — `"use client"`)                                                                            |
+| Foundation docs   | `src/stories/foundation/`                                                                                                               |
+| Design tokens     | `src/app/globals.css` (`@theme {}`)                                                                                                     |
 
 ## The Writer Rule — rendering absence
 

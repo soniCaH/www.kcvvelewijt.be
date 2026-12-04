@@ -210,7 +210,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R180 | Dropped by #3959: blockers are native GitHub dependencies; `docs/agents/issue-tracker.md` loses its two "fall back to a `Blocked by` line" clauses. | parent `CLAUDE.md:29` | dropped: #3959 R180 (blockers are native GitHub dependencies) |
 | R181 | The gate is run as the four task names, never through a composite script (`check-all` stays deleted). | `.claude/CLAUDE.md:33` | ticket: #3973 |
 | R182 | A design-system story file has title `UI/<Name>`, the `autodocs` tag and one story per variant. A `Playground` is allowed, not required. | `apps/web/CLAUDE.md:28` | dropped: #3959 R182 (a `Playground` story is allowed, not required) |
-| R183 | A design-system component has a `<Name>.test.tsx` beside it. | `apps/web/CLAUDE.md:101` | ticket: #4007 |
+| R183 | A design-system component has a `<Name>.test.tsx`. | `apps/web/CLAUDE.md:101` | ticket: #4007 |
 | R184 | A subject read's `.pipe(Effect.orDie)` carries a one-line comment saying why. | `apps/web/CLAUDE.md:122` | ticket: #3977 |
 | R185 | A segment that awaits `searchParams` exports no `revalidate`. | `apps/web/CLAUDE.md:129` | ticket: #3972 |
 | R186 | `apps/web/vercel.json`'s `buildCommand` keeps `--force`. | `apps/web/CLAUDE.md:150` | ticket: #3973 |

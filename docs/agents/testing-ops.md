@@ -984,7 +984,7 @@ The workspace table in `.claude/CLAUDE.md` names each workspace's test layers. W
 
 ### Module borders (every workspace's `lint`)
 
-The Static layer of every workspace with a `lint` script also holds the module borders: `eslint .` is followed by `node ../../scripts/check-borders.mjs`, which runs dependency-cruiser over that workspace's folder and then the ratchet over the known-breaks lists (#3966). It adds 1 to 1.5 s per workspace and no task name. The rules, how to read a red check and how a list changes: `docs/agents/module-borders.md`.
+The Static layer of every workspace with a `lint` script also holds the module borders: `eslint .` is followed by `node ../../scripts/check-borders.mjs`, which runs dependency-cruiser over that workspace's folder, the two module rules that depcruise cannot express (`scripts/check-modules.mjs`: where a test sits, sibling modules) and then the ratchet over the known-breaks lists (#3966, #3967). It adds 0.1 s (packages, studios) to 0.8 s (`apps/web`, `apps/api`) per workspace and no task name. The rules, how to read a red check and how a list changes: `docs/agents/module-borders.md`.
 
 ### `apps/studio`
 
