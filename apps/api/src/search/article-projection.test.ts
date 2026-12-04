@@ -287,6 +287,88 @@ describe("PAGE_INDEX_PROJECTION evaluated against fixture documents", () => {
   });
 });
 
+describe("PAGE_INDEX_PROJECTION: documentGroup and infoBox (#4029)", () => {
+  const documentGroup = (title: string, documents: unknown[]) => ({
+    _type: "documentGroup",
+    title,
+    documents,
+  });
+  const documentCard = (over: Record<string, unknown>) => ({
+    _type: "documentCard",
+    title: "Intern reglement jeugd",
+    audience: "Jeugdspelers en ouders",
+    intro: [block("Wat je van onze jeugdwerking mag verwachten.")],
+    ...over,
+  });
+  const infoBox = (headline: string, body?: unknown[]) => ({
+    _type: "infoBox",
+    headline,
+    ...(body ? { body } : {}),
+  });
+  const indexTextForPage = (row: Record<string, unknown>) =>
+    buildPageIndexText(
+      row as unknown as Parameters<typeof buildPageIndexText>[0],
+    );
+
+  it("indexes every text a document group and an info box show", async () => {
+    const row = await projectPage(
+      page({
+        _id: "reglementen",
+        title: "Reglementen",
+        body: [
+          infoBox("Trots op 55 jaar jeugdwerking", [block("Samen veilig.")]),
+          documentGroup("Samen veilig en respectvol", [
+            documentCard({
+              extra: [block("Afspraak over de kleedkamer.")],
+            }),
+            documentCard({ title: "Ethische code", audience: "Trainers" }),
+          ]),
+        ],
+      }),
+    );
+
+    expect(row["bodyText"]).toBeNull();
+    const text = indexTextForPage(row);
+    for (const expected of [
+      "Trots op 55 jaar jeugdwerking",
+      "Samen veilig.",
+      "Samen veilig en respectvol",
+      "Intern reglement jeugd",
+      "Jeugdspelers en ouders",
+      "Wat je van onze jeugdwerking mag verwachten.",
+      "Afspraak over de kleedkamer.",
+      "Ethische code",
+      "Trainers",
+    ]) {
+      expect(text).toContain(expected);
+    }
+    expect(text).not.toContain("null");
+  });
+
+  it("survives a group with no documents and cards without extra text", async () => {
+    const row = await projectPage(
+      page({
+        _id: "leeg",
+        title: "Leeg",
+        body: [
+          documentGroup("Een groep", []),
+          documentGroup("Nog een groep", [
+            documentCard({ intro: undefined }),
+            {},
+          ]),
+          infoBox("Alleen een zin"),
+        ],
+      }),
+    );
+
+    expect(row["pageBlockText"]).toBeInstanceOf(Array);
+    const text = indexTextForPage(row);
+    expect(text).toContain("Een groep");
+    expect(text).toContain("Alleen een zin");
+    expect(text).not.toContain("null");
+  });
+});
+
 describe("RESPONSIBILITY_INDEX_PROJECTION evaluated against fixture documents", () => {
   interface Responsibility {
     readonly _id: string;

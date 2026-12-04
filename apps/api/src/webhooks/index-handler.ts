@@ -107,6 +107,7 @@ const PageDoc = S.Struct({
   title: S.String,
   bodyText: S.NullOr(S.String),
   fileAttachmentLabels: S.Array(S.String),
+  pageBlockText: S.Array(S.String),
   slug: S.String,
 });
 

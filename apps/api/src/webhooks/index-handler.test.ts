@@ -785,6 +785,7 @@ describe("handleIndexWebhook", () => {
       title: "Over KCVV",
       bodyText: "KCVV Elewijt is een voetbalclub.",
       fileAttachmentLabels: [] as string[],
+      pageBlockText: [] as string[],
     };
 
     mockSanityFetch.mockResolvedValue(pageDoc);

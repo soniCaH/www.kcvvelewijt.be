@@ -276,19 +276,43 @@ export const buildArticleMetadata = (doc: {
  * only by semantic proximity to its section headings, not by the document
  * names themselves. The coalesced `fileAttachmentLabels` branch below closes
  * that, composed in TypeScript like every other branch here.
+ *
+ * `pageBlockText` (#4029) closes the same gap for the two blocks #3911 added:
+ * the text of every `infoBox` (headline, body) and `documentGroup` (group
+ * title, then per card the title, "voor wie" label, intro and extra). Once the
+ * policy PDFs left `downloads`, those cards were the only place their names
+ * ("Intern reglement jeugd", "Trots op 55") appeared. One flat string list,
+ * every null already compacted away, so no card shape can leak a `null`.
  */
 export const PAGE_INDEX_PROJECTION = `_id,
   "slug": coalesce(slug.current, ""),
   "title": coalesce(title, ""),
   "bodyText": pt::text(body),
-  "fileAttachmentLabels": array::compact(coalesce(body[_type == "fileAttachment"].label, []))`;
+  "fileAttachmentLabels": array::compact(coalesce(body[_type == "fileAttachment"].label, [])),
+  "pageBlockText": array::compact(
+    coalesce(body[_type == "infoBox"].headline, []) +
+    coalesce(body[_type == "documentGroup"].title, []) +
+    coalesce(body[_type == "documentGroup"].documents[].title, []) +
+    coalesce(body[_type == "documentGroup"].documents[].audience, []) +
+    [
+      pt::text(body[_type == "infoBox"].body),
+      pt::text(body[_type == "documentGroup"].documents[].intro),
+      pt::text(body[_type == "documentGroup"].documents[].extra)
+    ]
+  )`;
 
 export const buildPageIndexText = (doc: {
   title: string;
   bodyText: string | null;
   fileAttachmentLabels: readonly string[];
+  pageBlockText: readonly string[];
 }): string => {
-  return [doc.title, doc.bodyText ?? "", doc.fileAttachmentLabels.join(" ")]
+  return [
+    doc.title,
+    doc.bodyText ?? "",
+    doc.fileAttachmentLabels.join(" "),
+    doc.pageBlockText.join(" "),
+  ]
     .filter(Boolean)
     .join(". ");
 };

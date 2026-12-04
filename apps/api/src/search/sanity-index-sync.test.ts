@@ -55,6 +55,7 @@ const mockPage = {
   title: "Over KCVV Elewijt",
   bodyText: "KCVV Elewijt is een voetbalclub uit Elewijt.",
   fileAttachmentLabels: [] as string[],
+  pageBlockText: [] as string[],
 };
 
 const mockGallery = {

@@ -237,6 +237,7 @@ describe("buildPageIndexText", () => {
       title: "Over KCVV Elewijt",
       bodyText: "KCVV Elewijt is een voetbalclub uit Elewijt.",
       fileAttachmentLabels: [],
+      pageBlockText: [],
     });
 
     expect(result).toContain("Over KCVV Elewijt");
@@ -248,6 +249,7 @@ describe("buildPageIndexText", () => {
       title: "Lege pagina",
       bodyText: null,
       fileAttachmentLabels: [],
+      pageBlockText: [],
     });
 
     expect(result).toBe("Lege pagina");
@@ -264,6 +266,7 @@ describe("buildPageIndexText", () => {
         "Ongevalsaangifte",
         "Reglement van Inwendige Orde",
       ],
+      pageBlockText: [],
     });
 
     expect(result).toContain("Ongevalsaangifte");
@@ -277,11 +280,25 @@ describe("buildPageIndexText", () => {
       title: "Downloads",
       bodyText: null,
       fileAttachmentLabels: ["Ongevalsaangifte"],
+      pageBlockText: [],
     });
 
     expect(result).not.toBe("");
     expect(result).toContain("Downloads");
     expect(result).toContain("Ongevalsaangifte");
+  });
+});
+
+describe("buildPageIndexText: document cards and info boxes (#4029)", () => {
+  it("indexes the text of groups, cards and info boxes next to the body", () => {
+    const result = buildPageIndexText({
+      title: "Reglementen",
+      bodyText: null,
+      fileAttachmentLabels: [],
+      pageBlockText: ["Trots op 55", "Intern reglement jeugd"],
+    });
+
+    expect(result).toBe("Reglementen. Trots op 55 Intern reglement jeugd");
   });
 });
 

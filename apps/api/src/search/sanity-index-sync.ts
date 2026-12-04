@@ -74,6 +74,7 @@ interface SanityPageDoc {
   title: string;
   bodyText: string | null;
   fileAttachmentLabels: string[];
+  pageBlockText: string[];
 }
 
 interface SanityGalleryDoc {
