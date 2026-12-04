@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { expectNoSidewaysScroll } from "@test-storybook/noSidewaysScroll";
+import { noSidewaysScrollStory } from "@test-storybook/noSidewaysScroll";
 import type { ContentsGroup } from "@/lib/utils/site-contents";
 
 import { SiteContents } from "./SiteContents";
@@ -126,7 +126,5 @@ export const Empty: Story = {
 // `play` only, no pixels, so no `vr` capture.
 export const NoSidewaysScroll: Story = {
   args: { groups: GROUPS },
-  tags: ["!vr"],
-  globals: { viewport: { value: "kcvvBreakout900" } },
-  play: expectNoSidewaysScroll,
+  ...noSidewaysScrollStory("kcvvBreakout900"),
 };

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { PortableTextBlock } from "@portabletext/react";
 import { fixtureImage } from "@test-fixtures/images";
-import { expectNoSidewaysScroll } from "@test-storybook/noSidewaysScroll";
+import { noSidewaysScrollStory } from "@test-storybook/noSidewaysScroll";
 import { ArticleBody } from "./ArticleBody";
 import { RelatedRow } from "@/components/related/RelatedRow";
 
@@ -1131,7 +1131,7 @@ const WITH_ARTICLE_IMAGE_WIDTHS_CONTENT: PortableTextBlock[] = [
     dimensions: { width: 1600, height: 900 },
   }),
   paragraph(
-    "Bleed onderdrukt de tape strip en pin de foto aan de viewport-randen.",
+    "Bleed onderdrukt de tape strip en zet de foto van rand tot rand.",
     "p-widths-mid-2",
   ),
   articleImageBlock({
@@ -1156,7 +1156,7 @@ export const WithArticleImageWidths: Story = {
     docs: {
       description: {
         story:
-          "Three identical photos at `width: 'prose'`, `'wide'`, and `'bleed'`. Verifies the locked R3 width enum from `articleimage-locked.md` (tape stays for prose + wide, suppressed for bleed; bleed pins to viewport edges while keeping the figcaption at prose width).",
+          "Three identical photos at `width: 'prose'`, `'wide'`, and `'bleed'`. Verifies the locked R3 width enum from `articleimage-locked.md` (tape stays for prose + wide, suppressed for bleed; bleed runs edge to edge across the content width while keeping the figcaption at prose width).",
       },
     },
   },
@@ -1165,11 +1165,11 @@ export const WithArticleImageWidths: Story = {
 // Classic-scrollbar proof for the `wide` and `bleed` breakouts (#4028): the
 // page must not scroll sideways at the widths where `--container-wide` meets a
 // 15px scrollbar. `play` only, no pixels, so no `vr` capture.
-const noSidewaysScroll = (viewport: string): Story => ({
+const noSidewaysScroll = (
+  viewport: Parameters<typeof noSidewaysScrollStory>[0],
+): Story => ({
   args: { content: WITH_ARTICLE_IMAGE_WIDTHS_CONTENT },
-  tags: ["!vr"],
-  globals: { viewport: { value: viewport } },
-  play: expectNoSidewaysScroll,
+  ...noSidewaysScrollStory(viewport),
 });
 
 export const NoSidewaysScroll768 = noSidewaysScroll("kcvvBreakout768");
