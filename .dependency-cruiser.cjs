@@ -36,21 +36,25 @@ const workspaces = [
   "scripts/sanity-ops",
 ];
 
+// What a test file and test-only code are: one list, `scripts/test-code.json`, also read by
+// `scripts/check-modules.mjs`, so the two cannot disagree on what counts as a test (#3967).
+const TEST_CODE = readJson("scripts/test-code.json");
+const TEST_DIRS = `(${TEST_CODE.testDirs.join("|")})/`;
+
 // Test code and stories: the only places test-only code may be imported from.
 const TESTS_AND_STORIES = [
-  String.raw`\.(test|spec)\.[cm]?[jt]sx?$`,
+  TEST_CODE.testFile,
   String.raw`\.stories\.[cm]?[jt]sx?$`,
-  String.raw`(^|/)__tests__/`,
+  `(^|/)${TEST_DIRS}`,
   String.raw`^apps/web/\.storybook/`,
   String.raw`^apps/web/tests?/`,
   String.raw`(^|/)vitest[^/]*\.config\.[cm]?[jt]s$`,
 ];
-// Test-only code: helpers, fixtures, mocks and the lint-rule harness.
+// Test-only code: helpers, fixtures, mocks, `tests/` folders and the lint-rule harness.
 const TEST_ONLY = [
-  String.raw`(^|/)test-helpers/`,
+  `(^|/)${TEST_DIRS}`,
   String.raw`^apps/api/src/lint/`,
-  String.raw`[.-](fixtures?|mocks?)\.[cm]?[jt]sx?$`,
-  String.raw`(^|/)__fixtures__/`,
+  TEST_CODE.fixtureFile,
   String.raw`^apps/web/tests?/`,
 ];
 
@@ -65,20 +69,15 @@ const moduleRules = ({ id, dir }) => {
   const outsideModules = `^${tree}/[^/]+/`;
   const privateFiles = `^${tree}/[^/]+/[^/]+/`;
   // Test code. A test sits in a module (`$1`) or outside every module of the tree.
-  const helperDirs = "(__tests__|__mocks__|test-helpers)/";
-  const testSuffix = String.raw`\.(test|spec)\.[cm]?[jt]sx?$`;
-  const testsOf = (prefix) => [
-    `${prefix}.*${testSuffix}`,
-    `${prefix}${helperDirs}`,
-    `${prefix}.*/${helperDirs}`,
-    `${prefix}tests/`,
+  const insideTests = [
+    `${inModule}.*${TEST_CODE.testFile}`,
+    `${inModule}${TEST_DIRS}`,
+    `${inModule}.*/${TEST_DIRS}`,
   ];
-  const insideTests = testsOf(inModule);
   const looseTests = [
-    testSuffix,
-    `(^|/)${helperDirs}`,
+    TEST_CODE.testFile,
+    `(^|/)${TEST_DIRS}`,
     "^apps/web/tests?/",
-    `^${tree}/tests/`,
   ];
   // The same rule is written for an importer inside a module (the module is `$1`) and for one outside
   // every module of the tree (a file in the tree root, or elsewhere): they share one name.
@@ -103,7 +102,11 @@ const moduleRules = ({ id, dir }) => {
       { path: insideTests },
       { path: looseTests, pathNot: outsideModules },
       {
-        inside: { path: privateFiles, pathNot: `^${tree}/$1/tests/` },
+        // The `tests/` of the importer's module, and the `tests/` of the tree root (where `$1` is `tests`).
+        inside: {
+          path: privateFiles,
+          pathNot: [`^${tree}/$1/tests/`, `^${tree}/tests/`],
+        },
         outside: { path: privateFiles },
       },
     ),

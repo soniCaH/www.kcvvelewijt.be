@@ -1,0 +1,11 @@
+{
+  "testFile": "\\.(test|spec)\\.[cm]?[jt]sx?$",
+  "fixtureFile": "[.-](fixtures?|mocks?)\\.[cm]?[jt]sx?$",
+  "testDirs": [
+    "__tests__",
+    "__mocks__",
+    "__fixtures__",
+    "test-helpers",
+    "tests"
+  ]
+}

@@ -23,11 +23,16 @@ export const TREES = JSON.parse(
   readFileSync(path.join(repoRoot, "scripts/module-trees.json"), "utf8"),
 );
 
-const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
-// Test code, as the depcruise rules read it: it may reach across modules, and it does not count as a
+// What a test file is: `scripts/test-code.json`, the list the depcruise config reads too.
+const patterns = JSON.parse(
+  readFileSync(path.join(repoRoot, "scripts/test-code.json"), "utf8"),
+);
+const TEST_FILE = new RegExp(patterns.testFile);
+// Test code, fixtures and mocks included: it may reach across modules, and it does not count as a
 // dependency between two modules.
-const TEST_CODE =
-  /(\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(__tests__|__mocks__|__fixtures__|test-helpers|tests)\/|[.-](fixtures?|mocks?)\.[cm]?[jt]sx?$)/;
+const TEST_CODE = new RegExp(
+  `${patterns.testFile}|(^|/)(${patterns.testDirs.join("|")})/|${patterns.fixtureFile}`,
+);
 
 const sorted = (list) => [...list].sort((a, b) => a.localeCompare(b));
 
@@ -155,7 +160,6 @@ const readKnown = () =>
     ? JSON.parse(readFileSync(path.join(repoRoot, KNOWN), "utf8"))
     : [];
 
-// Prints the new breaks (and, from the repo root, the stale entries). Returns whether it is green.
 const entry = ({ type, from, to, rule }) => ({ type, from, to, rule });
 const write = (list) =>
   writeFileSync(
@@ -163,6 +167,7 @@ const write = (list) =>
     `${JSON.stringify(list, null, 2)}\n`,
   );
 
+// Prints the new breaks (and, from the repo root, the stale entries). Returns whether it is green.
 export const runModules = ({
   cwd = process.cwd(),
   shrink = false,

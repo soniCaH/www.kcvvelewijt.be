@@ -20,7 +20,7 @@
         "web-components-test-through-entry": "guarded",
         "web-components-tests-folder-private": "guarded",
         "web-lib-deep-import": "short",
-        "web-lib-test-through-entry": "guarded",
+        "web-lib-test-through-entry": "short",
         "web-lib-tests-folder-private": "guarded",
         "api-deep-import": "guarded",
         "api-test-through-entry": "guarded",
