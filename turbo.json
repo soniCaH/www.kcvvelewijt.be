@@ -28,6 +28,7 @@
       "dependsOn": ["^build"],
       // The module-border check (#3966) reads the root config, the known-breaks lists and the packages'
       // `exports`, none of them in the workspace: without them a change there serves a cached green.
+      // The shared lint rule that every workspace's `eslint.config.mjs` imports is outside it too (#3968).
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/.dependency-cruiser.cjs",
@@ -39,6 +40,7 @@
         "$TURBO_ROOT$/scripts/check-borders.mjs",
         "$TURBO_ROOT$/scripts/check-ratchet.mjs",
         "$TURBO_ROOT$/scripts/ratchet-lists.json",
+        "$TURBO_ROOT$/scripts/no-mock-own-module.mjs",
         "$TURBO_ROOT$/packages/*/package.json"
       ]
     },

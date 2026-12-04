@@ -1,11 +1,13 @@
 import { builtinRules } from "eslint/use-at-your-own-risk";
 import tseslint from "typescript-eslint";
+import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
 
 // `no-restricted-syntax` registered under its own rule ID (as apps/web does),
 // so a later config block can never replace this rule's options (#3717).
 const kcvvPlugin = {
   rules: {
     "no-let": builtinRules.get("no-restricted-syntax"),
+    "no-mock-own-module": noMockOwnModule,
     // `func-style` skips `export default function`, so that shape gets its own selector.
     "no-default-function": builtinRules.get("no-restricted-syntax"),
     "no-json-cast": builtinRules.get("no-restricted-syntax"),
@@ -53,6 +55,8 @@ export default tseslint.config(
         },
       ],
       "no-nested-ternary": "error",
+      // A test fakes an edge, never a module this repo owns (#3968): docs/agents/testing-ops.md.
+      "kcvv/no-mock-own-module": "error",
       "kcvv/no-let": [
         "error",
         {
