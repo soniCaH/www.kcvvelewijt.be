@@ -94,7 +94,7 @@ export const buildOpponentPageData = (
         r.history != null && r.history.matches.length > 0,
     )
     .map((r) => ({
-      teamPsdId: parseInt(r.team.psdId, 10),
+      teamPsdId: Number(r.team.psdId),
       squadLabel: r.team.squadLabel,
       summary: r.history.summary,
       matches: sortMatchesDescending(r.history.matches),

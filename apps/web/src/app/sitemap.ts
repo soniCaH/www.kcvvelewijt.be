@@ -5,6 +5,7 @@ import { SITE_CONFIG } from "@/lib/constants";
 import { PAGES_QUERY } from "@/lib/repositories/page.repository";
 import type { PAGES_QUERY_RESULT } from "@/lib/sanity/sanity.types";
 import { kickoffMs } from "@/lib/utils/dates";
+import { parsePsdId } from "@/lib/utils/psd-id";
 import { isBoardTeamSlug } from "@/lib/utils/team-href";
 import nextConfig from "../../next.config";
 
@@ -160,9 +161,10 @@ const fetchTeamMatches = async (
     const { BffService, BFF_FAN_OUT_CONCURRENCY } =
       await import("@/lib/effect/services/BffService");
 
-    const validTeams = teamPsdIds
-      .map((teamPsdId) => ({ teamPsdId, teamId: parseInt(teamPsdId, 10) }))
-      .filter(({ teamId }) => !isNaN(teamId));
+    const validTeams = teamPsdIds.flatMap((teamPsdId) => {
+      const teamId = parsePsdId(teamPsdId);
+      return teamId === null ? [] : [{ teamPsdId, teamId }];
+    });
 
     const effects = validTeams.map(({ teamId }) =>
       Effect.gen(function* () {

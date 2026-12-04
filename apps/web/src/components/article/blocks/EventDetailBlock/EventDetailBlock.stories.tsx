@@ -115,7 +115,7 @@ export const Minimal: Story = {
   },
 };
 
-// Past event — muted `Afgelopen` pill, greyscaled card, CTA row hidden.
+// Past event — muted `Afgelopen` pill, card dimmed to 90%, CTA row hidden.
 export const Past: Story = {
   args: {
     ...(UpcomingWithSessions.args ?? {}),
@@ -125,7 +125,7 @@ export const Past: Story = {
     docs: {
       description: {
         story:
-          "Past event with `isPast={true}`. Tag pill swaps to a muted `Afgelopen`; the card greyscales; the CTA row disappears; the rest stays readable as a historical record.",
+          "Past event with `isPast={true}`. Tag pill swaps to a muted `Afgelopen`; the card dims; the CTA row disappears; the rest stays readable as a historical record.",
       },
     },
   },

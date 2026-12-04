@@ -264,7 +264,7 @@ export const fetchOpponentData = cache(async function fetchOpponentData(
           // taken as-is, never re-derived.
           const psdId = team.psdId!;
           const squadTeam = { psdId, squadLabel: team.displayName };
-          return bff.getOpponentHistory(parseInt(psdId, 10), clubId).pipe(
+          return bff.getOpponentHistory(Number(psdId), clubId).pipe(
             Effect.map((history) => ({ team: squadTeam, history })),
             Effect.catchTag("HttpNotFound", () =>
               Effect.succeed({ team: squadTeam, history: null }),
