@@ -46,7 +46,7 @@ describe("UpLink", () => {
     expect(dataLayerEvents()).toEqual([
       {
         event: "nav_parent_click",
-        // Reuses the already-registered `page_slug` dimension, not a new
+        // Reuses the existing (unregistered) `page_slug` param, not a new
         // `path` key (review round 2, #2570).
         page_slug: "/nieuws/een-artikel",
         destination: "/kalender",

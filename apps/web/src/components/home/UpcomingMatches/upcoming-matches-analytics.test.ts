@@ -101,7 +101,7 @@ describe("upcoming-matches-analytics", () => {
     }
   });
 
-  it("emits only parameters already registered as GA4 dimensions", () => {
+  it("emits only parameters listed in the taxonomy", () => {
     const registered = params.map(
       (p: { parameterName: string }) => p.parameterName,
     );

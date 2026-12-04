@@ -183,7 +183,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R153 | `app/[shortLink]` is the only top-level dynamic segment. | `docs/domain-reference.md:451` | ticket: #3972 |
 | R154 | The membership draft never holds the Turnstile token or the honeypot. | `docs/domain-reference.md:495` | ticket: #3972 |
 | R155 | The PSD-to-Sanity sync writes PSD-owned fields only, never an editorial field. | `docs/domain-reference.md:665` | ticket: #4009 |
-| R156 | At most 50 taxonomy params are registered GA4 dimensions (every entry without `registered: false` gets minted). | `docs/analytics-ga4-setup.md:121`, `docs/analytics-ga4-setup.md:150` | ticket: #4010 |
+| R156 | At most 50 taxonomy params are registered GA4 dimensions (every entry without `registered: false` gets minted). | `docs/analytics-ga4-setup.md:121`, `docs/analytics-ga4-setup.md:150` | check: apps/web/test/scripts/analytics-taxonomy.test.ts::registered params plus server-sent dimensions stay within GA4's 50 dimension cap |
 | R157 | Every parameter key a `trackEvent` call pushes is listed in taxonomy `params` (a key that is not listed is dropped by the GTM tag). | `docs/analytics-ga4-setup.md:121`, `docs/analytics-ga4-setup.md:436` | ticket: #4009 |
 | R158 | Every event name and parameter the GA4 guide names exists in the code or the taxonomy, and its dimension label equals the taxonomy `displayName`. | `docs/analytics-ga4-setup.md:155`, `docs/analytics-ga4-setup.md:779` | ticket: #4009 |
 | R159 | A `file.tsx:line` reference in a doc points at the line that holds what it names. | `docs/analytics-ga4-setup.md:422`, `docs/analytics-ga4-setup.md:425` | ticket: #4009 |

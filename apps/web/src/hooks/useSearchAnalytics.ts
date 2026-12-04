@@ -32,8 +32,8 @@ export const useSearchAnalytics = () => {
   // suppressed by a high-confidence semantic answer, so the suppression
   // (see SearchInterface's failed-search gating) costs no visibility.
   // `answer_shown` is collected but deliberately NOT registered as a GA4
-  // custom dimension (taxonomy already at the 50-dimension cap) — the raw
-  // event count is the alarm.
+  // custom dimension (see the header of `scripts/analytics-taxonomy.mjs`) — the
+  // raw event count is the alarm.
   const trackSearchFailed = useCallback(
     (queryText: string, answerShown: boolean) => {
       trackEvent("search_failed", {

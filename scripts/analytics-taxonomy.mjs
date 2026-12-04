@@ -12,9 +12,13 @@
  *
  * `parameterName` is the **dataLayer key** the code actually pushes, so a
  * GTM Data Layer Variable reading that key maps 1:1 into the GA4 param of the
- * same name. Pre-existing GA4 dimensions / DLVs whose key is NOT listed here
- * (e.g. legacy `match_status`, `target_id`, `source_entity_type`) surface in
+ * same name. Pre-existing GTM DLVs whose key is NOT listed here
+ * (e.g. legacy `match_status`, `target_id`, `source_entity_type`; none of them
+ * is a GA4 dimension) surface in
  * `sync-gtm.mjs`'s read-only orphan report — they are never auto-deleted.
+ *
+ * GA4 caps event-scoped custom dimensions at 50. It held 48 of 50 on 2026-12-04;
+ * the live free count is in GA4 Admin → Custom definitions → Quota information.
  */
 
 /**
@@ -76,7 +80,7 @@ export const prefixes = [
   // EK Darts signup on `/darts` (#3812). `darts_signup_start`,
   // `darts_signup_submit` (`waitlist`, `has_remark`), `darts_signup_error`
   // (`fields`, `source`). Only `waitlist` is new, and it is unregistered
-  // (DebugView only) while the 50-dimension cap is full.
+  // (DebugView only).
   "darts_",
 ];
 
@@ -105,7 +109,7 @@ export const params = [
   { parameterName: "position", displayName: "Position" },
   { parameterName: "contact_type", displayName: "Contact type" },
   { parameterName: "dwell_seconds", displayName: "Dwell seconds" },
-  { parameterName: "step_index", displayName: "Step index" },
+  { parameterName: "step_index", displayName: "Step index", registered: false },
   { parameterName: "node_id", displayName: "Node ID hashed" },
   { parameterName: "view", displayName: "View" },
   { parameterName: "source", displayName: "Interaction source" },
@@ -113,18 +117,30 @@ export const params = [
   { parameterName: "member_id", displayName: "Member ID hashed" },
   // ── Related content ─────────────────────────────────────────────────────
   { parameterName: "target_type", displayName: "Target type" },
-  { parameterName: "target_slug", displayName: "Target slug" },
-  { parameterName: "content_types", displayName: "Content types" },
-  { parameterName: "count", displayName: "Content count" },
-  { parameterName: "page_type", displayName: "Page type" },
-  { parameterName: "page_slug", displayName: "Page slug" },
+  {
+    parameterName: "target_slug",
+    displayName: "Target slug",
+    registered: false,
+  },
+  {
+    parameterName: "content_types",
+    displayName: "Content types",
+    registered: false,
+  },
+  { parameterName: "count", displayName: "Content count", registered: false },
+  { parameterName: "page_type", displayName: "Page type", registered: false },
+  { parameterName: "page_slug", displayName: "Page slug", registered: false },
   // ── Articles ────────────────────────────────────────────────────────────
   { parameterName: "article_type", displayName: "Article type" },
   { parameterName: "article_id_hashed", displayName: "Article ID hashed" },
   { parameterName: "article_slug", displayName: "Article slug" },
   { parameterName: "has_subject", displayName: "Has subject" },
   { parameterName: "subject_kind", displayName: "Subject kind" },
-  { parameterName: "subject_count", displayName: "Subject count" },
+  {
+    parameterName: "subject_count",
+    displayName: "Subject count",
+    registered: false,
+  },
   { parameterName: "channel", displayName: "Share channel" },
   {
     parameterName: "related_article_id_hashed",
@@ -141,62 +157,78 @@ export const params = [
   { parameterName: "has_ticket_url", displayName: "Has ticket URL" },
   { parameterName: "cta", displayName: "CTA" },
   // ── Player / match / team ───────────────────────────────────────────────
-  { parameterName: "player_slug", displayName: "Player slug" },
+  {
+    parameterName: "player_slug",
+    displayName: "Player slug",
+    registered: false,
+  },
   { parameterName: "match_id", displayName: "Match ID" },
-  { parameterName: "status", displayName: "Match status" },
+  { parameterName: "status", displayName: "Match status", registered: false },
   { parameterName: "team_slug", displayName: "Team slug" },
   // ── Clubshop banner ─────────────────────────────────────────────────────
   { parameterName: "destination", displayName: "Destination" },
   // ── Kalender ────────────────────────────────────────────────────────────
   { parameterName: "kalender_type", displayName: "Kalender type" },
-  { parameterName: "teams_count", displayName: "Teams count" },
-  { parameterName: "side", displayName: "Match side" },
+  {
+    parameterName: "teams_count",
+    displayName: "Teams count",
+    registered: false,
+  },
+  { parameterName: "side", displayName: "Match side", registered: false },
   // `kalender_subscribe_webcal` (#3643) adds no param: it reuses `teams_count`,
-  // `side` and `source` (registered above). It also pushes `events`, which this
-  // list does not carry, so GTM does not forward it (not even to DebugView).
+  // `side` (unregistered) and `source` (registered above). It also pushes
+  // `events`, which this list does not carry, so GTM does not forward it (not
+  // even to DebugView).
   // `kalender_subscribe_copy`'s `events` param (#2705, club-activities
-  // switch) mints no dimension of its own — GA4's 50 event-scoped-dimension
-  // cap is already exceeded (see the #2419/#2400 note below), so it rides
-  // `event_name` instead. Do not re-add it.
+  // switch) mints no dimension of its own: it is not in this list and rides
+  // `event_name` instead (see the #2419/#2400 note below). Registering one is a
+  // later human call (#3962). Do not re-add it.
   // ── Sponsors ────────────────────────────────────────────────────────────
   { parameterName: "sponsor_id", displayName: "Sponsor ID hashed" },
   { parameterName: "tier", displayName: "Sponsor tier" },
   // ── Global chrome + homepage banners (#2419 / #2400) ────────────────────
   // No new params: `nav_link_click` / `footer_link_click` reuse `destination`
   // + `source` + `category` (the footer column), and `banner_impression` /
-  // `banner_click` reuse `position` (the a/b/c slot) + `destination`. GA4 caps
-  // event-scoped custom dimensions at 50 and this list is already past it, so
-  // these families deliberately mint none — `event_name` segments them.
+  // `banner_click` reuse `position` (the a/b/c slot) + `destination`. These families
+  // deliberately mint no dimension of their own — `event_name` segments them.
+  // Registering one is a later human call (#3962).
   // Note `position` is a 1-indexed rank everywhere else (search results, hub
   // rows); the banner families overload it with the a/b/c slot letter, which
   // matches the Sanity field names (`bannerSlotA`) an editor would change.
   // Any report on `position` therefore has to filter by `event_name` first.
   // `nav_parent_click` (#2570, the up-link to a route's structural parent)
   // is the same shape: no new params, `page_slug` (the source route) +
-  // `destination` (the parent href), both already registered above — the
-  // 50-dimension cap this family is already past applies here too.
+  // `destination` (the parent href), both listed above
+  // (`page_slug` is unregistered); it mints no dimension either.
   // ── Jeugd nav hub ───────────────────────────────────────────────────────
   { parameterName: "card_type", displayName: "Card type" },
   { parameterName: "tag", displayName: "Card tag" },
   // ── Board ───────────────────────────────────────────────────────────────
-  { parameterName: "board", displayName: "Board" },
+  { parameterName: "board", displayName: "Board", registered: false },
   // ── Error pages ─────────────────────────────────────────────────────────
   { parameterName: "error_code", displayName: "Error code" },
-  { parameterName: "path", displayName: "Path" },
+  { parameterName: "path", displayName: "Path", registered: false },
   { parameterName: "action", displayName: "Error action" },
   // ── Gallery ─────────────────────────────────────────────────────────────
   { parameterName: "gallery_slug", displayName: "Gallery slug" },
-  { parameterName: "image_count", displayName: "Image count" },
-  { parameterName: "image_index", displayName: "Image index" },
+  {
+    parameterName: "image_count",
+    displayName: "Image count",
+    registered: false,
+  },
+  {
+    parameterName: "image_index",
+    displayName: "Image index",
+    registered: false,
+  },
   // ── Membership form (conversion — added #1974) ──────────────────────────
   { parameterName: "is_minor", displayName: "Is minor" },
   { parameterName: "has_prior_club", displayName: "Has prior club" },
   // #3433 — collected on the event (GTM forwards it); `registered: false`
-  // keeps `create-ga4-dimensions.mjs` from minting a dimension while the
-  // 50-dimension cap is already exceeded.
+  // keeps `create-ga4-dimensions.mjs` from minting a dimension.
   { parameterName: "has_remark", displayName: "Has remark", registered: false },
   // #3636 — `membership_form_start`, also carries `role` (above). Forwarded
-  // unregistered (DebugView only) while the 50-dimension cap is full.
+  // unregistered (DebugView only).
   {
     parameterName: "restored_draft",
     displayName: "Restored draft",
@@ -205,12 +237,12 @@ export const params = [
   // #3637 — `membership_form_error`: comma-joined field names, never values,
   // cut to GA4's 100-character limit and ending in `,+N` when names were left
   // out (#3914); also carries `role` and `source` (both registered above).
-  // Unregistered (DebugView only) while the 50-dimension cap is full.
+  // Unregistered (DebugView only).
   { parameterName: "fields", displayName: "Error fields", registered: false },
   // ── /hulp team card (#3558, #3559) ─────────────────────────────────────
   // `organigram_team_card_shown`, `organigram_team_not_found`,
   // `organigram_team_guess_answered`. Forwarded unregistered (DebugView
-  // only) while the 50-dimension cap is full.
+  // only).
   {
     parameterName: "match_kind",
     displayName: "Team match kind",
@@ -229,7 +261,7 @@ export const params = [
   // Matchbal plate (#3925), `sponsor_id` above (registered dimensions); the
   // other nine are forwarded by the GA4 tag as unregistered params (one DLV +
   // one tag row each, `registered: false`): visible in DebugView, no custom
-  // dimension (the 50-dimension cap is full).
+  // dimension.
   {
     parameterName: "content_type",
     displayName: "Share content type",
@@ -261,6 +293,6 @@ export const params = [
   },
   // ── EK Darts signup (#3812) ─────────────────────────────────────────────
   // `darts_signup_submit`: whether the team landed on the wachtlijst. Forwarded
-  // unregistered (DebugView only) while the 50-dimension cap is full.
+  // unregistered (DebugView only).
   { parameterName: "waitlist", displayName: "On waitlist", registered: false },
 ];
