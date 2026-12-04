@@ -10,14 +10,15 @@ Every row ends in exactly one, in its last cell:
 
 | State                    | Meaning                                                                                                           |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `check: <target>`        | A tool holds the rule today. The target must exist (see the two forms below).                                     |
+| `check: <target>`        | A tool holds the rule today. The target must exist (see the three forms below).                                   |
 | `ticket: #N`             | A ticket builds the check. `N` is checked for shape only (`#` and digits); the script does not look the issue up. |
 | `cannot check: <reason>` | No cheap check exists. The reason says why.                                                                       |
 | `dropped: <ruling>`      | The rule is gone, with the ruling that dropped it (for example `dropped: #3959 R40 ...`).                         |
 
-A `check:` target has one of two forms, and the script verifies each against the tracked files:
+A `check:` target has one of three forms, and the script verifies each against the tracked files:
 
 - **An ESLint rule id**, for example `check: kcvv/no-let`. A tracked `eslint.config.mjs` must have the id as a rules key with a level that is not `off`. A `kcvv/<name>` id must also be a rule the `kcvv` plugin object in that config registers.
+- **A dependency-cruiser rule**, written `depcruise/<rule name>`, for example `check: depcruise/no-circular`. The root `.dependency-cruiser.cjs` must name the rule (`name: "<rule name>"`). The rules and their lists: `docs/agents/module-borders.md`.
 - **A test**, written `<path>::<test name>`, for example `check: apps/web/test/vr/structural-assertions.test.ts::every story file carries vr`. The path must be a tracked `*.test.*` or `*.spec.*` file, and the name must be the first string argument of a `test(`, `it(` or `describe(` call (a `.skip` or `.todo` call does not count).
 
 When a ticket builds its check, it flips its rows by editing the last cell of each row, one line per row. The table is not padded (`prettier-ignore`), so that edit is a one-line diff.
@@ -62,8 +63,8 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R33 | An image field name says what the picture is. Never `image`, `mainImage`, `picture`, `img`. | `packages/sanity-schemas/CLAUDE.md:52` | ticket: #4001 |
 | R34 | An inline `prepare` has at most 3 statements. A longer one goes to `src/preview/<schema>-preview.ts`. | `packages/sanity-schemas/CLAUDE.md:62` | ticket: #4000 |
 | R35 | A barrel has no default export. | `packages/sanity-studio/CLAUDE.md:111` | ticket: #3971 |
-| R36 | Migrations are never reachable from the Studio package's root barrel. | `packages/sanity-studio/CLAUDE.md:103`, `packages/sanity-studio/CLAUDE.md:112` | ticket: #3966 |
-| R37 | The Studio package does not import a studio app's internals. | `packages/sanity-studio/CLAUDE.md:86` | ticket: #3966 |
+| R36 | Migrations are never reachable from the Studio package's root barrel. | `packages/sanity-studio/CLAUDE.md:103`, `packages/sanity-studio/CLAUDE.md:112` | check: depcruise/studio-migrations-not-in-root-barrel |
+| R37 | The Studio package does not import a studio app's internals. | `packages/sanity-studio/CLAUDE.md:86` | check: depcruise/package-not-to-app |
 | R38 | Every `UI/` and `Features/` story file sets `tags: ["autodocs"]`. | `apps/web/CLAUDE.md:44`, `apps/web/CLAUDE.md:28` | ticket: #3972 |
 | R39 | A design-system component has a story titled `UI/<Name>` and is in the barrel. | `apps/web/CLAUDE.md:28`, `apps/web/CLAUDE.md:100`, `docs/design/mockups/phase-3-b-editorial-hero/announcement-locked.md:137` | ticket: #3972 |
 | R40 | Dropped by #3959: the icon grid generates itself from every export of `apps/web/src/lib/icons.redesign.ts`; the `CLAUDE.md` step and the "representative subset" line are deleted. | `apps/web/CLAUDE.md:29`, `apps/web/src/stories/foundation/SpacingAndIcons.mdx:101` | ticket: #3974 |
@@ -140,7 +141,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R111 | The dark held-open frame is the one `HELD_OPEN_FRAME` constant, imported, never hand-copied. | `docs/domain-reference.md:479`, `docs/domain-reference.md:481` | ticket: #3970 |
 | R112 | A staff function is a "role": "position" is for players only. | `docs/domain-reference.md:317`, `GLOSSARY.md:93`, `GLOSSARY.md:86` | ticket: #3970 |
 | R113 | In `scripts/sanity-ops`, a Sanity client is built only in `scripts/sanity-ops/src/shared/sanity-client.ts`; no script copies it. | `scripts/sanity-ops/README.md:29` | ticket: #3971 |
-| R114 | `apps/api/src/psd/gate-do.ts` is imported only by the worker entry (and the workerd test entry), never by code the Node tests load. | `apps/api/README.md:86` | ticket: #3966 |
+| R114 | `apps/api/src/psd/gate-do.ts` is imported only by the worker entry (and the workerd test entry), never by code the Node tests load. | `apps/api/README.md:86` | check: depcruise/api-gate-do-only-from-worker-entry |
 | R115 | `gate.reportOutcome` is called from `apps/api/src/cache/kv-cache.ts` and nowhere else. | `apps/api/CLAUDE.md:265` | ticket: #3977 |
 | R116 | `reportScheduledJobOutcome` is never called inside the sync's own `try`. | `apps/api/CLAUDE.md:265` | ticket: #3977 |
 | R117 | `normaliseClubName()` runs at the emission site in `apps/api/src/psd/transforms.ts`, never at decode time, and no consumer re-cases a club name. | `apps/api/CLAUDE.md:280`, `docs/design/mockups/phase-10-scheurkalender/sk2-poster-layout-locked.md:62` | ticket: #3971 |
@@ -168,7 +169,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R139 | The search-index manifest array has exactly one writer: `writeManifest` is called only from `apps/api/src/search/sanity-index-sync.ts` (never read-modify-write from `apps/api/src/search/vectorize.ts`). | `docs/agents/api-ops.md:33`, `docs/agents/api-ops.md:41` | ticket: #3971 |
 | R140 | A Sanity read goes through `fetchGroq`, never `sanityClient.fetch` directly. | `.claude/skills/kcvv-stack/SKILL.md:24` | ticket: #4006 |
 | R141 | A test never mocks a module this repo owns (mock the Sanity client, PSD HTTP, KV and `fetch` only). | `.claude/commands/tdd.md:30` | ticket: #3968 |
-| R142 | `apps/api/src/psd/job-alert.ts` never imports `apps/api/src/psd/incident.ts` or `apps/api/src/psd/gate.ts`. | `apps/api/CLAUDE.md:265` | ticket: #3966 |
+| R142 | `apps/api/src/psd/job-alert.ts` never imports `apps/api/src/psd/incident.ts` or `apps/api/src/psd/gate.ts`. | `apps/api/CLAUDE.md:265` | check: depcruise/api-job-alert-not-to-incident-or-gate |
 | R143 | `bg-manila` appears once per page, on an index page only. | `apps/web/DESIGN.md:208`, `apps/web/DESIGN.md:237`, `docs/research/decision-sheet.md:734` | ticket: #3972 |
 | R144 | `<html>` and `<body>` both carry `overflow-x-clip`, never `overflow-x-hidden`. | `apps/web/DESIGN.md:378` | ticket: #3972 |
 | R145 | An artefact never takes an accessible name: `<JerseyShirt>`, `<SubjectAvatar>`, `<SubjectAvatarCluster>` have no `aria-label`/`alt` prop. | `apps/web/DESIGN.md:581`, `apps/web/DESIGN.md:629`, `docs/design/mockups/phase-3-a-tier-c-figures/jerseyshirt-locked.md:59` | ticket: #3972 |

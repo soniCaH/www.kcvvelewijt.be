@@ -30,6 +30,12 @@ const files = {
       { rules: { "kcvv/unregistered": "error", "kcvv/never-off": "off" } },
     ];
   `,
+  ".dependency-cruiser.cjs": `
+    module.exports = { forbidden: [
+      { name: "no-circular", severity: "error" },
+      { name: "app-not-to-app", severity: "error" },
+    ] };
+  `,
   "apps/web/test/a.test.ts": `
     describe("the suite", () => {
       it("every story carries vr", () => {});
@@ -203,14 +209,31 @@ test("checkTargetError rejects a test that does not exist", () => {
   );
 });
 
+test("checkTargetError resolves a dependency-cruiser rule the root config names", () => {
+  assert.equal(checkTargetError("depcruise/no-circular", context), null);
+  assert.equal(checkTargetError("depcruise/app-not-to-app", context), null);
+  assert.match(
+    checkTargetError("depcruise/ghost", context),
+    /no rule named "ghost"/,
+  );
+  assert.match(
+    checkTargetError("depcruise/no-circular", {
+      ...context,
+      tracked: ["apps/web/test/a.test.ts"],
+    }),
+    /no rule named/,
+  );
+});
+
 test("a ledger with a state on every row passes", () => {
   const md = ledger(
     "| R01 | a | `x` | check: kcvv/no-let |",
     "| R02 | b | `x` | ticket: #4000 |",
     "| R03 | c | `x` | cannot check: needs types |",
     "| R04 | d | `x` | dropped: #3959 R40 |",
+    "| R05 | e | `x` | check: depcruise/no-circular |",
   );
-  assert.deepEqual(validateLedger(md, context), { errors: [], rowCount: 4 });
+  assert.deepEqual(validateLedger(md, context), { errors: [], rowCount: 5 });
 });
 
 test("a missing or malformed state fails", () => {

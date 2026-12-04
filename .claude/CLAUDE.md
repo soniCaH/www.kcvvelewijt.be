@@ -68,11 +68,15 @@ In every Vitest workspace, a test body spends at most half its own timeout (2 50
 
 Run `pnpm lint:sh` after touching a `*.sh` or `.husky/` file; CI runs it with no exceptions. A hook with no shebang gets `# shellcheck shell=sh`.
 
+### Module Borders Are a `lint` Check
+
+Which file may import which is held by dependency-cruiser (`.dependency-cruiser.cjs`), run by every workspace's `lint`: a package is imported only through its `exports`, no app imports another app, `apps/web/src/lib` never imports `components` or `app`, no cycles (type-only included), test-only code is imported by tests and stories only. A red check is fixed at the import; the old breaks sit on `.dependency-cruiser-known-violations.json`, a list that may only shrink (`scripts/check-ratchet.mjs` fails a PR whose list gained an entry). Never add a break to the list to get green. Rules, how to read a red check and how a list changes: `docs/agents/module-borders.md`.
+
 ### Documentation Standards
 
 - **Fenced code blocks name their language** (` ```typescript `, ` ```json `, ` ```bash `, ` ```text `). `pnpm lint:md` (markdownlint, MD040 only) fails a bare fence in CI.
 - **A path in backticks in a `CLAUDE.md` or `docs/` file must exist.** `pnpm lint:doc-paths` (`scripts/check-doc-paths.mjs`) fails CI on a missing one; the archived and point-in-time docs it skips are listed in the script.
-- **Every row of `docs/agents/prose-rules-ledger.md` ends in one of four states** (`check:`, `ticket: #N`, `cannot check:`, `dropped:`), and a `check:` names a rule id or a test that exists. `pnpm lint:prose-rules` (`scripts/check-prose-rules.mjs`) fails CI otherwise; the forms are written at the top of the ledger (#3969). A ticket that builds a check flips its rows in that file in the same PR.
+- **Every row of `docs/agents/prose-rules-ledger.md` ends in one of four states** (`check:`, `ticket: #N`, `cannot check:`, `dropped:`), and a `check:` names an ESLint rule id, a dependency-cruiser rule (`depcruise/<name>`) or a test that exists. `pnpm lint:prose-rules` (`scripts/check-prose-rules.mjs`) fails CI otherwise; the forms are written at the top of the ledger (#3969). A ticket that builds a check flips its rows in that file in the same PR.
 - **A `'use client'` file exports components and types only.** ESLint rule `kcvv/use-client-exports` (`apps/web/eslint-rules/use-client-exports.mjs`, background in `docs/research/use-client-exports-lint-rule.md`) fails `lint` on any other export: a Server Component importing it gets a client reference, not the value, so a constant or object read on the server is silently `undefined`. A React context (`createContext(...)`) is allowed whatever its name. A component is a PascalCase name, so what still slips through is a PascalCase non-component (an object, a class instance, a `memo(...)` of a non-component), an enum or context that is imported and re-exported (it needs type information); default exports always pass. Review those by hand.
 
 ### TypeScript Compiler — Dual-Install (tsgo + tsc)

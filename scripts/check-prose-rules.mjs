@@ -18,6 +18,8 @@ const STATE = /^(check|ticket|cannot check|dropped): (\S.*)$/;
 const ROW_ID = /^R\d+$/;
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const ESLINT_FILE = /(^|\/)eslint\.config\.mjs$/;
+const DEPCRUISE_CONFIG = ".dependency-cruiser.cjs";
+const DEPCRUISE_RULE = /^depcruise\/([a-z0-9-]+)$/;
 const ROWS_HEADING = "## Rows";
 const COLUMNS = 4;
 
@@ -122,10 +124,19 @@ const testError = (target, { tracked, readFile }) => {
     : `${file} has no test named "${name}" (a skipped or todo test does not count)`;
 };
 
+// `depcruise/<rule name>` is a dependency-cruiser rule: the root config must name it as a forbidden rule.
+const depcruiseRuleError = (name, { tracked, readFile }) =>
+  tracked.includes(DEPCRUISE_CONFIG) &&
+  readFile(DEPCRUISE_CONFIG).includes(`name: "${name}"`)
+    ? null
+    : `${DEPCRUISE_CONFIG} has no rule named "${name}"`;
+
 // `eslintConfigs` lets a caller that checks many rows read the config files once.
 export const checkTargetError = (target, context) => {
   const trimmed = target.trim();
   if (trimmed.includes("::")) return testError(trimmed, context);
+  const depcruise = DEPCRUISE_RULE.exec(trimmed);
+  if (depcruise) return depcruiseRuleError(depcruise[1], context);
   return eslintRuleError(
     trimmed,
     context.eslintConfigs ?? eslintConfigTexts(context),
