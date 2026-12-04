@@ -114,7 +114,7 @@ const sampleScrollY = async (count: number): Promise<number[]> => {
  * tells; `userEvent.wheel` from `vitest/browser` dispatches one through
  * Playwright. The wheel goes over the close button, a `fixed` bar the menu's own
  * scrollable `<nav>` cannot absorb, so a taller menu can never hide a broken
- * lock. Runs under `pnpm test:storybook` only: the VR runner has no such input.
+ * lock. Runs under `pnpm test:storybook` only.
  */
 export const ScrollLockWhileMenuOpen: Story = {
   args: { seniorTeams },
@@ -128,7 +128,11 @@ export const ScrollLockWhileMenuOpen: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
-    if (navigator.userAgent.includes("StorybookTestRunner")) return;
+    // `vitest/browser` exists only inside Vitest Browser Mode; the flag below
+    // is the one `@storybook/addon-vitest` itself checks. Plain Storybook and
+    // the VR runner have no such input, so they skip the play (#4036).
+    if (!(globalThis as { __vitest_browser__?: boolean }).__vitest_browser__)
+      return;
     const { userEvent: pointer } = await import("vitest/browser");
     const canvas = within(canvasElement);
     const root = document.documentElement;
