@@ -9,7 +9,8 @@ import { slugify } from "@/lib/utils/slugify";
  * `scripts/analytics-taxonomy.mjs` — so the live GTM trigger RegEx is unchanged
  * and no container version needs publishing. Every parameter (`filter_type`,
  * `count`, `match_id`, `source`) is likewise an existing taxonomy param, so
- * nothing new counts against the 50-dimension cap (`count` is `registered: false`).
+ * nothing new counts against the 50-dimension cap (`count` is
+ * `registered: false`).
  *
  * No PII: the agenda carries only fixture data and squad labels, no member or
  * Sanity ids, so nothing needs hashing.

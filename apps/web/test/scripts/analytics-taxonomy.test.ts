@@ -55,8 +55,8 @@ describe("analytics-taxonomy", () => {
     }
   });
 
-  // GA4 property 530024143 held 48 of 50 event-scoped dimensions on
-  // 2026-12-04 (Admin API, #3962): these 47 taxonomy params plus
+  // The taxonomy params GA4 property 530024143 holds as event-scoped
+  // dimensions (Admin API read, #3962); the 48th dimension is
   // `short_link_name`. A drift in either direction is red: a new unflagged
   // param mints a dimension the property may not have a slot for.
   const GA4_REGISTERED_PARAMS = [
@@ -122,7 +122,7 @@ describe("analytics-taxonomy", () => {
   });
 
   it("the params without registered: false equal the dimensions GA4 holds", () => {
-    expect([...registeredParams()].sort()).toEqual(
+    expect(registeredParams().sort()).toEqual(
       [...GA4_REGISTERED_PARAMS].sort(),
     );
   });

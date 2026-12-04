@@ -10,7 +10,7 @@ export interface ArticleViewTrackerProps {
   subjectKind?: "player" | "staff" | "custom";
   /**
    * Number of subjects on interview articles (1–4). Emitted as the
-   * `subject_count` dimension on `article_view` — lets editorial slice
+   * `subject_count` param (unregistered) on `article_view` — lets editorial slice
    * engagement by single-subject vs duo vs panel formats. Emitted as 0
    * when the article has no subjects (non-interview or malformed
    * interview); `useArticleAnalytics` omits the dimension on non-

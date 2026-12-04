@@ -23,8 +23,8 @@ import type { AnyLook, ShareMode } from "./SharePage/story-session";
  * `share_` is a prefix of its own in `scripts/analytics-taxonomy.mjs`.
  * `article_type` / `event_type` are registered dimensions; the other nine
  * are forwarded by the GA4 tag as unregistered params (`registered: false`
- * in the taxonomy): visible in DebugView, no custom dimension (GA4 held 48 of 50 dimensions on 2026-12-04; live free
- * count: GA4 Admin → Custom definitions → Quota information).
+ * in the taxonomy): visible in DebugView, no custom dimension (see the header
+ * of `scripts/analytics-taxonomy.mjs`).
  *
  * Privacy: no ids, slugs, names or titles — only the item's type and the
  * editor's style choices. The one id is the Matchbal sponsor's (#3925),

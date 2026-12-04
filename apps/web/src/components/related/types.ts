@@ -14,7 +14,7 @@ export type RelatedContentSource = "editorial" | "ai" | "reference" | "domain";
 /**
  * The kind of page *hosting* `<RelatedRow>` — the `pageType` prop, read only
  * for the `related_content_shown`/`related_content_click` analytics payload
- * (#1832's locked `page_type` dimension). Distinct from `RelatedContentItem["type"]`
+ * (#1832's locked `page_type` param, unregistered). Distinct from `RelatedContentItem["type"]`
  * (the kind of *target* a card links to): no route hosts a bare `"page"` (a
  * `/club/[slug]` CMS page stays out of scope per #2443's resolution — "still
  * nothing"), so `"page"` is not a member here even though `RelatedPageItem`

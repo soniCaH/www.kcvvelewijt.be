@@ -28,7 +28,7 @@ interface FooterClickInput {
  * to hash or sanitize: no id, no user input, no PII.
  *
  * `column` is sent as the existing `category` dataLayer key rather than a new
- * one — GA4 held 48 of its 50 event-scoped custom dimensions on 2026-12-04, and `event_name = footer_link_click` segments
+ * one (no new dimension for it), and `event_name = footer_link_click` segments
  * the column values cleanly from `category`'s other producers.
  */
 export const useNavigationAnalytics = () => {
