@@ -116,9 +116,15 @@ const mockSearchResults = vi.mocked(SearchResults);
 const setupUser = () =>
   userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
 
-// The code under test loads its decoder chunk with a dynamic `import()`; the
-// first load of `effect` can outlast a `waitFor`, so load it before any test.
+// The code under test loads its decoder chunk with a dynamic `import()`. This
+// preload only removes the first, cold load of `effect`; every later `import()`
+// is still a real hop to the main thread, which `settleSearch` waits out.
 beforeAll(() => import("@/lib/search/search-decoders"));
+
+// Under fake timers `waitFor` is ~20 loop turns, not a clock, and a busy
+// runner's `import()` hop outlasts them (#4037). Call this after a search
+// starts and before the `waitFor` that expects it to have settled.
+const settleSearch = () => act(() => vi.dynamicImportSettled());
 
 describe("SearchInterface", () => {
   const fetchMock = vi.fn();
@@ -205,6 +211,7 @@ describe("SearchInterface", () => {
       render(<SearchInterface initialType="article" />);
 
       // Wait for filters to appear
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -230,6 +237,7 @@ describe("SearchInterface", () => {
       const input = screen.getByRole("textbox");
       expect(input).toHaveValue("url query");
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -298,6 +306,7 @@ describe("SearchInterface", () => {
       render(<SearchInterface />);
 
       // Wait for search to complete and filters to appear
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -361,6 +370,7 @@ describe("SearchInterface", () => {
       });
 
       // Wait for loading to finish
+      await settleSearch();
       await waitFor(() => {
         expect(screen.queryByRole("status")).not.toBeInTheDocument();
       });
@@ -378,6 +388,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
@@ -398,6 +409,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
@@ -420,6 +432,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
@@ -446,6 +459,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
@@ -505,6 +519,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
@@ -547,6 +562,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
@@ -558,6 +574,7 @@ describe("SearchInterface", () => {
       await user.click(clearButton);
 
       // Results should be hidden, help text shown
+      await settleSearch();
       await waitFor(() => {
         expect(screen.queryByText(/resultaten voor/i)).not.toBeInTheDocument();
         expect(screen.getByText(/niet zeker waar te/i)).toBeInTheDocument();
@@ -711,6 +728,7 @@ describe("SearchInterface", () => {
 
       render(<SearchInterface />);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -733,6 +751,7 @@ describe("SearchInterface", () => {
 
       render(<SearchInterface />);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -758,6 +777,7 @@ describe("SearchInterface", () => {
 
       render(<SearchInterface />);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -780,6 +800,7 @@ describe("SearchInterface", () => {
 
       render(<SearchInterface />);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -809,6 +830,7 @@ describe("SearchInterface", () => {
 
       render(<SearchInterface />);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -850,6 +872,7 @@ describe("SearchInterface", () => {
       );
 
       // Should initialize filter with URL type
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -869,6 +892,7 @@ describe("SearchInterface", () => {
 
       render(<SearchInterface />);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -978,6 +1002,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.queryByRole("status")).not.toBeInTheDocument();
       });
@@ -999,6 +1024,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
@@ -1014,6 +1040,7 @@ describe("SearchInterface", () => {
       await user.type(input, "test2");
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.queryByText(/er ging iets mis/i)).not.toBeInTheDocument();
       });
@@ -1065,6 +1092,7 @@ describe("SearchInterface", () => {
       // wait), so it re-enables the instant the lexical fetch settles,
       // whichever way, while the spinner is still showing. That's the
       // signal this waits on.
+      await settleSearch();
       await waitFor(() => {
         expect(submitButton).toBeEnabled();
       });
@@ -1102,6 +1130,7 @@ describe("SearchInterface", () => {
 
       // The answer card carries the visitor — it and the filters render
       // unchanged (AC bullet 1).
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText("Slim antwoord")).toBeInTheDocument();
       });
@@ -1116,6 +1145,7 @@ describe("SearchInterface", () => {
       // The failure is still counted, with the TRUE answer_shown value —
       // not the `false` it would have carried had this fired while
       // "pending".
+      await settleSearch();
       await waitFor(() => {
         expect(failedSearchCalls()).toHaveLength(1);
       });
@@ -1136,6 +1166,7 @@ describe("SearchInterface", () => {
       // (`useSemanticAugment`'s `related`/`none` split).
       settleAugment({ kind: "none" });
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
@@ -1143,6 +1174,7 @@ describe("SearchInterface", () => {
       // The wait is over — the spinner is gone, replaced by the notice.
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
 
+      await settleSearch();
       await waitFor(() => {
         expect(failedSearchCalls()).toHaveLength(1);
       });
@@ -1167,12 +1199,14 @@ describe("SearchInterface", () => {
       // it as a distinct scenario.
       settleAugment({ kind: "none" });
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
       // The wait is over — the spinner is gone, replaced by the notice.
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
 
+      await settleSearch();
       await waitFor(() => {
         expect(failedSearchCalls()).toHaveLength(1);
       });
@@ -1191,12 +1225,14 @@ describe("SearchInterface", () => {
 
       settleAugment({ kind: "related", items: [] });
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
       // The wait is over — the spinner is gone, replaced by the notice
       // (alongside "Gerelateerd", which never suppresses it).
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      await settleSearch();
       await waitFor(() => {
         expect(failedSearchCalls()).toHaveLength(1);
       });
@@ -1215,11 +1251,13 @@ describe("SearchInterface", () => {
 
       settleAugment({ kind: "none" });
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
       // The wait is over — the spinner is gone, replaced by the notice.
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      await settleSearch();
       await waitFor(() => {
         expect(failedSearchCalls()).toHaveLength(1);
       });
@@ -1234,6 +1272,7 @@ describe("SearchInterface", () => {
       // "the deps didn't change" — is what's blocking a second fire.
       settleAugment({ kind: "answer", answer: "Antwoord", sources: [] });
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText("Slim antwoord")).toBeInTheDocument();
       });
@@ -1259,6 +1298,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -1283,6 +1323,7 @@ describe("SearchInterface", () => {
 
       // The filters render while the fetch is still loading, with zero counts —
       // wait for the results, not for the group.
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
@@ -1330,6 +1371,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(
           screen.queryByText(/niet zeker waar te/i),
@@ -1372,6 +1414,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
@@ -1400,6 +1443,7 @@ describe("SearchInterface", () => {
       await user.click(submitButton);
 
       // 3. Wait for results
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
@@ -1435,6 +1479,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -1478,6 +1523,7 @@ describe("SearchInterface", () => {
 
       render(<SearchInterface />);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -1515,6 +1561,7 @@ describe("SearchInterface", () => {
       await user.type(input, "nieuw");
       await user.click(screen.getByRole("button", { name: /^zoeken$/i }));
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByRole("group")).toBeInTheDocument();
       });
@@ -1555,6 +1602,7 @@ describe("SearchInterface", () => {
       await user.type(input, "test");
       await user.click(screen.getByRole("button", { name: /^zoeken$/i }));
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
@@ -1586,6 +1634,7 @@ describe("SearchInterface", () => {
       await act(() => vi.advanceTimersByTimeAsync(1));
       expect(fetchMock).toHaveBeenCalled();
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
@@ -1607,6 +1656,7 @@ describe("SearchInterface", () => {
       const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
       await user.click(submitButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
@@ -1635,6 +1685,7 @@ describe("SearchInterface", () => {
       await waitFor(() => {
         expect(fetchMock).toHaveBeenCalledTimes(2);
       });
+      await settleSearch();
       await waitFor(() => {
         expect(screen.queryByText(/er ging iets mis/i)).not.toBeInTheDocument();
       });
@@ -1661,6 +1712,7 @@ describe("SearchInterface", () => {
       // feeds) fully settle before moving on — otherwise a floating
       // microtask from this stage can land its `setResults`/tracking call
       // during a LATER test instead of this one.
+      await settleSearch();
       await waitFor(() => {
         expect(screen.queryByRole("status")).not.toBeInTheDocument();
       });
@@ -1683,6 +1735,7 @@ describe("SearchInterface", () => {
         );
       });
       expect(fetchMock).toHaveBeenCalledTimes(2);
+      await settleSearch();
       await waitFor(() => {
         expect(screen.queryByRole("status")).not.toBeInTheDocument();
       });
@@ -1704,6 +1757,7 @@ describe("SearchInterface", () => {
         expect.stringContaining("q=first"),
         expect.any(Object),
       );
+      await settleSearch();
       await waitFor(() => {
         expect(screen.queryByRole("status")).not.toBeInTheDocument();
       });
@@ -1733,12 +1787,7 @@ describe("SearchInterface", () => {
         </StrictMode>,
       );
 
-      // The decoder chunk's `import()` is a real hop, not a fake-timer step:
-      // `waitFor` below gives it ~20 loop turns, which a busy runner outlasts
-      // (#4037). Settle it first, inside `act` so the state it unblocks
-      // renders in the same scope.
-      await act(() => vi.dynamicImportSettled());
-
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
@@ -1770,6 +1819,7 @@ describe("SearchInterface", () => {
           ([eventName]) => eventName === "search_results_shown",
         );
 
+      await settleSearch();
       await waitFor(() => {
         expect(resultsShownCalls()).toHaveLength(1);
       });
@@ -1810,6 +1860,7 @@ describe("SearchInterface", () => {
           ([eventName]) => eventName === "search_no_results",
         );
 
+      await settleSearch();
       await waitFor(() => {
         expect(noResultsCalls()).toHaveLength(1);
       });
@@ -1844,6 +1895,7 @@ describe("SearchInterface", () => {
           ([eventName]) => eventName === "search_results_shown",
         );
 
+      await settleSearch();
       await waitFor(() => {
         expect(resultsShownCalls()).toHaveLength(1);
       });
@@ -1904,6 +1956,7 @@ describe("SearchInterface", () => {
       setMockSearchParams({ q: "test" });
       render(<SearchInterface />);
 
+      await settleSearch();
       await waitFor(() => {
         expect(resultsShownCalls()).toHaveLength(1);
       });
@@ -1926,6 +1979,7 @@ describe("SearchInterface", () => {
       setMockSearchParams({ q: "nothing" });
       render(<SearchInterface />);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/geen treffers/i)).toBeInTheDocument();
       });
@@ -1952,9 +2006,7 @@ describe("SearchInterface", () => {
         </StrictMode>,
       );
 
-      // Same real `import()` hop as the StrictMode test above (#4037).
-      await act(() => vi.dynamicImportSettled());
-
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/geen treffers/i)).toBeInTheDocument();
       });
@@ -1972,6 +2024,7 @@ describe("SearchInterface", () => {
       setMockSearchParams({ q: "first" });
       render(<SearchInterface />);
 
+      await settleSearch();
       await waitFor(() => {
         expect(resultsShownCalls()).toHaveLength(1);
       });
@@ -1988,6 +2041,7 @@ describe("SearchInterface", () => {
         setMockSearchParams({ q: "second" });
       });
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/geen treffers/i)).toBeInTheDocument();
       });
@@ -2015,6 +2069,7 @@ describe("SearchInterface", () => {
       setMockSearchParams({ q: "test" });
       render(<SearchInterface />);
 
+      await settleSearch();
       await waitFor(() => {
         expect(resultsShownCalls()).toHaveLength(1);
       });
@@ -2028,6 +2083,7 @@ describe("SearchInterface", () => {
       });
       await user.click(clearButton);
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/niet zeker waar te/i)).toBeInTheDocument();
       });
@@ -2044,6 +2100,7 @@ describe("SearchInterface", () => {
         setMockSearchParams({ q: "test" });
       });
 
+      await settleSearch();
       await waitFor(() => {
         expect(resultsShownCalls()).toHaveLength(2);
       });
@@ -2073,6 +2130,7 @@ describe("SearchInterface", () => {
         json: async () => createMockSearchResponse("first"),
       });
       const view = render(<SearchInterface />);
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
@@ -2168,6 +2226,7 @@ describe("SearchInterface", () => {
         });
       });
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.queryByRole("status")).not.toBeInTheDocument();
       });
@@ -2187,6 +2246,7 @@ describe("SearchInterface", () => {
         setMockSearchParams({ q: "third" });
       });
 
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
@@ -2293,6 +2353,7 @@ describe("SearchInterface", () => {
         json: async () => createMockSearchResponse("first"),
       });
       const { rerender } = render(<SearchInterface />);
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
@@ -2318,6 +2379,7 @@ describe("SearchInterface", () => {
       // Card is up while the lexical fetch is still in flight …
       expect(cardRoom().className).not.toContain("starting:");
       // … and stays a no-grow card when the list lands under it.
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
@@ -2345,6 +2407,7 @@ describe("SearchInterface", () => {
         json: async () => ({ results: [], count: 0, query: "first" }),
       });
       const { container } = render(<SearchInterface />);
+      await settleSearch();
       await waitFor(() => {
         expect(screen.queryByRole("status")).not.toBeInTheDocument();
       });
@@ -2354,6 +2417,7 @@ describe("SearchInterface", () => {
       act(() => {
         setMockSearchParams({ q: "second" });
       });
+      await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
       });
