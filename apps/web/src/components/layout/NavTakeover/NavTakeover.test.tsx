@@ -11,6 +11,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("NavTakeover", () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute("style");
+    vi.restoreAllMocks();
+  });
+
   it("stays mounted but hidden and inert when closed (so it can fade out)", () => {
     render(
       <NavTakeover
@@ -77,29 +82,31 @@ describe("NavTakeover", () => {
     expect(screen.getByLabelText(/sluit menu/i)).toBeInTheDocument();
   });
 
-  it("locks body scroll while open and restores it on close", () => {
-    const { rerender } = render(
+  it("locks scroll on the root element, reserves the scrollbar's width, and restores both on close", () => {
+    const root = document.documentElement;
+    root.style.overflow = "scroll";
+    root.style.paddingRight = "3px";
+    // A classic scrollbar: the viewport is 15px wider than the root's layout box.
+    vi.spyOn(root, "clientWidth", "get").mockReturnValue(
+      window.innerWidth - 15,
+    );
+    const tree = (open: boolean) => (
       <NavTakeover
-        open
+        open={open}
         onOpenChange={() => {}}
         wordmark={<span>WM</span>}
         rowCount={1}
       >
         <NavTakeoverItem label="Home" href="/" />
-      </NavTakeover>,
+      </NavTakeover>
     );
-    expect(document.body.style.overflow).toBe("hidden");
-    rerender(
-      <NavTakeover
-        open={false}
-        onOpenChange={() => {}}
-        wordmark={<span>WM</span>}
-        rowCount={1}
-      >
-        <NavTakeoverItem label="Home" href="/" />
-      </NavTakeover>,
-    );
+    const { rerender } = render(tree(true));
+    expect(root.style.overflow).toBe("hidden");
+    expect(root.style.paddingRight).toBe("15px");
     expect(document.body.style.overflow).toBe("");
+    rerender(tree(false));
+    expect(root.style.overflow).toBe("scroll");
+    expect(root.style.paddingRight).toBe("3px");
   });
 
   it("calls onOpenChange(false) when ✕ is clicked", async () => {

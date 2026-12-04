@@ -110,8 +110,14 @@ export const NavTakeover = ({
   useEffect(() => {
     if (!open) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Locked on <html>, not <body>, and the vanished scrollbar's width is
+    // reserved: DESIGN.md "The Scroll Lock Rule" (#4036).
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    const previousPaddingRight = root.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - root.clientWidth;
+    root.style.overflow = "hidden";
+    root.style.paddingRight = `${scrollbarWidth}px`;
 
     const focusables =
       panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
@@ -126,7 +132,8 @@ export const NavTakeover = ({
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      root.style.overflow = previousOverflow;
+      root.style.paddingRight = previousPaddingRight;
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [open, onOpenChange]);

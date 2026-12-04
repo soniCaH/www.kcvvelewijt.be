@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { within, userEvent } from "storybook/test";
+import { useEffect, type ReactNode } from "react";
+import { expect, within, userEvent, waitFor } from "storybook/test";
 import { SiteHeader } from "./SiteHeader";
 import type { TeamNavVM } from "@/lib/repositories/team.repository";
 import { teamDisplayName } from "@/lib/utils/team-display-name";
@@ -72,5 +73,101 @@ export const DrawerOpen: Story = {
     if (hamburger) {
       await userEvent.click(hamburger);
     }
+  },
+};
+
+/**
+ * The production page's two clips (`root-document.tsx`: `overflow-x-clip` on
+ * `<html>` and `<body>`), which the Storybook preview shell does not carry, and
+ * a page tall enough to scroll behind the open menu. The scroll-lock check is
+ * only meaningful when the root's overflow is not `visible` (#4036).
+ */
+const TallPageUnderProductionClips = ({
+  children,
+}: {
+  children: ReactNode;
+}) => {
+  useEffect(() => {
+    const clipped = [document.documentElement, document.body];
+    clipped.forEach((el) => el.classList.add("overflow-x-clip"));
+    return () =>
+      clipped.forEach((el) => el.classList.remove("overflow-x-clip"));
+  }, []);
+  return (
+    <>
+      {children}
+      <main aria-hidden="true" className="h-[3000px]" />
+    </>
+  );
+};
+
+/** `window.scrollY` read once per animation frame, `count` frames in a row. */
+const sampleScrollY = async (count: number): Promise<number[]> => {
+  if (count === 0) return [];
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  return [window.scrollY, ...(await sampleScrollY(count - 1))];
+};
+
+/**
+ * The takeover freezes the page behind it, with a real wheel (#4036). A
+ * programmatic `scrollBy` moves a locked page anyway, so only a real input
+ * tells; `userEvent.wheel` from `vitest/browser` dispatches one through
+ * Playwright. The wheel goes over the close button, a `fixed` bar the menu's own
+ * scrollable `<nav>` cannot absorb, so a taller menu can never hide a broken
+ * lock. Runs under `pnpm test:storybook` only.
+ */
+export const ScrollLockWhileMenuOpen: Story = {
+  args: { seniorTeams },
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvMobile" } },
+  decorators: [
+    (Story) => (
+      <TallPageUnderProductionClips>
+        <Story />
+      </TallPageUnderProductionClips>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    // `vitest/browser` exists only inside Vitest Browser Mode; the flag below
+    // is the one `@storybook/addon-vitest` itself checks. Plain Storybook and
+    // the VR runner have no such input, so they skip the play (#4036).
+    if (!(globalThis as { __vitest_browser__?: boolean }).__vitest_browser__)
+      return;
+    const { userEvent: pointer } = await import("vitest/browser");
+    const canvas = within(canvasElement);
+    const root = document.documentElement;
+    const header = canvasElement.querySelector("header");
+    // Headless Chromium paints no scrollbar, so this is 0 here; a classic
+    // scrollbar's width is what the lock must keep reserved (DESIGN.md "The
+    // Scroll Lock Rule"). The classic-scrollbar layout is measured by hand.
+    const scrollbarWidth = window.innerWidth - root.clientWidth;
+
+    await userEvent.click(canvas.getByRole("button", { name: /open menu/i }));
+    const close = await canvas.findByRole("button", { name: /sluit menu/i });
+
+    expect(root.style.paddingRight).toBe(`${scrollbarWidth}px`);
+
+    await pointer.wheel(close, { delta: { y: 600 } });
+    // Sample across frames: a leaking wheel scrolls within a few of them.
+    const sampled = await sampleScrollY(12);
+    expect(sampled, "no scroll behind the open takeover").toEqual(
+      sampled.map(() => 0),
+    );
+
+    await userEvent.click(close);
+    await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
+    expect(getComputedStyle(root).overflowX, "the #2912 clip is back").toBe(
+      "clip",
+    );
+    expect(root.style.paddingRight).toBe("");
+
+    await pointer.wheel(canvas.getByRole("button", { name: /open menu/i }), {
+      delta: { y: 600 },
+    });
+    await waitFor(() => expect(window.scrollY).toBeGreaterThan(0));
+    expect(
+      header?.getBoundingClientRect().top,
+      "the sticky header stays pinned",
+    ).toBe(0);
   },
 };
