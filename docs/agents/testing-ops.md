@@ -131,7 +131,7 @@ missing data is a regression, so no spec in this suite uses a data-shaped
 `test.skip` any more — the two files that did (`scroll-arrows.spec.ts`,
 `section-nav.spec.ts`) are gone (#3146; see the next section). If one goes
 red, add the content to `staging` or delete the test (#3087 §6). A skip that
-depends on the viewport, not on data, is fine. Lint rule `kcvv/no-e2e-data-skip` holds it: only `test.skip(viewport.width < …)` passes.
+depends on the viewport, not on data, is fine. Lint rule `kcvv/no-e2e-data-skip` holds it: a skip on `viewport`, `isMobile` or `browserName` passes.
 
 Two of these reds read PSD match data, which `staging` cannot pin: the match
 smoke test (a match in the first team's season list) and the MatchStrip toggle tap target
