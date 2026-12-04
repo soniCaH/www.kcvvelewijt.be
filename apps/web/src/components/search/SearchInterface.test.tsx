@@ -1733,6 +1733,12 @@ describe("SearchInterface", () => {
         </StrictMode>,
       );
 
+      // The decoder chunk's `import()` is a real hop, not a fake-timer step:
+      // `waitFor` below gives it ~20 loop turns, which a busy runner outlasts
+      // (#4037). Settle it first, inside `act` so the state it unblocks
+      // renders in the same scope.
+      await act(() => vi.dynamicImportSettled());
+
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
@@ -1945,6 +1951,9 @@ describe("SearchInterface", () => {
           <SearchInterface />
         </StrictMode>,
       );
+
+      // Same real `import()` hop as the StrictMode test above (#4037).
+      await act(() => vi.dynamicImportSettled());
 
       await waitFor(() => {
         expect(screen.getByText(/geen treffers/i)).toBeInTheDocument();
