@@ -17,6 +17,7 @@
  * Server Component."
  */
 import type { Match, OpponentHistory } from "@kcvv/api-contract";
+import { parsePsdId } from "@/lib/utils/psd-id";
 
 /**
  * The team fields needed to identify a squad and label its section.
@@ -93,12 +94,20 @@ export const buildOpponentPageData = (
       (r): r is SquadHistoryResult & { history: OpponentHistory } =>
         r.history != null && r.history.matches.length > 0,
     )
-    .map((r) => ({
-      teamPsdId: Number(r.team.psdId),
-      squadLabel: r.team.squadLabel,
-      summary: r.history.summary,
-      matches: sortMatchesDescending(r.history.matches),
-    }));
+    .flatMap((r) => {
+      // A psdId `parsePsdId` rejects (blank, leading zero, junk) is no squad to show.
+      const teamPsdId = parsePsdId(r.team.psdId);
+      return teamPsdId === null
+        ? []
+        : [
+            {
+              teamPsdId,
+              squadLabel: r.team.squadLabel,
+              summary: r.history.summary,
+              matches: sortMatchesDescending(r.history.matches),
+            },
+          ];
+    });
 
   if (sections.length === 0) return null;
 

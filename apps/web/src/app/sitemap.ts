@@ -163,7 +163,13 @@ const fetchTeamMatches = async (
 
     const validTeams = teamPsdIds.flatMap((teamPsdId) => {
       const teamId = parsePsdId(teamPsdId);
-      return teamId === null ? [] : [{ teamPsdId, teamId }];
+      if (teamId === null) {
+        console.error(
+          `[sitemap] Skipped team ${JSON.stringify(teamPsdId)}: not a PSD id`,
+        );
+        return [];
+      }
+      return [{ teamPsdId, teamId }];
     });
 
     const effects = validTeams.map(({ teamId }) =>
