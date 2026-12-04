@@ -21,7 +21,7 @@
     "build": "pnpm type-check",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint ."
+    "lint": "eslint . && node ../../scripts/check-borders.mjs"
   },
   "dependencies": {
     "@kcvv/sanity-schemas": "workspace:*",

@@ -10,7 +10,7 @@
     "build": "sanity build",
     "deploy": "sanity deploy",
     "deploy-graphql": "sanity graphql deploy",
-    "lint": "eslint .",
+    "lint": "eslint . && node ../../scripts/check-borders.mjs",
     "type-check": "tsgo --noEmit",
     "schema:extract": "sanity schema extract --force",
     "typegen": "pnpm schema:extract && sanity typegen generate"
