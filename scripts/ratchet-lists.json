@@ -37,6 +37,23 @@
         "web-lib-sibling-modules": "guarded",
         "api-sibling-modules": "guarded"
       }
+    },
+    {
+      "file": "apps/web/eslint-suppressions.json",
+      "format": "eslint-suppressions",
+      "groups": {
+        "kcvv/no-mock-own-module": "guarded",
+        "kcvv/no-off-ramp-font-size": "guarded",
+        "kcvv/no-off-ramp-leading": "guarded",
+        "kcvv/no-off-ramp-tracking": "guarded"
+      }
+    },
+    {
+      "file": "apps/api/eslint-suppressions.json",
+      "format": "eslint-suppressions",
+      "groups": {
+        "kcvv/no-mock-own-module": "guarded"
+      }
     }
   ]
 }

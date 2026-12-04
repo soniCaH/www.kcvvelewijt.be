@@ -168,7 +168,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R138 | No production caller overrides `backgroundTimeoutMs` or `fetchTimeoutMs` on `getOrFetch`; they are for tests. | `docs/agents/api-ops.md:279`, `docs/agents/api-ops.md:282` | ticket: #3977 |
 | R139 | The search-index manifest array has exactly one writer: `writeManifest` is called only from `apps/api/src/search/sanity-index-sync.ts` (never read-modify-write from `apps/api/src/search/vectorize.ts`). | `docs/agents/api-ops.md:33`, `docs/agents/api-ops.md:41` | ticket: #3971 |
 | R140 | A Sanity read goes through `fetchGroq`, never `sanityClient.fetch` directly. | `.claude/skills/kcvv-stack/SKILL.md:24` | ticket: #4006 |
-| R141 | A test never mocks a module this repo owns (mock the Sanity client, PSD HTTP, KV and `fetch` only). | `.claude/commands/tdd.md:30` | ticket: #3968 |
+| R141 | A test never mocks a module this repo owns; only third-party edges (npm packages, the network) are faked. | `.claude/commands/tdd.md:30` | check: kcvv/no-mock-own-module |
 | R142 | `apps/api/src/psd/job-alert.ts` never imports `apps/api/src/psd/incident.ts` or `apps/api/src/psd/gate.ts`. | `apps/api/CLAUDE.md:265` | check: depcruise/api-job-alert-not-to-incident-or-gate |
 | R143 | `bg-manila` appears once per page, on an index page only. | `apps/web/DESIGN.md:208`, `apps/web/DESIGN.md:237`, `docs/research/decision-sheet.md:734` | ticket: #3972 |
 | R144 | `<html>` and `<body>` both carry `overflow-x-clip`, never `overflow-x-hidden`. | `apps/web/DESIGN.md:378` | ticket: #3972 |

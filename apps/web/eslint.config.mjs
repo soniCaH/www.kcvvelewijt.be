@@ -5,6 +5,7 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 import storybook from "eslint-plugin-storybook";
 import { useClientExports } from "./eslint-rules/use-client-exports.mjs";
+import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -249,6 +250,7 @@ const kcvvPlugin = {
     "no-json-cast": builtinRules.get("no-restricted-syntax"),
     // A real rule, not a selector: "component or type" needs the export's name and kind.
     "use-client-exports": useClientExports,
+    "no-mock-own-module": noMockOwnModule,
   },
 };
 
@@ -516,6 +518,8 @@ const eslintConfig = [
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "no-nested-ternary": "error",
+      // A test fakes an edge, never a module this repo owns (#3968): docs/agents/testing-ops.md.
+      "kcvv/no-mock-own-module": "error",
       "kcvv/no-let": [
         "error",
         {

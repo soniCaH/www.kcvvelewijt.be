@@ -1,0 +1,12 @@
+{
+  "src/index.scheduled.test.ts": {
+    "kcvv/no-mock-own-module": {
+      "count": 1
+    }
+  },
+  "src/index.test.ts": {
+    "kcvv/no-mock-own-module": {
+      "count": 2
+    }
+  }
+}
