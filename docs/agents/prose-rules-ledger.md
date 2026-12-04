@@ -31,17 +31,17 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R01 | No `eslint-disable` comments; fix the site. | `docs/agents/ralph.md:124`, `apps/web/CLAUDE.md:139` | ticket: #3999 |
 | R02 | A story uses no non-null assertion on a fixture lookup. | `apps/web/CLAUDE.md:42` | ticket: #4007 |
 | R03 | Branching on a discriminated union is exhaustive (the `switch` form). | `apps/web/CLAUDE.md:133` | cannot check: needs type-aware ESLint (`switch-exhaustiveness-check`) for 0 breaks in five workspaces, and #3941 ruled a forced `assertNever` is not required (#3946). |
-| R04 | The BFF secret is never read in a `"use client"` file. | `apps/api/CLAUDE.md:134` | ticket: #3970 |
+| R04 | The BFF secret is never read in a `"use client"` file. | `apps/api/CLAUDE.md:134` | check: kcvv/server-only-env |
 | R05 | A story's type is `StoryObj<typeof meta>`, not `StoryObj<typeof Component>`. | `apps/web/CLAUDE.md:41` | ticket: #4007 |
-| R06 | Story handlers use `fn()`, never `argTypes: { x: { action } }`. | `apps/web/CLAUDE.md:40` | ticket: #3970 |
+| R06 | Story handlers use `fn()`, never `argTypes: { x: { action } }`. | `apps/web/CLAUDE.md:40` | check: kcvv/no-story-argtypes-action |
 | R07 | No `as unknown as` cast in story args. | `apps/web/CLAUDE.md:43` | ticket: #4007 |
-| R08 | A story title starts with `Foundation/`, `UI/`, `Features/<Domain>/`, `Layout/` or `Pages/`. | `apps/web/CLAUDE.md:49`, `apps/web/CLAUDE.md:59` | ticket: #3970 |
+| R08 | A story title starts with `Foundation/`, `UI/`, `Features/<Domain>/`, `Layout/` or `Pages/`. | `apps/web/CLAUDE.md:49`, `apps/web/CLAUDE.md:59` | check: kcvv/story-title-group |
 | R09 | Never wrap `runPromise` in `try/catch` in a Server Component (two named exceptions). | `apps/web/CLAUDE.md:125` | ticket: #3977 |
 | R10 | Never a bare per-fetch `Effect.catchAll(() => Effect.succeed([]))`. | `apps/web/CLAUDE.md:127`, `docs/agents/code-patterns.md:17` | ticket: #3977 |
-| R11 | No web-side data cache in front of a BFF read. | `apps/web/CLAUDE.md:128` | ticket: #3970 |
-| R12 | A PSD id from a URL goes through `parsePsdId`, never `parseInt`. | `apps/web/CLAUDE.md:137` | ticket: #3970 |
-| R13 | One function decides `kind`: `matchRowKind()`. Code that holds a raw match calls it; code that holds a view-model reads `.kind`. | `apps/web/CLAUDE.md:134`, `docs/domain-reference.md:65` | ticket: #3970 |
-| R14 | No E2E spec skips on data (`test.skip` for a viewport is fine). | `docs/agents/testing-ops.md:129` | ticket: #3970 |
+| R11 | No web-side data cache in front of a BFF read. | `apps/web/CLAUDE.md:128` | check: kcvv/no-unstable-cache |
+| R12 | A PSD id from a URL goes through `parsePsdId`, never `parseInt`. | `apps/web/CLAUDE.md:137` | check: kcvv/no-parse-int |
+| R13 | One function decides `kind`: `matchRowKind()`. Code that holds a raw match calls it; code that holds a view-model reads `.kind`. | `apps/web/CLAUDE.md:134`, `docs/domain-reference.md:65` | check: kcvv/no-match-row-kind-import |
+| R14 | No E2E spec skips on data (`test.skip` for a viewport is fine). | `docs/agents/testing-ops.md:129` | check: kcvv/no-e2e-data-skip |
 | R15 | E2E asserts no geometry. | `apps/web/CLAUDE.md:219` | ticket: #4008 |
 | R16 | Never raise a test's timeout to make room. | `apps/web/CLAUDE.md:233`, `.claude/CLAUDE.md:65` | ticket: #4008 |
 | R17 | No `S.Unknown` in api-contract or in PSD schemas (the `S.Array(S.Unknown)` wrapper is fine). | `packages/api-contract/CLAUDE.md:38`, `apps/api/CLAUDE.md:255`, `.claude/skills/kcvv-stack/SKILL.md:15` | ticket: #3977 |
@@ -101,7 +101,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R71 | Stage by path: never `git add -A` or `git add .`. | parent `CLAUDE.md:21` | ticket: #4009 |
 | R72 | An agent never sets `ALLOW_MAIN_COMMIT=1` or `VR_FULL_RUN=1`. | `.claude/CLAUDE.md:36`, `docs/agents/testing-ops.md:368`, `docs/agents/ralph.md:125` | ticket: #4009 |
 | R73 | No emoji as icons in UI, code or commits. | parent `CLAUDE.md:35`, `apps/web/DESIGN.md:627`, `docs/design/mockups/phase-5-article-detail/match-locked.md:68` | ticket: #4000 |
-| R74 | A `"use server"` export decodes its arguments on its first line. | `apps/web/CLAUDE.md:126` | ticket: #3970 |
+| R74 | A `"use server"` export decodes its arguments on its first line. | `apps/web/CLAUDE.md:126` | check: kcvv/use-server-decodes-first |
 | R75 | No hand-rolled content container; only the three widths. | `apps/web/CLAUDE.md:83`, `apps/web/DESIGN.md:326` | cannot check: whether an element-sizing exemption applies (a photo, a quote, a diagram keeps its own `max-w`) is a judgment per site; a frozen list is the only cheap form. |
 | R76 | An internal id is hashed before it reaches `trackEvent`. | `apps/web/CLAUDE.md:189`, `docs/analytics-ga4-setup.md:792` | cannot check: needs data flow (where the value came from); no selector sees that. |
 | R77 | An `AbortController` is aborted on every exit path. | `apps/web/CLAUDE.md:186` | cannot check: needs control-flow analysis per function. |
@@ -110,7 +110,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R80 | The Sanity webhook's GROQ filter lists every type the index handler accepts. | `docs/agents/api-ops.md:9` | cannot check: the filter lives in the Sanity project; reading it needs a management token. |
 | R81 | The one Vercel firewall rate-limit rule exists with its documented values. | `docs/agents/vercel-firewall.md:5` | cannot check: the rule lives in the Vercel dashboard; reading it needs a Vercel token. |
 | R82 | Dropped by #3959: no coverage floor; the README loses "target 80%+". | `README.md:198` | dropped: #3959 R82 (no coverage floor, #3941) |
-| R83 | A rectangle has radius 0: no `rounded-*` other than `rounded-none`/`rounded-full`, no non-zero `border-radius` in CSS (a circle is 50%). | `apps/web/DESIGN.md:427`, `apps/web/DESIGN.md:441`, `apps/web/DESIGN.md:599`, `apps/web/DESIGN.md:616` | ticket: #3970 |
+| R83 | A rectangle has radius 0: no `rounded-*` other than `rounded-none`/`rounded-full`, no non-zero `border-radius` in CSS (a circle is 50%). | `apps/web/DESIGN.md:427`, `apps/web/DESIGN.md:441`, `apps/web/DESIGN.md:599`, `apps/web/DESIGN.md:616` | check: kcvv/no-rounded |
 | R84 | No blur anywhere: no blurred shadow, `blur-*`, `backdrop-blur-*`, `drop-shadow-*`. | `apps/web/DESIGN.md:374`, `apps/web/DESIGN.md:601`, `apps/web/DESIGN.md:614` | ticket: #4002 |
 | R85 | A shadow is a named token. A new offset is a new token in `globals.css` and in `DESIGN.md`, never a literal. `DESIGN.md` states the real token count. | `apps/web/DESIGN.md:380`, `apps/web/DESIGN.md:601`, `apps/web/src/stories/foundation/Colors.mdx:278` | ticket: #4002 |
 | R86 | White is a sheet of paper: `<ClippedCard>`, the "Wit" card of `<PackageExplainer>`, the scheurkalender print sheet. `bg-black` never. | `apps/web/DESIGN.md:235`, `apps/web/DESIGN.md:625` | ticket: #4003 |
@@ -118,28 +118,28 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R88 | Alpha ink text only inside `apps/web/src/components/design-system/`. | `apps/web/DESIGN.md:231` | ticket: #4003 |
 | R89 | The twelve role steps are the ramp. `text-xs` to `text-6xl` are legacy: no new use. The table skin (`font-mono text-xs`) is the one named use. | `apps/web/DESIGN.md:256`, `apps/web/DESIGN.md:276` | ticket: #4004 |
 | R90 | Every slot with `hyphens-auto` also carries `break-words`. | `apps/web/DESIGN.md:306` | ticket: #4003 |
-| R91 | `jersey` (the bright green) is never a text colour. | `apps/web/DESIGN.md:195`, `apps/web/DESIGN.md:617`, `apps/web/src/stories/foundation/Colors.mdx:82` | ticket: #3970 |
-| R92 | An anchor target never carries a hand-written `scroll-mt-*`; the offset is `scroll-padding-top`. | `apps/web/DESIGN.md:343` | ticket: #3970 |
-| R93 | One curve, three loops: no `ease-in`/`ease-in-out`/`ease-linear` utility and no `animate-*` other than `animate-pulse`/`animate-none`. | `apps/web/DESIGN.md:400`, `apps/web/DESIGN.md:402`, `apps/web/DESIGN.md:423` | ticket: #3970 |
-| R94 | Interactive paper presses down, it never lifts: no `hover:-translate-y-*`. | `apps/web/DESIGN.md:376`, `apps/web/DESIGN.md:602` | ticket: #3970 |
-| R95 | Greyscale belongs to sponsor logos alone. | `apps/web/DESIGN.md:606`, `apps/web/PRODUCT.md:75`, `docs/design/mockups/phase-7-sponsors/data-reality-locked.md:72` | ticket: #3970 |
-| R96 | Icons come from the single icon source: no icon-library import outside `apps/web/src/lib/icons.redesign.ts`. | `apps/web/DESIGN.md:608`, `apps/web/PRODUCT.md:74`, `apps/web/src/stories/foundation/SpacingAndIcons.mdx:88`, `apps/web/CLAUDE.md:29`, `docs/plans/2026-04-27-redesign-master-design.md:769` | ticket: #3970 |
-| R97 | The table skin has exactly two call sites: `<StandingsTable>` and `<HtmlTableBlock>`. | `apps/web/DESIGN.md:529`, `apps/web/DESIGN.md:531` | ticket: #3970 |
-| R98 | A Freight Big Pro accent is never black italic (no 900 italic exists). | `apps/web/DESIGN.md:282`, `apps/web/DESIGN.md:622`, `docs/design/mockups/phase-10-scheurkalender/sk2-poster-layout-locked.md:42` | ticket: #3970 |
-| R99 | A player's `<JerseyIllustration seed>` is built by `playerFigureSeed`, never a free string. | `apps/web/DESIGN.md:553` | ticket: #3970 |
-| R100 | A hover reveal rests on the `reveal-on-hover` utility, never a bare `opacity-0` with `group-hover:opacity-100`. | `apps/web/src/stories/foundation/CardInteractions.mdx:93` | ticket: #3970 |
-| R101 | The three soft status tints (`alert-soft`, `warning-soft`, `success-soft`) are used by the Alert variants only. | `apps/web/src/stories/foundation/Colors.mdx:55` | ticket: #3970 |
+| R91 | `jersey` (the bright green) is never a text colour. | `apps/web/DESIGN.md:195`, `apps/web/DESIGN.md:617`, `apps/web/src/stories/foundation/Colors.mdx:82` | check: kcvv/no-text-jersey |
+| R92 | An anchor target never carries a hand-written `scroll-mt-*`; the offset is `scroll-padding-top`. | `apps/web/DESIGN.md:343` | check: kcvv/no-scroll-margin-target |
+| R93 | One curve, three loops: no `ease-in`/`ease-in-out`/`ease-linear` utility and no `animate-*` other than `animate-pulse`/`animate-none`. | `apps/web/DESIGN.md:400`, `apps/web/DESIGN.md:402`, `apps/web/DESIGN.md:423` | check: kcvv/no-off-curve-motion |
+| R94 | Interactive paper presses down, it never lifts: no `hover:-translate-y-*`. | `apps/web/DESIGN.md:376`, `apps/web/DESIGN.md:602` | check: kcvv/no-hover-lift |
+| R95 | Greyscale belongs to sponsor logos alone. | `apps/web/DESIGN.md:606`, `apps/web/PRODUCT.md:75`, `docs/design/mockups/phase-7-sponsors/data-reality-locked.md:72` | check: kcvv/no-grayscale |
+| R96 | Icons come from the single icon source: no icon-library import outside `apps/web/src/lib/icons.redesign.ts`. | `apps/web/DESIGN.md:608`, `apps/web/PRODUCT.md:74`, `apps/web/src/stories/foundation/SpacingAndIcons.mdx:88`, `apps/web/CLAUDE.md:29`, `docs/plans/2026-04-27-redesign-master-design.md:769` | check: kcvv/no-icon-library-import |
+| R97 | The table skin has exactly two call sites: `<StandingsTable>` and `<HtmlTableBlock>`. | `apps/web/DESIGN.md:529`, `apps/web/DESIGN.md:531` | check: kcvv/no-table-element |
+| R98 | A Freight Big Pro accent is never black italic (no 900 italic exists). | `apps/web/DESIGN.md:282`, `apps/web/DESIGN.md:622`, `docs/design/mockups/phase-10-scheurkalender/sk2-poster-layout-locked.md:42` | check: kcvv/no-black-italic-accent |
+| R99 | A player's `<JerseyIllustration seed>` is built by `playerFigureSeed`, never a free string. | `apps/web/DESIGN.md:553` | check: kcvv/no-free-jersey-seed |
+| R100 | A hover reveal rests on the `reveal-on-hover` utility, never a bare `opacity-0` with `group-hover:opacity-100`. | `apps/web/src/stories/foundation/CardInteractions.mdx:93` | check: kcvv/no-bare-hover-reveal |
+| R101 | The three soft status tints (`alert-soft`, `warning-soft`, `success-soft`) are used by the Alert variants only. | `apps/web/src/stories/foundation/Colors.mdx:55` | check: kcvv/no-soft-tint |
 | R102 | A flat pattern fill reads `var(--pattern-*)`; no component redefines a repeating gradient inline, and none reads `--pattern-paper-grain` directly. | `apps/web/src/stories/foundation/Patterns.mdx:7`, `apps/web/src/stories/foundation/Patterns.mdx:37` | ticket: #4003 |
 | R103 | `font-display-big` is always set with `font-black`. | `apps/web/src/stories/foundation/Typography.mdx:83` | ticket: #4003 |
 | R104 | Story and mock imagery is local (`fixtureImage(...)` or `/images/*`), never a remote placeholder service. | `apps/web/test/fixtures/images/README.md:3`, `apps/web/test/fixtures/images/README.md:9`, `apps/web/CLAUDE.md:45` | ticket: #4007 |
-| R105 | A raw `Psd*` shape is a BFF implementation detail and never appears outside `apps/api`. | `docs/domain-reference.md:22`, `docs/domain-reference.md:728` | ticket: #3970 |
+| R105 | A raw `Psd*` shape is a BFF implementation detail and never appears outside `apps/api`. | `docs/domain-reference.md:22`, `docs/domain-reference.md:728` | check: kcvv/no-raw-psd-shape |
 | R106 | The domain word is Match: no `game` in an identifier outside the raw PSD layer. | `docs/domain-reference.md:13`, `GLOSSARY.md:13` | ticket: #4006 |
 | R107 | API contract fields are `camelCase`. | `docs/domain-reference.md:718` | ticket: #4004 |
 | R108 | A Sanity field name is `camelCase`. | `docs/domain-reference.md:720`, `packages/sanity-schemas/CLAUDE.md:31` | ticket: #3971 |
 | R109 | No "Footbalisto" in new code: say PSD or BFF. | `docs/domain-reference.md:659`, `GLOSSARY.md:206`, `GLOSSARY.md:210` | ticket: #4005 |
 | R110 | Youth divisions are Onderbouw/Middenbouw/Bovenbouw: never "scholieren" or "duiveltjes". | `docs/domain-reference.md:254`, `GLOSSARY.md:77`, `docs/plans/2026-04-27-redesign-master-design.md:525` | ticket: #4003 |
-| R111 | The dark held-open frame is the one `HELD_OPEN_FRAME` constant, imported, never hand-copied. | `docs/domain-reference.md:479`, `docs/domain-reference.md:481` | ticket: #3970 |
-| R112 | A staff function is a "role": "position" is for players only. | `docs/domain-reference.md:317`, `GLOSSARY.md:93`, `GLOSSARY.md:86` | ticket: #3970 |
+| R111 | The dark held-open frame is the one `HELD_OPEN_FRAME` constant, imported, never hand-copied. | `docs/domain-reference.md:479`, `docs/domain-reference.md:481` | check: kcvv/no-hand-copied-held-open-frame |
+| R112 | A staff function is a "role": "position" is for players only. | `docs/domain-reference.md:317`, `GLOSSARY.md:93`, `GLOSSARY.md:86` | check: kcvv/no-staff-position-field |
 | R113 | In `scripts/sanity-ops`, a Sanity client is built only in `scripts/sanity-ops/src/shared/sanity-client.ts`; no script copies it. | `scripts/sanity-ops/README.md:29` | ticket: #3971 |
 | R114 | `apps/api/src/psd/gate-do.ts` is imported only by the worker entry (and the workerd test entry), never by code the Node tests load. | `apps/api/README.md:86` | check: depcruise/api-gate-do-only-from-worker-entry |
 | R115 | `gate.reportOutcome` is called from `apps/api/src/cache/kv-cache.ts` and nowhere else. | `apps/api/CLAUDE.md:265` | ticket: #3977 |
@@ -152,17 +152,17 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R122 | No `withPlaceholder`, `sectionIntro` or `*-guidance.ts` abstraction: guidance is inline `description` and `.error(...)`. | `packages/sanity-schemas/CLAUDE.md:72` | ticket: #3971 |
 | R123 | A required rule's `.error(...)` text starts with `Verplicht.`. | `packages/sanity-schemas/CLAUDE.md:92`, `packages/sanity-studio/CLAUDE.md:122` | ticket: #4000 |
 | R124 | A schema file imports Effect Schema as `import { Schema as S } from "effect"` (no other schema library, no other alias). | `packages/api-contract/CLAUDE.md:37` | ticket: #3977 |
-| R125 | `max-w-[1440px]` is chrome-only: `SiteHeader` and `SiteFooter`. | `apps/web/CLAUDE.md:92` | ticket: #3970 |
+| R125 | `max-w-[1440px]` is chrome-only: `SiteHeader` and `SiteFooter`. | `apps/web/CLAUDE.md:92` | check: kcvv/no-chrome-width |
 | R126 | A `try/catch` around a read calls `unstable_rethrow` first and never tests for a `NEXT_` digest. | `apps/web/CLAUDE.md:122` | ticket: #3977 |
 | R127 | Preview mode is decided in one place: `draftMode()` is read only in `apps/web/src/lib/sanity/fetch-groq.ts` and the root layout (the two preview endpoints toggle it). | `apps/web/CLAUDE.md:123` | ticket: #4006 |
 | R128 | A function expression exists only where the function reads `this` or `arguments`. No list of names. | `apps/web/CLAUDE.md:140` | ticket: #4006 |
 | R129 | A test sets env with `vi.stubEnv` + `vi.unstubAllEnvs`, never by writing `process.env`. | `apps/web/CLAUDE.md:141` | ticket: #4008 |
-| R130 | The search decoders are loaded with `import()`, never statically. | `apps/web/CLAUDE.md:142` | ticket: #3970 |
+| R130 | The search decoders are loaded with `import()`, never statically. | `apps/web/CLAUDE.md:142` | check: kcvv/no-static-search-decoders |
 | R131 | `apps/web/src/lib/env/client.ts` imports no `effect`. | `apps/web/CLAUDE.md:141` | ticket: #3977 |
-| R132 | JSON-LD renders only through `<JsonLd>`: no `application/ld+json` literal elsewhere. | `apps/web/CLAUDE.md:177`, `apps/web/CLAUDE.md:180` | ticket: #3970 |
-| R133 | No story overrides `parameters.a11y`; `color-contrast` is switched off in `apps/web/.storybook/preview.ts` only. | `docs/agents/testing-ops.md:983` | ticket: #3970 |
-| R134 | A story never imports `vitest/browser` to set the viewport by hand; it sets `globals.viewport`. | `docs/agents/testing-ops.md:1015` | ticket: #3970 |
-| R135 | `webServer.reuseExistingServer` is `false`. | `docs/agents/testing-ops.md:69` | ticket: #3970 |
+| R132 | JSON-LD renders only through `<JsonLd>`: no `application/ld+json` literal elsewhere. | `apps/web/CLAUDE.md:177`, `apps/web/CLAUDE.md:180` | check: kcvv/no-json-ld-literal |
+| R133 | No story overrides `parameters.a11y`; `color-contrast` is switched off in `apps/web/.storybook/preview.ts` only. | `docs/agents/testing-ops.md:983` | check: kcvv/no-story-a11y-override |
+| R134 | A story never imports `vitest/browser` to set the viewport by hand; it sets `globals.viewport`. | `docs/agents/testing-ops.md:1015` | check: kcvv/no-story-vitest-browser |
+| R135 | `webServer.reuseExistingServer` is `false`. | `docs/agents/testing-ops.md:69` | check: apps/web/test/lint/playwright-config.test.ts::webServer.reuseExistingServer is false |
 | R136 | An Effect service interface has no `Promise`. | `docs/agents/code-patterns.md:7` | ticket: #3977 |
 | R137 | Every PSD call takes a gate token first: a raw `fetch(` in `apps/api` source lives only in a listed file, and the PSD ones sit behind `gate.acquireToken`. | `docs/agents/api-ops.md:211`, `docs/agents/api-ops.md:77` | ticket: #3977 |
 | R138 | No production caller overrides `backgroundTimeoutMs` or `fetchTimeoutMs` on `getOrFetch`; they are for tests. | `docs/agents/api-ops.md:279`, `docs/agents/api-ops.md:282` | ticket: #3977 |
@@ -237,18 +237,18 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R207 | Wrangler runs through `corepack pnpm`, never `npx`. | `.claude/skills/kcvv-stack/SKILL.md:80` | ticket: #3973 |
 | R208 | Every internal `<Link>` has `<LinkPendingDots />` as a child. | `apps/web/DESIGN.md:404` | ticket: #4006 |
 | R209 | A stack whose children are prose uses no `gap-*`/`space-y-*`. | `apps/web/DESIGN.md:318` | cannot check: no tool knows which stack holds prose; a frozen list of prose components is the only cheap form. |
-| R210 | No gradient as a surface fill. Two uses exist: the edge fade of `<ScrollHint>` and the photo overlay of `<IdentityBand>`. | `apps/web/DESIGN.md:614` | ticket: #3970 |
+| R210 | No gradient as a surface fill. Two uses exist: the edge fade of `<ScrollHint>` and the photo overlay of `<IdentityBand>`. | `apps/web/DESIGN.md:614` | check: kcvv/no-gradient-fill |
 | R211 | One owner per derived value: `deriveSeason` owns the season boundary, `PERMANENT_BFF_TAGS` the permanent-failure list; nothing re-derives or hand-types a second copy. | `docs/domain-reference.md:146`, `docs/domain-reference.md:676` | cannot check: a selector on the literal or on an array of the tag strings catches only the same spelling; a second copy can be spelled any way. |
 | R212 | The Sanity hook for `/webhooks/darts-paid` has the documented trigger, filter, projection and secret. | `apps/api/CLAUDE.md:154` | cannot check: the hook lives in the Sanity project per dataset, the same reason as R80. |
 | R213 | `SLACK_ALERT_WEBHOOK_URL` is never set on the staging worker. | `apps/api/CLAUDE.md:181`, `apps/api/CLAUDE.md:82` | cannot check: `wrangler secret list --env staging` needs a Cloudflare token in CI. |
 | R214 | A `typeof` dispatch on a nullable value guards `null` first. | `apps/api/CLAUDE.md:276` | cannot check: needs nullability (types) plus flow; a frozen-count selector on `typeof x === "object"` is the only cheap form. |
 | R215 | The Vercel "AI Bots" managed ruleset stays on Log. | `docs/agents/vercel-firewall.md:17` | cannot check: the setting lives in the Vercel dashboard only; reading it needs a Vercel token (same class as R81). |
 | R216 | A spec or PRD issue never carries `ready-for-agent`; only its sliced tickets do. | `docs/agents/triage-labels.md:15`, `.claude/commands/spec.md:107` | cannot check: nothing marks an issue as a spec, and the labels live in GitHub; a check needs a mark first. |
-| R217 | A link that opens a new tab carries `rel="noopener noreferrer"`. | `docs/design/mockups/phase-7-ultras/7u1-register-locked.md:45`, `docs/design/mockups/phase-4-homepage/sponsorsblock-locked.md:13` | ticket: #3970 |
-| R218 | The stamnummer is `55`, never `55-24` or another suffixed form. | `docs/plans/2026-04-27-redesign-master-design.md:746`, `apps/web/PRODUCT.md:68` | ticket: #3970 |
-| R219 | The club motto is never "meer dan een club" or a variant of it. | `apps/web/PRODUCT.md:70`, `docs/plans/2026-04-27-redesign-master-design.md:779`, `docs/design/mockups/phase-6-team/enrolment-cta-locked.md:64` | ticket: #3970 |
-| R220 | `✦` belongs to `<QASectionDivider>` and to the `✦ SLIM` postmark of the search answer card. | `docs/design/mockups/phase-3-a-tier-c-figures/qasectiondivider-locked.md:32` | ticket: #3970 |
-| R221 | The `/jeugd` page carries no sponsor placement. | `docs/design/mockups/phase-7-jeugd/7j0-data-reality-locked.md:38` | ticket: #3970 |
+| R217 | A link that opens a new tab carries `rel="noopener noreferrer"`. | `docs/design/mockups/phase-7-ultras/7u1-register-locked.md:45`, `docs/design/mockups/phase-4-homepage/sponsorsblock-locked.md:13` | check: react/jsx-no-target-blank |
+| R218 | The stamnummer is `55`, never `55-24` or another suffixed form. | `docs/plans/2026-04-27-redesign-master-design.md:746`, `apps/web/PRODUCT.md:68` | check: kcvv/no-suffixed-stamnummer |
+| R219 | The club motto is never "meer dan een club" or a variant of it. | `apps/web/PRODUCT.md:70`, `docs/plans/2026-04-27-redesign-master-design.md:779`, `docs/design/mockups/phase-6-team/enrolment-cta-locked.md:64` | check: kcvv/no-retired-motto |
+| R220 | `✦` belongs to `<QASectionDivider>` and to the `✦ SLIM` postmark of the search answer card. | `docs/design/mockups/phase-3-a-tier-c-figures/qasectiondivider-locked.md:32` | check: kcvv/no-stray-sparkle |
+| R221 | The `/jeugd` page carries no sponsor placement. | `docs/design/mockups/phase-7-jeugd/7j0-data-reality-locked.md:38` | check: kcvv/no-jeugd-sponsor-import |
 | R222 | There is no player index page: players are reached through team pages. | `docs/research/decision-sheet.md:838` | ticket: #3972 |
 | R223 | Merged into R187 (one rule, #3959). | `docs/prd/archive/2026/visual-regression-testing.md:290` | ticket: #4007 |
 | R224 | The jersey torso path is drawn once: every jersey illustration imports it from the shared paths module. | `docs/design/mockups/phase-3-a-tier-c-figures/jerseyshirt-locked.md:48` | ticket: #3972 |
