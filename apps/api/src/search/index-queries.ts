@@ -277,41 +277,80 @@ export const buildArticleMetadata = (doc: {
  * names themselves. The coalesced `fileAttachmentLabels` branch below closes
  * that, composed in TypeScript like every other branch here.
  *
- * `pageBlockText` (#4029) closes the same gap for the two blocks #3911 added:
- * the text of every `infoBox` (headline, body) and `documentGroup` (group
- * title, then per card the title, "voor wie" label, intro and extra). Once the
- * policy PDFs left `downloads`, those cards were the only place their names
- * ("Intern reglement jeugd", "Trots op 55") appeared. One flat string list,
- * every null already compacted away, so no card shape can leak a `null`.
+ * `pageBlocks` (#4029) closes the same gap for the two blocks #3911 added:
+ * every `infoBox` (headline, body) and `documentGroup` (group title, then per
+ * card the title, "voor wie" label, intro and extra). Once the policy PDFs
+ * left `downloads`, those cards were the only place their names ("Intern
+ * reglement jeugd", "Trots op 55") appeared. The blocks stay nested here so
+ * `flattenPageBlocks` can emit them in document order, each card's words
+ * together; every field may be null, which the flattening drops.
  */
 export const PAGE_INDEX_PROJECTION = `_id,
   "slug": coalesce(slug.current, ""),
   "title": coalesce(title, ""),
   "bodyText": pt::text(body),
   "fileAttachmentLabels": array::compact(coalesce(body[_type == "fileAttachment"].label, [])),
-  "pageBlockText": array::compact(
-    coalesce(body[_type == "infoBox"].headline, []) +
-    coalesce(body[_type == "documentGroup"].title, []) +
-    coalesce(body[_type == "documentGroup"].documents[].title, []) +
-    coalesce(body[_type == "documentGroup"].documents[].audience, []) +
-    [
-      pt::text(body[_type == "infoBox"].body),
-      pt::text(body[_type == "documentGroup"].documents[].intro),
-      pt::text(body[_type == "documentGroup"].documents[].extra)
-    ]
-  )`;
+  "pageBlocks": coalesce(body[_type in ["infoBox", "documentGroup"]]{
+    _type,
+    headline,
+    "text": pt::text(body),
+    title,
+    "cards": documents[]{
+      title,
+      audience,
+      "intro": pt::text(intro),
+      "extra": pt::text(extra)
+    }
+  }, [])`;
+
+export interface PageBlock {
+  readonly _type: string;
+  readonly headline?: string | null;
+  readonly text?: string | null;
+  readonly title?: string | null;
+  readonly cards?:
+    | readonly {
+        readonly title?: string | null;
+        readonly audience?: string | null;
+        readonly intro?: string | null;
+        readonly extra?: string | null;
+      }[]
+    | null;
+}
+
+/**
+ * The text of the page's info boxes and document groups as one flat list, in
+ * document order: per block its headline/title and text, per card its title,
+ * audience, intro and extra. Null and empty strings are dropped (`pt::text`
+ * gives `""` for an empty block).
+ */
+export const flattenPageBlocks = (blocks: readonly PageBlock[]): string[] => {
+  return blocks
+    .flatMap((block) => [
+      block.headline,
+      block.title,
+      block.text,
+      ...(block.cards ?? []).flatMap((card) => [
+        card.title,
+        card.audience,
+        card.intro,
+        card.extra,
+      ]),
+    ])
+    .filter((text): text is string => Boolean(text));
+};
 
 export const buildPageIndexText = (doc: {
   title: string;
   bodyText: string | null;
   fileAttachmentLabels: readonly string[];
-  pageBlockText: readonly string[];
+  pageBlocks: readonly PageBlock[];
 }): string => {
   return [
     doc.title,
     doc.bodyText ?? "",
     doc.fileAttachmentLabels.join(" "),
-    doc.pageBlockText.join(" "),
+    flattenPageBlocks(doc.pageBlocks).join(" "),
   ]
     .filter(Boolean)
     .join(". ");
@@ -329,22 +368,25 @@ export const buildPageIndexText = (doc: {
  * hand `search-handler.ts`'s AI-answer context nothing but `"Downloads: "`.
  * A page with both prose and attachments still shows its prose, matching
  * the existing contract: fileAttachment labels are a fallback, not
- * preferred summary text.
+ * preferred summary text. A page of only info boxes and document groups
+ * (#4029) falls back one step further, to their flattened text.
  */
 export const buildPageMetadata = (doc: {
   slug: string;
   title: string;
   bodyText: string | null;
   fileAttachmentLabels: readonly string[];
+  pageBlocks: readonly PageBlock[];
 }): Record<string, string> => {
   return {
     slug: doc.slug,
     type: "page",
     title: doc.title,
-    excerpt: (doc.bodyText || doc.fileAttachmentLabels.join(", ")).slice(
-      0,
-      200,
-    ),
+    excerpt: (
+      doc.bodyText ||
+      doc.fileAttachmentLabels.join(", ") ||
+      flattenPageBlocks(doc.pageBlocks).join(" ")
+    ).slice(0, 200),
   };
 };
 

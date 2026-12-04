@@ -8,6 +8,7 @@ import {
   buildArticleExcerpt,
   buildArticleIndexText,
   buildPageIndexText,
+  flattenPageBlocks,
   buildResponsibilityIndexText,
 } from "./index-queries";
 import { ARTICLE_QUERY } from "./sanity-index-sync";
@@ -310,7 +311,7 @@ describe("PAGE_INDEX_PROJECTION: documentGroup and infoBox (#4029)", () => {
       row as unknown as Parameters<typeof buildPageIndexText>[0],
     );
 
-  it("indexes every text a document group and an info box show", async () => {
+  it("indexes every text a document group and an info box show, in document order", async () => {
     const row = await projectPage(
       page({
         _id: "reglementen",
@@ -328,8 +329,11 @@ describe("PAGE_INDEX_PROJECTION: documentGroup and infoBox (#4029)", () => {
     );
 
     expect(row["bodyText"]).toBeNull();
-    const text = indexTextForPage(row);
-    for (const expected of [
+    expect(
+      flattenPageBlocks(
+        row["pageBlocks"] as Parameters<typeof flattenPageBlocks>[0],
+      ),
+    ).toEqual([
       "Trots op 55 jaar jeugdwerking",
       "Samen veilig.",
       "Samen veilig en respectvol",
@@ -339,19 +343,19 @@ describe("PAGE_INDEX_PROJECTION: documentGroup and infoBox (#4029)", () => {
       "Afspraak over de kleedkamer.",
       "Ethische code",
       "Trainers",
-    ]) {
-      expect(text).toContain(expected);
-    }
-    expect(text).not.toContain("null");
+      "Wat je van onze jeugdwerking mag verwachten.",
+    ]);
+    expect(indexTextForPage(row)).not.toContain("null");
   });
 
-  it("survives a group with no documents and cards without extra text", async () => {
+  it("survives groups without documents, a draft group with no documents key, and sparse cards", async () => {
     const row = await projectPage(
       page({
         _id: "leeg",
         title: "Leeg",
         body: [
           documentGroup("Een groep", []),
+          { _type: "documentGroup", title: "Een conceptgroep" },
           documentGroup("Nog een groep", [
             documentCard({ intro: undefined }),
             {},
@@ -361,11 +365,19 @@ describe("PAGE_INDEX_PROJECTION: documentGroup and infoBox (#4029)", () => {
       }),
     );
 
-    expect(row["pageBlockText"]).toBeInstanceOf(Array);
-    const text = indexTextForPage(row);
-    expect(text).toContain("Een groep");
-    expect(text).toContain("Alleen een zin");
-    expect(text).not.toContain("null");
+    expect(
+      flattenPageBlocks(
+        row["pageBlocks"] as Parameters<typeof flattenPageBlocks>[0],
+      ),
+    ).toEqual([
+      "Een groep",
+      "Een conceptgroep",
+      "Nog een groep",
+      "Intern reglement jeugd",
+      "Jeugdspelers en ouders",
+      "Alleen een zin",
+    ]);
+    expect(indexTextForPage(row)).not.toContain("null");
   });
 });
 

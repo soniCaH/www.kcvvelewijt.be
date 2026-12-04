@@ -30,6 +30,7 @@ import {
   GALLERY_INDEXABLE_FILTER,
   GALLERY_INDEX_PROJECTION,
   PAGE_INDEX_PROJECTION,
+  type PageBlock,
   RESPONSIBILITY_ACTIVE_FILTER,
   RESPONSIBILITY_INDEX_PROJECTION,
   buildArticleIndexText,
@@ -74,7 +75,7 @@ interface SanityPageDoc {
   title: string;
   bodyText: string | null;
   fileAttachmentLabels: string[];
-  pageBlockText: string[];
+  pageBlocks: PageBlock[];
 }
 
 interface SanityGalleryDoc {
