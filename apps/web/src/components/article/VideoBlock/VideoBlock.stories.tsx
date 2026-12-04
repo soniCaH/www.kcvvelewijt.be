@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { VideoBlock } from "./VideoBlock";
 import { fixtureImage } from "@test-fixtures/images";
+import { noSidewaysScrollStory } from "@test-storybook/noSidewaysScroll";
 
 /**
  * Phase 5 (#1849) re-frames the renderer around `<TapedFigure>` plus a
@@ -203,7 +204,7 @@ export const WidthWide: Story = {
 };
 
 export const WidthBleed: Story = {
-  name: "Width — bleed (100vw, tape suppressed)",
+  name: "Width — bleed (edge to edge, tape suppressed)",
   args: {
     value: {
       _type: "videoBlock",
@@ -214,11 +215,19 @@ export const WidthBleed: Story = {
         originalFilename: "highlights.mp4",
       },
       videoPosterUrl: SAMPLE_POSTER_URL,
-      caption: "Bleed — 100vw, tape suppressed per the width-rules table.",
+      caption:
+        "Bleed — edge to edge, tape suppressed per the width-rules table.",
       width: "bleed",
     },
   },
   parameters: { layout: "fullscreen" },
+};
+
+// Classic-scrollbar proof for the `breakout-bleed` width (#4028). `play`
+// only, no pixels, so no `vr` capture.
+export const WidthBleedNoSidewaysScroll: Story = {
+  ...WidthBleed,
+  ...noSidewaysScrollStory("kcvvBreakout900"),
 };
 
 // ─── Aspect coverage (#1856) ─────────────────────────────────────────────

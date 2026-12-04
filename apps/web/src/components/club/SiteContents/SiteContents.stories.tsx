@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { noSidewaysScrollStory } from "@test-storybook/noSidewaysScroll";
 import type { ContentsGroup } from "@/lib/utils/site-contents";
 
 import { SiteContents } from "./SiteContents";
@@ -119,4 +120,11 @@ export const SingleGroup: Story = {
 /** Empty repositories, empty page: nothing is authored, so nothing renders. */
 export const Empty: Story = {
   args: { groups: [] },
+};
+
+// Classic-scrollbar proof for the chapter band's `breakout-bleed` (#4028).
+// `play` only, no pixels, so no `vr` capture.
+export const NoSidewaysScroll: Story = {
+  args: { groups: GROUPS },
+  ...noSidewaysScrollStory("kcvvBreakout900"),
 };

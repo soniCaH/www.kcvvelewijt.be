@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { noSidewaysScrollStory } from "@test-storybook/noSidewaysScroll";
 import { DocumentGroup } from "./DocumentGroup";
 import {
   blessures,
@@ -75,3 +76,21 @@ export const CardWithExtra: Story = {
     },
   },
 };
+
+// Classic-scrollbar proof for the breakout (#4028): see the same trio in
+// `ArticleBody.stories.tsx`. `play` only, no pixels, so no `vr` capture.
+const noSidewaysScroll = (
+  viewport: Parameters<typeof noSidewaysScrollStory>[0],
+): Story => ({
+  args: {
+    value: {
+      title: "Voor jeugdspelers en ouders",
+      documents: [internReglement, blessures],
+    },
+  },
+  ...noSidewaysScrollStory(viewport),
+});
+
+export const NoSidewaysScroll768 = noSidewaysScroll("kcvvBreakout768");
+export const NoSidewaysScroll900 = noSidewaysScroll("kcvvBreakout900");
+export const NoSidewaysScroll1040 = noSidewaysScroll("kcvvBreakout1040");

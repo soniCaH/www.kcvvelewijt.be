@@ -86,8 +86,8 @@ const WIDTH_STYLE: Record<ResolvedWidth, CSSProperties> = {
 const WIDTH_WRAPPER_CLASS: Record<ResolvedWidth, string> = {
   prose: "mx-auto w-full px-3 sm:px-0",
   wide: "mx-auto w-full px-3 sm:px-0",
-  // `full-bleed` breaks out of the prose column to 100vw via globals.css.
-  bleed: "full-bleed",
+  // `breakout-bleed` breaks out of the prose column (globals.css).
+  bleed: "breakout-bleed",
 };
 
 // Per videoblock-locked R1, all video frames carry a single ochre tape
