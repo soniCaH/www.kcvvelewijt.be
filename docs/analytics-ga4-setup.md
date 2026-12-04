@@ -380,7 +380,7 @@ AI suggestions are performing compared to manually curated content.
 
 ### 4e. Homepage Match Widget Clicks
 
-**Key question**: Are users engaging with the match widget, and which match states drive the most clicks?
+**Key question**: Are users engaging with the match widget, and which destinations drive the most clicks?
 
 1. **Explore** → **+** → leave Technique as **Free form**.
 2. Rename to **"Homepage Match Widget Clicks"**.
@@ -390,7 +390,6 @@ AI suggestions are performing compared to manually curated content.
 Dimensions to add:
 
 - Event name
-- Match status
 - Destination
 
 Metrics to add:
@@ -399,13 +398,13 @@ Metrics to add:
 
 **Tab settings:**
 
-- Rows: Match status
+- Rows: Destination
 - Values: Event count
 - Filter: Event name → exactly matches → `homepage_match_widget_clicked`
 
-This shows click distribution by match status (`finished`, `scheduled`, `postponed`, etc.).
-High `finished` counts relative to `scheduled` suggest users prefer reviewing past results
-over checking upcoming fixtures.
+The match status (`status`) is `registered: false` in `scripts/analytics-taxonomy.mjs`, so GA4
+has no Match status dimension and this exploration cannot split clicks by it; it is visible in
+DebugView only. Registering it is a later human call (#3962).
 
 **Share the exploration.**
 
@@ -433,8 +432,8 @@ Both subscribe events carry `teams_count`, `side`, `events` and `source` (`kalen
 | Param         | GA4 dimension      | Usable as breakdown?                                                                                                                 |
 | ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `source`      | Interaction source | Yes, registered                                                                                                                      |
-| `teams_count` | Teams count        | **No.** Unregistered (`registered: false`): DebugView only, no GA4 breakdown                                                         |
-| `side`        | Match side         | **No.** Unregistered (`registered: false`): DebugView only, no GA4 breakdown                                                         |
+| `teams_count` | —                  | **No.** Unregistered (`registered: false`): DebugView only, no GA4 breakdown                                                         |
+| `side`        | —                  | **No.** Unregistered (`registered: false`): DebugView only, no GA4 breakdown                                                         |
 | `events`      | —                  | **No.** Not in the taxonomy at all, so the GA4 tag does not forward it: it is not visible in DebugView either, only in the dataLayer |
 
 > **Reading `source`**: the two subscribe events only carry `source` since #3644
@@ -456,8 +455,6 @@ Dimensions to add:
 
 - Event name
 - Interaction source
-- Teams count
-- Match side
 - Week
 
 Metrics to add:
