@@ -103,7 +103,10 @@ const cases: RuleCase[] = [
       'const a = { filter: "grayscale(1)" };',
     ],
     allowed: ['const a = "text-grayscaled";', 'const a = "bg-gray";'],
-    exempt: ["src/components/sponsors/SponsorTile/SponsorTile.tsx"],
+    exempt: [
+      "src/components/sponsors/SponsorTile/SponsorTile.tsx",
+      "src/components/article/blocks/EventDetailBlock/EventDetailBlock.tsx",
+    ],
   },
   {
     rule: "kcvv/no-black-italic-accent",

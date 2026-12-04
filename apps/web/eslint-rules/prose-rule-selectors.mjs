@@ -75,11 +75,12 @@ export const NO_HOVER_LIFT = [
   ),
 ];
 
-// R95 (DESIGN.md → Photographs): greyscale belongs to sponsor logos.
+// R95 (DESIGN.md → Photographs): greyscale belongs to sponsor logos. The one other use is the past
+// `EventDetailBlock` card, locked in docs/design/mockups/go-live-art3-event-hero-strip/locked.md.
 export const NO_GRAYSCALE = [
   rule(
     classString("(?<!\\w)grayscale(?!\\w)"),
-    "Greyscale belongs to sponsor logos alone (`components/sponsors/`) — every other photo stays in colour (apps/web/DESIGN.md → Photographs). Rule: #3970.",
+    "Greyscale belongs to sponsor logos alone (`components/sponsors/`) and the past event card (`EventDetailBlock`, locked in docs/design/mockups/go-live-art3-event-hero-strip/locked.md) — every other photo stays in colour (apps/web/DESIGN.md → Photographs). Rule: #3970.",
   ),
 ];
 
@@ -166,10 +167,17 @@ export const NO_STRAY_SPARKLE = [
 ];
 
 // R13: one function decides a match `kind`.
+const MATCH_ROW_KIND_MESSAGE =
+  "`matchRowKind()` decides a match `kind` once: code that holds a raw match calls it, code that holds a view-model reads `.kind` (docs/domain-reference.md). A new caller is a deliberate edit of the allow list in eslint.config.mjs. Rule: #3970.";
 export const NO_MATCH_ROW_KIND_IMPORT = [
   rule(
     ':matches(ImportSpecifier[imported.name="matchRowKind"], ExportSpecifier[local.name="matchRowKind"])',
-    "`matchRowKind()` decides a match `kind` once: code that holds a raw match calls it, code that holds a view-model reads `.kind` (docs/domain-reference.md). A new caller is a deliberate edit of the allow list in eslint.config.mjs. Rule: #3970.",
+    MATCH_ROW_KIND_MESSAGE,
+  ),
+  // A namespace import reaches `matchRowKind` without naming it.
+  rule(
+    "ImportDeclaration[source.value=/(?:^|\\x2F)match-display$/] > ImportNamespaceSpecifier",
+    MATCH_ROW_KIND_MESSAGE,
   ),
 ];
 
@@ -181,11 +189,22 @@ export const NO_PARSE_INT = [
   ),
 ];
 
-// R14: an E2E spec that skips on data hides a regression behind a green run.
+// R14: an E2E spec that skips on data hides a regression behind a green run. A skip on the
+// viewport or the browser is not data: `viewport.width < 1024`, `viewport!.width < 1024`,
+// `isMobile`, `!isMobile`, `browserName === "webkit"`.
+const NOT_A_DATA_SKIP = [
+  '[arguments.0.left.object.name="viewport"]',
+  '[arguments.0.left.object.expression.name="viewport"]',
+  '[arguments.0.name="isMobile"]',
+  '[arguments.0.argument.name="isMobile"]',
+  '[arguments.0.left.name="isMobile"]',
+  '[arguments.0.name="browserName"]',
+  '[arguments.0.left.name="browserName"]',
+].join(", ");
 export const NO_E2E_DATA_SKIP = [
   rule(
-    'CallExpression[callee.property.name=/^(?:skip|fixme)$/]:not([arguments.0.left.object.name="viewport"])',
-    "An E2E spec never skips on data — it fails, so a broken fixture is seen (docs/agents/testing-ops.md). `test.skip(viewport.width < 1024, …)` is the one legal skip. Rule: #3970.",
+    `CallExpression[callee.property.name=/^(?:skip|fixme)$/]:not(:matches(${NOT_A_DATA_SKIP}))`,
+    "A missing subject is a red, never a skip: an E2E spec never skips on data, so a broken fixture is seen. A skip that depends on the viewport or the browser (`viewport`, `isMobile`, `browserName`) is fine (docs/agents/testing-ops.md). Rule: #3970.",
   ),
 ];
 
@@ -208,7 +227,7 @@ export const NO_FREE_JERSEY_SEED = [
 // R105: a raw `Psd*` shape stays behind the BFF. `PsdApi` (the contract's HttpApi class) and `PsdId` are not shapes.
 export const NO_RAW_PSD_SHAPE = [
   rule(
-    "Identifier[name=/^Psd(?!Api$|Id)/]",
+    "Identifier[name=/^Psd(?!(?:Api|Id)$)/]",
     "A raw `Psd*` shape is a BFF implementation detail: it never appears outside `apps/api` — use the contract's own type (docs/domain-reference.md). Rule: #3970.",
   ),
 ];
@@ -222,14 +241,35 @@ const DECODE_CALL =
   ":matches(CallExpression[callee.name=/^decode/], CallExpression[callee.property.name=/^decode/], CallExpression[callee.callee.property.name=/^decode/])";
 const USE_SERVER =
   'Program:has(> ExpressionStatement[directive="use server"]) > ExportNamedDeclaration';
-export const USE_SERVER_DECODES_FIRST = [
+const FUNCTION_NODE = ":matches(ArrowFunctionExpression, FunctionExpression)";
+const USE_SERVER_MESSAGE =
+  '"use server" makes an export a public endpoint: its first line decodes the arguments (`decodeXxx(params)`) before anything reads them (apps/web/CLAUDE.md). Rule: #3970.';
+// The exported function: a declaration, a `const` function or arrow, or one wrapped in one or two
+// calls (`withAuth(async (p) => …)`). An action with no parameters has nothing to decode.
+const ACTION_FUNCTIONS = [
+  `${USE_SERVER} > FunctionDeclaration`,
+  `${USE_SERVER} > VariableDeclaration > VariableDeclarator > ${FUNCTION_NODE}`,
+  `${USE_SERVER} > VariableDeclaration > VariableDeclarator > CallExpression > ${FUNCTION_NODE}`,
+  `${USE_SERVER} > VariableDeclaration > VariableDeclarator > CallExpression > CallExpression > ${FUNCTION_NODE}`,
+].map((locator) => `${locator}[params.length>0]`);
+export const USE_SERVER_DECODES_FIRST = ACTION_FUNCTIONS.flatMap((action) => [
   rule(
-    `${USE_SERVER} > FunctionDeclaration > BlockStatement > :first-child:not(:has(${DECODE_CALL}))`,
-    '"use server" makes an export a public endpoint: its first line decodes the arguments (`decodeXxx(params)`) before anything reads them (apps/web/CLAUDE.md). Rule: #3970.',
+    `${action} > BlockStatement > :first-child:not(:has(${DECODE_CALL}))`,
+    USE_SERVER_MESSAGE,
   ),
+  // A concise body (`async (p) => repo.delete(p.id)`) is its own first line.
   rule(
-    `${USE_SERVER} > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression > BlockStatement > :first-child:not(:has(${DECODE_CALL}))`,
-    '"use server" makes an export a public endpoint: its first line decodes the arguments (`decodeXxx(params)`) before anything reads them (apps/web/CLAUDE.md). Rule: #3970.',
+    `${action}[body.type!="BlockStatement"]:not(:has(${DECODE_CALL}))`,
+    USE_SERVER_MESSAGE,
+  ),
+]);
+
+// R217: a link that opens a new tab carries `rel="noopener noreferrer"`, whatever its href. An
+// element with a spread (`{...linkProps}`) is not seen: its props are not literal.
+export const LINK_NEW_TAB_REL = [
+  rule(
+    'JSXOpeningElement:has(> JSXAttribute[name.name="target"][value.value="_blank"]):not(:has(> JSXSpreadAttribute)):not(:has(> JSXAttribute[name.name="rel"][value.value=/noopener/][value.value=/noreferrer/]))',
+    'A link that opens a new tab carries `rel="noopener noreferrer"` — both words, on every href (docs/design/mockups/phase-7-ultras/7u1-register-locked.md). Rule: #3970.',
   ),
 ];
 

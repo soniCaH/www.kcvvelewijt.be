@@ -26,6 +26,7 @@ const cases: RuleCase[] = [
     violations: [
       'import { unstable_cache } from "next/cache";',
       'import { unstable_cache as cache } from "next/cache";',
+      'import * as cache from "next/cache";',
     ],
     allowed: ['import { revalidatePath } from "next/cache";'],
     exempt: [
@@ -42,6 +43,7 @@ const cases: RuleCase[] = [
       'import { matchRowKind } from "@/lib/utils/match-display";',
       'import { otherClubSide, matchRowKind } from "@/lib/utils/match-display";',
       'export { matchRowKind } from "@/lib/utils/match-display";',
+      'import * as display from "@/lib/utils/match-display";',
     ],
     allowed: ['import { otherClubSide } from "@/lib/utils/match-display";'],
     exempt: [

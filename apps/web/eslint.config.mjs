@@ -260,6 +260,7 @@ const kcvvPlugin = {
     "no-story-a11y-override": builtinRules.get("no-restricted-syntax"),
     "no-story-vitest-browser": builtinRules.get("no-restricted-imports"),
     "no-unstable-cache": builtinRules.get("no-restricted-imports"),
+    "link-new-tab-rel": builtinRules.get("no-restricted-syntax"),
     "no-parse-int": builtinRules.get("no-restricted-syntax"),
     "no-match-row-kind-import": builtinRules.get("no-restricted-syntax"),
     "no-e2e-data-skip": builtinRules.get("no-restricted-syntax"),
@@ -320,6 +321,10 @@ const JSON_CAST_SELECTORS = [
   'CallExpression[callee.property.name="json"][typeArguments.params.length>0]',
 ].map((selector) => ({ selector, message: JSON_CAST_MESSAGE }));
 
+// The files the zero-break prose rules (#3970) cover: product code and stories, never a test.
+const SRC_FILES = ["**/src/**/*.{ts,tsx}"];
+const TEST_FILES = ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"];
+
 const eslintConfig = [
   ...nextCoreWebVitals,
   ...nextTypescript,
@@ -335,9 +340,6 @@ const eslintConfig = [
       react: {
         version: "19.2",
       },
-      // `next/link` takes `target` and `rel` like an `<a>` (react/jsx-no-target-blank, R217). The
-      // plugin reads this key at the top of `settings`, not under `react`.
-      linkComponents: [{ name: "Link", linkAttribute: "href" }],
     },
   },
   {
@@ -757,10 +759,9 @@ const eslintConfig = [
   {
     // R11: no web-side data cache in front of a BFF read (apps/web/CLAUDE.md). The allow list is the
     // `.ics` route (its documented exception) and the two files that cache a Sanity read.
-    files: ["**/src/**/*.{ts,tsx}"],
+    files: SRC_FILES,
     ignores: [
-      "**/*.test.{ts,tsx}",
-      "**/*.spec.{ts,tsx}",
+      ...TEST_FILES,
       "src/app/api/calendar.ics/route.ts",
       "src/app/api/search/route.ts",
       "src/lib/server/short-links.ts",
@@ -785,17 +786,16 @@ const eslintConfig = [
   {
     // R12: a PSD id from a URL goes through `parsePsdId` (lib/utils/psd-id.ts).
     files: ["**/src/app/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"],
+    ignores: TEST_FILES,
     plugins: { kcvv: kcvvPlugin },
     rules: { "kcvv/no-parse-int": ["error", ...prose.NO_PARSE_INT] },
   },
   {
     // R13: `matchRowKind()` is imported in 10 listed files. The allow list: the function's own file
     // and the nine that decide a row's kind from a raw match.
-    files: ["**/src/**/*.{ts,tsx}"],
+    files: SRC_FILES,
     ignores: [
-      "**/*.test.{ts,tsx}",
-      "**/*.spec.{ts,tsx}",
+      ...TEST_FILES,
       "src/lib/utils/match-display.ts",
       "src/lib/utils/ical.ts",
       "src/lib/mappers/match.mapper.ts",
@@ -822,15 +822,17 @@ const eslintConfig = [
     rules: { "kcvv/no-e2e-data-skip": ["error", ...prose.NO_E2E_DATA_SKIP] },
   },
   {
-    // R217: a link that opens a new tab carries `rel="noopener noreferrer"`.
+    // R217: a link that opens a new tab carries `rel="noopener noreferrer"`, whatever its href.
+    // Stories and tests render links too, so every `.tsx` file counts.
     files: ["**/*.{jsx,tsx}"],
-    rules: { "react/jsx-no-target-blank": "error" },
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/link-new-tab-rel": ["error", ...prose.LINK_NEW_TAB_REL] },
   },
   {
     // The design rules that read a class string (apps/web/DESIGN.md): R83 shape, R91 `jersey` text,
     // R92 anchor offsets, R93 curve and loops, R94 hover lift, R98 black italic, R100 hover reveal.
-    files: ["**/src/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"],
+    files: SRC_FILES,
+    ignores: TEST_FILES,
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/no-rounded": ["error", ...prose.NO_ROUNDED],
@@ -846,33 +848,30 @@ const eslintConfig = [
     },
   },
   {
-    // R95: greyscale belongs to sponsor logos (allow list: `components/sponsors/`).
-    files: ["**/src/**/*.{ts,tsx}"],
+    // R95: greyscale belongs to sponsor logos. The allow list is `components/sponsors/` and the past
+    // `EventDetailBlock` card, whose greyscaled facts are locked in
+    // docs/design/mockups/go-live-art3-event-hero-strip/locked.md.
+    files: SRC_FILES,
     ignores: [
-      "**/*.test.{ts,tsx}",
-      "**/*.spec.{ts,tsx}",
+      ...TEST_FILES,
       "**/src/components/sponsors/**",
+      "**/src/components/article/blocks/EventDetailBlock/EventDetailBlock.tsx",
     ],
     plugins: { kcvv: kcvvPlugin },
     rules: { "kcvv/no-grayscale": ["error", ...prose.NO_GRAYSCALE] },
   },
   {
     // R101: the soft status tints are the Alert's (allow list: `design-system/Alert/`).
-    files: ["**/src/**/*.{ts,tsx}"],
-    ignores: [
-      "**/*.test.{ts,tsx}",
-      "**/*.spec.{ts,tsx}",
-      "**/src/components/design-system/Alert/**",
-    ],
+    files: SRC_FILES,
+    ignores: [...TEST_FILES, "**/src/components/design-system/Alert/**"],
     plugins: { kcvv: kcvvPlugin },
     rules: { "kcvv/no-soft-tint": ["error", ...prose.NO_SOFT_TINT] },
   },
   {
     // R111: the held-open frame is imported (allow list: where the constant is defined).
-    files: ["**/src/**/*.{ts,tsx}"],
+    files: SRC_FILES,
     ignores: [
-      "**/*.test.{ts,tsx}",
-      "**/*.spec.{ts,tsx}",
+      ...TEST_FILES,
       "**/src/components/home/FirstTeamsBlock/FirstTeamsBlock.tsx",
     ],
     plugins: { kcvv: kcvvPlugin },
@@ -885,10 +884,9 @@ const eslintConfig = [
   },
   {
     // R125: the 1440 chrome width (allow list: the two chrome files).
-    files: ["**/src/**/*.{ts,tsx}"],
+    files: SRC_FILES,
     ignores: [
-      "**/*.test.{ts,tsx}",
-      "**/*.spec.{ts,tsx}",
+      ...TEST_FILES,
       "**/src/components/layout/SiteHeader/SiteHeader.tsx",
       "**/src/components/layout/SiteFooter/SiteFooter.tsx",
     ],
@@ -898,10 +896,9 @@ const eslintConfig = [
   {
     // R210 (#3959): no gradient as a surface fill. The allow list is the three files with a gradient
     // on purpose: the edge fade of `<ScrollHint>` (two files) and the photo overlay of `<IdentityBand>`.
-    files: ["**/src/**/*.{ts,tsx}"],
+    files: SRC_FILES,
     ignores: [
-      "**/*.test.{ts,tsx}",
-      "**/*.spec.{ts,tsx}",
+      ...TEST_FILES,
       "**/src/components/design-system/ScrollHint/ScrollOverlay.tsx",
       "**/src/components/design-system/ScrollHint/ScrollRail.tsx",
       "**/src/components/home/IdentityBand/IdentityBand.tsx",
@@ -913,12 +910,8 @@ const eslintConfig = [
   },
   {
     // R132: JSON-LD renders only through `<JsonLd>`.
-    files: ["**/src/**/*.{ts,tsx}"],
-    ignores: [
-      "**/*.test.{ts,tsx}",
-      "**/*.spec.{ts,tsx}",
-      "**/src/components/seo/JsonLd.tsx",
-    ],
+    files: SRC_FILES,
+    ignores: [...TEST_FILES, "**/src/components/seo/JsonLd.tsx"],
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/no-json-ld-literal": ["error", ...prose.NO_JSON_LD_LITERAL],
@@ -926,8 +919,8 @@ const eslintConfig = [
   },
   {
     // R218, R219: two brand facts (apps/web/PRODUCT.md → Brand Commitments).
-    files: ["**/src/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"],
+    files: SRC_FILES,
+    ignores: TEST_FILES,
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/no-suffixed-stamnummer": ["error", ...prose.NO_SUFFIXED_STAMNUMMER],
@@ -935,15 +928,13 @@ const eslintConfig = [
     },
   },
   {
-    // R220 (#3959): `✦` is allowed in three files: the section divider, and the `✦ SLIM` postmark of
-    // the search answer card with the hook that feeds it.
-    files: ["**/src/**/*.{ts,tsx}"],
+    // R220 (#3959): `✦` is allowed in two files: the section divider, and the `✦ SLIM` postmark of
+    // the search answer card.
+    files: SRC_FILES,
     ignores: [
-      "**/*.test.{ts,tsx}",
-      "**/*.spec.{ts,tsx}",
+      ...TEST_FILES,
       "**/src/components/design-system/QASectionDivider/QASectionDivider.tsx",
       "**/src/components/search/SearchAnswerCard.tsx",
-      "**/src/components/search/useSemanticAugment.ts",
     ],
     plugins: { kcvv: kcvvPlugin },
     rules: { "kcvv/no-stray-sparkle": ["error", ...prose.NO_STRAY_SPARKLE] },
@@ -979,10 +970,9 @@ const eslintConfig = [
   },
   {
     // R97: the table skin has two call sites (the allow list).
-    files: ["**/src/**/*.{ts,tsx}"],
+    files: SRC_FILES,
     ignores: [
-      "**/*.test.{ts,tsx}",
-      "**/*.spec.{ts,tsx}",
+      ...TEST_FILES,
       "**/src/components/team/StandingsTable/StandingsTable.tsx",
       "**/src/components/article/blocks/HtmlTableBlock/HtmlTableBlock.tsx",
     ],
@@ -992,10 +982,9 @@ const eslintConfig = [
   {
     // R99: a jersey seed is built by `playerFigureSeed`.
     // The allow list is the vocabulary story: it shows seeds that are not a player's.
-    files: ["**/src/**/*.{ts,tsx}"],
+    files: SRC_FILES,
     ignores: [
-      "**/*.test.{ts,tsx}",
-      "**/*.spec.{ts,tsx}",
+      ...TEST_FILES,
       "**/src/components/design-system/JerseyIllustration/JerseyIllustration.vocabulary.stories.tsx",
     ],
     plugins: { kcvv: kcvvPlugin },
@@ -1011,8 +1000,8 @@ const eslintConfig = [
   },
   {
     // R130: the search decoders are a lazy chunk: a static import is a break, a type import is not.
-    files: ["**/src/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"],
+    files: SRC_FILES,
+    ignores: TEST_FILES,
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/no-static-search-decoders": [
@@ -1032,7 +1021,7 @@ const eslintConfig = [
   {
     // R221: the /jeugd page carries no sponsor placement.
     files: ["**/src/app/(landing)/jeugd/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"],
+    ignores: TEST_FILES,
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/no-jeugd-sponsor-import": [
@@ -1043,8 +1032,8 @@ const eslintConfig = [
   },
   {
     // R74: a `"use server"` export decodes its arguments on its first line.
-    files: ["**/src/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"],
+    files: SRC_FILES,
+    ignores: TEST_FILES,
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/use-server-decodes-first": [

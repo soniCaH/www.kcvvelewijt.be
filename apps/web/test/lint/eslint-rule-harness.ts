@@ -66,6 +66,14 @@ const count = async (
   file: string,
 ) => {
   const [result] = await eslint.lintText(source, { filePath: file });
+  // A parse error or an ignored path reports no rule: counted as 0 it would let every allowed,
+  // allow-list and out-of-scope sample pass without the rule ever running.
+  const broken = result.messages.filter((message) => message.ruleId === null);
+  if (result.fatalErrorCount > 0 || broken.length > 0) {
+    throw new Error(
+      `${file} was not linted cleanly (${broken.map(({ message }) => message).join("; ")}) for: ${source}`,
+    );
+  }
   return result.messages.filter((message) => message.ruleId === rule).length;
 };
 
@@ -75,6 +83,9 @@ const count = async (
  */
 export const proveRuleCases = (cases: RuleCase[]) => {
   const reported = new Map<string, number>();
+  // Allow-list and out-of-scope files that ESLint holds a config for: the rule was left out of
+  // their block on purpose, not because the path is ignored altogether.
+  const linted = new Map<string, boolean>();
   const key = (rule: string, file: string, source: string) =>
     `${rule}|${file}|${source}`;
   const ruleIds = new Set(cases.map(({ rule }) => rule));
@@ -110,7 +121,12 @@ export const proveRuleCases = (cases: RuleCase[]) => {
           return [
             ...violations.map((source) => run(source, file)),
             ...allowed.map((source) => run(source, file)),
-            ...[...exempt, ...outOfScope].map((at) => run(violations[0], at)),
+            ...[...exempt, ...outOfScope].flatMap((at) => [
+              run(violations[0], at),
+              engine
+                .calculateConfigForFile(join(cwd, at))
+                .then((config) => linted.set(key(rule, at, ""), !!config)),
+            ]),
           ];
         },
       ),
@@ -127,9 +143,11 @@ export const proveRuleCases = (cases: RuleCase[]) => {
         expect(reported.get(key(rule, file, source))).toBe(0);
       });
       it.each(exempt)("leaves its allow-list file %s alone", (at) => {
+        expect(linted.get(key(rule, at, ""))).toBe(true);
         expect(reported.get(key(rule, at, violations[0]))).toBe(0);
       });
       it.each(outOfScope)("does not cover %s", (at) => {
+        expect(linted.get(key(rule, at, ""))).toBe(true);
         expect(reported.get(key(rule, at, violations[0]))).toBe(0);
       });
     },

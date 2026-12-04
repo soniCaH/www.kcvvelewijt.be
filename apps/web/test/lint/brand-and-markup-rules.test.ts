@@ -59,21 +59,27 @@ const cases: RuleCase[] = [
     exempt: [
       "src/components/design-system/QASectionDivider/QASectionDivider.tsx",
       "src/components/search/SearchAnswerCard.tsx",
-      "src/components/search/useSemanticAugment.ts",
     ],
   },
   {
-    rule: "react/jsx-no-target-blank",
+    rule: "kcvv/link-new-tab-rel",
     file: FILE,
     violations: [
       'const a = <a href="https://example.com" target="_blank">x</a>;',
       'const a = <a href="https://example.com" target="_blank" rel="noopener">x</a>;',
+      'const a = <a href="https://example.com" target="_blank" rel="noreferrer">x</a>;',
+      'const a = <a href="/relatief" target="_blank">x</a>;',
       'const a = <Link href="https://example.com" target="_blank">x</Link>;',
+      'const a = <a href={url} target="_blank" rel="external">x</a>;',
     ],
     allowed: [
       'const a = <a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a>;',
+      'const a = <a href="/relatief" target="_blank" rel="noreferrer noopener">x</a>;',
       'const a = <Link href="https://example.com" target="_blank" rel="noopener noreferrer">x</Link>;',
       'const a = <a href="https://example.com">x</a>;',
+      'const a = <a href="https://example.com" target="_self">x</a>;',
+      // A spread's props are not literal: the gap is written in apps/web/CLAUDE.md.
+      'const a = <a target="_blank" {...linkProps}>x</a>;',
     ],
   },
 ];

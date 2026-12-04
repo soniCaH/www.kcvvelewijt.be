@@ -27,12 +27,18 @@ const cases: RuleCase[] = [
     file: "test/e2e/fixture.spec.ts",
     violations: [
       'test.skip(articles.length === 0, "no articles");',
+      'test.skip(!viewportWidth, "no width");',
+      'test.skip(browserVersion < 120, "old browser");',
       'test.skip("no data", async () => {});',
       "test.fixme(true);",
       'test.describe.skip("x", () => {});',
     ],
     allowed: [
       'test.skip(viewport.width < 1024, "desktop-only");',
+      'test.skip(viewport!.width < 1024, "desktop-only");',
+      'test.skip(isMobile, "desktop-only");',
+      'test.skip(!isMobile, "mobile-only");',
+      'test.skip(browserName === "webkit", "no hover");',
       'test("x", async () => {});',
     ],
     outOfScope: ["src/lib/fixture.ts"],
@@ -43,11 +49,25 @@ const cases: RuleCase[] = [
     violations: [
       '"use server";\nexport const a = async (p: P) => {\n  const x = p.offset;\n  return x;\n};',
       '"use server";\nexport async function a(p: P) {\n  return p;\n}',
+      // A concise body is its own first line.
+      '"use server";\nexport const a = async (p: P) => repo.delete(p.id);',
+      '"use server";\nexport const a = async function (p: P) {\n  return repo.delete(p.id);\n};',
+      // Wrapped in one call, or two.
+      '"use server";\nexport const a = withAuth(async (p: P) => {\n  return repo.delete(p.id);\n});',
+      '"use server";\nexport const a = withAuth(async (p: P) => repo.delete(p.id));',
+      '"use server";\nexport const a = withLog(withAuth(async (p: P) => {\n  return repo.delete(p.id);\n}));',
     ],
     allowed: [
       '"use server";\nexport const a = async (p: P) => {\n  const d = decodeParams(p);\n  return d;\n};',
       '"use server";\nexport const a = async (p: P) => {\n  const { offset } = clamp(decodeParams(p));\n  return offset;\n};',
       '"use server";\nexport async function a(p: P) {\n  const d = S.decodeUnknownSync(Params)(p);\n  return d;\n}',
+      '"use server";\nexport const a = async (p: P) => repo.delete(decodeParams(p).id);',
+      '"use server";\nexport const a = withAuth(async (p: P) => {\n  const d = decodeParams(p);\n  return d;\n});',
+      '"use server";\nexport const a = async function (p: P) {\n  const d = decodeParams(p);\n  return d;\n};',
+      // No parameter, nothing to decode.
+      '"use server";\nexport const a = async () => {\n  return repo.list();\n};',
+      '"use server";\nexport async function a() {\n  return repo.list();\n}',
+      '"use server";\nexport const a = withAuth(async () => repo.list());',
       "export const a = async (p: P) => {\n  return p;\n};",
       '"use client";\nexport const a = (p: P) => {\n  return p;\n};',
     ],
@@ -87,6 +107,8 @@ const cases: RuleCase[] = [
       "type A = PsdMatch;",
       "const a: PsdMember[] = [];",
       'import type { PsdTeam } from "x";',
+      "type A = PsdIdentity;",
+      "type A = PsdIdList;",
     ],
     allowed: [
       "const a: PsdId = 1;",
