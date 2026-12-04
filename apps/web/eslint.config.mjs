@@ -357,7 +357,7 @@ const eslintConfig = [
     // `tests/vitest-matchers.d.ts` augments Vitest's generic `Assertion<R, T>`.
     // TypeScript demands the same type-parameter names as the original, so `T`
     // cannot be renamed `_T` and stays unused in the one overload it adds.
-    files: ["tests/vitest-matchers.d.ts"],
+    files: ["**/tests/vitest-matchers.d.ts"],
     rules: { "@typescript-eslint/no-unused-vars": "off" },
   },
   {

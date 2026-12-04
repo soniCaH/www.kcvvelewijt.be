@@ -60,7 +60,7 @@ Use these top-level groups — ordered by `storySort` in `.storybook/preview.ts`
 
 ### MDX table gotcha
 
-MDX 2 (Storybook 10) does **not** parse GFM pipe-table syntax (`| col |`) without `remark-gfm`. Always use native HTML `<table>` elements in `.mdx` files.
+MDX in Storybook 11 still does **not** parse GFM pipe-table syntax (`| col |`) without `remark-gfm` (a pipe table in a throwaway `.mdx` compiled to a literal `<p>` on 2026-12-04, #3975). Always use native HTML `<table>` elements in `.mdx` files.
 
 ### Phase history
 

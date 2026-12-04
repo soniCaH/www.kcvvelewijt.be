@@ -4,7 +4,7 @@
  * "silent VR skip" family this joins. A story can point the Storybook
  * preview at a narrow width two ways:
  *
- *   - `globals: { viewport: { value: "…" } }` — the live Storybook 10 API.
+ *   - `globals: { viewport: { value: "…" } }` — the live Storybook API.
  *   - `parameters: { viewport: { defaultViewport: "…" } }` — removed in
  *     Storybook 10 (it is inert: it scopes neither the preview pane nor the
  *     VR capture), but still checked here in case a copy-pasted or

@@ -1332,7 +1332,7 @@ describe("a repository method with no caller renders nothing, silently (#2505)",
   // testing a method that no longer needs the carve-out.
   //
   // One always-registered test looping the list internally, not `it.each` —
-  // `it.each([])` throws "No test found in suite" under Vitest 4 rather than
+  // `it.each([])` throws "No test found in suite" under Vitest 4 and 5 rather than
   // registering zero tests, and a conditional `describe` around it would
   // make the pin itself disappear from the report the moment the map is
   // empty (the common case — every orphan found so far has been fixed, not

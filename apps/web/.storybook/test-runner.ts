@@ -892,7 +892,7 @@ const config: TestRunnerConfig = {
     // Fail fast on bad inputs: an empty array is almost certainly a typo (the
     // story author meant to disable VR via `vr.disable: true` instead),
     // unknown names would silently no-op the screenshot, and a Storybook
-    // viewport override — `globals.viewport.value` (the live Storybook 10
+    // viewport override — `globals.viewport.value` (the live Storybook
     // API) or `parameters.viewport.defaultViewport` (removed in Storybook
     // 10, inert either way) — with no matching `vr.viewports`/`vr.disable`
     // looks scoped but isn't (the runner reads neither) — all three are

@@ -56,7 +56,11 @@ Dependency caching is handled within this configurable directory. Note that `res
 ```text
 <cacheDir>/
 └── deps/            # Dependency graph
+
+node_modules/.vitest-cache/   # Transformed modules (`fsModuleCache`, Vitest 5)
 ```
+
+Vitest 5 keeps its transformed-module cache in `node_modules/.vitest-cache` (the monorepo root `node_modules`), next to the `cacheDir` and not inside it. Deleting `cacheDir` by hand leaves it behind; `vitest --clearCache` (`pnpm test:clear-cache`) clears both. The Vitest 4 workspaces (`apps/api`, `packages/sanity-studio`, `scripts/sanity-ops`) have no such directory.
 
 ## 🧹 Managing the Cache
 

@@ -67,12 +67,26 @@ declare module "vitest" {
 export default defineConfig({
   plugins: [
     storybookTest({ configDir: path.join(dirname, ".storybook") }),
-    // Storybook 11 applies the framework's `react` alias after
-    // `resolve.alias` below, so the framework alias wins and
-    // `react/compiler-runtime` becomes `.../react/index.js/compiler-runtime`.
-    // A `post` config hook runs after the framework's and puts this one in
-    // front (#3955). The alias block below explains why the sibling file is
-    // the right target.
+    // `@storybook/nextjs-vite` aliases the bare `react`/`react-dom` specifiers
+    // to Next's own vendored copies via `require.resolve("next/dist/compiled/
+    // react")`, which resolves a package/directory specifier to its "main"
+    // entry FILE (`.../react/index.js`), so Storybook's render output matches
+    // what `next build` ships. Vite forwards that alias into esbuild's
+    // dependency optimizer as a package-prefix alias, and esbuild auto-expands
+    // ANY unlisted subpath against the alias's resolved FILE path:
+    // `import "react/compiler-runtime"` (imported unconditionally by
+    // `@portabletext/react`'s dist, present in React 19 whether or not the
+    // compiler is enabled) becomes `.../react/index.js/compiler-runtime`,
+    // which fails, though a sibling `.../react/compiler-runtime.js` exists.
+    // The plugin already special-cases `react/jsx-runtime` and
+    // `react/jsx-dev-runtime` for the same reason; this subpath is one its
+    // list does not cover. Storybook 10 let a `resolve.alias` entry fix it;
+    // Storybook 11 applies its framework `react` alias after that, so the
+    // entry lost (#3955, #3975). This `post` config hook runs after the
+    // framework's and puts the alias in front. It points at Next's OWN copy,
+    // like every other `react/*` specifier here, not the standalone `react`
+    // package (which would mix a second React instance's compiler-runtime
+    // helper into a Next-React render tree).
     {
       name: "react-compiler-runtime-alias",
       enforce: "post",
@@ -94,29 +108,6 @@ export default defineConfig({
       "@": path.resolve(dirname, "./src"),
       "@test-fixtures": path.resolve(dirname, "./test/fixtures"),
       "@test-storybook": path.resolve(dirname, "./test/storybook"),
-      // `@storybook/nextjs-vite` aliases the bare `react`/`react-dom`
-      // specifiers to Next's own vendored copies via
-      // `require.resolve("next/dist/compiled/react")`, which resolves a
-      // package/directory specifier to its "main" entry FILE
-      // (`next/dist/compiled/react/index.js`) — so Storybook's render
-      // output matches what `next build` ships. Vite forwards that alias
-      // into esbuild's dependency-optimizer as a package-prefix alias, and
-      // esbuild auto-expands ANY unlisted subpath against the alias's
-      // resolved FILE path — `import "react/compiler-runtime"` (imported
-      // unconditionally by `@portabletext/react`'s dist, present in React
-      // 19 whether or not the compiler is enabled) becomes
-      // `next/dist/compiled/react/index.js/compiler-runtime`, which fails
-      // because you cannot treat a file as a directory, even though a
-      // sibling `next/dist/compiled/react/compiler-runtime.js` genuinely
-      // exists right next to `index.js`. The plugin already special-cases
-      // `react/jsx-runtime` and `react/jsx-dev-runtime` the same way for the
-      // same reason; this is one more subpath its list doesn't cover.
-      // Points at that sibling file directly — Next's OWN vendored copy,
-      // like every other `react/*` specifier here, not the standalone
-      // `react` package (which would mix a different React module
-      // instance's compiler-runtime helper into a Next-React render tree).
-      "react/compiler-runtime":
-        require.resolve("next/dist/compiled/react/compiler-runtime.js"),
     },
   },
   test: {

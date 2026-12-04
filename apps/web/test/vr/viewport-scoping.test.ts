@@ -1,7 +1,7 @@
 /**
  * Regression fixture for the third throw in `.storybook/test-runner.ts`'s
  * `postVisit` block (#2803): a `vr`-tagged story that sets a Storybook
- * viewport override — `globals.viewport.value` (the live Storybook 10 API)
+ * viewport override — `globals.viewport.value` (the live Storybook API)
  * or `parameters.viewport.defaultViewport` (removed in Storybook 10, inert
  * either way) — believes that scopes the VR capture. It does not — the
  * runner reads `parameters.vr.viewports` instead and ignores both, so the
