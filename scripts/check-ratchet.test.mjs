@@ -1,11 +1,18 @@
 // Run with `pnpm test:doc-paths` (node:test, no dependencies).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { LISTS, checkRatchet, gains } from "./check-ratchet.mjs";
+import { LISTS, checkRatchet, gains, resolveBase } from "./check-ratchet.mjs";
 
 const violation = (rule, from, to) => ({
   type: "dependency",
@@ -194,10 +201,74 @@ test("checkRatchet fetches origin/main when the checkout has no such ref", (t) =
   assert.deepEqual(errors, [`${LIST} [a] x.ts -> z.ts`]);
 });
 
-test("checkRatchet says so when origin/main is neither here nor reachable", (t) => {
+// A clone of `origin` with no `origin/main` ref, whose fetch runs `script` (the remote's upload-pack).
+const cloneWithoutRef = (t, script) => {
+  const origin = repo(t);
+  write(origin, LISTS, descriptor("a"));
+  write(origin, LIST, text([violation("a", "x.ts", "y.ts")]));
+  commit(origin, "base");
+  const clone = mkdtempSync(path.join(tmpdir(), "ratchet-clone-"));
+  t.after(() => rmSync(clone, { recursive: true, force: true }));
+  git(clone, "init", "--quiet", "--initial-branch=feature");
+  git(clone, "remote", "add", "origin", origin);
+  git(clone, "fetch", "--quiet", "origin", "main");
+  git(clone, "reset", "--quiet", "--hard", "FETCH_HEAD");
+  git(clone, "update-ref", "-d", "refs/remotes/origin/main");
+  const file = path.join(clone, "upload-pack.sh");
+  writeFileSync(file, script({ origin, clone }));
+  chmodSync(file, 0o755);
+  git(clone, "config", "remote.origin.uploadpack", file);
+  return clone;
+};
+test("a fetch that fails but leaves the ref there is forgiven (parallel lints)", (t) => {
+  const clone = cloneWithoutRef(
+    t,
+    ({ clone }) =>
+      `#!/bin/sh\ngit -C '${clone}' update-ref refs/remotes/origin/main "$(git -C '${clone}' rev-parse HEAD)"\nexit 1\n`,
+  );
+  const { commit } = resolveBase(clone, "origin/main", 0);
+  assert.equal(commit, git(clone, "rev-parse", "HEAD").toString().trim());
+});
+
+test("a fetch that fails once is retried", (t) => {
+  const clone = cloneWithoutRef(
+    t,
+    ({ clone }) =>
+      `#!/bin/sh\nif [ ! -e '${clone}/.tried' ]; then touch '${clone}/.tried'; exit 1; fi\nexec git-upload-pack "$@"\n`,
+  );
+  resolveBase(clone, "origin/main", 0);
+  assert.ok(existsSync(path.join(clone, ".tried")));
+  git(clone, "rev-parse", "--verify", "origin/main");
+});
+
+test("a fetch that keeps failing is an error that names the fetch", (t) => {
+  const clone = cloneWithoutRef(t, () => "#!/bin/sh\nexit 1\n");
+  assert.throws(
+    () => resolveBase(clone, "origin/main", 0),
+    /cannot be fetched/,
+  );
+});
+
+test("a base that is neither a ref nor <remote>/<branch> says which forms are accepted", (t) => {
   const dir = repo(t);
   write(dir, LISTS, descriptor("a"));
   write(dir, LIST, text([]));
   commit(dir, "base");
-  assert.throws(() => checkRatchet({ cwd: dir }), /cannot be fetched/);
+  assert.throws(() => checkRatchet({ cwd: dir }), /<remote>\/<branch>/);
+  assert.throws(
+    () => checkRatchet({ cwd: dir, baseRef: "nowhere" }),
+    /<remote>\/<branch>/,
+  );
+});
+
+test("deleting the descriptor does not switch the ratchet off", (t) => {
+  const dir = repo(t);
+  write(dir, LISTS, descriptor("a"));
+  write(dir, LIST, text([violation("a", "x.ts", "y.ts")]));
+  commit(dir, "base");
+  git(dir, "checkout", "--quiet", "-b", "feature");
+  rmSync(path.join(dir, LISTS));
+  const { errors } = checkRatchet({ cwd: dir, baseRef: "main" });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /registered at the merge-base/);
 });

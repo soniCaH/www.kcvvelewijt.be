@@ -71,14 +71,34 @@ const tryGit = (cwd, ...args) => {
 const isShallow = (cwd) =>
   tryGit(cwd, "rev-parse", "--is-shallow-repository") === "true";
 
+const sleep = (ms) =>
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const FETCH_TRIES = 3;
+const FETCH_DELAY_MS = 500;
+
 // The commit to compare with: the merge-base of HEAD and `origin/main`. `origin/main` is fetched when the
 // checkout has no such ref (a CI checkout takes one branch, one commit). A shallow checkout has no common
 // history, so the merge-base is out of reach: the tip of `origin/main` is used. A CI checkout of a pull
-// request is the merge of the branch into `main`, so there the tip is the merge-base.
-export const resolveBase = (cwd, baseRef = "origin/main") => {
-  const [remote, ...branch] = baseRef.split("/");
-  if (tryGit(cwd, "rev-parse", "--verify", "--quiet", baseRef) === null) {
-    try {
+// request is the merge of the branch into `main`, so there the tip is the merge-base. Turbo runs several
+// lints at once and each fetches: a fetch that fails because another one holds a lock is retried, and is
+// forgiven when the ref is there afterwards. `baseRef` is `<remote>/<branch>` for a remote that exists, or
+// any ref that already resolves.
+export const resolveBase = (
+  cwd,
+  baseRef = "origin/main",
+  delayMs = FETCH_DELAY_MS,
+) => {
+  const has = () =>
+    tryGit(cwd, "rev-parse", "--verify", "--quiet", baseRef) !== null;
+  if (!has()) {
+    const [remote, ...branch] = baseRef.split("/");
+    const remotes = (tryGit(cwd, "remote") ?? "").split("\n");
+    if (branch.length === 0 || !remotes.includes(remote)) {
+      throw new Error(
+        `ratchet: ${baseRef} is not a ref here. RATCHET_BASE is <remote>/<branch> for a remote that exists (origin/main), or a ref that resolves (a branch, a tag, a commit).`,
+      );
+    }
+    const fetchOnce = () =>
       git(
         cwd,
         "fetch",
@@ -88,9 +108,21 @@ export const resolveBase = (cwd, baseRef = "origin/main") => {
         remote,
         `+${branch.join("/")}:refs/remotes/${baseRef}`,
       );
-    } catch (error) {
+    const fetchWithRetry = (attempt) => {
+      try {
+        fetchOnce();
+        return null;
+      } catch (error) {
+        if (has()) return null;
+        if (attempt + 1 >= FETCH_TRIES) return error;
+        sleep(delayMs);
+        return fetchWithRetry(attempt + 1);
+      }
+    };
+    const failure = fetchWithRetry(0);
+    if (failure) {
       throw new Error(
-        `ratchet: ${baseRef} is not here and cannot be fetched (${String(error.stderr ?? error.message).trim()}). Run \`git fetch origin main\` and try again.`,
+        `ratchet: ${baseRef} is not here and cannot be fetched (${String(failure.stderr ?? failure.message).trim()}). Run \`git fetch ${remote} ${branch.join("/")}\` and try again.`,
       );
     }
   }
@@ -165,9 +197,11 @@ export const checkRatchet = ({
   baseRef = process.env.RATCHET_BASE ?? "origin/main",
 } = {}) => {
   const descriptor = path.join(cwd, LISTS);
-  if (!existsSync(descriptor)) return { errors: [], note: null };
   const { commit, note } = resolveBase(cwd, baseRef);
-  const head = parseDescriptor(readFileSync(descriptor, "utf8"), LISTS);
+  // A missing descriptor is no escape: every list the merge-base registered fails below.
+  const head = existsSync(descriptor)
+    ? parseDescriptor(readFileSync(descriptor, "utf8"), LISTS)
+    : { lists: [], errors: [] };
   const baseText = showAt(cwd, commit, LISTS);
   const base = baseText
     ? parseDescriptor(baseText, `${LISTS} at the merge-base`)

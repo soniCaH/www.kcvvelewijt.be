@@ -1,6 +1,7 @@
 // Run with `pnpm test:doc-paths` (node:test, no dependencies).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -30,12 +31,7 @@ const files = {
       { rules: { "kcvv/unregistered": "error", "kcvv/never-off": "off" } },
     ];
   `,
-  ".dependency-cruiser.cjs": `
-    module.exports = { forbidden: [
-      { name: "no-circular", severity: "error" },
-      { name: "app-not-to-app", severity: "error" },
-    ] };
-  `,
+  ".dependency-cruiser.cjs": "module.exports = {}",
   "apps/web/test/a.test.ts": `
     describe("the suite", () => {
       it("every story carries vr", () => {});
@@ -53,6 +49,12 @@ const files = {
 const context = {
   tracked: Object.keys(files),
   readFile: (file) => files[file],
+  loadDepcruiseRules: () => [
+    { name: "no-circular", severity: "error" },
+    { name: "app-not-to-app", severity: "warn" },
+    { name: "package-through-exports-api-contract", severity: "error" },
+    { name: "switched-off", severity: "ignore" },
+  ],
 };
 const ledger = (...rows) =>
   [
@@ -212,6 +214,14 @@ test("checkTargetError rejects a test that does not exist", () => {
 test("checkTargetError resolves a dependency-cruiser rule the root config names", () => {
   assert.equal(checkTargetError("depcruise/no-circular", context), null);
   assert.equal(checkTargetError("depcruise/app-not-to-app", context), null);
+  assert.equal(
+    checkTargetError("depcruise/package-through-exports-api-contract", context),
+    null,
+  );
+  assert.match(
+    checkTargetError("depcruise/switched-off", context),
+    /switched off/,
+  );
   assert.match(
     checkTargetError("depcruise/ghost", context),
     /no rule named "ghost"/,
@@ -221,7 +231,7 @@ test("checkTargetError resolves a dependency-cruiser rule the root config names"
       ...context,
       tracked: ["apps/web/test/a.test.ts"],
     }),
-    /no rule named/,
+    /not a tracked file/,
   );
 });
 
@@ -281,7 +291,14 @@ test("the tracked ledger has a valid state on every row", () => {
   const tracked = listTracked(root);
   const readFile = (file) => readFileSync(path.join(root, file), "utf8");
   assert.deepEqual(
-    validateLedger(readFile(LEDGER), { tracked, readFile }).errors,
+    validateLedger(readFile(LEDGER), {
+      tracked,
+      readFile,
+      loadDepcruiseRules: () =>
+        createRequire(import.meta.url)(
+          path.join(root, ".dependency-cruiser.cjs"),
+        ).forbidden,
+    }).errors,
     [],
   );
 });

@@ -4,6 +4,7 @@
 // the top of the ledger. Run from anywhere: `node scripts/check-prose-rules.mjs`. Reads tracked files only.
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { listTracked } from "./check-doc-paths.mjs";
 
@@ -124,12 +125,18 @@ const testError = (target, { tracked, readFile }) => {
     : `${file} has no test named "${name}" (a skipped or todo test does not count)`;
 };
 
-// `depcruise/<rule name>` is a dependency-cruiser rule: the root config must name it as a forbidden rule.
-const depcruiseRuleError = (name, { tracked, readFile }) =>
-  tracked.includes(DEPCRUISE_CONFIG) &&
-  readFile(DEPCRUISE_CONFIG).includes(`name: "${name}"`)
-    ? null
-    : `${DEPCRUISE_CONFIG} has no rule named "${name}"`;
+// `depcruise/<rule name>` is a dependency-cruiser rule: the root config's `forbidden` list must hold a
+// rule of that name that is switched on. `loadDepcruiseRules` evaluates the config (a templated name
+// such as `package-through-exports-api-contract` is a real rule there, not a string).
+const depcruiseRuleError = (name, { tracked, loadDepcruiseRules }) => {
+  if (!tracked.includes(DEPCRUISE_CONFIG))
+    return `${DEPCRUISE_CONFIG} is not a tracked file`;
+  const rule = loadDepcruiseRules().find((entry) => entry.name === name);
+  if (!rule) return `${DEPCRUISE_CONFIG} has no rule named "${name}"`;
+  return ["ignore", "off"].includes(rule.severity)
+    ? `${DEPCRUISE_CONFIG}: the rule "${name}" is switched off (severity ${rule.severity})`
+    : null;
+};
 
 // `eslintConfigs` lets a caller that checks many rows read the config files once.
 export const checkTargetError = (target, context) => {
@@ -188,6 +195,9 @@ const main = () => {
   const { errors, rowCount } = validateLedger(readFile(LEDGER), {
     tracked,
     readFile,
+    loadDepcruiseRules: () =>
+      createRequire(import.meta.url)(path.join(repoRoot, DEPCRUISE_CONFIG))
+        .forbidden,
   });
   if (errors.length > 0) {
     console.error(errors.join("\n"));

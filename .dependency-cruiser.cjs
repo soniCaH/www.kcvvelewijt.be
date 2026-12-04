@@ -49,7 +49,8 @@ const TESTS_AND_STORIES = [
 const TEST_ONLY = [
   String.raw`(^|/)test-helpers/`,
   String.raw`^apps/api/src/lint/`,
-  String.raw`[.-](fixtures|mocks)\.[cm]?[jt]sx?$`,
+  String.raw`[.-](fixtures?|mocks?)\.[cm]?[jt]sx?$`,
+  String.raw`(^|/)__fixtures__/`,
   String.raw`^apps/web/tests?/`,
 ];
 
@@ -110,7 +111,7 @@ module.exports = {
     {
       name: "test-only-code-from-tests-and-stories",
       comment:
-        "test-helpers, the lint-rule harness, *.fixtures.ts and *.mocks.ts are imported by tests, stories and other test-only code only.",
+        "test-helpers, the lint-rule harness, *.fixture(s).ts, *.mock(s).ts and `__fixtures__/` are imported by tests, stories and other test-only code only.",
       severity: "error",
       from: { pathNot: [...TESTS_AND_STORIES, ...TEST_ONLY] },
       to: { path: TEST_ONLY },
@@ -164,6 +165,8 @@ module.exports = {
     exclude: {
       path: [
         String.raw`\.d\.ts$`,
+        // Created and deleted by the pre-commit hook test while lint runs.
+        String.raw`(^|/)__wiring-probes__/`,
         String.raw`(^|/)(node_modules|\.next|\.turbo|\.wrangler|\.sanity|dist|coverage|storybook-static)/`,
       ],
     },
@@ -172,8 +175,6 @@ module.exports = {
       conditionNames: ["import", "require", "node", "default", "types"],
       mainFields: ["module", "main", "types", "typings"],
     },
-    // A workspace run sees only its own breaks, so the rest of the list reads as stale: say so from the root run only.
-    baseline: { staleEntriesSeverity: workspace === "" ? "warn" : "ignore" },
     reporterOptions: { text: { highlightFocused: true } },
   },
 };

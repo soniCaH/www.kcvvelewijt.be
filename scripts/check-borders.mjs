@@ -35,8 +35,18 @@ const cruise = spawnSync(
     "--output-type",
     "err",
   ],
-  { cwd, stdio: "inherit" },
+  { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
 );
+
+// A workspace run sees only its own breaks, so the rest of the list reads as stale, and the shrink
+// command it names would rebuild the shared list from a partial view: only the root run says so.
+const output = (text) =>
+  text
+    .split("\n")
+    .filter((line) => atRoot || !/stale known violations/.test(line))
+    .join("\n");
+process.stdout.write(output(cruise.stdout ?? ""));
+process.stderr.write(output(cruise.stderr ?? ""));
 
 const ratchetHolds = runRatchet({ cwd: repoRoot });
 
