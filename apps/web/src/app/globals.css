@@ -976,7 +976,10 @@
        Containment is on the inline axis only and `<body>` is a block that
        fills `<html>`, so nothing about its size changes; `position: fixed`
        descendants stay viewport-relative (measured in Chromium, Firefox and
-       WebKit). */
+       WebKit). Chrome 105-107 and Safari 16.0-16.1 applied layout containment
+       here, which would make `<body>` the containing block of every fixed
+       element; Next 16's default targets (chrome 111, safari 16.4) are past
+       them, and a browserslist below those would reopen it. */
     container-type: inline-size;
     background: var(--color-cream);
     color: var(--color-ink);

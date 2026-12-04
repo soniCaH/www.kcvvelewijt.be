@@ -47,9 +47,8 @@ const CHAPTER_GROUP_ID: ContentsGroup["id"] = "nieuws";
  * `groups.map` into three render passes around one page. Instead the chapter
  * section escapes `<PageContainer>`'s max-width the way `<ArticleBody>`'s
  * `bleed` image width already does — the shared `breakout-bleed` utility
- * (globals.css) — so the tint spans the viewport instead of clipping to the
- * content column. An inner
- * wrapper reapplies `<PageContainer>`'s own `index` max-width and `px-4
+ * (globals.css) — so the tint spans the content width, edge to edge, instead
+ * of clipping to the content column. An inner wrapper reapplies `<PageContainer>`'s own `index` max-width and `px-4
  * md:px-8` gutters, so the heading and rows still line up with the groups
  * above and below; `py-12 sm:py-16` on that same wrapper keeps text off the
  * colour boundary top and bottom, matching the padding value `bg-cream-soft`
