@@ -128,7 +128,7 @@ KV, DO, PSD, Sanity or AI work. The comparison is constant-time
   (`teams` → `teamIds`, `side` kept, other params dropped), because old
   `footbalisto.be/calendar` subscribers' calendar apps hold no BFF key (#3578).
   No service is built for it.
-- **No CORS.** `HttpMiddleware.cors()` is gone on purpose — do not add it back.
+- **No CORS.** `HttpMiddleware.cors()` is gone on purpose — do not add it back. Lint rule `kcvv/no-cors` (`eslint.config.mjs`, #3971) fails a `cors` member, call or import and an `Access-Control-Allow-*` header literal in non-test source; it does not see a header built from a variable.
 - **The web side.** `BffService` (every `HttpApiClient` request) and the
   `api/search` / `api/membership` / `api/darts` route handlers send the header from the
   server-only `BFF_SHARED_SECRET` env var — never `NEXT_PUBLIC_`, never in a
@@ -279,4 +279,4 @@ pnpm --filter @kcvv/api cache:clear:staging:key "ranking:team:23"
 - **Best-effort enrichment fetches run after the mandatory empty/not-found guard.** Any fetch that only enriches the response (e.g. `/teams` for team labels) must be placed after the primary empty-check and wrapped in `Effect.catchAll(() => Effect.succeed(undefined))` — an enrichment failure must never abort the primary response.
 - **Status guard before every W/D/L aggregation.** When computing win/draw/loss counts over a match list, explicitly guard `m.status === "finished"` before each increment — scheduled, postponed, and forfeited matches must not count.
 - **Schema change + transform change = one commit.** Fixing a schema field (e.g. adding `S.Union(PsdCompetitionType, S.String)`) without simultaneously updating every transform that reads that field creates a broken intermediate state. Both changes belong in the same commit.
-- **Club names get `normaliseClubName()` at the emission site, never at decode time** (#2336 — rationale in its JSDoc). Match-side names go through `toMatchTeam`, which normalises by construction; `team_name` on the ranking transform is the one hand-wired site. Consumers must not re-case — the web app owned two local copies and they drifted. `CLUB_ABBREVIATIONS` is a hand-maintained allowlist: add a token when a club is reported wrong, not a name→name exception map.
+- **Club names get `normaliseClubName()` at the emission site, never at decode time** (#2336 — rationale in its JSDoc). Lint rule `kcvv/no-normalise-club-name-outside-transforms` (#3971) fails the name in any non-test file but `psd/transforms.ts`; it does not see a re-casing helper under another name, nor which call inside `transforms.ts` runs at decode time. Match-side names go through `toMatchTeam`, which normalises by construction; `team_name` on the ranking transform is the one hand-wired site. Consumers must not re-case — the web app owned two local copies and they drifted. `CLUB_ABBREVIATIONS` is a hand-maintained allowlist: add a token when a club is reported wrong, not a name→name exception map.
