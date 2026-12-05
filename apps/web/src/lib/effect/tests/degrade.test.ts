@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { afterEach, vi } from "vitest";
 
-import { READ_FAILED, degradeSection, degradeSectionFlagged } from "./degrade";
+import { READ_FAILED, degradeSection, degradeSectionFlagged } from "../degrade";
 
 describe("degradeSection", () => {
   afterEach(() => {
