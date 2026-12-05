@@ -55,7 +55,7 @@
       "prettier --write"
     ],
     "apps/api/**/*.{js,mjs,ts}": [
-      "eslint --fix --config apps/api/eslint.config.mjs",
+      "sh -c 'cd apps/api && eslint --fix \"$@\"' --",
       "prettier --write"
     ],
     "apps/api/**/*.{json,md}": [
