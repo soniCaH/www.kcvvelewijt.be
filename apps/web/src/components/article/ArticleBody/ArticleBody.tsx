@@ -22,7 +22,7 @@ import {
   type PullQuoteSpeakerRef,
 } from "./resolvePullQuoteSpeaker";
 import { TransferFactCard } from "@/components/article/blocks/TransferFactCard";
-import type { TransferFactValue } from "@/components/article/blocks/TransferFact/types";
+import type { TransferFactValue } from "@/lib/portable-text/transfer-fact.types";
 import {
   QaBlock,
   type QaBlockValue,

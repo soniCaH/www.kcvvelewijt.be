@@ -33,8 +33,8 @@ export type CardArtefactSubject =
       /** Club / opponent name — drives `<Crest>`'s initialled-disc fallback. */
       name: string;
       /**
-       * Club logo URL. Passed through to `<Crest>` unchanged — see the
-       * placeholder-crest note below.
+       * Club logo URL. Passed through to `<Crest>` unchanged — see the #2472 note on `getCardSubjectArtefact`
+       * in `components/design-system/card-subject-artefact.tsx`.
        */
       logoUrl?: string | null;
     }

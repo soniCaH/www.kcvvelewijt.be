@@ -1,4 +1,5 @@
-import { MONO_FONT, TOKENS } from "../constants";
+import { TOKENS } from "@/lib/og/share-tokens";
+import { MONO_FONT } from "../constants";
 import { SponsorPlate, useShareSponsor } from "../shared/ShareSponsor";
 import {
   accentOf,

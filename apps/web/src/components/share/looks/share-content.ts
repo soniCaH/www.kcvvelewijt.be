@@ -4,7 +4,7 @@ import {
   EVENT_TYPE_FILL,
   type EventType,
 } from "@/components/event/event-type-style";
-import { TOKENS } from "../constants";
+import { TOKENS } from "@/lib/og/share-tokens";
 import {
   formatScore,
   opponentName,

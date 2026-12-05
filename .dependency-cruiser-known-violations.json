@@ -1819,24 +1819,6 @@
   {
     "type": "dependency",
     "from": "apps/web/src/app/(main)/nieuws/[slug]/page.tsx",
-    "to": "apps/web/src/components/article/blocks/TransferFact/index.ts",
-    "unresolvedTo": "@/components/article/blocks/TransferFact",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/nieuws/[slug]/page.tsx",
     "to": "apps/web/src/components/article/EditorialHero/index.ts",
     "unresolvedTo": "@/components/article/EditorialHero",
     "dependencyTypes": [
@@ -7034,17 +7016,6 @@
     "to": "apps/web/src/components/article/blocks/TransferFact/types.ts",
     "unresolvedTo": "./types",
     "dependencyTypes": ["local", "import"],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-test-through-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/article/blocks/TransferFactCard/TransferFactCard.test.tsx",
-    "to": "apps/web/src/components/article/blocks/TransferFact/types.ts",
-    "unresolvedTo": "../TransferFact/types",
-    "dependencyTypes": ["local", "type-only", "import"],
     "rule": {
       "severity": "error",
       "name": "web-components-test-through-entry"

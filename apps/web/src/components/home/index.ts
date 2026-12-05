@@ -40,12 +40,8 @@ export type { HomepageAnalyticsProps } from "./HomepageAnalytics";
 export { UpcomingMatches } from "./UpcomingMatches";
 export type { UpcomingMatchesProps } from "./UpcomingMatches";
 
-export {
-  FirstTeamsBlock,
-  deriveFirstTeamVM,
-  selectSeniorTeams,
-} from "./FirstTeamsBlock";
-export type { FirstTeamsBlockProps, FirstTeamVM } from "./FirstTeamsBlock";
+export { FirstTeamsBlock } from "./FirstTeamsBlock";
+export type { FirstTeamsBlockProps } from "./FirstTeamsBlock";
 
 export { IdentityBand } from "./IdentityBand";
 

@@ -1,7 +1,5 @@
 import type React from "react";
 
-export { TOKENS } from "@/lib/og/share-tokens";
-
 /**
  * Freight Display stack — already loaded via the existing Adobe Typekit kit
  * (`--font-display`). Replaces the retired Quasimoda `TITLE_FONT`.

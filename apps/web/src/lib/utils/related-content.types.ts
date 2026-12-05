@@ -1,6 +1,6 @@
 /** Discriminated union for all related content item types */
 
-import type { CardArtefactSubject } from "@/lib/utils/card-artefact-subject";
+import type { CardArtefactSubject } from "@/lib/utils/card-subject.types";
 
 /**
  * `"domain"` (#2581/#2443) — a structural relation the site itself knows
@@ -133,7 +133,7 @@ export interface RelatedRowItem {
   imageUrl?: string;
   /**
    * What the image region renders when `imageUrl` is absent — resolved via
-   * `getCardSubjectArtefact` (`@/lib/utils/card-artefact-subject`, #2574).
+   * `getCardSubjectArtefact` (`@/components/design-system/card-subject-artefact`, #2574).
    * Omit to keep `<NewsCard>`'s default hatch.
    */
   artefact?: CardArtefactSubject;

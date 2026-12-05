@@ -1,4 +1,5 @@
-import { CAPTURE_HEIGHT, CAPTURE_WIDTH, TOKENS } from "../constants";
+import { TOKENS } from "@/lib/og/share-tokens";
+import { CAPTURE_HEIGHT, CAPTURE_WIDTH } from "../constants";
 import { ShareFrame, ShareFoot, ShareMid, ShareTop } from "./ShareFrame";
 import {
   CardGraphic,

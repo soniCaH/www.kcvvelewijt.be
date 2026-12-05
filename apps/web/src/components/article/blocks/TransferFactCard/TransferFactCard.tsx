@@ -6,11 +6,11 @@ import {
   seededIndex,
   type TapeStripProps,
 } from "@/components/design-system";
-import {
-  resolveTransfer,
-  type TransferDirection,
-  type TransferFactValue,
-} from "../TransferFact/types";
+import { resolveTransfer } from "../TransferFact/types";
+import type {
+  TransferDirection,
+  TransferFactValue,
+} from "@/lib/portable-text/transfer-fact.types";
 import { cn } from "@/lib/utils/cn";
 
 /**
