@@ -1,7 +1,7 @@
-// apps/web/src/lib/utils/card-subject-artefact.test.tsx
+// apps/web/src/components/design-system/tests/card-subject-artefact.test.tsx
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
-import { getCardSubjectArtefact } from "./card-subject-artefact";
+import { getCardSubjectArtefact } from "@/components/design-system/card-subject-artefact";
 
 describe("getCardSubjectArtefact", () => {
   it("returns undefined for a document subject — the hatch stays NewsCard's own default", () => {

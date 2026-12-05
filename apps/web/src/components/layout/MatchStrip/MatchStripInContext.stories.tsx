@@ -5,7 +5,7 @@ import { stripDates } from "./strip-dates";
 import { KCVV_CLUB_ID } from "@/lib/constants";
 import type { TeamNavVM } from "@/lib/repositories/team.repository";
 import { teamDisplayName } from "@/lib/utils/team-display-name";
-import type { ScheduleMatch } from "@/components/match/types";
+import type { ScheduleMatch } from "@/lib/utils/match-schedule.types";
 import type { MatchStripData } from "@/lib/server/match-data";
 
 /**

@@ -20,7 +20,7 @@ import type {
   ScheduleMatch,
   ScheduleReducedMatch,
   ScheduleReservation,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 
 // Render Link as a plain anchor that forwards onClick (no router in tests).
 vi.mock("next/link", () => ({

@@ -35,5 +35,3 @@ export type { MatchEventsSectionProps } from "./MatchEventsSection";
 /** @public */
 export { MatchStandingsSection } from "./MatchStandingsSection";
 export type { MatchStandingsSectionProps } from "./MatchStandingsSection";
-
-export { transformMatchToSchedule } from "./transform";

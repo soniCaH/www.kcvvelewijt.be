@@ -10,7 +10,7 @@ import type {
   ScheduleMatch,
   ScheduleReducedMatch,
   ScheduleReservation,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 
 const OPPONENT = { id: 9999, name: "RC Mechelen", logo: "https://psd/rc.png" };
 

@@ -2,7 +2,10 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { within, userEvent } from "storybook/test";
 import { blurActive } from "@test-storybook/blurActive";
 import { TeamMatchesSection } from "./TeamMatchesSection";
-import type { ScheduleMatch, ScheduleRow } from "@/components/match/types";
+import type {
+  ScheduleMatch,
+  ScheduleRow,
+} from "@/lib/utils/match-schedule.types";
 import { VR_FROZEN_NOW_ISO } from "../../../../test/vr/frozen-clock";
 
 const KCVV = { id: 1235, name: "KCVV Elewijt" };

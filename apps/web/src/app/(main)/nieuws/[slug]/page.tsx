@@ -21,7 +21,7 @@ import {
   mapRelatedToRelatedRow,
 } from "@/lib/utils/article-related-items";
 import { mergeRelatedRow } from "@/components/related/mergeRelatedRow";
-import type { RelatedRowItem } from "@/components/related/types";
+import type { RelatedRowItem } from "@/lib/utils/related-content.types";
 import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
@@ -58,7 +58,7 @@ import {
   deriveIsPast,
 } from "@/components/article/blocks/EventDetailBlock";
 import { ArticleViewTracker } from "@/components/article/ArticleViewTracker";
-import type { RelatedContentItem } from "@/components/related/types";
+import type { RelatedContentItem } from "@/lib/utils/related-content.types";
 import type { PortableTextBlock } from "@portabletext/react";
 import { resolveSubject } from "@/components/article/SubjectAttribution";
 import type { ArticleDetailVM } from "@/lib/repositories/article.repository";

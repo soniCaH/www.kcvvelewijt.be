@@ -1,43 +1,18 @@
 import { cn } from "@/lib/utils/cn";
-import type { MatchStatus } from "../types";
+import type { MatchStatus } from "@/lib/utils/match-schedule.types";
+import {
+  isBadgeStatus,
+  STATUS_WORDING,
+  type BadgeStatus,
+} from "@/lib/utils/match-status-wording";
 
-type BadgeStatus = Extract<
-  MatchStatus,
-  "finished" | "forfeited" | "postponed" | "cancelled" | "stopped"
->;
-
-interface BadgeSpec {
-  abbreviation: string;
-  longForm: string;
-  tintClass: string;
-}
-
-const BADGE_SPECS: Record<BadgeStatus, BadgeSpec> = {
-  finished: {
-    abbreviation: "FT",
-    longForm: "Voltijd",
-    tintClass: "bg-cream text-ink",
-  },
-  forfeited: {
-    abbreviation: "FF",
-    longForm: "Forfait",
-    tintClass: "bg-cream-deep text-ink",
-  },
-  postponed: {
-    abbreviation: "PP",
-    longForm: "Uitgesteld",
-    tintClass: "bg-cream-deep text-ink",
-  },
-  stopped: {
-    abbreviation: "STOP",
-    longForm: "Gestopt",
-    tintClass: "bg-warm text-ink",
-  },
-  cancelled: {
-    abbreviation: "CANC",
-    longForm: "Geannuleerd",
-    tintClass: "bg-card-red text-cream",
-  },
+// The words come from `STATUS_WORDING` (lib); only the tint lives here.
+const BADGE_TINTS: Record<BadgeStatus, string> = {
+  finished: "bg-cream text-ink",
+  forfeited: "bg-cream-deep text-ink",
+  postponed: "bg-cream-deep text-ink",
+  stopped: "bg-warm text-ink",
+  cancelled: "bg-card-red text-cream",
 };
 
 // Direction-D paper-chrome base (Phase 2 lock — see redesign-phase-2.md §6.5).
@@ -53,41 +28,21 @@ export interface MatchStatusBadgeProps {
   className?: string;
 }
 
-const isBadgeStatus = (status: string): status is BadgeStatus => {
-  return Object.hasOwn(BADGE_SPECS, status);
-};
-
-/**
- * The wording for a status, without the badge chrome. Lets tighter surfaces
- * (`<TeamAgendaRow>`'s 9px caption line) name a status in their own register
- * while still drawing the words from this one table — "Forfait" must not be
- * spelled differently on the match hero and on an agenda row (#2423).
- *
- * Returns `null` for a status with nothing to say (`scheduled`).
- */
-export const matchStatusWording = (
-  status: MatchStatus | (string & {}),
-): { abbreviation: string; longForm: string } | null => {
-  if (!isBadgeStatus(status)) return null;
-  const { abbreviation, longForm } = BADGE_SPECS[status];
-  return { abbreviation, longForm };
-};
-
 export const MatchStatusBadge = ({
   status,
   className,
 }: MatchStatusBadgeProps) => {
   if (!isBadgeStatus(status)) return null;
 
-  const spec = BADGE_SPECS[status];
+  const { abbreviation, longForm } = STATUS_WORDING[status];
 
   return (
     <span
       data-status={status}
-      title={spec.longForm}
-      className={cn(BASE_CLASS, spec.tintClass, className)}
+      title={longForm}
+      className={cn(BASE_CLASS, BADGE_TINTS[status], className)}
     >
-      {spec.abbreviation}
+      {abbreviation}
     </span>
   );
 };

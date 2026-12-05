@@ -82,7 +82,7 @@ import { SponsorsSection } from "@/components/home/SponsorsSection";
 import { RelatedRow } from "@/components/related/RelatedRow";
 import { mergeRelatedRow } from "@/components/related/mergeRelatedRow";
 import { articleVMsToRelatedRowItems } from "@/lib/utils/article-related-items";
-import { transformMatchToSchedule } from "@/components/match";
+import { transformMatchToSchedule } from "@/lib/utils/match-schedule";
 import {
   deriveCompetitiveBlockState,
   competitiveBlockHeadingLabel,

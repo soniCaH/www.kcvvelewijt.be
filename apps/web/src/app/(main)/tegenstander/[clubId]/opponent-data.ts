@@ -4,7 +4,7 @@
  * Reduces each flagship senior squad's own, unreduced `OpponentHistory` read
  * into the page's per-squad section shape. Kept free of Effect/React so it
  * can be unit-tested in isolation — same rationale as `first-teams.ts`
- * (`src/components/home/FirstTeamsBlock/first-teams.ts`), which this module
+ * (`src/lib/utils/first-teams.ts`), which this module
  * mirrors: the page's `fetchOpponentData` stays thin Effect plumbing (fan
  * out to the BFF, one read per squad from `selectSeniorTeams`) and hands the
  * raw per-squad reads here to turn into sections.

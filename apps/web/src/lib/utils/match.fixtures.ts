@@ -1,4 +1,4 @@
-import type { Match } from "@/lib/effect/schemas/match.schema";
+import type { Match } from "@kcvv/api-contract";
 
 /**
  * A minimal valid raw `Match` — the wire shape as it comes off the BFF,

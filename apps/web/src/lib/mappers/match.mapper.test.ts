@@ -11,13 +11,13 @@ import type { Match } from "@/lib/effect/schemas/match.schema";
 import type {
   UpcomingReservation,
   UpcomingReducedMatch,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 import {
   asNonPlaceholder,
   asReduced,
   asRowKind,
-} from "@/components/match/test-narrowing";
-import { createRawMatch } from "@/components/match/match.fixtures";
+} from "@/lib/utils/test-narrowing";
+import { createRawMatch } from "@/lib/utils/match.fixtures";
 
 // Type-level assertion (#2802 review) — TypeScript, not vitest, is under
 // test here. `@ts-expect-error` fails the type check if `UpcomingReservation`
