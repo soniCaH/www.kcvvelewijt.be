@@ -5,7 +5,7 @@ import { SearchRequest, SearchResult, SearchResponse } from "./search";
 describe("SearchRequest", () => {
   it("accepts minimal valid request", async () => {
     const result = await Effect.runPromise(
-      S.decodeUnknown(SearchRequest)({ query: "wie regelt de kantine" }),
+      S.decodeUnknownEffect(SearchRequest)({ query: "wie regelt de kantine" }),
     );
     expect(result.query).toBe("wie regelt de kantine");
     expect(result.limit).toBe(5); // default
@@ -13,7 +13,7 @@ describe("SearchRequest", () => {
 
   it("accepts request with all fields", async () => {
     const result = await Effect.runPromise(
-      S.decodeUnknown(SearchRequest)({
+      S.decodeUnknownEffect(SearchRequest)({
         query: "blessure melden",
         type: "responsibility",
         limit: 3,
@@ -25,20 +25,20 @@ describe("SearchRequest", () => {
 
   it("rejects empty query", async () => {
     await expect(
-      Effect.runPromise(S.decodeUnknown(SearchRequest)({ query: "" })),
+      Effect.runPromise(S.decodeUnknownEffect(SearchRequest)({ query: "" })),
     ).rejects.toThrow();
   });
 
   it("rejects whitespace-only query", async () => {
     await expect(
-      Effect.runPromise(S.decodeUnknown(SearchRequest)({ query: "   " })),
+      Effect.runPromise(S.decodeUnknownEffect(SearchRequest)({ query: "   " })),
     ).rejects.toThrow();
   });
 
   it("rejects query longer than 1024 characters", async () => {
     await expect(
       Effect.runPromise(
-        S.decodeUnknown(SearchRequest)({ query: "a".repeat(1025) }),
+        S.decodeUnknownEffect(SearchRequest)({ query: "a".repeat(1025) }),
       ),
     ).rejects.toThrow();
   });
@@ -46,7 +46,7 @@ describe("SearchRequest", () => {
   it("rejects limit above 10", async () => {
     await expect(
       Effect.runPromise(
-        S.decodeUnknown(SearchRequest)({ query: "test", limit: 20 }),
+        S.decodeUnknownEffect(SearchRequest)({ query: "test", limit: 20 }),
       ),
     ).rejects.toThrow();
   });
@@ -55,7 +55,7 @@ describe("SearchRequest", () => {
 describe("SearchResult", () => {
   it("decodes a valid result", async () => {
     const result = await Effect.runPromise(
-      S.decodeUnknown(SearchResult)({
+      S.decodeUnknownEffect(SearchResult)({
         id: "abc123",
         slug: "kantine-verantwoordelijke",
         type: "responsibility",
@@ -71,7 +71,7 @@ describe("SearchResult", () => {
 describe("SearchResponse", () => {
   it("decodes results array", async () => {
     const result = await Effect.runPromise(
-      S.decodeUnknown(SearchResponse)({ results: [] }),
+      S.decodeUnknownEffect(SearchResponse)({ results: [] }),
     );
     expect(result.results).toHaveLength(0);
   });

@@ -1,28 +1,27 @@
 import { Schema as S } from "effect";
-import { HttpApiSchema } from "@effect/platform";
 
 export class HttpServiceUnavailable extends S.TaggedError<HttpServiceUnavailable>()(
   "HttpServiceUnavailable",
   { error: S.String },
-  HttpApiSchema.annotations({ status: 503 }),
+  { httpApiStatus: 503 },
 ) {}
 
 export class HttpBadGateway extends S.TaggedError<HttpBadGateway>()(
   "HttpBadGateway",
   { error: S.String },
-  HttpApiSchema.annotations({ status: 502 }),
+  { httpApiStatus: 502 },
 ) {}
 
 export class HttpNotFound extends S.TaggedError<HttpNotFound>()(
   "HttpNotFound",
   { error: S.String },
-  HttpApiSchema.annotations({ status: 404 }),
+  { httpApiStatus: 404 },
 ) {}
 
 export class HttpTooManyRequests extends S.TaggedError<HttpTooManyRequests>()(
   "HttpTooManyRequests",
   { error: S.String },
-  HttpApiSchema.annotations({ status: 429 }),
+  { httpApiStatus: 429 },
 ) {}
 
 export class HttpBadRequest extends S.TaggedError<HttpBadRequest>()(
@@ -30,7 +29,7 @@ export class HttpBadRequest extends S.TaggedError<HttpBadRequest>()(
   {
     error: S.String,
     /** Optional per-field validation messages, keyed by field name. */
-    fields: S.optional(S.Record({ key: S.String, value: S.String })),
+    fields: S.optional(S.Record(S.String, S.String)),
   },
-  HttpApiSchema.annotations({ status: 400 }),
+  { httpApiStatus: 400 },
 ) {}

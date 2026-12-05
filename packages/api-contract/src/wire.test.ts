@@ -1,12 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  Arbitrary,
-  FastCheck as fc,
-  Option,
-  Schema as S,
-  SchemaAST as AST,
-} from "effect";
-import { HttpApi, HttpApiError } from "@effect/platform";
+import { Arbitrary, Effect, Schema as S, SchemaAST as AST } from "effect";
+import { HttpApi } from "effect/http-api";
 import * as Contract from "./index";
 import { PsdApi } from "./api";
 
@@ -18,37 +12,43 @@ import { PsdApi } from "./api";
  * survive `encode → JSON → decode` is a page that breaks. Red means the wire
  * is wrong.
  *
+ * The wire codec is `S.toCodecJson`, the one HttpApi itself puts on the wire.
  * Paths and query params travel as URL strings, not JSON. Their encoded side
  * is a record of strings, which JSON leaves as it is, so for them this checks
  * `decode(encode(x))` only — not URL escaping.
  */
-type AnySchema = S.Schema.AnyNoContext;
+type AnySchema = S.Top;
 
 const toWire = (schema: AnySchema, value: unknown): unknown =>
-  JSON.parse(JSON.stringify(S.encodeSync(schema)(value)));
+  JSON.parse(
+    JSON.stringify(S.encodeUnknownSync(S.toCodecJson(schema) as never)(value)),
+  );
 
 // The receiving side must decode what arrived, and sending it on again must
 // give the same wire. Compared on the wire, not with `toEqual` on the value:
 // JSON sends `-0` as `0`, and the contract treats those as the same number.
 const roundTrip = (schema: AnySchema, value: unknown) => {
   const wire = toWire(schema, value);
-  expect(toWire(schema, S.decodeUnknownSync(schema)(wire))).toEqual(wire);
+  const decoded = S.decodeUnknownSync(S.toCodecJson(schema) as never)(wire);
+  expect(toWire(schema, decoded)).toEqual(wire);
 };
 
-const assertRoundTrips = (schema: AnySchema) =>
-  fc.assert(
-    fc.property(Arbitrary.make(schema), (value) => roundTrip(schema, value)),
+const assertRoundTrips = async (schema: AnySchema) => {
+  const values = await Effect.runPromise(
+    Arbitrary.sampleEffect(Arbitrary.schema(schema as never), { size: 100 }),
   );
+  for (const value of values) roundTrip(schema, value);
+};
 
 /**
  * Every place the encoded side holds a number JSON cannot carry. The generated
- * values reach NaN or Infinity only by chance — about half the runs — so this
- * walk is the deterministic guard. A refinement counts by what it lets
- * through, not by its shape: `S.NonNegative` still admits Infinity.
+ * values reach NaN or Infinity only by chance, so this walk is the
+ * deterministic guard. A number counts by what it lets through, not by its
+ * shape: `S.Number` with `isGreaterThanOrEqualTo(0)` still admits Infinity.
+ * (`S.toCodecJson` sends them as strings, but a reader that does not use the
+ * contract sees a bare JSON number or `null`.)
  */
 const NON_FINITE = [Number.NaN, Infinity, -Infinity];
-const baseOf = (ast: AST.AST): AST.AST =>
-  AST.isRefinement(ast) ? baseOf(ast.from) : ast;
 
 const bareNumbers = (
   ast: AST.AST,
@@ -58,23 +58,17 @@ const bareNumbers = (
   if (seen.has(ast)) return [];
   seen.add(ast);
   switch (ast._tag) {
-    case "NumberKeyword":
-      return [path || "(root)"];
-    case "Refinement":
-      if (!AST.isNumberKeyword(baseOf(ast)))
-        return bareNumbers(ast.from, path, seen);
+    case "Number":
       return NON_FINITE.some(S.is(S.make(ast))) ? [path || "(root)"] : [];
-    case "Transformation":
-      return bareNumbers(ast.from, path, seen);
     case "Suspend":
-      return bareNumbers(ast.f(), path, seen);
+      return bareNumbers(ast.thunk(), path, seen);
     case "Union":
       return ast.types.flatMap((t) => bareNumbers(t, path, seen));
-    case "TupleType":
+    case "Arrays":
       return [...ast.elements, ...ast.rest].flatMap((e) =>
-        bareNumbers(e.type, `${path}[]`, seen),
+        bareNumbers(e, `${path}[]`, seen),
       );
-    case "TypeLiteral":
+    case "Objects":
       return [
         ...ast.propertySignatures.flatMap((p) =>
           bareNumbers(p.type, `${path}.${String(p.name)}`, seen),
@@ -88,16 +82,6 @@ const bareNumbers = (
   }
 };
 
-// The platform adds its own 400 to every endpoint. It is not ours, and its
-// issue path can hold a symbol, which JSON cannot carry — so it is left out.
-const withoutPlatformError = (ast: AST.AST): Option.Option<AST.AST> => {
-  const platform = HttpApiError.HttpApiDecodeError.ast;
-  if (ast === platform) return Option.none();
-  if (!AST.isUnion(ast)) return Option.some(ast);
-  const ours = ast.types.filter((t) => t !== platform);
-  return ours.length === 0 ? Option.none() : Option.some(AST.Union.make(ours));
-};
-
 // Read off the API definition, so a new endpoint is covered without touching
 // this file — including the inline schemas no export names.
 const producerSends: Array<[string, AnySchema]> = [];
@@ -105,21 +89,17 @@ const consumerSends: Array<[string, AnySchema]> = [];
 HttpApi.reflect(PsdApi, {
   onGroup() {},
   onEndpoint({ endpoint, successes, errors }) {
-    for (const [status, { ast }] of [...successes, ...errors]) {
-      const ours = Option.flatMap(ast, withoutPlatformError);
-      if (Option.isSome(ours))
-        producerSends.push([`${endpoint.name} ${status}`, S.make(ours.value)]);
-    }
-    for (const [part, schema] of [
-      ["payload", endpoint.payloadSchema],
-      ["path", endpoint.pathSchema],
-      ["urlParams", endpoint.urlParamsSchema],
-    ] as const)
-      if (Option.isSome(schema))
-        consumerSends.push([
-          `${endpoint.name} ${part}`,
-          S.make(schema.value.ast),
-        ]);
+    // `endpoint.name` is the JS class name; the endpoint's name is `identifier`.
+    const name = endpoint.identifier;
+    for (const [status, schemas] of [...successes, ...errors])
+      for (const schema of schemas)
+        producerSends.push([`${name} ${status}`, schema]);
+    for (const { schemas } of endpoint.payload.values())
+      for (const schema of schemas)
+        consumerSends.push([`${name} payload`, schema]);
+    if (endpoint.params)
+      consumerSends.push([`${name} params`, endpoint.params]);
+    if (endpoint.query) consumerSends.push([`${name} query`, endpoint.query]);
   },
 });
 
@@ -137,6 +117,11 @@ const exported = (
 const all = [...producerSends, ...consumerSends, ...exported];
 
 describe("the BFF wire round-trips every api-contract schema", () => {
+  it("reads every endpoint off the API", () => {
+    expect(producerSends.length).toBeGreaterThan(30);
+    expect(consumerSends.length).toBeGreaterThan(8);
+  });
+
   it.each(producerSends)(
     "producer encodes, consumer decodes: %s",
     (_, schema) => assertRoundTrips(schema),
@@ -152,8 +137,8 @@ describe("the BFF wire round-trips every api-contract schema", () => {
   );
 });
 
-// A path id decodes to a whole number or not at all: "1.5" and "NaN" get a
-// 400 at the BFF and never reach PSD.
+// A path id decodes to a whole number or not at all: "1.5", "NaN", a blank
+// and "1e3" get a 400 at the BFF and never reach PSD.
 const pathIds: Array<[string, Array<string>]> = [
   ["getMatchesByTeam", ["teamId"]],
   ["getMatchDetail", ["matchId"]],
@@ -166,47 +151,59 @@ describe("the producer rejects a path id that is not a whole number", () => {
   it.each(
     pathIds.flatMap(([endpoint, ids]) =>
       ids.flatMap((id) =>
-        ["1.5", "NaN", "Infinity"].map(
+        ["1.5", "NaN", "Infinity", "abc", "", " ", "1e3", "-1"].map(
           (bad) => [endpoint, id, bad, ids] as const,
         ),
       ),
     ),
-  )("%s %s = %s", (endpoint, id, bad, ids) => {
-    const path = consumerSends.find(([name]) => name === `${endpoint} path`);
+  )("%s %s = %j", (endpoint, id, bad, ids) => {
+    const path = consumerSends.find(([name]) => name === `${endpoint} params`);
     expect(path).toBeDefined();
     const input = Object.fromEntries(ids.map((k) => [k, k === id ? bad : "1"]));
-    expect(() => S.decodeUnknownSync(path![1])(input)).toThrow(/integer/);
+    expect(() => S.decodeUnknownSync(path![1] as never)(input)).toThrow();
   });
 });
 
 describe("no schema sends a number JSON cannot carry", () => {
   it.each(all)("%s", (_, schema) => {
-    expect(bareNumbers(schema.ast)).toEqual([]);
+    expect(bareNumbers(S.toEncoded(schema).ast)).toEqual([]);
   });
 });
 
 describe("a wire-shape change fails the layer", () => {
-  it("fails on a field JSON turns into another type", () => {
-    // `encode` leaves the Date object as it is; JSON turns it into a string,
-    // and `DateFromSelf` on the other side rejects a string.
-    expect(() =>
-      assertRoundTrips(S.Struct({ kickoff: S.DateFromSelf })),
-    ).toThrow(/Expected DateFromSelf/);
+  it("fails on a field JSON cannot carry", async () => {
+    // A value with no JSON form: the wire codec refuses to encode it.
+    await expect(
+      assertRoundTrips(
+        S.Struct({
+          kickoff: S.declare((u): u is Map<never, never> => u instanceof Map),
+        }),
+      ),
+    ).rejects.toThrow();
   });
 
   it("fails on a number JSON cannot carry", () => {
-    // JSON sends NaN as `null`.
-    expect(() =>
-      roundTrip(S.Struct({ n: S.Number }), { n: Number.NaN }),
-    ).toThrow(/Expected number, actual null/);
+    // Without the contract's codec JSON sends NaN as `null`, and the other
+    // side refuses it.
+    const wire = JSON.parse(
+      JSON.stringify(
+        S.encodeUnknownSync(S.Struct({ n: S.Number }))({ n: Number.NaN }),
+      ),
+    );
+    expect(() => S.decodeUnknownSync(S.Struct({ n: S.Number }))(wire)).toThrow(
+      /Expected number/,
+    );
   });
 
   it("finds a bare number every time, at any depth", () => {
     const Drifted = S.Struct({
       ok: S.Finite,
       rows: S.Array(S.Struct({ n: S.optional(S.Number) })),
-      goals: S.NonNegative,
+      goals: S.Number.check(S.isGreaterThanOrEqualTo(0)),
     });
-    expect(bareNumbers(Drifted.ast)).toEqual([".rows[].n", ".goals"]);
+    expect(bareNumbers(S.toEncoded(Drifted).ast)).toEqual([
+      ".rows[].n",
+      ".goals",
+    ]);
   });
 });
