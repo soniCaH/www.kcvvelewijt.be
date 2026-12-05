@@ -144,6 +144,8 @@ const main = async () => {
   const page = buildPage(
     Object.fromEntries(files.map((f) => [f.doc.key, assetIdFor(f.sha1)])),
   );
+  // `perspective: "raw"` on purpose (`draftAwareClient`): a draft of this page
+  // would be published over the write below, so the decision must see it.
   const existing = await draftAwareClient.fetch<Record<string, unknown> | null>(
     `*[_id == $id][0]{ _id, _type, title, slug, metaDescription, body, closingCta }`,
     { id: PAGE_ID },
