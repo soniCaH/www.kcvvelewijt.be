@@ -6,7 +6,15 @@ import nextTypescript from "eslint-config-next/typescript";
 import storybook from "eslint-plugin-storybook";
 import { useClientExports } from "./eslint-rules/use-client-exports.mjs";
 import { useServerDecodesFirst } from "./eslint-rules/use-server-decodes-first.mjs";
+import {
+  NO_LIVE_LAYER_NAME,
+  NO_OWN_ERROR_CLASS,
+  effectServiceShape,
+  noPromiseInEffectService,
+  noThrowInEffectService,
+} from "../../scripts/effect-rules.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
+import * as effectSelectors from "./eslint-rules/effect-rule-selectors.mjs";
 import * as prose from "./eslint-rules/prose-rule-selectors.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -289,6 +297,17 @@ const kcvvPlugin = {
     "no-jeugd-sponsor-import": builtinRules.get("no-restricted-syntax"),
     // A real rule, not a selector: a decoder inside a nested function never runs.
     "use-server-decodes-first": useServerDecodesFirst,
+    // The Effect rules (#3977): the shared shape bans are in `scripts/effect-rules.mjs`, the web's own
+    // selectors in `eslint-rules/effect-rule-selectors.mjs`, the old sites on `eslint-suppressions.json`.
+    "effect-service-shape": effectServiceShape,
+    "no-throw-in-effect-service": noThrowInEffectService,
+    "no-promise-in-effect-service": noPromiseInEffectService,
+    "no-live-layer-name": builtinRules.get("no-restricted-syntax"),
+    "no-own-error-class": builtinRules.get("no-restricted-syntax"),
+    "no-try-around-run-promise": builtinRules.get("no-restricted-syntax"),
+    "no-bare-catch-to-empty": builtinRules.get("no-restricted-syntax"),
+    "unstable-rethrow-first": builtinRules.get("no-restricted-syntax"),
+    "no-effect-in-client-env": builtinRules.get("no-restricted-syntax"),
   },
 };
 
@@ -326,6 +345,15 @@ const JSON_CAST_SELECTORS = [
 // The files the zero-break prose rules (#3970) cover: product code and stories, never a test.
 const SRC_FILES = ["**/src/**/*.{ts,tsx}"];
 const TEST_FILES = ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"];
+// The Effect rules (#3977) cover product code: a test, a story or a fixture fakes services and may throw.
+const EFFECT_NOT_SOURCE = [
+  ...TEST_FILES,
+  "**/*.stories.{ts,tsx}",
+  "**/*.mocks.{ts,tsx}",
+  "**/*.fixtures.{ts,tsx}",
+  "**/__tests__/**",
+  "**/test-helpers/**",
+];
 
 const eslintConfig = [
   ...nextCoreWebVitals,
@@ -1029,6 +1057,51 @@ const eslintConfig = [
       "kcvv/no-jeugd-sponsor-import": [
         "error",
         ...prose.NO_JEUGD_SPONSOR_IMPORT,
+      ],
+    },
+  },
+  {
+    // #3943 (service shape) and R26, R136: every Effect service is a `Context.Service` class with static layers.
+    files: SRC_FILES,
+    ignores: EFFECT_NOT_SOURCE,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/effect-service-shape": ["error", { workspace: "web" }],
+      "kcvv/no-throw-in-effect-service": "error",
+      "kcvv/no-promise-in-effect-service": "error",
+      "kcvv/no-live-layer-name": ["error", ...NO_LIVE_LAYER_NAME],
+      "kcvv/no-own-error-class": ["error", ...NO_OWN_ERROR_CLASS],
+      "kcvv/no-bare-catch-to-empty": [
+        "error",
+        ...effectSelectors.NO_BARE_CATCH_TO_EMPTY,
+      ],
+      "kcvv/unstable-rethrow-first": [
+        "error",
+        ...effectSelectors.UNSTABLE_RETHROW_FIRST,
+      ],
+    },
+  },
+  {
+    // R09: a Server Component page, layout or helper under `src/app`, and the server helpers of `src/lib/server`.
+    // A route handler (`route.ts`) answers its own 500 and is not a Server Component.
+    files: ["**/src/app/**/*.{ts,tsx}", "**/src/lib/server/**/*.{ts,tsx}"],
+    ignores: [...EFFECT_NOT_SOURCE, "**/src/app/**/route.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-try-around-run-promise": [
+        "error",
+        ...effectSelectors.NO_TRY_AROUND_RUN_PROMISE,
+      ],
+    },
+  },
+  {
+    // R131: the client env module is a plain module of literal reads.
+    files: ["**/src/lib/env/client.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-effect-in-client-env": [
+        "error",
+        ...effectSelectors.NO_EFFECT_IN_CLIENT_ENV,
       ],
     },
   },
