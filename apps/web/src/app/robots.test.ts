@@ -11,7 +11,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 // `vi.resetModules()`, so it returned the same cached module every time.)
 import robots from "./robots";
 
-const VercelJson = S.parseJson(
+const VercelJson = S.fromJsonString(
   S.Struct({
     routes: S.Array(
       S.Struct({

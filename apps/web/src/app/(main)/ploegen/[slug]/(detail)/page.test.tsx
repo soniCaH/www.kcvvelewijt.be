@@ -60,7 +60,7 @@ vi.mock("react", async (importOriginal) => {
 // ArticleRepository's related-articles read and SponsorsSection's own
 // SponsorRepository read are left real: both degrade to `[]` through their
 // own section-level catch (`degradeSection` / `SponsorsSection`'s inline
-// `Effect.catchAll`), so mocking them adds nothing this suite needs.
+// `Effect.catch`), so mocking them adds nothing this suite needs.
 vi.mock("@/lib/sanity/client", () => ({
   sanityClient: {
     fetch: vi.fn(() => Promise.reject(new Error("Sanity is unreachable"))),
@@ -253,7 +253,7 @@ describe("/ploegen/[slug] classifies a failed ranking read against the real BFF 
     // A tag PSD can plausibly send that this deploy cannot decode — reserved
     // for exactly this class of error, never the 404 case above.
     mockGetRanking.mockReturnValue(
-      Effect.fail(makeTaggedBffError("HttpApiDecodeError")),
+      Effect.fail(makeTaggedBffError("SchemaError")),
     );
 
     const element = await TeamPage({

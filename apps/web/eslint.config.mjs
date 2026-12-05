@@ -302,7 +302,7 @@ const PROCESS_ENV_MESSAGE =
 const NOT_UNKNOWN = '[typeAnnotation.type!="TSUnknownKeyword"]';
 const UNKNOWN = '[typeAnnotation.type="TSUnknownKeyword"]';
 const JSON_CAST_MESSAGE =
-  "No cast or type argument on parsed JSON: decode it with `S.decodeUnknown*(S.parseJson(schema))`, or `S.decodeUnknown*(schema)` on the result of `.json()`. A bare `as unknown` is fine. Rule: #3878.";
+  "No cast or type argument on parsed JSON: decode it with `S.decodeUnknown*(S.fromJsonString(schema))`, or `S.decodeUnknown*(schema)` on the result of `.json()`. A bare `as unknown` is fine. Rule: #3878.";
 const OUTER_CASTS = [
   `TSAsExpression${NOT_UNKNOWN}`,
   `TSTypeAssertion${NOT_UNKNOWN}`,

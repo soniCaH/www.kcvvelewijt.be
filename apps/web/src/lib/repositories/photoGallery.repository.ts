@@ -129,9 +129,10 @@ export interface PhotoGalleryRepositoryInterface {
   ) => Effect.Effect<GalleryCardVM[], SanityReadError>;
 }
 
-export class PhotoGalleryRepository extends Context.Tag(
-  "PhotoGalleryRepository",
-)<PhotoGalleryRepository, PhotoGalleryRepositoryInterface>() {}
+export class PhotoGalleryRepository extends Context.Service<
+  PhotoGalleryRepository,
+  PhotoGalleryRepositoryInterface
+>()("PhotoGalleryRepository") {}
 
 export const PhotoGalleryRepositoryLive = Layer.succeed(
   PhotoGalleryRepository,

@@ -1,12 +1,6 @@
-import { Effect, Either, Schema as S } from "effect";
-import type * as AST from "effect/SchemaAST";
-import {
-  HttpApi,
-  HttpApiSchema,
-  HttpClient,
-  HttpClientError,
-  HttpClientResponse,
-} from "@effect/platform";
+import { Effect, Result, Schema as S } from "effect";
+import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
+import { HttpApi, HttpApiSchema } from "effect/http-api";
 import { PsdApi } from "@kcvv/api-contract";
 
 /**
@@ -27,41 +21,36 @@ import { PsdApi } from "@kcvv/api-contract";
  * contract changes, nothing here needs editing, and there is no second list
  * to fall out of sync with the first.
  */
-const DECLARED_ERROR_SCHEMAS: ReadonlyMap<
-  number,
-  S.Schema<unknown, unknown>
-> = (() => {
-  const astsByStatus = new Map<number, Set<AST.AST>>();
+const DECLARED_ERROR_SCHEMAS: ReadonlyMap<number, S.Top> = (() => {
+  const schemasByStatus = new Map<number, Set<S.Top>>();
   HttpApi.reflect(PsdApi, {
     onGroup: () => {},
     onEndpoint: ({ errors }) => {
-      errors.forEach(({ ast }, status) => {
-        if (ast._tag === "None") return;
-        const asts = astsByStatus.get(status) ?? new Set<AST.AST>();
-        asts.add(ast.value);
-        astsByStatus.set(status, asts);
+      errors.forEach((schemas, status) => {
+        const seen = schemasByStatus.get(status) ?? new Set<S.Top>();
+        schemas.forEach((schema) => {
+          // Every declared error in this contract is a plain JSON body
+          // (HttpApiSchema's default encoding) — confirmed per schema rather
+          // than assumed, so a future error class on a different encoding
+          // (multipart, url-encoded, …) fails loudly at module load instead
+          // of this guard silently misjudging its body.
+          const encoding = HttpApiSchema.getResponseEncodingSchema(schema);
+          if (encoding._tag !== "Json") {
+            throw new Error(
+              `guard-declared-error-body: status ${status} declares a non-JSON-encoded error (${encoding._tag}); extend the guard before adding this to PsdApi.`,
+            );
+          }
+          seen.add(schema);
+        });
+        schemasByStatus.set(status, seen);
       });
     },
   });
   return new Map(
-    Array.from(astsByStatus, ([status, asts]) => {
-      const schemas = Array.from(asts, (ast) => {
-        // Every declared error in this contract is a plain JSON body
-        // (HttpApiSchema's default encoding) — confirmed per-AST rather
-        // than assumed, so a future error class on a different encoding
-        // (multipart, url-encoded, …) fails loudly at module load instead
-        // of this guard silently misjudging its body.
-        const encoding = HttpApiSchema.getEncoding(ast);
-        if (encoding.kind !== "Json") {
-          throw new Error(
-            `guard-declared-error-body: status ${status} declares a non-JSON-encoded error (${encoding.kind}); extend the guard before adding this to PsdApi.`,
-          );
-        }
-        return S.make<unknown, unknown>(ast);
-      });
-      const schema = schemas.length === 1 ? schemas[0]! : S.Union(...schemas);
-      return [status, schema] as const;
-    }),
+    Array.from(schemasByStatus, ([status, schemas]) => [
+      status,
+      schemas.size === 1 ? [...schemas][0]! : S.Union([...schemas]),
+    ]),
   );
 })();
 
@@ -76,14 +65,19 @@ const DECLARED_ERROR_SCHEMAS: ReadonlyMap<
  * 2) — a wrong-version body is not "this BFF's own error shape" in any
  * sense that matters here.
  *
- * `S.parseJson(schema)` composes the JSON parse into the schema decode
+ * `S.fromJsonString(schema)` composes the JSON parse into the schema decode
  * itself — malformed JSON is just another decode failure that schema
  * reports, not a separate step this function has to `try`/`catch` around.
  */
 const decodesAsDeclaredError = (status: number, text: string): boolean => {
   const schema = DECLARED_ERROR_SCHEMAS.get(status);
   if (!schema) return false;
-  return Either.isRight(S.decodeUnknownEither(S.parseJson(schema))(text));
+  // `toCodecJson` is the codec the client itself decodes a body with.
+  return Result.isSuccess(
+    S.decodeUnknownResult(S.fromJsonString(S.toCodecJson(schema)) as never)(
+      text,
+    ),
+  );
 };
 
 /**
@@ -95,12 +89,12 @@ const decodesAsDeclaredError = (status: number, text: string): boolean => {
  * that status's declared error — a stale or misconfigured worker's
  * unmatched-route reply, a routing/proxy layer's HTML error page, an older
  * deploy's now-outdated error shape — now fails `HttpApiClient`'s decode and
- * surfaces as a bare `ParseError`, which `PERMANENT_BFF_TAGS` treats as
+ * surfaces as a bare `SchemaError`, which `PERMANENT_BFF_TAGS` treats as
  * permanent. That silently and permanently degrades a block that should
  * instead throw so ISR retries on the next regeneration (#2924).
  *
  * The distinction has to be drawn here, before the response reaches
- * `HttpApiClient`'s decode: by the time a bad decode becomes a `ParseError`,
+ * `HttpApiClient`'s decode: by the time a bad decode becomes a `SchemaError`,
  * the information that would tell "status matched but body doesn't decode as
  * ours" apart from "body IS ours but this deploy can't decode it" is gone —
  * both look identical to `classify-bff-failure.ts` (#2924 triage, "Reading
@@ -108,7 +102,7 @@ const decodesAsDeclaredError = (status: number, text: string): boolean => {
  * the status and the raw body are still in hand:
  *
  * - Status not in `DECLARED_ERROR_SCHEMAS` (including every 2xx): pass the
- *   response through untouched. A `ParseError` from a *success*-status body
+ *   response through untouched. A `SchemaError` from a *success*-status body
  *   that fails the success schema is a genuine contract mismatch and must
  *   stay permanent — this guard never touches that path.
  * - Status matches a declared error, body decodes against that status's
@@ -121,10 +115,10 @@ const decodesAsDeclaredError = (status: number, text: string): boolean => {
  * - Status matches a declared error, body does NOT decode as that status's
  *   declared error (empty, HTML, malformed JSON, valid JSON in the wrong
  *   shape — including a `_tag`-bearing body from a mismatched contract
- *   version): fail with a transient `HttpClientError.ResponseError` instead
- *   of letting the decode fail into `ParseError` — the same tag an
+ *   version): fail with a transient `HttpClientError` (reason `DecodeError`) instead
+ *   of letting the decode fail into `SchemaError` — the same tag an
  *   *undeclared* status already falls through to (see `BffService.test.ts`'s
- *   "an undeclared status surfaces as an untyped ResponseError" test), so
+ *   "an undeclared status surfaces as an untyped HttpClientError" test), so
  *   this is not a new failure mode, only a wider gate for one that already
  *   exists.
  */
@@ -151,11 +145,12 @@ export const guardDeclaredErrorBody = (
                 );
               }
               return Effect.fail(
-                new HttpClientError.ResponseError({
-                  request: response.request,
-                  response,
-                  reason: "Decode",
-                  description: `status ${response.status} matches a declared BFF error, but the body does not decode as that error — likely a stale or misconfigured worker, not a genuine BFF error`,
+                new HttpClientError.HttpClientError({
+                  reason: new HttpClientError.DecodeError({
+                    request: response.request,
+                    response,
+                    description: `status ${response.status} matches a declared BFF error, but the body does not decode as that error — likely a stale or misconfigured worker, not a genuine BFF error`,
+                  }),
                 }),
               );
             }),

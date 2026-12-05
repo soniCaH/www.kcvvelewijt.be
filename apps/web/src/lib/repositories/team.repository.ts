@@ -342,10 +342,10 @@ export interface TeamRepositoryInterface {
   ) => Effect.Effect<TeamRelationVM[], SanityReadError>;
 }
 
-export class TeamRepository extends Context.Tag("TeamRepository")<
+export class TeamRepository extends Context.Service<
   TeamRepository,
   TeamRepositoryInterface
->() {}
+>()("TeamRepository") {}
 
 export const TeamRepositoryLive = Layer.succeed(TeamRepository, {
   findAll: () =>

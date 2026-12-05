@@ -49,7 +49,7 @@ const NewsPage = async ({ searchParams }: NewsPageProps) => {
 
   // Fetch tag counts (lightweight) and initial paginated batch in parallel.
   // `ArticleRepository.findTags` carries a typed `SanityReadError` (#2864),
-  // so the guard must be `degradeSection` — a plain `Effect.catchAll` would
+  // so the guard must be `degradeSection` — a plain `Effect.catch` would
   // only catch that channel, not a stray defect elsewhere in the same
   // `Effect.gen`, where `degradeSection`'s `catchAllCause` covers both — and
   // it degrades to an empty category list rather than throwing.

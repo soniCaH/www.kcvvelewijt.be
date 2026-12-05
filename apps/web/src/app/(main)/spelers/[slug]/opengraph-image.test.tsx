@@ -2,7 +2,7 @@
  * A failed player read must degrade to the club card, not throw (#2863).
  *
  * `PlayerRepository.findByPsdId` is a Sanity read, typed `Effect<A,
- * SanityReadError>` (#2864, `lib/sanity/fetch-groq.ts`). An `Effect.catchAll`
+ * SanityReadError>` (#2864, `lib/sanity/fetch-groq.ts`). An `Effect.catch`
  * on it would catch that typed channel but not a stray defect elsewhere in
  * the same `Effect.gen`; only a cause-aware guard (`degradeSection`) covers
  * both. This route has no error

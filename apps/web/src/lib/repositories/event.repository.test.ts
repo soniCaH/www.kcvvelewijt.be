@@ -245,10 +245,10 @@ describe("EventRepository", () => {
     });
 
     it.each([
-      ["findAll", (repo: EventRepository["Type"]) => repo.findAll()],
+      ["findAll", (repo: EventRepository["Service"]) => repo.findAll()],
       [
         "findUpcomingForList",
-        (repo: EventRepository["Type"]) => repo.findUpcomingForList(),
+        (repo: EventRepository["Service"]) => repo.findUpcomingForList(),
       ],
     ])(
       "keeps an all-day event that starts at local midnight today (%s)",

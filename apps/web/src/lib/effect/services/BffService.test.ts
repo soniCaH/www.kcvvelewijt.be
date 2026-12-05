@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Effect, Runtime, Cause } from "effect";
+import { Effect } from "effect";
 import { BffService, BffServiceLive } from "./BffService";
 import { isPermanentBffFailure } from "@/lib/effect/classify-bff-failure";
 
@@ -85,12 +85,9 @@ const runRankingAndClassify = async (): Promise<{
     );
   } catch (error) {
     const permanent = isPermanentBffFailure(error);
-    // Mirror classify-bff-failure.ts's own unwrap so the tag we assert on is
-    // read the same way the classifier reads it, not by a second guess.
-    const tag = Runtime.isFiberFailure(error)
-      ? (Cause.squash(error[Runtime.FiberFailureCauseId]) as { _tag?: unknown })
-          ?._tag
-      : undefined;
+    // A rejected `runPromise` carries the failure itself: the tag is read off
+    // it the same way the classifier reads it.
+    const tag = (error as { _tag?: unknown } | undefined)?._tag;
     return { tag, permanent };
   }
   throw new Error("expected getRanking to fail");
@@ -255,7 +252,7 @@ describe("BffService", () => {
           Effect.catchTag("HttpServiceUnavailable", () =>
             Effect.succeed("typed-survived" as const),
           ),
-          Effect.catchAll(() => Effect.succeed("flattened" as const)),
+          Effect.catch(() => Effect.succeed("flattened" as const)),
         );
       }).pipe(Effect.provide(BffServiceLive)),
     );
@@ -265,15 +262,15 @@ describe("BffService", () => {
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
 
-  it("an undeclared status surfaces as an untyped ResponseError, not a decode error", async () => {
+  it("an undeclared status surfaces as an untyped HttpClientError, not a decode error", async () => {
     // `getMatches` declares errors for 503/502/404 only (see
     // packages/api-contract/src/api/matches.ts), so a bare 500 -- which none
     // of those cover -- never reaches the declared error union at all. The
-    // client's `HttpApiClient` surfaces it as `ResponseError`
-    // (`@effect/platform/HttpClientError`'s "ResponseError" tag), not a
+    // client's `HttpApiClient` surfaces it as `HttpClientError`
+    // (`effect/http`'s one `HttpClientError` tag, reason `StatusCodeError`), not a
     // decode failure. This pins the mechanism the #2440 deploy-order section
     // relies on: an undecodable status "falls through ... and surfaces as an
-    // untyped `ResponseError`", which classifies as transient (not in
+    // untyped `HttpClientError`", which classifies as transient (not in
     // PERMANENT_BFF_TAGS) and throws for ISR to retry.
     vi.stubGlobal(
       "fetch",
@@ -284,10 +281,10 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getMatches(1).pipe(
-          Effect.catchTag("ResponseError", () =>
+          Effect.catchTag("HttpClientError", () =>
             Effect.succeed("untyped-response-error" as const),
           ),
-          Effect.catchAll(() => Effect.succeed("flattened" as const)),
+          Effect.catch(() => Effect.succeed("flattened" as const)),
         );
       }).pipe(Effect.provide(BffServiceLive)),
     );
@@ -307,7 +304,7 @@ describe("BffService", () => {
     // `@effect/platform` actually reads to both serve and decode the
     // response — so the client's decode map has a 404 entry and this
     // resolves through the typed `HttpNotFound` branch below rather than
-    // falling through to an untyped `ResponseError`.
+    // falling through to an untyped `HttpClientError`.
     mockFetchWith({ error: "Not found", _tag: "HttpNotFound" }, 404);
 
     const result = await Effect.runPromise(
@@ -317,7 +314,7 @@ describe("BffService", () => {
           Effect.catchTag("HttpNotFound", () =>
             Effect.succeed("not-found" as const),
           ),
-          Effect.catchAll(() => Effect.succeed("flattened" as const)),
+          Effect.catch(() => Effect.succeed("flattened" as const)),
         );
       }).pipe(Effect.provide(BffServiceLive)),
     );
@@ -485,12 +482,12 @@ describe("BffService", () => {
   // _tag }` shape — a stale/misconfigured worker's unmatched-route reply,
   // which is a normal state here (apps/api deploys prod-on-merge,
   // staging-on-PR-only) — used to fall through as an untyped, transient
-  // `ResponseError` (pre-#2440). After #2440 it decodes-fails against the
-  // declared error schema and surfaces as a bare `ParseError`, which
+  // `HttpClientError` (pre-#2440). After #2440 it decodes-fails against the
+  // declared error schema and surfaces as a bare `SchemaError`, which
   // `PERMANENT_BFF_TAGS` treats as permanent, so `degradeIfPermanent` /
   // `isPermanentBffFailure` swallow it silently and forever instead of
   // throwing for ISR to retry. These cases must go back to transient without
-  // making every `ParseError` transient (that would re-break what #2440 and
+  // making every `SchemaError` transient (that would re-break what #2440 and
   // its predecessors settled — see the two "stays permanent" cases below).
   describe("declared-status responses whose body is not the BFF's own shape (#2924)", () => {
     it("empty-body 404 classifies as transient, not permanent", async () => {
@@ -499,7 +496,7 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(false);
-      expect(tag).toBe("ResponseError");
+      expect(tag).toBe("HttpClientError");
     });
 
     it("HTML-body 404 classifies as transient, not permanent", async () => {
@@ -508,7 +505,7 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(false);
-      expect(tag).toBe("ResponseError");
+      expect(tag).toBe("HttpClientError");
     });
 
     it("empty-body 502 classifies as transient, not permanent (not 404-specific)", async () => {
@@ -517,7 +514,20 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(false);
-      expect(tag).toBe("ResponseError");
+      expect(tag).toBe("HttpClientError");
+    });
+
+    it("the worker's empty 400 for a request it refused classifies as transient (Effect 4 sends no reasons)", async () => {
+      // Effect 3's worker answered a refused request with a JSON 400 the client
+      // read as `HttpApiDecodeError` (permanent). Effect 4 answers an empty
+      // 400; 400 is a declared error status (the forms' `HttpBadRequest`), so
+      // the guard turns the unreadable body into a transient `HttpClientError`.
+      mockFetchWithRawBody("", 400);
+
+      const { tag, permanent } = await runRankingAndClassify();
+
+      expect(permanent).toBe(false);
+      expect(tag).toBe("HttpClientError");
     });
 
     it("empty-body 500 (an undeclared status) still classifies as transient — unchanged", async () => {
@@ -526,7 +536,7 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(false);
-      expect(tag).toBe("ResponseError");
+      expect(tag).toBe("HttpClientError");
     });
 
     it("a genuine BFF error body still decodes to its typed class and classifies as permanent — unchanged", async () => {
@@ -550,12 +560,12 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(false);
-      expect(tag).toBe("ResponseError");
+      expect(tag).toBe("HttpClientError");
     });
 
-    it("a success-status body that fails the success schema stays a permanent ParseError — unchanged", async () => {
+    it("a success-status body that fails the success schema stays a permanent SchemaError — unchanged", async () => {
       // 200, but shaped nothing like RankingTableArray. This is a real
-      // contract-mismatch ParseError (this deploy can't decode a genuine BFF
+      // contract-mismatch SchemaError (this deploy can't decode a genuine BFF
       // response) and must NOT be reclassified by the #2924 fix — only the
       // declared-error-status guard above changes.
       mockFetchWith({ not: "a ranking table" }, 200);
@@ -563,7 +573,7 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(true);
-      expect(tag).toBe("ParseError");
+      expect(tag).toBe("SchemaError");
     });
   });
 });

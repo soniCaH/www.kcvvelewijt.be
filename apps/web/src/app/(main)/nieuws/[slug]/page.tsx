@@ -371,9 +371,7 @@ const ArticlePage = async ({ params }: ArticlePageProps) => {
           Effect.gen(function* () {
             const bff = yield* BffService;
             return yield* bff.getMatchDetail(matchId);
-          }).pipe(
-            Effect.catchAll(() => Effect.succeed<MatchDetail | null>(null)),
-          ),
+          }).pipe(Effect.catch(() => Effect.succeed<MatchDetail | null>(null))),
         )
       : null,
     // Semantic (AI/vector-scored) tier.
@@ -388,7 +386,7 @@ const ArticlePage = async ({ params }: ArticlePageProps) => {
         // a related-items block. Related content is editorial polish, not
         // load-bearing — falling back to [] is preferable to failing the
         // article page render.
-        Effect.catchAll(() => Effect.succeed<RelatedContentItem[]>([])),
+        Effect.catch(() => Effect.succeed<RelatedContentItem[]>([])),
       ),
     ),
   ]);

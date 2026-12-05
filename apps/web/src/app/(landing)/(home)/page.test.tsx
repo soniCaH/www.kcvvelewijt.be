@@ -2,7 +2,7 @@
  * `/` (homepage) — failed-section regressions for #2505 review findings 1 + 3.
  *
  * Mocks each repository/service's `*Live` Layer directly (not `runPromise`
- * itself), so the real `degradeSection` / `Effect.catchAll` pipelines in
+ * itself), so the real `degradeSection` / `Effect.catch` pipelines in
  * `page.tsx` actually run — the point of these tests is that the correct
  * guard is in place, not that the page can render at all.
  */

@@ -1218,7 +1218,7 @@ describe("rule 9 catches what it claims to (#2570)", () => {
  * **Two independent signals, not one.** `findAll` and `findBySlug` are not
  * unique to one repository — `ArticleRepository`, `TeamRepository` and
  * others all declare a `findAll`. A file counts as a caller of
- * `Repo.method` only when it contains BOTH the repository's own Context.Tag
+ * `Repo.method` only when it contains BOTH the repository's own Context.Service
  * identifier (`ArticleRepository`, say) AND a `.method(` call —
  * `referencesCaller` below — the same two-part shape every real call site
  * in this codebase already has (`const repo = yield* ArticleRepository;`
@@ -1242,7 +1242,7 @@ const repositoryFiles = scannableSources.filter((relPath) =>
   REPOSITORY_FILE.test(relPath),
 );
 
-const REPOSITORY_TAG = /export class (\w+) extends Context\.Tag/;
+const REPOSITORY_TAG = /export class (\w+) extends Context\.Service/;
 const INTERFACE_METHOD = /readonly (\w+):/g;
 
 interface RepositoryDeclaration {
@@ -1251,14 +1251,14 @@ interface RepositoryDeclaration {
   methods: string[];
 }
 
-/** One entry per `*.repository.ts` file — its own Context.Tag identifier and
+/** One entry per `*.repository.ts` file — its own Context.Service identifier and
  *  every method its own interface declares, in source order. */
 const repositories: RepositoryDeclaration[] = repositoryFiles.map((file) => {
   const source = code.get(file)!;
   const tag = REPOSITORY_TAG.exec(source)?.[1];
   if (!tag) {
     throw new Error(
-      `${file}: expected "export class X extends Context.Tag(...)" — the tag this rule keys callers off of.`,
+      `${file}: expected "export class X extends Context.Service<...>()(...)" — the tag this rule keys callers off of.`,
     );
   }
   return {
@@ -1732,7 +1732,7 @@ describe("rule 11 catches what it claims to (#2578)", () => {
  * class; this rule is what fills that specific gap.
  *
  * **Why this is a hand-list, not rule 10 one level down.** Rule 10's
- * `Repo.method` two-signal trick (the repository's own `Context.Tag`
+ * `Repo.method` two-signal trick (the repository's own `Context.Service`
  * identifier AND a `.method(` call, both required in the same file) has
  * no analogue at the field level — `url`, `alt`, `width` are common
  * enough as field names that a site-wide `.fieldName` sweep would return

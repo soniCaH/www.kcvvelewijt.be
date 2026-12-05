@@ -234,13 +234,13 @@ export const fetchOpponentData = cache(async function fetchOpponentData(
       // Fetch opponent history for each senior squad; swallow 404s, propagate other errors
       //
       // Deliberately narrow (#2782), not converged onto `degradeIfPermanent`'s
-      // three-tag split — and this is the site where widening is riskiest of
+      // two-tag split — and this is the site where widening is riskiest of
       // all five. The catch is per squad inside this bounded-concurrency
       // fan-out (`concurrency: 3`): a genuinely unknown squad/opponent
       // pairing (`HttpNotFound`) already degrades to `history: null` below,
       // and the page only calls `notFound()` once every squad has failed —
       // `buildOpponentPageData` returning `null` further down. Widening this
-      // per-squad catch would fold `ParseError`/`HttpApiDecodeError` into
+      // per-squad catch would fold `SchemaError` into
       // that same sentinel: one squad's contract-decode failure would
       // silently read as "never played this opponent" instead of a failure —
       // no signal anything went wrong. At this route's 15-minute ISR window

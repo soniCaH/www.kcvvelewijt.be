@@ -1,7 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { isValidSignature, SIGNATURE_HEADER_NAME } from "@sanity/webhook";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { Either, ParseResult, Schema as S } from "effect";
+import { Result, SchemaIssue, Schema as S } from "effect";
 import { SANITY_TAGS } from "@/lib/sanity/cache-tags";
 import { readOptionalServerEnv } from "@/lib/env/server";
 
@@ -48,7 +48,7 @@ const WebhookBody = S.Struct({
   /** Previous slug on a rename (`before().slug.current`), if projected. */
   previousSlug: S.optional(S.NullOr(S.String)),
   /** Player/staff detail pages route by PSD id, not a Sanity slug. */
-  psdId: S.optional(S.NullOr(S.Union(S.String, S.Number))),
+  psdId: S.optional(S.NullOr(S.Union([S.String, S.Number]))),
 });
 
 /**
@@ -168,13 +168,14 @@ const parseJsonObject = (rawBody: string): unknown => {
 };
 
 /** The message for the first field that failed to decode. */
-const decodeError = (error: ParseResult.ParseError): string => {
-  const field = ParseResult.ArrayFormatter.formatErrorSync(error)[0]?.path[0];
+const decodeError = (error: S.SchemaError): string => {
+  const field = SchemaIssue.makeFormatterStandardSchemaV1()(error.issue)
+    .issues[0]?.path?.[0];
   if (field === undefined) return "Invalid body";
   return field === "_type" ? "Missing _type" : `Invalid ${String(field)}`;
 };
 
-const decodeWebhookBody = S.decodeUnknownEither(WebhookBody);
+const decodeWebhookBody = S.decodeUnknownResult(WebhookBody);
 
 export const POST = async (request: Request) => {
   const secret = readOptionalServerEnv().SANITY_REVALIDATE_SECRET;
@@ -203,13 +204,13 @@ export const POST = async (request: Request) => {
   }
 
   const decoded = decodeWebhookBody(parsed);
-  if (Either.isLeft(decoded)) {
+  if (Result.isFailure(decoded)) {
     return NextResponse.json(
-      { ok: false, error: decodeError(decoded.left) },
+      { ok: false, error: decodeError(decoded.failure) },
       { status: 400 },
     );
   }
-  const { _type: type, slug, previousSlug, psdId } = decoded.right;
+  const { _type: type, slug, previousSlug, psdId } = decoded.success;
 
   const slugs = [
     ...new Set(

@@ -9,7 +9,12 @@
  */
 import { Schema as S } from "effect";
 
-export const SearchResultType = S.Literal("article", "player", "staff", "team");
+export const SearchResultType = S.Literals([
+  "article",
+  "player",
+  "staff",
+  "team",
+]);
 export type SearchResultType = S.Schema.Type<typeof SearchResultType>;
 
 export const SearchResult = S.Struct({

@@ -76,10 +76,10 @@ export interface SponsorRepositoryInterface {
   >;
 }
 
-export class SponsorRepository extends Context.Tag("SponsorRepository")<
+export class SponsorRepository extends Context.Service<
   SponsorRepository,
   SponsorRepositoryInterface
->() {}
+>()("SponsorRepository") {}
 
 export const SponsorRepositoryLive = Layer.succeed(SponsorRepository, {
   findAll: () =>

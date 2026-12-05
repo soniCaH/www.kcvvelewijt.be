@@ -311,10 +311,10 @@ export interface EventRepositoryInterface {
   >;
 }
 
-export class EventRepository extends Context.Tag("EventRepository")<
+export class EventRepository extends Context.Service<
   EventRepository,
   EventRepositoryInterface
->() {}
+>()("EventRepository") {}
 
 export const EventRepositoryLive = Layer.succeed(EventRepository, {
   findAll: () =>

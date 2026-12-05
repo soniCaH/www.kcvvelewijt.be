@@ -194,8 +194,8 @@ const fetchSharePageData = async (): Promise<{
           // (for pre-game posts). Replaces the old getNextMatches + today-only
           // filter, which dropped a match the moment it started (#2160).
           // Deliberately narrow (#2782), not converged onto
-          // `degradeIfPermanent`'s three-tag split. Widening to also catch
-          // `ParseError`/`HttpApiDecodeError` would degrade a genuine
+          // `degradeIfPermanent`'s two-tag split. Widening to also catch
+          // `SchemaError` would degrade a genuine
           // contract-decode failure to the same empty picker as "no
           // upcoming matches" — this internal tool would silently render
           // with nothing to post about instead of surfacing the failure.

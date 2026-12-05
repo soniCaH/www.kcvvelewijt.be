@@ -188,7 +188,7 @@ export const generateMetadata = async ({
  * out of it (#2441). Per-render only — no TTL, see `BffServiceLive` (#2389).
  *
  * **Deliberately narrow (#2782)**, not converged onto `degradeIfPermanent`'s
- * three-tag split. Widening to also catch `ParseError`/`HttpApiDecodeError`
+ * two-tag split. Widening to also catch `SchemaError`
  * would call `notFound()` for those too — telling a visitor "this match does
  * not exist" about a real match this deploy simply failed to decode. Left to
  * reject, that same failure throws instead, and at this route's 15-minute ISR
@@ -238,7 +238,7 @@ export const fetchMatchOrNotFound = cache(async function fetchMatchOrNotFound(
  * Deliberately no bare `catchAll` on the ranking read (#2778) — see
  * `/ploegen/[slug]/page.tsx`'s `fetchBffData` docstring for the full
  * transient-throws / permanent-degrades rationale. This read classifies its
- * own three permanent tags by hand below rather than through the shared
+ * own two permanent tags by hand below rather than through the shared
  * `degradeIfPermanent` (`lib/effect/degrade-if-permanent.ts`, still
  * `/ploegen/[slug]`'s tool) — see the `fetchStandings` docblock for why
  * `HttpNotFound` needs different treatment here than the other two.
@@ -279,7 +279,7 @@ export const fetchMatchOrNotFound = cache(async function fetchMatchOrNotFound(
  * `HttpNotFound` therefore degrades to `[]` — not applicable, the same as
  * the guards below — and the `null` sentinel is reserved for the failures
  * that genuinely mean "PSD sent something this deploy could not read"
- * (`ParseError`, `HttpApiDecodeError`). This is why this read cannot reuse
+ * (`SchemaError`). This is why this read cannot reuse
  * the shared `degradeIfPermanent` (`lib/effect/degrade-if-permanent.ts`,
  * still `/ploegen/[slug]`'s tool unchanged) — that helper treats all of
  * `PERMANENT_BFF_TAGS` alike, and this route needs `HttpNotFound` split out
@@ -312,9 +312,7 @@ const fetchStandings = async (
     }).pipe(
       Effect.catchTags({
         HttpNotFound: () => Effect.succeed([] as readonly RankingTable[]),
-        ParseError: (error) => warnAndDegradeRankingRead("ParseError", error),
-        HttpApiDecodeError: (error) =>
-          warnAndDegradeRankingRead("HttpApiDecodeError", error),
+        SchemaError: (error) => warnAndDegradeRankingRead("SchemaError", error),
       }),
       // The remaining (transient) BFF errors are meant to bubble/reject
       // unchanged (see this function's own docblock) — `Effect.orDie` only
@@ -346,13 +344,10 @@ const fetchStandings = async (
   return table?.entries ?? [];
 };
 
-/** Shared warn-and-degrade for `fetchStandings`'s two genuine-failure tags —
- *  `ParseError`/`HttpApiDecodeError` mean this deploy cannot read what PSD
- *  sent, unlike `HttpNotFound` (handled inline above; see the docblock). */
-const warnAndDegradeRankingRead = (
-  tag: "ParseError" | "HttpApiDecodeError",
-  error: unknown,
-) => {
+/** Warn-and-degrade for `fetchStandings`'s genuine-failure tag —
+ *  `SchemaError` means this deploy cannot read what PSD sent, unlike
+ *  `HttpNotFound` (handled inline above; see the docblock). */
+const warnAndDegradeRankingRead = (tag: "SchemaError", error: unknown) => {
   console.warn(
     `[fetchStandings] "${tag}" classified as permanent; degrading instead of retrying.`,
     { error },
@@ -377,7 +372,7 @@ const MatchPage = async ({ params }: MatchPageProps) => {
       const repo = yield* SponsorRepository;
       return yield* repo.findMatchbal(matchId);
     }).pipe(
-      Effect.catchAllCause((cause) => {
+      Effect.catchCause((cause) => {
         console.warn(
           "[wedstrijd/[matchId]] matchbal lookup failed; rendering without the matchday sponsor.",
           { cause },
@@ -404,7 +399,7 @@ const MatchPage = async ({ params }: MatchPageProps) => {
           const repo = yield* PlayerRepository;
           return yield* repo.findKeeperPsdIds();
         }).pipe(
-          Effect.catchAllCause((cause) => {
+          Effect.catchCause((cause) => {
             console.warn(
               "[wedstrijd/[matchId]] Sanity keeper lookup failed, " +
                 "falling back to jersey-#1 heuristic on both sides.",
@@ -423,7 +418,7 @@ const MatchPage = async ({ params }: MatchPageProps) => {
           const repo = yield* ArticleRepository;
           return yield* repo.findByLinkedMatch(matchId);
         }).pipe(
-          Effect.catchAllCause((cause) => {
+          Effect.catchCause((cause) => {
             console.warn(
               "[wedstrijd/[matchId]] linked-article lookup failed; " +
                 "rendering without the article link card.",
@@ -441,7 +436,7 @@ const MatchPage = async ({ params }: MatchPageProps) => {
           const repo = yield* PhotoGalleryRepository;
           return yield* repo.findByLinkedMatch(matchId);
         }).pipe(
-          Effect.catchAllCause((cause) => {
+          Effect.catchCause((cause) => {
             console.warn(
               "[wedstrijd/[matchId]] gallery lookup failed; rendering without galleries.",
               { cause },
@@ -462,7 +457,7 @@ const MatchPage = async ({ params }: MatchPageProps) => {
           const repo = yield* TeamRepository;
           return yield* repo.findAll();
         }).pipe(
-          Effect.catchAllCause((cause) => {
+          Effect.catchCause((cause) => {
             console.warn(
               "[wedstrijd/[matchId]] team lookup failed; rendering without the RelatedRow team card.",
               { cause },

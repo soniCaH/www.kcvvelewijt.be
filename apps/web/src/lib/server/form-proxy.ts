@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { Either } from "effect";
+import { Result } from "effect";
 import { readBffEnv } from "@/lib/env/server";
 import { bffKeyHeader } from "./bff-key";
 
@@ -14,14 +14,14 @@ const call = async (opts: {
 }) => {
   const headers = opts.noStore ? NO_STORE : undefined;
   const env = readBffEnv();
-  if (Either.isLeft(env)) {
+  if (Result.isFailure(env)) {
     return NextResponse.json(
       { ok: false, error: "Het formulier is momenteel niet beschikbaar." },
       { status: 503, headers },
     );
   }
 
-  const { KCVV_API_URL: bffUrl, BFF_SHARED_SECRET: secret } = env.right;
+  const { KCVV_API_URL: bffUrl, BFF_SHARED_SECRET: secret } = env.success;
   try {
     const res = await fetch(`${bffUrl}${opts.path}`, {
       method: opts.method,

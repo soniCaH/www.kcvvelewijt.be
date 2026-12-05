@@ -99,7 +99,7 @@ const fetchScheurkalenderData = async (): Promise<ScheurkalenderData> => {
                 `[Scheurkalender] Failed to fetch matches for ${team.name} (psdId: ${team.psdId}): ${String(error)}`,
               ),
             ),
-            Effect.catchAll(() => Effect.succeed([] as readonly Match[])),
+            Effect.catch(() => Effect.succeed([] as readonly Match[])),
           ),
         ),
         { concurrency: BFF_FAN_OUT_CONCURRENCY },

@@ -229,7 +229,9 @@ describe("apps/web ESLint config invoked from the repository root", () => {
     if (!result.stdout.trim()) {
       throw new Error(`ESLint produced no JSON. stderr: ${result.stderr}`);
     }
-    return S.decodeUnknownSync(S.parseJson(S.Array(Report)))(result.stdout);
+    return S.decodeUnknownSync(S.fromJsonString(S.Array(Report)))(
+      result.stdout,
+    );
   };
 
   /**
@@ -357,12 +359,9 @@ describe("root package.json's lint-staged wiring for apps/web (#2418)", () => {
    */
   const readLintStagedFontSizeScript = (): string => {
     const pkg = S.decodeUnknownSync(
-      S.parseJson(
+      S.fromJsonString(
         S.Struct({
-          "lint-staged": S.Record({
-            key: S.String,
-            value: S.Array(S.String),
-          }),
+          "lint-staged": S.Record(S.String, S.Array(S.String)),
         }),
       ),
     )(readFileSync(join(repoRoot, "package.json"), "utf8"));
@@ -404,7 +403,7 @@ describe("root package.json's lint-staged wiring for apps/web (#2418)", () => {
 
   it("passes a real frozen violation, linted the way lint-staged lints it", () => {
     const suppressions = S.decodeUnknownSync(
-      S.parseJson(S.Record({ key: S.String, value: S.Unknown })),
+      S.fromJsonString(S.Record(S.String, S.Unknown)),
     )(
       readFileSync(
         join(repoRoot, "apps", "web", "eslint-suppressions.json"),
