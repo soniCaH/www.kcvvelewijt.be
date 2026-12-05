@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Schema as S } from "effect";
+import { Result, Schema as S } from "effect";
 import {
   HttpApi,
   HttpApiEndpoint,
@@ -20,6 +20,16 @@ describe("buildDeclaredErrorSchemas", () => {
   it("maps a JSON-encoded declared error to its status", () => {
     const schemas = buildDeclaredErrorSchemas(apiDeclaring(HttpNotFound));
     expect([...schemas.keys()]).toEqual([404]);
+    const codec = schemas.get(404)!;
+    const body = JSON.stringify({ _tag: "HttpNotFound", error: "nope" });
+    expect(Result.isSuccess(S.decodeUnknownResult(codec)(body))).toBe(true);
+    // valid JSON in the wrong shape: only a real declared-error codec rejects it
+    expect(
+      Result.isFailure(S.decodeUnknownResult(codec)(JSON.stringify({ a: 1 }))),
+    ).toBe(true);
+    expect(
+      Result.isFailure(S.decodeUnknownResult(codec)("<html>not json</html>")),
+    ).toBe(true);
   });
 
   it("refuses a declared error that is not JSON-encoded", () => {
