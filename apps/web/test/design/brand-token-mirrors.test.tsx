@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { HighlighterStroke } from "@/components/design-system";
-import { TOKENS } from "@/components/share/constants";
+import { TOKENS } from "@/lib/og/share-tokens";
 import { BRAND } from "@/lib/constants";
 
 /**

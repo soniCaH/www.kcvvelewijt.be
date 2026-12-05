@@ -3,11 +3,6 @@ import type {
   TransferFactValue,
 } from "@/lib/portable-text/transfer-fact.types";
 
-export type {
-  TransferDirection,
-  TransferFactValue,
-} from "@/lib/portable-text/transfer-fact.types";
-
 /**
  * One of the two clubs displayed in a from/to row. `isKcvv` drives the
  * auto-render (fixed club name + static logo asset) and the green

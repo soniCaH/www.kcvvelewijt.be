@@ -10,7 +10,9 @@ interface StatusWording {
   longForm: string;
 }
 
-export const STATUS_WORDING: Record<BadgeStatus, StatusWording> = {
+export const STATUS_WORDING: Readonly<
+  Record<BadgeStatus, Readonly<StatusWording>>
+> = {
   finished: { abbreviation: "FT", longForm: "Voltijd" },
   forfeited: { abbreviation: "FF", longForm: "Forfait" },
   postponed: { abbreviation: "PP", longForm: "Uitgesteld" },

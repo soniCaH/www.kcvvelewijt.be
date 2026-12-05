@@ -62,7 +62,7 @@ import type { RelatedContentItem } from "@/lib/utils/related-content.types";
 import type { PortableTextBlock } from "@portabletext/react";
 import { resolveSubject } from "@/components/article/SubjectAttribution";
 import type { ArticleDetailVM } from "@/lib/repositories/article.repository";
-import type { TransferFactValue } from "@/components/article/blocks/TransferFact";
+import type { TransferFactValue } from "@/lib/portable-text/transfer-fact.types";
 import type { EventFactValue } from "@/components/article/blocks/EventFact";
 import { toPortableTextBlocks } from "@/lib/sanity/portable-text-bridge";
 import { matchRowKind } from "@/lib/utils/match-display";

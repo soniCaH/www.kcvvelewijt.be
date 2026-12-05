@@ -44,10 +44,8 @@ import {
   type IndexedSubject,
   type ResolvedSubject,
 } from "@/components/article/SubjectAttribution";
-import {
-  resolveTransfer,
-  type TransferFactValue,
-} from "@/components/article/blocks/TransferFact/types";
+import { resolveTransfer } from "@/components/article/blocks/TransferFact/types";
+import type { TransferFactValue } from "@/lib/portable-text/transfer-fact.types";
 import {
   resolveEventRange,
   type EventFactValue,

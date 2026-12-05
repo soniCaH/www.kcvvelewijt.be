@@ -6,7 +6,7 @@ import {
   JerseyShirt,
   playerFigureSeed,
 } from "@/components/design-system";
-import type { CardArtefactSubject } from "@/lib/utils/card-artefact-subject";
+import type { CardArtefactSubject } from "@/lib/utils/card-subject.types";
 
 // Measured at #2462: a 180×180 crest, contained in a 288px card, lands at
 // ~121px with no upscale. `<JerseyShirt>`'s own default (240px) and its
