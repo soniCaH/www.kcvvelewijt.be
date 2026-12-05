@@ -262,6 +262,21 @@ describe("R194 the three required job names exist and the VR gate needs storyboo
     );
   });
 
+  it("reads a needs written as one name", () => {
+    assert.deepEqual(
+      requiredJobBreaks([
+        {
+          text: "jobs:\n  a:\n    name: Quality Checks + Build\n  b:\n    name: E2E\n  g:\n    name: VR — Gate\n    needs: storybook-build\n",
+        },
+      ]),
+      [],
+    );
+    assert.deepEqual(
+      workflowJobs("jobs:\n  g:\n    name: G\n    needs: 'a'\n")[0].needs,
+      ["a"],
+    );
+  });
+
   it("reads each job's own needs, not a neighbour's", () => {
     const parsed = workflowJobs(
       "jobs:\n  a:\n    name: A\n    needs: [x]\n  b:\n    name: B\n    needs:\n      - y\n      - z\n    runs-on: u\n  c:\n    name: C\n",
@@ -327,13 +342,12 @@ describe("R195 VR triggering has no label gate", () => {
       1,
     );
     assert.equal(
-      labelGateBreaks("    if: contains(toJSON(github.event.pull_request.labels), 'x')\n").length,
+      labelGateBreaks(
+        "    if: contains(toJSON(github.event.pull_request.labels), 'x')\n",
+      ).length,
       1,
     );
-    assert.equal(
-      labelGateBreaks("    types: [opened, labeled]\n").length,
-      1,
-    );
+    assert.equal(labelGateBreaks("    types: [opened, labeled]\n").length, 1);
   });
 
   it("ci.yml, which triggers VR, names no label", () => {
@@ -378,6 +392,21 @@ describe("a workflow step that reads pull request text passes it through env, ne
         'steps:\n  - env:\n      T: ${{ x }}\n    run: |\n      echo "$T"\n      node a.mjs\n  - name: n\n',
       ),
       ['      echo "$T"\n      node a.mjs'],
+    );
+  });
+
+  it("ends a run block at the next field of the same step, including a step written with a list marker", () => {
+    assert.deepEqual(
+      runBodies(
+        'steps:\n  - run: |\n      echo "$T"\n    env:\n      T: ${{ github.event.pull_request.title }}\n  - name: n\n',
+      ),
+      ['      echo "$T"'],
+    );
+    assert.deepEqual(
+      runBodies(
+        "steps:\n  - name: n\n    run: |\n      echo ${{ x }}\n    env:\n      T: 1\n",
+      ),
+      ["      echo ${{ x }}"],
     );
   });
 

@@ -205,7 +205,7 @@ See Storybook Foundation stories (`pnpm --filter @kcvv/web storybook`) and `apps
 
 ```bash
 # Create feature branch
-git checkout -b feat/feature-name
+git checkout -b feat/issue-<N>
 
 # Commit with conventional commits
 git commit -m "feat(news): add news card component"
@@ -214,7 +214,7 @@ git commit -m "feat(news): add news card component"
 pnpm turbo run lint type-check test build --filter=@kcvv/web
 
 # Push
-git push -u origin feat/feature-name
+git push -u origin feat/issue-<N>
 ```
 
 **Commit scopes:** `news`, `matches`, `events`, `teams`, `players`, `sponsors`, `calendar`, `ranking`, `search`, `sync`, `analytics`, `studio`, `api`, `ui`, `schema`, `config`, `deps`, `deps-dev` (enforced by `commitlint.config.js`); `scripts/check-repo-rules.test.mjs` fails a list that differs from `scope-enum`

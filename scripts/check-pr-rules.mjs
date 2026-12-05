@@ -87,8 +87,12 @@ export const headRefBreaks = (headRef) =>
 const SCOPED_HEADER = /^[a-z]+\([a-z][a-z-]*\)!?: \S/u;
 
 // What commitlint printed: its `✖` lines, without the summary line ("found 2 problems, 0 warnings").
-export const parseCommitlint = (stdout) =>
-  stdout
+// On GitHub Actions the output is coloured whatever the child's environment says (the colour library
+// switches on for `CI`), so the escape codes come off first.
+const ANSI = /\u001b\[[0-9;]*m/gu;
+export const parseCommitlint = (output) =>
+  output
+    .replace(ANSI, "")
     .split("\n")
     .filter((line) => /^✖\s+(?!\s|found \d+ problems)/u.test(line))
     .map((line) => line.replace(/^✖\s+/u, "").trim());
@@ -102,14 +106,19 @@ export const commitlint = (message) => {
       input: message,
       encoding: "utf8",
       stdio: ["pipe", "pipe", "pipe"],
+      env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" },
     });
     return [];
   } catch (error) {
-    const problems = parseCommitlint(`${error.stdout ?? ""}`);
+    const problems = parseCommitlint(
+      `${error.stdout ?? ""}${error.stderr ?? ""}`,
+    );
     // A crash (no binary, no config) has no ✖ line and must not read as a pass.
     return problems.length > 0
       ? problems
-      : [`commitlint failed: ${error.message.split("\n")[0]}`];
+      : [
+          `commitlint failed: ${`${error.message}\n${error.stderr ?? ""}`.trim().replace(/\s+/gu, " ").slice(0, 300)}`,
+        ];
   }
 };
 
@@ -119,11 +128,14 @@ export const commitlint = (message) => {
 // is present but unknown or malformed is commitlint's to report.
 export const titleBreaks = (title, number, lint = commitlint) => {
   const problems = lint(`${title} (#${number})`);
+  // Commitlint ignores `Merge pull request ...` and `Revert ...` headers, so the shape is read here too.
   const scope = /^[^(:\s]*\(\s*\)/u.test(title)
     ? ["empty scope: the title is `type(scope): subject`"]
     : /^[^(:\s]*!?:/u.test(title)
       ? ["no scope: the title is `type(scope): subject`"]
-      : [];
+      : /^[^\s(:]+\([^)\s]+\)!?:/u.test(title)
+        ? []
+        : ["not a `type(scope): subject` header"];
   return [...problems, ...scope].map((problem) => `title: ${problem}`);
 };
 
@@ -139,11 +151,19 @@ const issueRef = (repo) =>
 
 const FENCE = /^[ \t]*((`|~)\2{2,})[^\n]*\n[\s\S]*?^[ \t]*\1\2*[ \t]*$/gmu;
 
+// A string with a comment removed can join into a new one (`<!<!-- x -->--`), so strip until stable.
+const stripHtmlComments = (text) => {
+  const next = text.replace(/<!--[\s\S]*?-->/gu, "");
+  return next === text ? text : stripHtmlComments(next);
+};
+
+// A code span is a backtick run closed by a run of the same length.
+const CODE_SPAN = /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/gu;
+
 export const bodyBreaks = (body, repo = "soniCaH/www.kcvvelewijt.be") => {
-  const text = body
-    .replace(/<!--[\s\S]*?-->/gu, "")
+  const text = stripHtmlComments(body)
     .replace(FENCE, "")
-    .replace(/`[^`\n]*`/gu, "");
+    .replace(CODE_SPAN, "");
   const ref = issueRef(repo);
   const closes = new RegExp(
     `\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|part of):?\\s+${ref}(?![\\w/])`,
@@ -164,11 +184,11 @@ const SKIP_CI =
   /\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks:\s*true/imu;
 const BASELINES = "apps/web/test/vr/__snapshots__/";
 
-// A baseline commit touches the VR baselines or says "baseline" in its subject: GitHub CI has to run
-// on it, to verify the new baselines.
-const isBaselineCommit = ({ message, files }) =>
-  files.some((file) => file.startsWith(BASELINES)) ||
-  /\bbaselines?\b/iu.test(message.split("\n")[0]);
+// A baseline commit is one that changes a file under the VR baselines: GitHub CI has to run on it, to
+// verify the new baselines. A subject that says "baselines" proves nothing, and a message that quotes
+// the marker to describe the rule is no baseline commit.
+const isBaselineCommit = ({ files }) =>
+  files.some((file) => file.startsWith(BASELINES));
 
 export const commitBreaks = (commits) =>
   commits.flatMap((commit) => {

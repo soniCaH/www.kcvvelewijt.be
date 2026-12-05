@@ -7,8 +7,8 @@ name: Pull request rules
 #
 # NOT a required check, and it must stay one: `docs/agents/branch-protection.md` lists the three
 # required checks, and a required job behind an `edited` trigger would hold every merge on a title.
-# This workflow has no `paths` filter either; it runs on every pull request. A draft runs nothing,
-# like every other workflow here; `ready_for_review` runs it when the draft is marked ready.
+# This workflow has no `paths` filter either; it runs on every pull request.
+# This job skips a draft; `ready_for_review` runs it when the draft is marked ready.
 #
 # The pull request title, body and head ref reach the script through `env:`, never through
 # `${{ }}` inside `run:`: a title is free text, and an expression in a shell line is script injection.

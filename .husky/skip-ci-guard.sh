@@ -12,7 +12,9 @@ set -uo pipefail
 
 MESSAGE_FILE=${1:?usage: skip-ci-guard.sh <commit message file>}
 
-if git diff --cached --name-only | grep -q '^apps/web/test/vr/__snapshots__/' &&
+# No `grep -q`: it can exit on the first match while `git diff` is still writing, and `pipefail` then
+# reads the broken pipe as no match (a long staged list).
+if git diff --cached --name-only | grep '^apps/web/test/vr/__snapshots__/' >/dev/null &&
   grep -Eiq '\[(skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks:[[:space:]]*true' "$MESSAGE_FILE"; then
   cat >&2 <<'MSG'
 

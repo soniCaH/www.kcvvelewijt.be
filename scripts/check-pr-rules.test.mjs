@@ -95,6 +95,18 @@ describe("R67 a pull request title is a conventional commit with a scope from co
     }),
   );
 
+  it("reads the shape of a title that commitlint ignores, such as a merge or a revert header", () => {
+    const quiet = () => [];
+    assert.equal(
+      titleBreaks("Merge pull request #12 from owner/topic", "13", quiet)
+        .length,
+      1,
+    );
+    assert.equal(titleBreaks('Revert "feat(x): y"', "13", quiet).length, 1);
+    assert.equal(titleBreaks("Update the thing", "13", quiet).length, 1);
+    assert.deepEqual(titleBreaks("feat(Foo): x", "13", quiet), []);
+  });
+
   it("passes a title with a type, a scope and a subject", () => {
     assert.deepEqual(titleBreaks(GOOD.title, "12"), []);
     assert.deepEqual(titleBreaks("fix(deps-dev): bump a thing", "12"), []);
@@ -137,6 +149,19 @@ describe("R67 a pull request title is a conventional commit with a scope from co
     );
   });
 
+  it("reads commitlint's coloured output, as it prints on GitHub Actions", () => {
+    const stdout =
+      "\u001b[90m⧗\u001b[39m   input: feat(nope): x\n\u001b[31m✖\u001b[39m   scope must be one of [news] \u001b[90m[scope-enum]\u001b[39m\n\u001b[31m✖\u001b[39m   found 1 problems, 0 warnings\n";
+    assert.deepEqual(parseCommitlint(stdout), [
+      "scope must be one of [news] [scope-enum]",
+    ]);
+    // Colour on the line the summary sits on does not turn it into a break either.
+    assert.deepEqual(
+      parseCommitlint("\u001b[31m✖\u001b[39m   found 2 problems, 0 warnings"),
+      [],
+    );
+  });
+
   it("reads a crashing commitlint as a break, never as a pass", () => {
     const crashed = titleBreaks("feat(config): fine", "1", () => [
       "commitlint failed: not found",
@@ -155,6 +180,17 @@ describe("R67 a pull request title is a conventional commit with a scope from co
 });
 
 describe("R68 a pull request body closes its issue with Closes #N", () => {
+  it("reads a comment that only appears once another is removed, and a multi-backtick code span", () => {
+    // Removing the inner comment joins `<!` and `-- ...-->` into a new one: strip until stable.
+    assert.equal(bodyBreaks("<!<!-- a -->-- Closes #12 -->").length, 1);
+    assert.equal(bodyBreaks("``Closes #12``").length, 1);
+    assert.equal(bodyBreaks("``` Closes #12 ```").length, 1);
+    assert.equal(bodyBreaks("`` a ` b Closes #12 ``").length, 1);
+    // Prose around a span still counts, and so does a real line after one.
+    assert.deepEqual(bodyBreaks("`x` and `y`\n\nCloses #12"), []);
+    assert.deepEqual(bodyBreaks("A ` lonely tick\nCloses #12"), []);
+  });
+
   it("reports a body with no closing line, a bare number and a commented-out line", () => {
     assert.equal(bodyBreaks("").length, 1);
     assert.equal(bodyBreaks("## Changes\n- a thing\n\nSee #12").length, 1);
@@ -277,10 +313,13 @@ describe("R70 no baseline commit says skip ci", () => {
     files,
   });
 
-  it("reports a skip marker on a commit that touches the baselines, or says baselines in its subject", () => {
+  it("reports a skip marker on a commit that changes a baseline, wherever the marker sits in the message", () => {
     assert.equal(
-      commitBreaks([commit("chore(vr): update baselines [skip ci]", ["a.ts"])])
-        .length,
+      commitBreaks([
+        commit("chore(vr): update baselines [skip ci]", [
+          "apps/web/test/vr/__snapshots__/a.png",
+        ]),
+      ]).length,
       1,
     );
     assert.equal(
@@ -298,6 +337,23 @@ describe("R70 no baseline commit says skip ci", () => {
         ]),
       ]).length,
       1,
+    );
+  });
+
+  it("passes a commit that names baselines and quotes the marker but changes no baseline file", () => {
+    // The shape of the commit that adds the hook: its subject says baselines, its body quotes the marker.
+    assert.deepEqual(
+      commitBreaks([
+        commit(
+          "feat(config): the hook refuses a skip marker on a commit that stages baselines\n\nGitHub skips every workflow when the newest commit says [skip ci].",
+          [".husky/commit-msg", ".husky/skip-ci-guard.sh"],
+        ),
+      ]),
+      [],
+    );
+    assert.deepEqual(
+      commitBreaks([commit("chore(vr): update baselines [skip ci]", ["a.ts"])]),
+      [],
     );
   });
 
@@ -346,6 +402,30 @@ describe("R70 the commit-msg hook refuses a skip marker on a commit that changes
       assert.equal(result.status, 1, marker);
       assert.match(result.stderr, /skips CI/u);
     });
+  });
+
+  it("refuses when the baseline is staged among a very long file list (no broken pipe reads as no match)", () => {
+    stage("apps/web/test/vr/__snapshots__/a/x.png");
+    const dir = path.join(
+      repo,
+      "zz-very-long-folder-name-to-fill-the-pipe-buffer",
+    );
+    execFileSync("mkdir", ["-p", dir]);
+    Array.from({ length: 2500 }, (_, i) => i).forEach((i) =>
+      writeFileSync(
+        path.join(
+          dir,
+          `file-with-a-long-name-${i}-abcdefghijklmnopqrstuvwxyz.txt`,
+        ),
+        "",
+      ),
+    );
+    execFileSync(
+      "git",
+      ["add", "zz-very-long-folder-name-to-fill-the-pipe-buffer"],
+      { cwd: repo },
+    );
+    assert.equal(run("chore(vr): update baselines [skip ci]\n").status, 1);
   });
 
   it("passes a message with no marker, and a marker when no baseline is staged", () => {

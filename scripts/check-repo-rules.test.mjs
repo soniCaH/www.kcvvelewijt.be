@@ -188,6 +188,37 @@ describe("R62 @sanity/preview-url-secret is pinned to an exact version", () => {
     );
     assert.deepEqual(exactPinBreaks(m("4.1.5"), name), []);
     assert.deepEqual(exactPinBreaks(m("4.1.5-beta.1"), name), []);
+    // Every declaration counts: an exact dependency does not excuse a peer range next to it.
+    assert.equal(
+      exactPinBreaks(
+        [
+          {
+            file: "p.json",
+            manifest: {
+              dependencies: { [name]: "4.1.5" },
+              peerDependencies: { [name]: "^4" },
+            },
+          },
+        ],
+        name,
+      ).length,
+      1,
+    );
+    assert.deepEqual(
+      exactPinBreaks(
+        [
+          {
+            file: "p.json",
+            manifest: {
+              dependencies: { [name]: "4.1.5" },
+              peerDependencies: { [name]: "4.1.5" },
+            },
+          },
+        ],
+        name,
+      ),
+      [],
+    );
     // A peer range counts too.
     assert.equal(
       exactPinBreaks(
@@ -345,6 +376,13 @@ describe("R200 SYNC_MANUAL_RUN is never set in wrangler.toml, only through wrang
       [],
     );
     assert.equal(manualRunScriptBreaks("wrangler dev --remote").length, 1);
+    // The flag named in a comment is not passed.
+    assert.equal(
+      manualRunScriptBreaks(
+        "# Use --var SYNC_MANUAL_RUN:1\nwrangler dev --remote",
+      ).length,
+      1,
+    );
     assert.deepEqual(
       manualRunScriptBreaks("wrangler dev --var SYNC_MANUAL_RUN:1 --remote"),
       [],
@@ -596,12 +634,17 @@ describe("R167 a README or SECURITY file outside docs names only paths and packa
     assert.equal(breaks("Run `pnpm --filter @kcvv/ghost dev`.").length, 1);
     assert.equal(breaks("```bash\npnpm nope\n```").length, 1);
     assert.equal(breaks("`pnpm --filter @kcvv/api run nope`").length, 1);
+    // A quoted filter is read, not cut off at the quote.
+    assert.equal(breaks('`pnpm --filter "@kcvv/api" run nope`').length, 1);
+    // A root script does not answer a filtered command, and a dependency is no script of `run`.
+    assert.equal(breaks("`pnpm --filter @kcvv/api test`").length, 1);
+    assert.equal(breaks("`pnpm run turbo`").length, 1);
   });
 
   it("passes scripts, builtins, a dependency's binary and prose that only says pnpm", () => {
     assert.deepEqual(
       breaks(
-        "```bash\npnpm --filter @kcvv/api dev   # local\npnpm --filter @kcvv/api run deploy\npnpm install\npnpm test\npnpm turbo build\npnpm --filter @kcvv/api exec tsx a.ts\n```\nUse pnpm nope in prose, and pnpm 10+.",
+        '```bash\npnpm --filter @kcvv/api dev   # local\npnpm --filter @kcvv/api run deploy\npnpm install\npnpm dev\npnpm turbo build\npnpm --filter "@kcvv/api" dev\npnpm --filter @kcvv/api exec tsx a.ts\n```\nUse pnpm nope in prose, and pnpm 10+.',
       ),
       [],
     );
@@ -617,6 +660,13 @@ describe("R167 a README or SECURITY file outside docs names only paths and packa
       ),
       ["README.md: `apps/api/src/gone.ts` does not exist"],
     );
+  });
+
+  it("scans the extensionless husky hooks, which are not tests or dated docs", () => {
+    assert.ok(isScanned(".husky/pre-commit"));
+    assert.ok(isScanned(".husky/commit-msg"));
+    assert.ok(tracked.includes(".husky/pre-commit"));
+    assert.ok(scanned.some(({ file }) => file === ".husky/pre-commit"));
   });
 
   it("every README and SECURITY file outside docs names real paths and scripts", () => {
@@ -790,8 +840,14 @@ describe("R191 docs never restate the Playwright version number", () => {
   it("reports the pinned version, or a version written after a Playwright token", () => {
     assert.equal(flagged("Playwright 1.64.1 is pinned"), 1);
     assert.equal(flagged("Playwright is on 1.64.1 now"), 1);
-    assert.equal(flagged("image `mcr.microsoft.com/playwright:v1.64.1-noble`"), 1);
-    assert.equal(flagged("image `mcr.microsoft.com/playwright:v1.99.0-noble`"), 1);
+    assert.equal(
+      flagged("image `mcr.microsoft.com/playwright:v1.64.1-noble`"),
+      1,
+    );
+    assert.equal(
+      flagged("image `mcr.microsoft.com/playwright:v1.99.0-noble`"),
+      1,
+    );
     assert.equal(flagged("`@playwright/test@1.2.3` and `playwright 1.2.3`"), 1);
   });
 
@@ -806,6 +862,10 @@ describe("R191 docs never restate the Playwright version number", () => {
     assert.equal(flagged("Run Playwright against Next 16.4.5."), 0);
     assert.equal(flagged("Node 1.64.10 is pinned"), 0);
     assert.equal(flagged("Playwright 1.64.10"), 1);
+    // A stale version after the word version, with or without a colon.
+    assert.equal(flagged("Playwright version: 1.99.0"), 1);
+    assert.equal(flagged("The Playwright version is 1.99.0."), 1);
+    assert.equal(flagged("Playwright runs on Node 24.1.0 here."), 0);
   });
 
   it("no doc outside the dated ones restates it", () => {
@@ -837,6 +897,8 @@ describe("R161 never bare pnpm --filter deploy, always run deploy", () => {
     );
     assert.equal(bare("x.sh", "corepack pnpm --filter=@kcvv/api deploy"), 1);
     assert.equal(bare("x.sh", "pnpm -F @kcvv/api deploy out"), 1);
+    assert.equal(bare("x.sh", 'pnpm --filter "@kcvv/api" deploy'), 1);
+    assert.equal(bare("x.sh", "pnpm --filter '@kcvv/api' deploy"), 1);
     assert.equal(bare("x.sh", "pnpm --filter @kcvv/api \\\n  deploy"), 1);
     assert.equal(bare("x.sh", "pnpm --filter @kcvv/api --prod deploy"), 1);
     assert.equal(
@@ -964,6 +1026,19 @@ describe("R172 sanity migration run always gets --dataset", () => {
       1,
     );
     assert.equal(flagged("sanity migration run foo --dataset-x staging"), 1);
+    // The second command's dataset does not excuse the first.
+    assert.equal(
+      flagged(
+        "sanity migration run first && sanity migration run second --dataset staging",
+      ),
+      1,
+    );
+    assert.equal(
+      flagged(
+        "sanity migration run first; sanity migration run second --dataset staging",
+      ),
+      1,
+    );
   });
 
   it("passes a run with --dataset, in any form, and a mention with no argument", () => {

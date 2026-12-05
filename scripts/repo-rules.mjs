@@ -101,10 +101,12 @@ export const workflowJobs = (text) => {
       needs:
         flow !== undefined
           ? flow.split(",").map(unquote).filter(Boolean)
-          : raw
-              .split("\n")
-              .filter((line) => /^\s*-\s*\S/u.test(line))
-              .map((line) => unquote(line.replace(/^\s*-\s*/u, ""))),
+          : inline !== ""
+            ? [unquote(inline)]
+            : raw
+                .split("\n")
+                .filter((line) => /^\s*-\s*\S/u.test(line))
+                .map((line) => unquote(line.replace(/^\s*-\s*/u, ""))),
     };
   });
 };
@@ -132,12 +134,15 @@ export const pathFilterLists = (text, key) => {
 export const runBodies = (text) => {
   const lines = stripHashComments(text).split("\n");
   return lines.flatMap((line, i) => {
-    const m = /^(\s*)(?:-\s+)?run\s*:\s*(.*)$/u.exec(line);
+    const m = /^(\s*)(-\s+)?run\s*:\s*(.*)$/u.exec(line);
     if (!m) return [];
-    if (!/^[|>][+-]?$/u.test(m[2])) return [m[2]];
+    if (!/^[|>][+-]?$/u.test(m[3])) return [m[3]];
+    // The block ends at the next line that is no deeper than the `run` key itself, which sits after
+    // the `- ` of a list item.
+    const keyIndent = m[1].length + (m[2]?.length ?? 0);
     const after = lines.slice(i + 1);
     const end = after.findIndex(
-      (next) => next.trim() !== "" && indentOf(next) <= m[1].length,
+      (next) => next.trim() !== "" && indentOf(next) <= keyIndent,
     );
     return [(end < 0 ? after : after.slice(0, end)).join("\n")];
   });
@@ -218,7 +223,7 @@ export const isHistorical = (file) =>
   EXCLUDED_PREFIXES.some((prefix) => file.startsWith(prefix));
 
 const SCANNED_EXTENSION =
-  /\.(?:md|mdx|ya?ml|sh|json|jsonc|mjs|cjs|js|ts|tsx|toml|example)$|(?:^|\/)Dockerfile[^/]*$/u;
+  /\.(?:md|mdx|ya?ml|sh|json|jsonc|mjs|cjs|js|ts|tsx|toml|example)$|(?:^|\/)Dockerfile[^/]*$|^\.husky\/[^/]+$/u;
 
 // A file whose text can hold a command or a name the rules ban: not a test (it quotes bad samples), not
 // a snapshot, not dated history.
@@ -267,15 +272,16 @@ export const typescriptBreaks = (workspaces) =>
 // R62: a package is pinned to an exact version in every manifest that names it.
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[\w.]+)?$/u;
 export const exactPinBreaks = (manifests, name) =>
-  manifests.flatMap(({ file, manifest }) => {
-    const version = dependencyVersion(manifest, name, [
-      ...DEPENDENCY_SECTIONS,
-      "peerDependencies",
-    ]);
-    return version !== undefined && !EXACT_VERSION.test(version)
-      ? [`${file}: ${name} is "${version}", not an exact version`]
-      : [];
-  });
+  manifests.flatMap(({ file, manifest }) =>
+    [...DEPENDENCY_SECTIONS, "peerDependencies"].flatMap((section) => {
+      const version = manifest[section]?.[name];
+      return version !== undefined && !EXACT_VERSION.test(version)
+        ? [
+            `${file}: ${name} is "${version}" in ${section}, not an exact version`,
+          ]
+        : [];
+    }),
+  );
 
 // R53: every place Playwright's version is pinned: the packages and the image tags. Each site is
 // `{ site, version }`.
@@ -457,7 +463,7 @@ export const manualRunBreaks = (file, tomlText) =>
     .map(([table]) => `${file}: SYNC_MANUAL_RUN is set in [${table}]`);
 
 export const manualRunScriptBreaks = (scriptText) =>
-  /--var\s+SYNC_MANUAL_RUN:1\b/u.test(scriptText)
+  /--var\s+SYNC_MANUAL_RUN:1\b/u.test(stripHashComments(scriptText))
     ? []
     : ["scripts/trigger-psd-sync.sh does not pass --var SYNC_MANUAL_RUN:1"];
 
@@ -648,7 +654,7 @@ export const gateTaskBreaks = (claudeMd) => {
 // version on a Playwright line is not a restatement.
 export const playwrightVersionInDocsBreaks = (file, text, pinned) => {
   const attached =
-    /playwright(?:\/test)?(?:@|:v?|\s+v?|\s*[=~^]\s*)\d+\.\d+\.\d+/iu;
+    /playwright(?:\/test)?(?:\s+version)?\s*(?:@|:|=|~|\^|\bis\b)?\s*v?\d+\.\d+\.\d+/iu;
   const pin = new RegExp(`(?<![\\d.])${escapeRegExp(pinned)}(?![\\d.])`, "u");
   return text
     .split("\n")
@@ -714,17 +720,20 @@ const parsePnpm = (tokens) =>
 
 // Every `pnpm ...` command of a text: the `--filter` value and the first two positional words.
 // shortcut: a quoted `--filter "x y"` value is read as its first word; no repo doc writes one.
-const PNPM_COMMAND = /(?<![\w@/.:-])pnpm((?:[ \t]+[^\s`|;&()'"<>]+)*)/gu;
+const WORD = `"[^"\\n]*"|'[^'\\n]*'|[^\\s\`|;&()'"<>]+`;
+const PNPM_COMMAND = new RegExp(
+  `(?<![\\w@/.:-])pnpm((?:[ \\t]+(?:${WORD}))*)`,
+  "gu",
+);
 export const pnpmMatches = (text) =>
   Array.from(joinContinuations(text).matchAll(PNPM_COMMAND), (m) => ({
     index: m.index,
-    // A sentence's closing punctuation is not part of the last word ("... deploy.").
+    // A quoted word loses its quotes; a sentence's closing punctuation is not part of the last word
+    // ("... deploy.").
     cmd: parsePnpm(
-      m[1]
-        .trim()
-        .split(/\s+/u)
-        .map((token) => token.replace(/[.,:;!?]+$/u, ""))
-        .filter(Boolean),
+      Array.from(m[1].matchAll(/"[^"\n]*"|'[^'\n]*'|\S+/gu), (word) =>
+        unquote(word[0]).replace(/[.,:;!?]+$/u, ""),
+      ).filter(Boolean),
     ),
   }));
 export const pnpmCommands = (text) => pnpmMatches(text).map(({ cmd }) => cmd);
@@ -772,7 +781,7 @@ export const migrationDatasetBreaks = (file, text) =>
   Array.from(
     joinContinuations(
       text.replace(/^[ \t]*(?:\*|\/\/|#|>)[ \t]?/gmu, ""),
-    ).matchAll(/\bsanity(?:@[\w.-]+)?\s+migration\s+run\b([^\n`]*)/gu),
+    ).matchAll(/\bsanity(?:@[\w.-]+)?\s+migration\s+run\b([^\n`;&|]*)/gu),
     (m) => m[1],
   )
     .filter(
@@ -855,9 +864,13 @@ export const readmeScriptBreaks = ({ file, text, workspaces, home, root }) =>
         return [];
       const target = filter ? workspaces.get(filter) : home;
       if (!target) return [`${file}: --filter ${filter} names no workspace`];
-      const exists = [target, root].some(
-        (pkg) => pkg.scripts.has(script) || pkg.dependencies.has(script),
-      );
+      // Only the selected package runs a script: a root script does not answer a filtered command. An
+      // explicit `run` needs a script; the shorthand may also be a binary of a dependency (`pnpm turbo`).
+      const explicit = ["run", "run-script"].includes(first);
+      const exists =
+        target.scripts.has(script) ||
+        (!explicit &&
+          [target, root].some((pkg) => pkg.dependencies.has(script)));
       return exists
         ? []
         : [
