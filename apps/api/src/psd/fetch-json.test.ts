@@ -47,7 +47,7 @@ const runGetTeamMatches = (teamId: number) => {
     return yield* service.getTeamMatches(teamId);
   });
   return Effect.runPromise(
-    Effect.either(
+    Effect.result(
       program.pipe(
         Effect.provide(PsdServiceLive),
         Effect.provide(PsdGateTest),
@@ -71,10 +71,10 @@ describe("fetchJson typed error classification", () => {
 
     const result = await runGetTeamMatches(1);
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
-      expect((result.left as UpstreamUnavailableError).status).toBe(429);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
+      expect((result.failure as UpstreamUnavailableError).status).toBe(429);
     }
   });
 
@@ -89,10 +89,10 @@ describe("fetchJson typed error classification", () => {
 
     const result = await runGetTeamMatches(1);
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
-      expect((result.left as UpstreamUnavailableError).status).toBe(500);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
+      expect((result.failure as UpstreamUnavailableError).status).toBe(500);
     }
   });
 
@@ -103,9 +103,9 @@ describe("fetchJson typed error classification", () => {
 
     const result = await runGetTeamMatches(1);
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
   });
 
@@ -120,9 +120,9 @@ describe("fetchJson typed error classification", () => {
 
     const result = await runGetTeamMatches(1);
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("ResourceNotFound");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("ResourceNotFound");
     }
   });
 
@@ -136,9 +136,9 @@ describe("fetchJson typed error classification", () => {
 
     const result = await runGetTeamMatches(1);
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamDecode");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamDecode");
     }
   });
 });
@@ -183,9 +183,9 @@ describe("fetchJson abort after 8 s (#3489)", () => {
     const result = await pending;
 
     expect(spy).toHaveBeenCalledWith(8_000);
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
     spy.mockRestore();
   });
@@ -204,9 +204,9 @@ describe("fetchJson abort after 8 s (#3489)", () => {
     fire();
     const result = await pending;
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
     spy.mockRestore();
   });

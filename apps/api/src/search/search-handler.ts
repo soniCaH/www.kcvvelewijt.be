@@ -92,7 +92,7 @@ export const handleSearch = (
               .map((r, i) => `${i + 1}. ${r.title}: ${r.excerpt}`)
               .join("\n"),
           )
-          .pipe(Effect.catchAll(() => Effect.succeed(undefined)))
+          .pipe(Effect.catch(() => Effect.succeed(undefined)))
       : undefined;
 
     return { results, ...(answer ? { answer } : {}) };

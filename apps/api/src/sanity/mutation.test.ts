@@ -80,7 +80,7 @@ const makeTestLayer = (gate: Layer.Layer<PsdGateService> = PsdGateTest) => {
   return SanityMutationLive.pipe(
     Layer.provide(gate),
     Layer.provide(KvCacheLive),
-    Layer.provide(envLayer),
+    Layer.provideMerge(envLayer),
   );
 };
 
@@ -169,7 +169,7 @@ describe("upsertPlayer", () => {
     mockCommit.mockRejectedValueOnce(new Error("Network error"));
 
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         Effect.gen(function* () {
           const mutation = yield* SanityMutation;
           yield* mutation.upsertPlayer({
@@ -184,9 +184,9 @@ describe("upsertPlayer", () => {
       ),
     );
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left).toBeInstanceOf(SanityMutationError);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure).toBeInstanceOf(SanityMutationError);
     }
   });
 });
@@ -689,7 +689,7 @@ describe("archivePlayers", () => {
     mockCommit.mockRejectedValueOnce(new Error("Sanity down"));
 
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         Effect.gen(function* () {
           const mutation = yield* SanityMutation;
           yield* mutation.archivePlayers(["100"]);
@@ -697,9 +697,9 @@ describe("archivePlayers", () => {
       ),
     );
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left).toBeInstanceOf(SanityMutationError);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure).toBeInstanceOf(SanityMutationError);
     }
   });
 });
@@ -760,7 +760,7 @@ describe("uploadPlayerImage", () => {
 
   it("rejects non-HTTPS image URLs", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         Effect.gen(function* () {
           const mutation = yield* SanityMutation;
           yield* mutation.uploadPlayerImage(
@@ -772,16 +772,16 @@ describe("uploadPlayerImage", () => {
       ),
     );
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left).toBeInstanceOf(SanityMutationError);
-      expect(result.left.message).toContain("not allowed");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure).toBeInstanceOf(SanityMutationError);
+      expect(result.failure.message).toContain("not allowed");
     }
   });
 
   it("rejects image URLs from wrong host", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         Effect.gen(function* () {
           const mutation = yield* SanityMutation;
           yield* mutation.uploadPlayerImage(
@@ -793,10 +793,10 @@ describe("uploadPlayerImage", () => {
       ),
     );
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left).toBeInstanceOf(SanityMutationError);
-      expect(result.left.message).toContain("not allowed");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure).toBeInstanceOf(SanityMutationError);
+      expect(result.failure.message).toContain("not allowed");
     }
   });
 
@@ -912,7 +912,7 @@ describe("uploadPlayerImage", () => {
     );
 
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         Effect.gen(function* () {
           const mutation = yield* SanityMutation;
           yield* mutation.uploadPlayerImage(
@@ -924,10 +924,10 @@ describe("uploadPlayerImage", () => {
       ),
     );
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left).toBeInstanceOf(SanityMutationError);
-      expect(result.left.message).toContain("Failed to upload image");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure).toBeInstanceOf(SanityMutationError);
+      expect(result.failure.message).toContain("Failed to upload image");
     }
     expect(mockClientPatch).not.toHaveBeenCalled();
 
@@ -956,7 +956,7 @@ describe("uploadPlayerImage", () => {
     const runStalled = async () => {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       const outcome = Effect.runPromise(
-        Effect.either(
+        Effect.result(
           Effect.gen(function* () {
             const mutation = yield* SanityMutation;
             yield* mutation.uploadPlayerImage("77", PSD_IMAGE, PSD_IMAGE);
@@ -992,10 +992,10 @@ describe("uploadPlayerImage", () => {
 
       expect(result).not.toBe("hung");
       if (result === "hung") return;
-      expect(result._tag).toBe("Left");
-      if (result._tag === "Left") {
-        expect(result.left).toBeInstanceOf(SanityMutationError);
-        expect(result.left.message).toContain("Failed to upload image");
+      expect(result._tag).toBe("Failure");
+      if (result._tag === "Failure") {
+        expect(result.failure).toBeInstanceOf(SanityMutationError);
+        expect(result.failure.message).toContain("Failed to upload image");
       }
     });
 
@@ -1020,9 +1020,9 @@ describe("uploadPlayerImage", () => {
 
       expect(result).not.toBe("hung");
       if (result === "hung") return;
-      expect(result._tag).toBe("Left");
-      if (result._tag === "Left") {
-        expect(result.left).toBeInstanceOf(SanityMutationError);
+      expect(result._tag).toBe("Failure");
+      if (result._tag === "Failure") {
+        expect(result.failure).toBeInstanceOf(SanityMutationError);
       }
     });
 
@@ -1043,10 +1043,12 @@ describe("uploadPlayerImage", () => {
 
       expect(result).not.toBe("hung");
       if (result === "hung") return;
-      expect(result._tag).toBe("Left");
-      if (result._tag === "Left") {
-        expect(result.left).toBeInstanceOf(SanityMutationError);
-        expect(result.left.message).toContain("Failed to download PSD image");
+      expect(result._tag).toBe("Failure");
+      if (result._tag === "Failure") {
+        expect(result.failure).toBeInstanceOf(SanityMutationError);
+        expect(result.failure.message).toContain(
+          "Failed to download PSD image",
+        );
       }
       expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
@@ -1063,20 +1065,20 @@ describe("uploadPlayerImage", () => {
       const result = await run(
         Effect.gen(function* () {
           const mutation = yield* SanityMutation;
-          return yield* Effect.either(
+          return yield* Effect.result(
             mutation.uploadPlayerImage("77", PSD_IMAGE, PSD_IMAGE),
           );
         }),
       );
 
-      expect(result._tag).toBe("Left");
+      expect(result._tag).toBe("Failure");
       expect(cancel).toHaveBeenCalledTimes(1);
     });
   });
 
   it("rejects invalid URLs", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         Effect.gen(function* () {
           const mutation = yield* SanityMutation;
           yield* mutation.uploadPlayerImage("123", "not-a-url", "not-a-url");
@@ -1084,10 +1086,10 @@ describe("uploadPlayerImage", () => {
       ),
     );
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left).toBeInstanceOf(SanityMutationError);
-      expect(result.left.message).toContain("Invalid image URL");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure).toBeInstanceOf(SanityMutationError);
+      expect(result.failure.message).toContain("Invalid image URL");
     }
   });
 });
@@ -1259,7 +1261,7 @@ describe("unsetPlayerImage / unsetStaffImage (#3469)", () => {
     mockCommit.mockRejectedValueOnce(new Error("Network error"));
 
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         Effect.gen(function* () {
           const mutation = yield* SanityMutation;
           yield* mutation.unsetPlayerImage("42");
@@ -1267,7 +1269,7 @@ describe("unsetPlayerImage / unsetStaffImage (#3469)", () => {
       ),
     );
 
-    expect(result._tag).toBe("Left");
+    expect(result._tag).toBe("Failure");
     expect(mockClientDelete).not.toHaveBeenCalled();
   });
 
@@ -1540,7 +1542,7 @@ describe("uploadStaffImage", () => {
 
   it("rejects image URLs from wrong host, same as uploadPlayerImage", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         Effect.gen(function* () {
           const mutation = yield* SanityMutation;
           yield* mutation.uploadStaffImage(
@@ -1552,10 +1554,10 @@ describe("uploadStaffImage", () => {
       ),
     );
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left).toBeInstanceOf(SanityMutationError);
-      expect(result.left.message).toContain("not allowed");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure).toBeInstanceOf(SanityMutationError);
+      expect(result.failure.message).toContain("not allowed");
     }
   });
 });

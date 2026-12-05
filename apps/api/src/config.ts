@@ -3,7 +3,7 @@
  * `env.ts` keeps the bindings (KV, Ai, Vectorize, Durable Objects); a string
  * var never gets read off `env` anywhere else.
  *
- * - A required var is a `Schema.Config` (missing or empty → a `ConfigError`
+ * - A required var is a `Config.NonEmptyString` (missing or empty → a `ConfigError`
  *   that names it, raised by the read that needs it, not at boot). A secret is
  *   `Redacted`, so a log line or a thrown error never carries its value.
  * - An optional var keeps the default its old hand parser had: unset, empty
@@ -11,46 +11,42 @@
  *
  * `workerConfigProvider(env)` feeds these from the Worker's own `env`; each
  * entry point installs it (`WorkerEnvLive` in `env.ts`, or
- * `Effect.withConfigProvider`).
+ * `ConfigProvider.layer`).
  */
-import {
-  Config,
-  ConfigProvider,
-  type ConfigError,
-  Effect,
-  Option,
-  Redacted,
-  Schema,
-} from "effect";
+import { Config, ConfigProvider, Effect, Option, Redacted } from "effect";
 
 /** The vars of the Worker `env`: strings, and the numbers and booleans a
- * `wrangler.toml` `[vars]` entry may hold unquoted (`fromJson` reads them as
- * their string). Bindings are objects and stay out of the provider: `fromJson`
+ * `wrangler.toml` `[vars]` entry may hold unquoted (`fromUnknown` reads them as
+ * their string). Bindings are objects and stay out of the provider: `fromUnknown`
  * would walk into them. */
 export const workerConfigProvider = (env: object) =>
-  ConfigProvider.fromJson(
+  ConfigProvider.fromUnknown(
     Object.fromEntries(
       Object.entries(env).filter(
         ([, value]) => typeof value !== "object" && typeof value !== "function",
       ),
     ),
+    // Effect 4 reads `""` as missing unless told otherwise. Effect 3 read it
+    // as the empty string, and the reads below (`SEARCH_INDEX_NAME`, a blank
+    // var named in a ConfigError) rely on telling the two apart.
+    { preserveEmptyStrings: true },
   );
 
-const text = (name: string) => Schema.Config(name, Schema.NonEmptyString);
+const text = (name: string) => Config.NonEmptyString(name);
 
 const secret = (name: string) =>
   text(name).pipe(Config.map((value) => Redacted.make(value)));
 
 /** Unset and empty are both "not set". */
 const optionalSecret = (name: string) =>
-  Config.string(name).pipe(
+  Config.String(name).pipe(
     Config.withDefault(""),
     Config.map((value) => (value === "" ? undefined : Redacted.make(value))),
   );
 
 /** On only for exactly `on`; unset, empty and anything else is off. */
 const flag = (name: string, on: string) =>
-  Config.string(name).pipe(
+  Config.String(name).pipe(
     Config.withDefault(""),
     Config.map((value) => value === on),
   );
@@ -59,7 +55,7 @@ const flag = (name: string, on: string) =>
  * unset or not a number. `0` is accepted on purpose: it refuses everything, a
  * kill switch. */
 const ceiling = (name: string) =>
-  Config.string(name).pipe(
+  Config.String(name).pipe(
     Config.withDefault(""),
     Config.map((raw) => {
       const n = Number.parseInt(raw, 10);
@@ -114,7 +110,7 @@ export const sanityWebhookSecret = secret("SANITY_WEBHOOK_SECRET");
 /** Per-environment name of the index `SEARCH_INDEX` is bound to (mirrors
  * wrangler.toml's `[[vectorize]].index_name`, which the runtime does not
  * expose). Absent → the dataset/index guard refuses, fail closed (#2833). */
-export const searchIndexName = Config.string("SEARCH_INDEX_NAME").pipe(
+export const searchIndexName = Config.String("SEARCH_INDEX_NAME").pipe(
   Config.option,
   Config.map(Option.getOrUndefined),
 );
@@ -125,7 +121,7 @@ export const aiAnswerDailyCap = ceiling("AI_ANSWER_DAILY_CAP");
 
 /** Fails safe: a dry run unless exactly `"false"`, so an absent var or a typo
  * never starts deleting production vectors (#2831). */
-export const searchIndexPruneDryRun = Config.string(
+export const searchIndexPruneDryRun = Config.String(
   "SEARCH_INDEX_PRUNE_DRY_RUN",
 ).pipe(
   Config.withDefault(""),
@@ -164,13 +160,13 @@ export const cacheLongTtl = flag("CACHE_LONG_TTL", "true");
 export const syncManualRun = flag("SYNC_MANUAL_RUN", "1");
 
 /** Logs a ConfigError, which names the var. */
-export const logConfigError = (error: ConfigError.ConfigError) =>
+export const logConfigError = (error: Config.ConfigError) =>
   Effect.logError(`[config] ${error}`);
 
 /** A missing or malformed var is a deploy mistake, not something a caller
  * recovers from: log it (the ConfigError names the var; a request's 500 would
  * not) and die with it. */
 export const dieOnConfigError = <A, R>(
-  read: Effect.Effect<A, ConfigError.ConfigError, R>,
+  read: Effect.Effect<A, Config.ConfigError, R>,
 ): Effect.Effect<A, never, R> =>
   read.pipe(Effect.tapError(logConfigError), Effect.orDie);

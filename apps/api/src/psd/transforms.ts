@@ -50,8 +50,9 @@ export const mapCompetitionLabel = (
  * Map of PSD competition id → specific Dutch label (e.g. 9 → "Beker van
  * Brabant"). JSON keys are strings, so the schema keys on `string`.
  */
-export const CompetitionLabelMapSchema = S.mutable(
-  S.Record({ key: S.String, value: S.String }),
+export const CompetitionLabelMapSchema = S.Record(
+  S.String,
+  S.mutableKey(S.String),
 );
 export type CompetitionLabelMap = typeof CompetitionLabelMapSchema.Type;
 
@@ -748,7 +749,7 @@ const transformPlayerWithCard = (
 
 /** Decode items individually, filtering out any that fail schema validation. */
 const decodeItemsSync = <A, I>(
-  schema: S.Schema<A, I>,
+  schema: S.Codec<A, I>,
   items: readonly unknown[],
 ): A[] => {
   const decode = S.decodeUnknownSync(schema);

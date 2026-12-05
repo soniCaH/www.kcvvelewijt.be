@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { HttpApiBuilder } from "@effect/platform";
+import { HttpApiBuilder } from "effect/http-api";
 import { PsdApi, OpponentHistory } from "@kcvv/api-contract";
 import { PsdService, isPartialFanout } from "../psd/service";
 import { shouldServeStale, type BffError } from "../psd/errors";
@@ -7,6 +7,7 @@ import { KvCacheService, TTL, TypedKvCache } from "../cache/kv-cache";
 import { WorkerEnvTag } from "../env";
 import { PsdGateService } from "../psd/gate";
 import { withErrorMapping } from "./error-mapping";
+import { asContractInstance } from "./contract-instance";
 import { CACHE_VERSION, hasValidKickoff, isPastInPlay } from "./matches";
 import { kickoffMs } from "../psd/wall-clock";
 
@@ -85,7 +86,9 @@ export const OpponentApiLive = HttpApiBuilder.group(
   PsdApi,
   "opponent",
   (handlers) =>
-    handlers.handle("getOpponentHistory", ({ path: { teamId, clubId } }) =>
-      withErrorMapping(getOpponentHistoryHandler(teamId, clubId)),
+    handlers.handle("getOpponentHistory", ({ params: { teamId, clubId } }) =>
+      withErrorMapping(getOpponentHistoryHandler(teamId, clubId)).pipe(
+        asContractInstance(OpponentHistory),
+      ),
     ),
 );

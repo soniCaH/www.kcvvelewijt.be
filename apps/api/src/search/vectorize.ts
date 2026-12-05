@@ -44,10 +44,10 @@ export interface VectorizeServiceInterface {
   readonly deleteByIds: (ids: string[]) => Effect.Effect<void, VectorizeError>;
 }
 
-export class VectorizeService extends Context.Tag("VectorizeService")<
+export class VectorizeService extends Context.Service<
   VectorizeService,
   VectorizeServiceInterface
->() {}
+>()("VectorizeService") {}
 
 export const VectorizeServiceLive = Layer.effect(
   VectorizeService,

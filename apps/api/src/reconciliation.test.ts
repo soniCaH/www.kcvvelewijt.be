@@ -12,12 +12,10 @@ const baseConfig: ReconcileOrphansConfig = { releaseLeverHint: HINT };
 const runCapturingLogs = async <A>(effect: Effect.Effect<A>) => {
   const messages: { level: string; message: string }[] = [];
   const TestLogger = Logger.make(({ logLevel, message }) => {
-    messages.push({ level: logLevel.label, message: String(message) });
+    messages.push({ level: logLevel, message: String(message) });
   });
   const result = await Effect.runPromise(
-    effect.pipe(
-      Effect.provide(Logger.replace(Logger.defaultLogger, TestLogger)),
-    ),
+    effect.pipe(Effect.provide(Logger.layer([TestLogger]))),
   );
   return { result, messages };
 };
@@ -67,7 +65,7 @@ describe("reconcileOrphans", () => {
     // sweep filtering Workers logs at WARN+ (as apps/api/CLAUDE.md instructs)
     // must still see it.
     const refusal = messages.find((m) => m.message.includes("SKIPPED"));
-    expect(refusal?.level).toBe("WARN");
+    expect(refusal?.level).toBe("Warn");
     // #2854 review finding 2: the release-lever pointer must come from the
     // caller, not a hardcoded search-index-only pointer.
     expect(refusal?.message).toContain(HINT);

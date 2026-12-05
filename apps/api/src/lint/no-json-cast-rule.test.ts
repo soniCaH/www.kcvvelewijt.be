@@ -38,7 +38,7 @@ const ALLOWED = [
   "const a = (await response.json().catch(() => null)) as unknown;",
   "const a = decode(JSON.parse(text));",
   "const a = await response.json();",
-  "const a = S.decodeUnknownOption(S.parseJson(Foo))(text);",
+  "const a = S.decodeUnknownOption(S.fromJsonString(Foo))(text);",
   "const a = (await response.text()) as Foo;",
   "const a = (await response.blob()) as Foo;",
   "const a = JSON.stringify(foo) as Foo;",
@@ -73,7 +73,7 @@ beforeAll(async () => {
 describe("kcvv/no-json-cast", () => {
   it.each(VIOLATIONS)("forbids %s", (source) => {
     expect(lint.src.get(source)).toEqual([
-      expect.stringContaining("S.parseJson(schema)"),
+      expect.stringContaining("S.fromJsonString(schema)"),
     ]);
   });
 

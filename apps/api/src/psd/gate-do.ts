@@ -9,7 +9,7 @@
  * imported by the worker entry (index.ts), never by code the Node tests load.
  */
 import { DurableObject } from "cloudflare:workers";
-import { Effect } from "effect";
+import { ConfigProvider, Effect } from "effect";
 import { slackAlertWebhookUrl, workerConfigProvider } from "../config";
 import type { WorkerEnv } from "../env";
 // Type-only — erases at build, so gate.ts's services never come into the DO.
@@ -52,7 +52,10 @@ export class PsdGate extends DurableObject<WorkerEnv> {
   private slackWebhookUrl() {
     return Effect.runPromise(
       slackAlertWebhookUrl.pipe(
-        Effect.withConfigProvider(workerConfigProvider(this.env)),
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          workerConfigProvider(this.env),
+        ),
       ),
     );
   }

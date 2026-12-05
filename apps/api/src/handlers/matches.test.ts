@@ -129,7 +129,7 @@ describe("getMatchesByTeamHandler", () => {
 
   it("propagates UpstreamUnavailableError from service", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         provide(getMatchesByTeamHandler(1), {
           getTeamMatches: () =>
             Effect.fail(
@@ -141,9 +141,9 @@ describe("getMatchesByTeamHandler", () => {
         }),
       ),
     );
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
   });
 });
@@ -168,7 +168,7 @@ describe("getNextMatchesHandler", () => {
       store.set(
         `matches:next:${CACHE_VERSION}`,
         JSON.stringify({
-          value: S.encodeSync(MatchesArray)(seed.matches),
+          value: seed.matches,
           fetchedAt: Date.now() - seed.ageMs,
         }),
       );
@@ -240,7 +240,7 @@ describe("getNextMatchesHandler", () => {
 
   it("propagates UpstreamUnavailableError from service", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         provide(getNextMatchesHandler(), {
           getNextMatches: () =>
             Effect.fail(
@@ -252,9 +252,9 @@ describe("getNextMatchesHandler", () => {
         }),
       ),
     );
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
   });
 });
@@ -288,7 +288,7 @@ describe("getMatchesWindowHandler", () => {
         [
           `matches:window:${CACHE_VERSION}`,
           JSON.stringify({
-            value: S.encodeSync(MatchesArray)(matches),
+            value: matches,
             fetchedAt: Date.now() - ageMs,
           }),
         ],
@@ -345,7 +345,7 @@ describe("getMatchesWindowHandler", () => {
 
   it("propagates UpstreamUnavailableError from service", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         provide(getMatchesWindowHandler(), {
           getMatchesWindow: () =>
             Effect.fail(
@@ -357,9 +357,9 @@ describe("getMatchesWindowHandler", () => {
         }),
       ),
     );
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
   });
 });
@@ -466,7 +466,7 @@ describe("getMatchDetailHandler", () => {
 
   it("propagates UpstreamUnavailableError from service", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         provide(getMatchDetailHandler(99), {
           getMatchDetail: () =>
             Effect.fail(
@@ -478,15 +478,15 @@ describe("getMatchDetailHandler", () => {
         }),
       ),
     );
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
   });
 
   it("propagates ResourceNotFoundError for unknown match", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         provide(getMatchDetailHandler(999), {
           getMatchDetail: () =>
             Effect.fail(
@@ -499,9 +499,9 @@ describe("getMatchDetailHandler", () => {
         }),
       ),
     );
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("ResourceNotFound");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("ResourceNotFound");
     }
   });
 });
@@ -1063,7 +1063,7 @@ describe("getPlayerStatsHandler", () => {
 
   it("propagates UpstreamUnavailableError from service", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         provide(getPlayerStatsHandler(42), {
           getPlayerStats: () =>
             Effect.fail(
@@ -1075,15 +1075,15 @@ describe("getPlayerStatsHandler", () => {
         }),
       ),
     );
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
   });
 
   it("propagates ResourceNotFoundError for unknown player", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         provide(getPlayerStatsHandler(999), {
           getPlayerStats: () =>
             Effect.fail(
@@ -1096,9 +1096,9 @@ describe("getPlayerStatsHandler", () => {
         }),
       ),
     );
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("ResourceNotFound");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("ResourceNotFound");
     }
   });
 });
@@ -1145,7 +1145,7 @@ describe("getUpcomingMatchesHandler (#3920)", () => {
       [
         `matches:upcoming:${CACHE_VERSION}`,
         JSON.stringify({
-          value: S.encodeSync(MatchesArray)(matches),
+          value: matches,
           fetchedAt: Date.now() - ageMs,
         }),
       ],

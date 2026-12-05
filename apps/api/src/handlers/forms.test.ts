@@ -83,12 +83,11 @@ const run = (
     // no TURNSTILE_SECRET → verification skipped by the dev flag
     makeTestEnvLayer({ ALLOW_MISSING_FORM_SECRETS: "true", ...opts.env }),
   );
-  const logger = Logger.replace(
-    Logger.defaultLogger,
+  const logger = Logger.layer([
     Logger.make(({ logLevel, message }) => {
-      if (logLevel._tag === "Error") opts.errors?.push(String(message));
+      if (logLevel === "Error") opts.errors?.push(String(message));
     }),
-  );
+  ]);
   return Effect.runPromiseExit(
     handleMembership(payload).pipe(
       Effect.provide(layer),
@@ -238,7 +237,7 @@ describe("handleMembership", () => {
     expect(Exit.isFailure(exit)).toBe(true);
     expect(write).not.toHaveBeenCalled();
     if (Exit.isFailure(exit)) {
-      const failure = Cause.failureOption(exit.cause);
+      const failure = Cause.findErrorOption(exit.cause);
       expect(Option.isSome(failure)).toBe(true);
       expect(Option.getOrThrow(failure)).toMatchObject({
         _tag: "HttpBadRequest",

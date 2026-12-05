@@ -15,10 +15,10 @@ export interface EmbeddingServiceInterface {
   readonly embed: (text: string) => Effect.Effect<number[], EmbeddingError>;
 }
 
-export class EmbeddingService extends Context.Tag("EmbeddingService")<
+export class EmbeddingService extends Context.Service<
   EmbeddingService,
   EmbeddingServiceInterface
->() {}
+>()("EmbeddingService") {}
 
 // bge-m3: multilingual (100+ languages incl. Dutch), 1024 dims, cosine
 const MODEL = "@cf/baai/bge-m3";

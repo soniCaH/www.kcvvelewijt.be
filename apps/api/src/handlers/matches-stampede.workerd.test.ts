@@ -9,8 +9,8 @@
  */
 import { env } from "cloudflare:test";
 import { describe, it, expect } from "vitest";
-import { Effect, Layer, Schema as S } from "effect";
-import { MatchesArray, type Match } from "@kcvv/api-contract";
+import { Effect, Layer } from "effect";
+import type { Match } from "@kcvv/api-contract";
 import { CACHE_VERSION, getNextMatchesHandler } from "./matches";
 import { KvCacheLive } from "../cache/kv-cache";
 import { PsdGateLive } from "../psd/gate";
@@ -37,7 +37,7 @@ describe("getNextMatchesHandler — stale read after a kickoff (workerd)", () =>
     await env.PSD_CACHE.put(
       key,
       JSON.stringify({
-        value: S.encodeSync(MatchesArray)([match(1, -HOUR), match(2, HOUR)]),
+        value: [match(1, -HOUR), match(2, HOUR)],
         fetchedAt: Date.now() - 2 * HOUR, // stale: past the 15 min matchday TTL
       }),
     );

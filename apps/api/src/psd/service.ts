@@ -4,7 +4,7 @@ import {
   Layer,
   Option,
   Schema as S,
-  type ConfigError,
+  type Config,
 } from "effect";
 import {
   footbalistoLogoCdnUrl,
@@ -67,12 +67,14 @@ import { kickoffMs, startOfBrusselsDayMs } from "./wall-clock";
 
 // The club's PSD teams by id: name and competition band (`age`). Cached as one
 // KV entry (`psd:teams-by-id`), so a value of the wrong shape is a miss.
-const TeamsByIdSchema = S.Record({
-  key: S.String,
-  value: S.Struct({ name: S.String, age: S.String }),
-});
+const TeamsByIdSchema = S.Record(
+  S.String,
+  S.Struct({ name: S.String, age: S.String }),
+);
 type TeamsById = typeof TeamsByIdSchema.Type;
-const decodeTeamsById = S.decodeUnknownOption(S.parseJson(TeamsByIdSchema));
+const decodeTeamsById = S.decodeUnknownOption(
+  S.fromJsonString(TeamsByIdSchema),
+);
 
 const MatchTeamIndexEntrySchema = S.Struct({
   teamId: S.Number,
@@ -100,19 +102,20 @@ const MatchTeamIndexEntrySchema = S.Struct({
   // the detail gate can never see a team without its band.
   hideScores: S.Boolean,
 });
-const MatchTeamIndexSchema = S.mutable(
-  S.Record({ key: S.String, value: MatchTeamIndexEntrySchema }),
+const MatchTeamIndexSchema = S.Record(
+  S.String,
+  S.mutableKey(MatchTeamIndexEntrySchema),
 );
 type MatchTeamIndex = typeof MatchTeamIndexSchema.Type;
 const decodeMatchTeamIndex = S.decodeUnknownOption(
-  S.parseJson(MatchTeamIndexSchema),
+  S.fromJsonString(MatchTeamIndexSchema),
 );
 
 // One decoder per cached schema, built once at module load (#3877).
-const decodeSeasons = S.decodeUnknownOption(S.parseJson(PsdSeasonsSchema));
-const decodeSeason = S.decodeUnknownOption(S.parseJson(PsdSeason));
+const decodeSeasons = S.decodeUnknownOption(S.fromJsonString(PsdSeasonsSchema));
+const decodeSeason = S.decodeUnknownOption(S.fromJsonString(PsdSeason));
 const decodeCompetitionLabels = S.decodeUnknownOption(
-  S.parseJson(CompetitionLabelMapSchema),
+  S.fromJsonString(CompetitionLabelMapSchema),
 );
 
 // ─── Service definition ────────────────────────────────────────────────────────
@@ -140,16 +143,16 @@ export interface PsdServiceInterface {
   readonly getCurrentSeasonId: () => Effect.Effect<number, BffError>;
 }
 
-export class PsdService extends Context.Tag("PsdService")<
+export class PsdService extends Context.Service<
   PsdService,
   PsdServiceInterface
->() {}
+>()("PsdService") {}
 
 // A PSD var that cannot be read is an upstream failure the cache can ride out
 // by serving stale, not a defect that skips the stale path (#3880). The log
 // names the var.
 const unavailableOnConfigError = <A>(
-  read: Effect.Effect<A, ConfigError.ConfigError>,
+  read: Effect.Effect<A, Config.ConfigError>,
 ): Effect.Effect<A, UpstreamUnavailableError> =>
   read.pipe(
     Effect.tapError(logConfigError),
@@ -190,9 +193,9 @@ const classifyHttpError = (
 // identical whichever path produced the raw JSON value.
 const decodeAgainstSchema = <A, I>(
   json: unknown,
-  schema: S.Schema<A, I>,
+  schema: S.Codec<A, I>,
 ): Effect.Effect<A, UpstreamDecodeError> =>
-  S.decodeUnknown(schema)(json).pipe(
+  S.decodeUnknownEffect(schema)(json).pipe(
     Effect.mapError(
       (cause) =>
         new UpstreamDecodeError({
@@ -222,7 +225,7 @@ const TEAMS_LABEL_TIMEOUT_MS = 3_000;
 
 const fetchJson = <A, I>(
   url: string,
-  schema: S.Schema<A, I>,
+  schema: S.Codec<A, I>,
   headers: Record<string, string>,
   options?: { readonly emptyBodyIsNotFound: EmptyBodyNotFoundOptions },
 ): Effect.Effect<A, BffError> => {
@@ -341,13 +344,13 @@ export const PsdServiceLive = Layer.effect(
     // naming the var, so the SWR cache serves stale instead of dying (#3880).
     const countedFetch = <A, I>(
       path: string,
-      schema: S.Schema<A, I>,
+      schema: S.Codec<A, I>,
       options?: { readonly emptyBodyIsNotFound: EmptyBodyNotFoundOptions },
     ) =>
       unavailableOnConfigError(psdApiRequest).pipe(
         Effect.flatMap(({ baseUrl, headers }) =>
           gate.acquireToken.pipe(
-            Effect.zipRight(
+            Effect.andThen(
               fetchJson(`${baseUrl}${path}`, schema, headers, options),
             ),
           ),
@@ -424,7 +427,7 @@ export const PsdServiceLive = Layer.effect(
           PsdCompetitionsSchema,
         ).pipe(
           Effect.map(buildCompetitionLabelMap),
-          Effect.catchAll((e) =>
+          Effect.catch((e) =>
             Effect.log(
               `getCompetitionLabels: /competitions unavailable, using generic labels: ${String(e)}`,
             ).pipe(Effect.as<CompetitionLabelMap>({})),
@@ -500,7 +503,7 @@ export const PsdServiceLive = Layer.effect(
         const ids = yield* projection
           .getVisibleTeamPsdIds()
           .pipe(
-            Effect.catchAll((e) =>
+            Effect.catch((e) =>
               Effect.log(
                 `getVisibleTeamIds: Sanity unavailable, skipping visibility filter: ${e.message}`,
               ).pipe(Effect.as(undefined as string[] | undefined)),
@@ -553,10 +556,10 @@ export const PsdServiceLive = Layer.effect(
             ).pipe(
               Effect.flatMap((data) =>
                 Effect.gen(function* () {
-                  const [errors, games] = yield* Effect.partition(
+                  const [games, errors] = yield* Effect.partition(
                     data.content,
                     (item) =>
-                      S.decodeUnknown(PsdGame)(item).pipe(
+                      S.decodeUnknownEffect(PsdGame)(item).pipe(
                         Effect.mapError((parseError) => ({
                           id: extractId(item),
                           parseError,
@@ -587,7 +590,7 @@ export const PsdServiceLive = Layer.effect(
                 }),
               ),
               Effect.map((matches) => ({ _tag: "ok" as const, matches })),
-              Effect.catchAll((e) =>
+              Effect.catch((e) =>
                 Effect.log(
                   `${label}: team ${team.id} failed: ${String(e)}`,
                 ).pipe(
@@ -761,7 +764,7 @@ export const PsdServiceLive = Layer.effect(
     > =>
       Effect.gen(function* () {
         const built = yield* buildMatchTeamIndex().pipe(
-          Effect.catchAllCause((cause) =>
+          Effect.catchCause((cause) =>
             Effect.log(
               `getMatchTeamIndex: build failed: ${String(cause)}`,
             ).pipe(Effect.as(undefined)),
@@ -828,10 +831,10 @@ export const PsdServiceLive = Layer.effect(
             PsdMatchListSchema,
           );
 
-          const [errors, games] = yield* Effect.partition(
+          const [games, errors] = yield* Effect.partition(
             data.content,
             (item) =>
-              S.decodeUnknown(PsdGame)(item).pipe(
+              S.decodeUnknownEffect(PsdGame)(item).pipe(
                 Effect.mapError((parseError) => ({
                   id: extractId(item),
                   parseError,
@@ -878,10 +881,10 @@ export const PsdServiceLive = Layer.effect(
               ).pipe(
                 Effect.flatMap((data) =>
                   Effect.gen(function* () {
-                    const [errors, games] = yield* Effect.partition(
+                    const [games, errors] = yield* Effect.partition(
                       data.content,
                       (item) =>
-                        S.decodeUnknown(PsdGame)(item).pipe(
+                        S.decodeUnknownEffect(PsdGame)(item).pipe(
                           Effect.mapError((parseError) => ({
                             id: extractId(item),
                             parseError,
@@ -916,7 +919,7 @@ export const PsdServiceLive = Layer.effect(
                   }),
                 ),
                 Effect.map((match) => ({ _tag: "ok" as const, match })),
-                Effect.catchAll((e) =>
+                Effect.catch((e) =>
                   Effect.log(
                     `getNextMatches: team ${team.id} failed: ${String(e)}`,
                   ).pipe(Effect.as({ _tag: "failed" as const, match: null })),
@@ -1149,10 +1152,10 @@ export const PsdServiceLive = Layer.effect(
           const tables: RankingTable[] = [];
 
           for (const competition of official) {
-            const [errors, entries] = yield* Effect.partition(
+            const [entries, errors] = yield* Effect.partition(
               competition.teams,
               (item) =>
-                S.decodeUnknown(FootbalistoRankingEntry)(item).pipe(
+                S.decodeUnknownEffect(FootbalistoRankingEntry)(item).pipe(
                   Effect.mapError((parseError) => ({
                     id: extractId(item),
                     parseError,
@@ -1203,10 +1206,10 @@ export const PsdServiceLive = Layer.effect(
               ).pipe(
                 Effect.flatMap((data) =>
                   Effect.gen(function* () {
-                    const [errors, games] = yield* Effect.partition(
+                    const [games, errors] = yield* Effect.partition(
                       data.content,
                       (item) =>
-                        S.decodeUnknown(PsdGame)(item).pipe(
+                        S.decodeUnknownEffect(PsdGame)(item).pipe(
                           Effect.mapError((parseError) => ({
                             id: extractId(item),
                             parseError,
@@ -1250,7 +1253,7 @@ export const PsdServiceLive = Layer.effect(
                   }),
                 ),
                 Effect.map((matches) => ({ _tag: "ok" as const, matches })),
-                Effect.catchAll((e) =>
+                Effect.catch((e) =>
                   Effect.log(
                     `getOpponentHistory: season ${season.id} failed: ${String(e)}`,
                   ).pipe(

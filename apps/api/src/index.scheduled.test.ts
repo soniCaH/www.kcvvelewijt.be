@@ -187,3 +187,115 @@ describe("scheduled() — daily birthday post (#3570)", () => {
     expect(kvKeys).toContain("job-alert:birthday-post");
   });
 });
+
+// Effect 4 hands a config provider only to what the layer it rides in outputs,
+// so a read INSIDE a service method (config is read per call, by design: see
+// `config.ts`) sees the worker's `env` only when the entry point merges the env
+// layer in with `Layer.provideMerge`. One test per entry point, each asserting a
+// var the test put on `env` reaches a read made deep inside the job.
+describe("every scheduled() path hands its env to the reads inside the job", () => {
+  const logged = () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    return () => [...log.mock.calls, ...error.mock.calls].flat().join(" ");
+  };
+  const fetched = (stub: ReturnType<typeof vi.fn>) =>
+    stub.mock.calls.map(([url, init]) => ({
+      url: String(url),
+      headers: (init as RequestInit | undefined)?.headers as
+        Record<string, string> | undefined,
+    }));
+
+  it("0 2 * * *: the PSD sync calls PSD with the key on env", async () => {
+    sanityFetch.mockResolvedValue([]);
+    const psd = vi.fn(async () => new Response("[]", { status: 503 }));
+    vi.stubGlobal("fetch", psd);
+    logged();
+
+    await expect(
+      worker.scheduled(
+        { cron: "0 2 * * *" } as ScheduledEvent,
+        makeTestEnv({ PSD_CACHE: kv, PSD_API_KEY: "key-from-env" }),
+        ctx,
+      ),
+    ).rejects.toThrow();
+
+    expect(fetched(psd)[0]?.headers?.["x-api-key"]).toBe("key-from-env");
+  });
+
+  it("30 2 * * *: the search-index sweep reads SANITY_DATASET from env", async () => {
+    const out = logged();
+
+    await expect(
+      worker.scheduled(
+        { cron: "30 2 * * *" } as ScheduledEvent,
+        makeTestEnv({ PSD_CACHE: kv, SANITY_DATASET: "staging" }),
+        ctx,
+      ),
+    ).rejects.toThrow();
+
+    // The guard names the dataset it read: `staging`, not the process default.
+    expect(out()).toContain('SANITY_DATASET "staging"');
+  });
+
+  it("the staff-gaps check posts to SLACK_ALERT_WEBHOOK_URL from env", async () => {
+    sanityFetch.mockResolvedValueOnce({
+      emptyRoles: [],
+      noPhoto: [{ id: "s1", firstName: "An", lastName: "Smet" }],
+      coordinators: [],
+      missingRoleCodes: [],
+    });
+    const slack = vi.fn(async () => new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", slack);
+
+    await worker.scheduled(
+      weekly,
+      makeTestEnv({ PSD_CACHE: kv, SLACK_ALERT_WEBHOOK_URL: WEBHOOK }),
+      ctx,
+    );
+
+    expect(fetched(slack).map(({ url }) => url)).toEqual([WEBHOOK]);
+  });
+
+  it("the birthday post posts to SLACK_BIRTHDAY_WEBHOOK_URL from env", async () => {
+    sanityFetch.mockResolvedValueOnce([
+      {
+        firstName: "An",
+        lastName: "Smet",
+        birthDate: "2012-10-22",
+        team: "U15",
+        role: null,
+      },
+    ]);
+    const slack = vi.fn(async () => new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", slack);
+
+    await worker.scheduled(
+      {
+        cron: BIRTHDAY_CRON,
+        scheduledTime: Date.parse("2026-10-22T07:00:00Z"),
+      } as ScheduledEvent,
+      makeTestEnv({ PSD_CACHE: kv, SLACK_BIRTHDAY_WEBHOOK_URL: WEBHOOK }),
+      ctx,
+    );
+
+    expect(fetched(slack).map(({ url }) => url)).toEqual([WEBHOOK]);
+  });
+
+  it("the job-alert report posts a failed job to SLACK_ALERT_WEBHOOK_URL from env", async () => {
+    logged();
+    sanityFetch.mockRejectedValueOnce(new Error("sanity down"));
+    const slack = vi.fn(async () => new Response("ok", { status: 200 }));
+    vi.stubGlobal("fetch", slack);
+
+    await expect(
+      worker.scheduled(
+        weekly,
+        makeTestEnv({ PSD_CACHE: kv, SLACK_ALERT_WEBHOOK_URL: WEBHOOK }),
+        ctx,
+      ),
+    ).rejects.toThrow();
+
+    expect(fetched(slack).map(({ url }) => url)).toEqual([WEBHOOK]);
+  });
+});

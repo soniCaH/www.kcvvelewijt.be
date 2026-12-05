@@ -47,7 +47,7 @@ const runService = <A>(
     return yield* fn(service);
   });
   return Effect.runPromise(
-    Effect.either(
+    Effect.result(
       program.pipe(
         Effect.provide(PsdServiceLive),
         Effect.provide(PsdGateTest),
@@ -153,9 +153,9 @@ describe("PsdService.getOpponentHistory", () => {
 
     const result = await runService((svc) => svc.getOpponentHistory(1, 456));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      const history = result.right;
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      const history = result.success;
       expect(isPartialFanout(history)).toBe(false);
 
       // Opponent info
@@ -224,15 +224,15 @@ describe("PsdService.getOpponentHistory", () => {
 
     const result = await runService((svc) => svc.getOpponentHistory(1, 456));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.matches).toHaveLength(1);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.matches).toHaveLength(1);
       // No finished matches → all zero
-      expect(result.right.summary.wins).toBe(0);
-      expect(result.right.summary.draws).toBe(0);
-      expect(result.right.summary.losses).toBe(0);
-      expect(result.right.summary.goalsFor).toBe(0);
-      expect(result.right.summary.goalsAgainst).toBe(0);
+      expect(result.success.summary.wins).toBe(0);
+      expect(result.success.summary.draws).toBe(0);
+      expect(result.success.summary.losses).toBe(0);
+      expect(result.success.summary.goalsFor).toBe(0);
+      expect(result.success.summary.goalsAgainst).toBe(0);
     }
   });
 
@@ -256,9 +256,9 @@ describe("PsdService.getOpponentHistory", () => {
 
     const result = await runService((svc) => svc.getOpponentHistory(1, 456));
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("ResourceNotFound");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("ResourceNotFound");
     }
   });
 
@@ -271,10 +271,10 @@ describe("PsdService.getOpponentHistory", () => {
 
     const result = await runService((svc) => svc.getOpponentHistory(1, 456));
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
-      expect((result.left as UpstreamUnavailableError).status).toBe(503);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
+      expect((result.failure as UpstreamUnavailableError).status).toBe(503);
     }
   });
 
@@ -285,10 +285,10 @@ describe("PsdService.getOpponentHistory", () => {
 
     const result = await runService((svc) => svc.getOpponentHistory(2, 456));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.matches).toHaveLength(1);
-      expect(result.right.matches[0]!.kcvv_team_label).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.matches).toHaveLength(1);
+      expect(result.success.matches[0]!.kcvv_team_label).toBeUndefined();
     }
   });
 
@@ -299,11 +299,11 @@ describe("PsdService.getOpponentHistory", () => {
 
     const result = await runService((svc) => svc.getOpponentHistory(9, 456));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.matches[0]!.home_team.score).toBeUndefined();
-      expect(result.right.matches[0]!.away_team.score).toBeUndefined();
-      expect(result.right.summary).toEqual({
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.matches[0]!.home_team.score).toBeUndefined();
+      expect(result.success.matches[0]!.away_team.score).toBeUndefined();
+      expect(result.success.summary).toEqual({
         wins: 0,
         draws: 0,
         losses: 0,
@@ -345,10 +345,10 @@ describe("PsdService.getOpponentHistory", () => {
 
     const result = await runService((svc) => svc.getOpponentHistory(1, 456));
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
-      expect((result.left as UpstreamUnavailableError).status).toBe(503);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
+      expect((result.failure as UpstreamUnavailableError).status).toBe(503);
     }
   });
 
@@ -375,15 +375,15 @@ describe("PsdService.getOpponentHistory", () => {
 
     const result = await runService((svc) => svc.getOpponentHistory(1, 456));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
       // Only match 201 (from season 2) against club 456
-      expect(result.right.matches).toHaveLength(1);
-      expect(result.right.matches[0]!.id).toBe(201);
-      expect(result.right.summary.wins).toBe(0);
-      expect(result.right.summary.losses).toBe(1);
+      expect(result.success.matches).toHaveLength(1);
+      expect(result.success.matches[0]!.id).toBe(201);
+      expect(result.success.summary.wins).toBe(0);
+      expect(result.success.summary.losses).toBe(1);
       // A season failed: the history is incomplete and cached briefly (#3489).
-      expect(isPartialFanout(result.right)).toBe(true);
+      expect(isPartialFanout(result.success)).toBe(true);
     }
   });
 
@@ -430,10 +430,10 @@ describe("PsdService.getOpponentHistory", () => {
 
     const result = await runService((svc) => svc.getOpponentHistory(1, 456));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.matches).toHaveLength(1);
-      const match = result.right.matches[0]!;
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.matches).toHaveLength(1);
+      const match = result.success.matches[0]!;
       // KCVV (100) is home, the opponent (456) is away → is_home: true,
       // and — the point of this test — a venue to match.
       expect(match.is_home).toBe(true);

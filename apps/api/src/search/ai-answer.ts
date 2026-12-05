@@ -32,10 +32,10 @@ export interface AiAnswerServiceInterface {
   ) => Effect.Effect<string | null | undefined>;
 }
 
-export class AiAnswerService extends Context.Tag("AiAnswerService")<
+export class AiAnswerService extends Context.Service<
   AiAnswerService,
   AiAnswerServiceInterface
->() {}
+>()("AiAnswerService") {}
 
 // The plain `llama-3.1-8b-instruct` left the Workers AI catalog; every call
 // threw `AiError` and was swallowed as "degraded" (#3582).
@@ -119,7 +119,7 @@ export const AiAnswerServiceLive = Layer.effect(
           new AiAnswerError(`AI answer failed: ${String(cause)}`, cause),
       }).pipe(
         Effect.timeout("8 seconds"),
-        Effect.catchAll((cause) =>
+        Effect.catch((cause) =>
           // `message` too: a serialised Error keeps only its name (#3582).
           Effect.logWarning("[Workers AI] degraded — answer skipped", {
             cause,

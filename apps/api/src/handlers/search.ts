@@ -1,5 +1,6 @@
 import { Effect, Option, Schema as S } from "effect";
-import { HttpApiBuilder, HttpServerRequest } from "@effect/platform";
+import { HttpServerRequest } from "effect/http";
+import { HttpApiBuilder } from "effect/http-api";
 import {
   CLIENT_IP_HEADER,
   PsdApi,
@@ -14,6 +15,7 @@ import { asksForAnswer, handleSearch } from "../search/search-handler";
 import { KvCacheService, TTL } from "../cache/kv-cache";
 import { AiAnswerService } from "../search/ai-answer";
 import { WorkerEnvTag } from "../env";
+import { asContractInstance } from "./contract-instance";
 
 /** SHA-256 hex of `prefix` + the trimmed, lowercased, whitespace-collapsed
  * query — any query length fits KV's 512-byte key limit. */
@@ -50,8 +52,10 @@ export const teamGuessCacheKey = (request: typeof TeamGuessRequest.Type) =>
     (hex) => `teamguess:v1:${hex}`,
   );
 
-const decodeCached = S.decodeUnknownOption(S.parseJson(SearchResponse));
-const decodeCachedGuess = S.decodeUnknownOption(S.parseJson(TeamGuessResponse));
+const decodeCached = S.decodeUnknownOption(S.fromJsonString(SearchResponse));
+const decodeCachedGuess = S.decodeUnknownOption(
+  S.fromJsonString(TeamGuessResponse),
+);
 
 const tooMany = () =>
   new HttpTooManyRequests({
@@ -63,7 +67,7 @@ const tooMany = () =>
 const allowed = (limiter: RateLimit, key: string) =>
   Effect.tryPromise(() => limiter.limit({ key })).pipe(
     Effect.map((outcome) => outcome.success),
-    Effect.catchAll((cause) =>
+    Effect.catch((cause) =>
       Effect.logWarning(`[search] rate limiter failed for "${key}"`, {
         cause,
       }).pipe(Effect.as(true)),
@@ -150,11 +154,11 @@ export const SearchApiLive = HttpApiBuilder.group(
       .handle("search", ({ payload }) =>
         Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
           searchWithCeilings(payload, request.headers[CLIENT_IP_HEADER]),
-        ),
+        ).pipe(asContractInstance(SearchResponse)),
       )
       .handle("teamGuess", ({ payload }) =>
         Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
           teamGuessWithCeilings(payload, request.headers[CLIENT_IP_HEADER]),
-        ),
+        ).pipe(asContractInstance(TeamGuessResponse)),
       ),
 );

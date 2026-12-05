@@ -139,7 +139,7 @@ export const handleDartsSignup = (
         transport
           .dispatchEmail(message)
           .pipe(
-            Effect.catchAll((err) =>
+            Effect.catch((err) =>
               Effect.logError(`[darts] email dispatch failed: ${String(err)}`),
             ),
           ),

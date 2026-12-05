@@ -31,7 +31,7 @@ export class EmailDeliveryError extends Error {
 }
 
 const decodeErrorBody = S.decodeUnknownOption(
-  S.parseJson(S.Struct({ name: S.String })),
+  S.fromJsonString(S.Struct({ name: S.String })),
 );
 
 /** Resend's error `name` (e.g. `invalid_idempotent_request`) out of an error body. */
@@ -59,10 +59,10 @@ export interface EmailTransportInterface {
   ) => Effect.Effect<void, EmailDeliveryError>;
 }
 
-export class EmailTransport extends Context.Tag("EmailTransport")<
+export class EmailTransport extends Context.Service<
   EmailTransport,
   EmailTransportInterface
->() {}
+>()("EmailTransport") {}
 
 export const EmailTransportLive = Layer.succeed(EmailTransport, {
   dispatchEmail: (msg) =>

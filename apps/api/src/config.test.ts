@@ -1,4 +1,4 @@
-import { Config, Effect, Redacted } from "effect";
+import { ConfigProvider, Config, Effect, Redacted } from "effect";
 import { describe, expect, it } from "vitest";
 import {
   aiAnswerDailyCap,
@@ -28,14 +28,22 @@ type Vars = Record<string, unknown>;
 
 const load = <A>(config: Config.Config<A>, vars: Vars) =>
   Effect.runPromise(
-    config.pipe(Effect.withConfigProvider(workerConfigProvider(vars))),
+    config.pipe(
+      Effect.provideService(
+        ConfigProvider.ConfigProvider,
+        workerConfigProvider(vars),
+      ),
+    ),
   );
 
 const failure = <A>(config: Config.Config<A>, vars: Vars) =>
   Effect.runPromise(
     config.pipe(
       Effect.flip,
-      Effect.withConfigProvider(workerConfigProvider(vars)),
+      Effect.provideService(
+        ConfigProvider.ConfigProvider,
+        workerConfigProvider(vars),
+      ),
     ),
   );
 
@@ -215,10 +223,10 @@ describe("workerConfigProvider", () => {
 
   it("skips bindings, objects and functions", async () => {
     const env = { PSD_CACHE: { get: () => null }, AI: () => null };
-    expect(String(await failure(Config.string("PSD_CACHE"), env))).toContain(
+    expect(String(await failure(Config.String("PSD_CACHE"), env))).toContain(
       "PSD_CACHE",
     );
-    expect(String(await failure(Config.string("AI"), env))).toContain("AI");
+    expect(String(await failure(Config.String("AI"), env))).toContain("AI");
   });
 });
 

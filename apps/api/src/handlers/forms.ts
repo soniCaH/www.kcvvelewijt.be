@@ -1,10 +1,13 @@
 import { Effect, Option, Schema as S } from "effect";
-import { HttpApiBuilder } from "@effect/platform";
+import { HttpApiBuilder } from "effect/http-api";
 import {
   EMAIL_PATTERN,
   isMinorOn,
   PsdApi,
   HttpBadRequest,
+  MembershipResponse,
+  DartsSignupResponse,
+  DartsSpotsResponse,
   HttpServiceUnavailable,
   type MembershipRequest,
   type MembershipRole,
@@ -13,6 +16,7 @@ import { SanityMutation } from "../sanity/mutation";
 import { FormRoutingConfig, SanityProjection } from "../sanity/projection";
 import { KvCacheService } from "../cache/kv-cache";
 import { EmailTransport } from "../email/resend";
+import { asContractInstance } from "./contract-instance";
 import { verifyTurnstile } from "../forms/turnstile";
 import { validateMembershipRules } from "../forms/membership-rules";
 import {
@@ -35,7 +39,7 @@ const resolveRouting = (role: MembershipRole) =>
     // A cached value that fails the decode is a miss: refetch.
     const fromCache = cached
       ? Option.getOrNull(
-          S.decodeUnknownOption(S.parseJson(FormRoutingConfig))(cached),
+          S.decodeUnknownOption(S.fromJsonString(FormRoutingConfig))(cached),
         )
       : null;
 
@@ -165,7 +169,7 @@ export const handleMembership = (payload: MembershipRequest) =>
         transport
           .dispatchEmail(message)
           .pipe(
-            Effect.catchAll((err) =>
+            Effect.catch((err) =>
               Effect.logError(
                 `[membership] email dispatch failed: ${String(err)}`,
               ),
@@ -179,7 +183,13 @@ export const handleMembership = (payload: MembershipRequest) =>
 
 export const FormsApiLive = HttpApiBuilder.group(PsdApi, "forms", (handlers) =>
   handlers
-    .handle("membershipForm", ({ payload }) => handleMembership(payload))
-    .handle("dartsSignup", ({ payload }) => handleDartsSignup(payload))
-    .handle("dartsSpots", () => handleDartsSpots()),
+    .handle("membershipForm", ({ payload }) =>
+      handleMembership(payload).pipe(asContractInstance(MembershipResponse)),
+    )
+    .handle("dartsSignup", ({ payload }) =>
+      handleDartsSignup(payload).pipe(asContractInstance(DartsSignupResponse)),
+    )
+    .handle("dartsSpots", () =>
+      handleDartsSpots().pipe(asContractInstance(DartsSpotsResponse)),
+    ),
 );
