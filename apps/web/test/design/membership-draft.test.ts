@@ -8,7 +8,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { EMPTY_DRAFT } from "./membership-draft";
 
 /** A draft field named after the token or the honeypot (`company` is the honeypot's wire name). */
 const FORBIDDEN_FIELD = /turnstile|token|honeypot|captcha|^company$/iu;
@@ -56,12 +55,21 @@ describe("membership draft fields", () => {
 
   it("the draft type and its empty value hold neither the Turnstile token nor the honeypot (R154)", () => {
     const source = readFileSync(
-      resolve(__dirname, "membership-draft.ts"),
+      resolve(
+        __dirname,
+        "../../src/components/club/MembershipForm/membership-draft.ts",
+      ),
       "utf8",
     );
     const declared = draftFields(source);
     expect(declared.length).toBeGreaterThan(10);
     expect(forbiddenFields(declared)).toEqual([]);
-    expect(forbiddenFields(Object.keys(EMPTY_DRAFT))).toEqual([]);
+    const empty =
+      /export const EMPTY_DRAFT[^=]*=\s*\{([^}]*)\}/u.exec(source)?.[1] ?? "";
+    const emptyKeys = Array.from(
+      empty.matchAll(/^\s*([A-Za-z_$][\w$]*)\s*:/gmu),
+      (m) => m[1]!,
+    );
+    expect(emptyKeys).toEqual(declared);
   });
 });
