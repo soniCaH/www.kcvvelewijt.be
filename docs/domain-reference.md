@@ -454,7 +454,7 @@ A one-word path on the club site (`/stage`) that sends visitors to a target the 
 | ----------------------------- | ---------- | ----------------------------------------------------------------------------------------- |
 | `shortLink` (Sanity document) | Korte link | `name` (one lowercase word, unique) + `target` (an `https://` URL or an own-site `/path`) |
 
-**Route:** `app/[shortLink]`, the only top-level dynamic segment. A known name answers `307` to its `target`; an unknown one is the normal 404. A name the site already serves at its first path segment (`nieuws`, `club`, `ongeval`, a `public/` folder, …) is refused in the Studio via `RESERVED_SHORT_LINK_NAMES`; a web test keeps that list complete.
+**Route:** `app/[shortLink]`, the only top-level dynamic segment (held by `apps/web/src/app/__tests__/route-rules.test.ts`, R153). A known name answers `307` to its `target`; an unknown one is the normal 404. A name the site already serves at its first path segment (`nieuws`, `club`, `ongeval`, a `public/` folder, …) is refused in the Studio via `RESERVED_SHORT_LINK_NAMES`; a web test keeps that list complete.
 
 **Counted, not tracked:** each known hit sends one `short_link_click` event to GA4 from the server, with the link's name and no visitor data. Browser GTM never sees a redirect.
 
@@ -727,7 +727,7 @@ Each content type has its own visibility logic. There is no universal "published
 | URL slugs                | `kebab-case`, Dutch | `/wedstrijd/`, `/nieuws/`       |
 | Effect Schema classes    | `PascalCase`        | `Match`, `PlayerStats`          |
 
-A Sanity field name is held by lint rule `kcvv/field-name-camel-case` (`packages/sanity-schemas/eslint.config.mjs`, #3971).
+A Sanity field name is held by lint rule `kcvv/field-name-camel-case` (`packages/sanity-schemas/eslint.config.mjs`, #3971). A route segment under `apps/web/src/app` is held by `apps/web/src/app/__tests__/route-rules.test.ts` (R152; `api/calendar.ics` is its one named exception).
 
 ### Prefixes
 

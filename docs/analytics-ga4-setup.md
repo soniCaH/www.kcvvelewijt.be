@@ -195,7 +195,7 @@ above). Skip every parameter the taxonomy marks `registered: false`.
 > dimensions.
 
 > **Tip**: The dimension name is only a label for the GA4 UI. The event parameter must
-> match the code exactly (case-sensitive, snake_case).
+> match the code exactly (case-sensitive, snake_case). `apps/web/test/scripts/analytics-taxonomy.test.ts` fails a `parameterName` that is not `^[a-z][a-z0-9_]*$` (R160) and an event name with no taxonomy prefix (R49).
 
 ---
 

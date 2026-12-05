@@ -56,7 +56,7 @@ The `✨ Create` card grid in the top nav. Reads launcher-eligible templates fro
 
 **Adding a launcher card** for an existing schema type:
 
-1. Create or edit `src/templates/<schemaType>-templates.ts` and export a `<schemaType>Templates: LauncherTemplate[]` constant. Each entry needs `id`, `title`, `schemaType`, `value` (zero-prefill `{}` unless seeding form-shape fields like `articleType` — per design decision D6, **never** prefill editorial content), and a `ui` block (`icon`, Dutch ≤100-char `description`, `group`).
+1. Create or edit `src/templates/<schemaType>-templates.ts` and export a `<schemaType>Templates: LauncherTemplate[]` constant. Each entry needs `id`, `title`, `schemaType`, `value` (zero-prefill `{}` unless seeding form-shape fields like `articleType` — per design decision D6, **never** prefill editorial content), and a `ui` block (`icon`, Dutch ≤100-char `description`, `group`). `src/prose-rules.test.ts` fails a `description` over 100 characters and an `icon` that is not a kebab-case string (R175).
 2. Re-export the manifest from `src/templates/index.ts`, **append it to the `launcherTemplates` aggregate** in that same file, and re-export it from the package barrel.
 3. **No `sanity.config.ts` edit.** Both studios register the grid once via `schema.templates: (prev) => [...prev, ...launcherTemplates]`, so appending to the aggregate (step 2) is the only registration step.
 
@@ -82,7 +82,7 @@ The pure filter (`filterLauncherTemplates`) lives in its own file separate from 
 ## Structure Builders
 
 - One structure fragment per file in `src/structure/` (e.g. `staff.ts`, `responsibility.ts`)
-- Export a single named function per file (`staffStructure`, `responsibilityStructure`)
+- Export a single named function per file (`staffStructure`, `responsibilityStructure`); `src/prose-rules.test.ts` fails a second export, a default export and a type beside it (R176)
 - Structure fragments are composed in `apps/studio/` and `apps/studio-staging/` — do not import studio-app internals here
 
 ## Validators
@@ -96,7 +96,7 @@ The pure filter (`filterLauncherTemplates`) lives in its own file separate from 
 
 ## Migrations
 
-- One script per migration in `src/migrations/`, with a test. **Every migration with logic lives here** — the facades in `apps/studio/migrations/` and `apps/studio-staging/migrations/` may only re-export it (#3153)
+- One script per migration in `src/migrations/`, with a test. **Every migration with logic lives here** — the facades in `apps/studio/migrations/` and `apps/studio-staging/migrations/` may only re-export it (#3153; `scripts/check-code-rules.test.mjs` holds it, R55)
 - Export the logic as a pure function (`migrateX(doc)` returning patches, or `auditX(doc)` returning the log line) so the test needs no dataset
 - Migrations are one-off: run manually via `sanity migration run` against staging, then production, then **deleted** (module, test, both facades, barrel export) once done on every dataset — a spent migration is dead code that can damage production on a re-run (#3120, #3479). Not yet run everywhere, or kept for rollback, stays with its test; a rollback-only migration (`title-portable-text-to-string`) throws inside `migrate` unless `ALLOW_TITLE_ROLLBACK=yes` (never at module top level — that breaks the barrel) — see `apps/studio/CLAUDE.md` → Migrations
 - Export a default function and any helper types from the migration file

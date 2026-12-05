@@ -47,7 +47,7 @@ The local gate runs typegen too: `turbo.json` makes web `build` and `type-check`
 
 ## Migrations
 
-One-off data migrations live in `apps/studio/migrations/`. **Rule: a migration with logic lives in `@kcvv/sanity-studio/migrations` with a test; the `index.ts` here may only re-export it** ([#3153](https://github.com/soniCaH/www.kcvvelewijt.be/issues/3153)). A facade holds a docblock, one import, one `export default` — nothing else. Every facade in both studio folders follows this today.
+One-off data migrations live in `apps/studio/migrations/`. **Rule: a migration with logic lives in `@kcvv/sanity-studio/migrations` with a test; the `index.ts` here may only re-export it** ([#3153](https://github.com/soniCaH/www.kcvvelewijt.be/issues/3153)). A facade holds a docblock, one import, one `export default` — nothing else. Every facade in both studio folders follows this today; `scripts/check-code-rules.test.mjs` fails a migration with no facade in either folder, a facade of no migration and a facade that holds more than the import and the default export (R55).
 
 Dry-run first. The CLI dry-runs by default, so this changes nothing:
 

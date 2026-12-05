@@ -135,7 +135,7 @@ When adding a new schema:
 2. Add the import below the exports block
 3. Append the schema to `schemaTypes`
 
-Keep `schemaTypes` order stable — reordering changes Studio sidebar ordering for editors.
+Keep `schemaTypes` order stable — reordering changes Studio sidebar ordering for editors. `scripts/check-code-rules.test.mjs` fails a schema that is not exported by name or not in `schemaTypes`, and a `validation/` or `preview/` file that no name of is exported from the barrel (R174).
 
 ## Migrations
 

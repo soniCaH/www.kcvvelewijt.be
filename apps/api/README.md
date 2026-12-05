@@ -155,7 +155,7 @@ To verify afterwards, query the **production** dataset directly — note that
 `apps/web/.env.local` points at `staging`, so sourcing the dataset from there
 silently checks the wrong database:
 
-**Do not filter straight after a dereference.** `count(players[]->[defined(psdImage)])`
+**Do not filter straight after a dereference.** `scripts/check-code-rules.test.mjs` fails a `->[` in a string of any `.ts`, `.tsx` or `.mjs` file of `apps/`, `packages/` and `scripts/sanity-ops/` (R164). `count(players[]->[defined(psdImage)])`
 does not filter — it returns the whole dereferenced array, so the count always
 equals the squad size and a sync that landed nothing still reports 100%. Project
 the flag and count in the consumer instead:
