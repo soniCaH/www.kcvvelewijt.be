@@ -1,6 +1,6 @@
 import { Effect, Result, Schema as S } from "effect";
 import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
-import { HttpApi, HttpApiSchema } from "effect/http-api";
+import { HttpApi, type HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { PsdApi } from "@kcvv/api-contract";
 
 /**
@@ -20,12 +20,14 @@ import { PsdApi } from "@kcvv/api-contract";
  * contract changes, nothing here needs editing, and there is no second list
  * to fall out of sync with the first.
  */
-const DECLARED_ERROR_SCHEMAS: ReadonlyMap<
-  number,
-  S.Codec<unknown, unknown>
-> = (() => {
+export const buildDeclaredErrorSchemas = <
+  Id extends string,
+  Groups extends HttpApiGroup.Constraint,
+>(
+  api: HttpApi.HttpApi<Id, Groups>,
+): ReadonlyMap<number, S.Codec<unknown, unknown>> => {
   const schemasByStatus = new Map<number, Set<S.Top>>();
-  HttpApi.reflect(PsdApi, {
+  HttpApi.reflect(api, {
     onGroup: () => {},
     onEndpoint: ({ errors }) => {
       errors.forEach((schemas, status) => {
@@ -62,7 +64,9 @@ const DECLARED_ERROR_SCHEMAS: ReadonlyMap<
       return [status, text] as const;
     }),
   );
-})();
+};
+
+const DECLARED_ERROR_SCHEMAS = buildDeclaredErrorSchemas(PsdApi);
 
 /**
  * True when `text` decodes as the declared error schema for `status` — a
