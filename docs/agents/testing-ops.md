@@ -224,7 +224,7 @@ that quietly matched nothing, has gone onto a ticket as a finding.
 `.github/workflows/e2e.yml` runs the suite against `next start` on a Linux
 runner using a pinned `mcr.microsoft.com/playwright` image. The tag must match
 `@playwright/test` in `apps/web/package.json` — those two files own the version;
-never restate it in prose here, it drifts.
+never restate it in prose here, it drifts. `scripts/check-repo-rules.test.mjs` fails a prose line that gives the pinned number or writes a version straight after the word Playwright (R191), and a pin that differs from another (R53).
 
 Pull requests only (#3151) — the workflow no longer triggers on push to
 `main`. Path filtering lives at **job** level (a `changes` job running
@@ -233,7 +233,7 @@ Pull requests only (#3151) — the workflow no longer triggers on push to
 (skipped, counts as passing) instead of leaving it pending forever.
 
 Path triggers match `ci.yml`'s `web` filter (#3285) — broad globs, so a new
-build input can't fall outside them:
+build input can't fall outside them: `scripts/check-workflow-rules.test.mjs` fails the two filters when they differ (R193), and a push trigger or another dataset in `e2e.yml` (R192).
 
 - Included: `apps/web/**`, `packages/api-contract/**`,
   `packages/sanity-schemas/**`, root `package.json`, `pnpm-lock.yaml`,
@@ -939,7 +939,7 @@ Same-repo PRs only; fork PRs are rejected explicitly.
 ### Anti-patterns
 
 - **No `[skip ci]`** in baseline-update commits. CodeRabbit quota is handled
-  separately; GitHub CI must run to verify the new baselines.
+  separately; GitHub CI must run to verify the new baselines. A baseline commit is one that changes a file under `apps/web/test/vr/__snapshots__/`; a subject that merely says "baselines" is not. The `commit-msg` hook (`.husky/skip-ci-guard.sh`) refuses the marker on a commit that stages baselines, the pull request job (`scripts/check-pr-rules.mjs`) reads the older commits of the pull request, and `scripts/check-workflow-rules.test.mjs` fails the baseline workflow if it ever writes one (R70). The job cannot see the newest commit: GitHub skips every workflow on a head commit that says `[skip ci]`, so a head commit made outside the hooks (`--no-verify`, the web editor) is the one gap.
 - **No native Playwright** outside Docker on macOS for capture or judgement.
   Local font rendering diverges from Linux CI, so a native run can neither
   produce a committable baseline nor tell you whether a diff is real. The one
@@ -951,7 +951,7 @@ Same-repo PRs only; fork PRs are rejected explicitly.
   the override exists for a deliberate ~2.5 h local run, not for convenience.
 - **No baselines committed from macOS or Windows hosts.** Only Docker-local
   (Linux-matched) or the CI bot.
-- **No `visual` label.** Triggering is path-based; never introduce a label gate.
+- **No `visual` label.** Triggering is path-based; never introduce a label gate. `scripts/check-workflow-rules.test.mjs` fails a label in `ci.yml` (R195).
 - **Do not run multi-worker `vr:update` on hosts under the 8 GB memory floor.**
   Chromium will crash mid-story inside the Docker container and produce phantom
   `page.goto: Page crashed` failures. Use `vr:run:single` / `vr:update:single`
@@ -960,7 +960,7 @@ Same-repo PRs only; fork PRs are rejected explicitly.
   variants.
 - **Do not remove `NODE_OPTIONS=--max-old-space-size=4096` from `docker-compose.vr.yml`.**
   Node.js defaults to ~1.4 GB heap — the test runner OOMs after ~80 story visits
-  regardless of Docker memory allocation.
+  regardless of Docker memory allocation. `scripts/check-repo-rules.test.mjs` fails a compose file without it and without `platform: linux/amd64` (R190).
 - **Do not treat a local VR failure on an unpinned (arm64) container
   as a regression** without first checking the story against CI's render
   (extract it per "Inspecting diffs" above) — Apple Silicon drifts on

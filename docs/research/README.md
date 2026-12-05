@@ -132,7 +132,7 @@ A later, separate measurement, dated and frozen like the rest: [`test-layer-cove
 
 **One of these is alive; nine are frozen.** `test-suite-flake-ledger.md` is the **register of the unit
 of work** — a flake class is the unit, never an occurrence — and it is edited as classes open and
-close. The other nine are dated evidence: cite them, do not revise them.
+close. The other nine are dated evidence: cite them, do not revise them. A pull request that edits a document this index calls frozen fails (`scripts/check-pr-rules.mjs`, R166): a correction is a new dated document.
 
 ## Old-stack corpus — 2026-10
 

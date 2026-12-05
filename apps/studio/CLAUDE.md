@@ -77,7 +77,7 @@ pnpm --filter @kcvv/studio run deploy
 
 Production: let CI deploy it, never from a laptop. CI deploys exactly what is on `main`.
 
-`deploy` pushes to the hosted Studio at sanity.io and uploads the schema and manifest. Never use bare `pnpm --filter @kcvv/studio deploy` (pnpm's built-in).
+`deploy` pushes to the hosted Studio at sanity.io and uploads the schema and manifest. Never use bare `pnpm --filter @kcvv/studio deploy` (pnpm's built-in). `scripts/check-repo-rules.test.mjs` fails it in a tracked doc, workflow, script or `.husky` file (R161; tests and dated docs are not scanned).
 
 ## Sync With Staging
 

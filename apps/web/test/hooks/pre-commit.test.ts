@@ -84,7 +84,12 @@ const fixture = {} as {
  */
 const runHook = (
   hook: string,
-  exits: { branchGuard?: number; npx?: number; pnpm?: number },
+  exits: {
+    branchGuard?: number;
+    skipCiGuard?: number;
+    npx?: number;
+    pnpm?: number;
+  },
   launcher: string[] = AS_HUSKY_DOES,
 ) =>
   spawnSync(launcher[0], [...launcher.slice(1), hook, fixture.messageFile], {
@@ -100,6 +105,7 @@ const runHook = (
       // failing non-final command of an AND-list, and this pins it.
       NVM_DIR: fixture.fakeNvmDir,
       STUB_BRANCH_GUARD_EXIT: String(exits.branchGuard ?? 0),
+      STUB_SKIP_CI_GUARD_EXIT: String(exits.skipCiGuard ?? 0),
       STUB_NPX_EXIT: String(exits.npx ?? 0),
       STUB_PNPM_EXIT: String(exits.pnpm ?? 0),
     },
@@ -125,6 +131,11 @@ beforeAll(() => {
   writeStub(
     join(fixture.dir, ".husky", "branch-guard.sh"),
     "STUB_BRANCH_GUARD_EXIT",
+  );
+  // The real guard is tested in `scripts/check-pr-rules.test.mjs`; commit-msg only has to call it.
+  writeStub(
+    join(fixture.dir, ".husky", "skip-ci-guard.sh"),
+    "STUB_SKIP_CI_GUARD_EXIT",
   );
   writeStub(join(fixture.stubBin, "npx"), "STUB_NPX_EXIT");
   writeStub(join(fixture.stubBin, "pnpm"), "STUB_PNPM_EXIT");
@@ -183,6 +194,14 @@ describe(".husky/commit-msg", () => {
     const result = runHook(COMMIT_MSG, { npx: 127 });
 
     expect(result.status).toBe(127);
+    expect(result.stdout).not.toContain(HELP_BLOCK);
+  });
+
+  it("stops on the skip-ci guard before commitlint runs, and prints no format help", () => {
+    // npx would pass: only the guard's refusal can make this fail.
+    const result = runHook(COMMIT_MSG, { skipCiGuard: 1 });
+
+    expect(result.status).toBe(1);
     expect(result.stdout).not.toContain(HELP_BLOCK);
   });
 

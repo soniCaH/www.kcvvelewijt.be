@@ -1,4 +1,7 @@
 # shellcheck shell=sh
+# A baseline commit never skips CI (R70, #3973); see .husky/skip-ci-guard.sh.
+bash .husky/skip-ci-guard.sh "$1" || exit 1
+
 # Husky runs this file as `sh -e "$s"` (see `.husky/_/h`), so a bare failing
 # command aborts the script on the spot. Capturing `$?` on the next line never
 # ran, and everything below it was dead code — a malformed commit message

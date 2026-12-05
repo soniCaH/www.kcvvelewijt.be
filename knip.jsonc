@@ -157,9 +157,8 @@
     "apps/studio": {
       "entry": [
         "structure.ts",
-        // Migrations run via the Sanity CLI (`sanity migration run <name>`), which
-        // discovers them by directory convention — nothing in the app
-        // imports them.
+        // Migrations run via the Sanity CLI (`sanity migration run <name> --dataset <dataset>`),
+        // which discovers them by directory convention — nothing in the app imports them.
         "migrations/*/index.ts",
         // One-off tsx scripts, run by hand.
         "scripts/*.ts",

@@ -42,7 +42,7 @@ git status --short pnpm-lock.yaml                              # lockfile guard:
 - A dirty lockfile after install: `git checkout -- pnpm-lock.yaml && corepack pnpm install --frozen-lockfile`.
 - Start every later shell command with `source ~/.nvm/nvm.sh && nvm use --silent &&`. A fresh shell defaults to Node 16, which breaks commitlint and Playwright with misleading errors.
 - Type-check shows TS6305 ("has not been built from source"): a Turbo cache replay from another worktree. Re-run once with `--force`.
-- Wrong pnpm, the symptom: `pnpm --filter @kcvv/studio typegen` dies with `getWorkspace is not a function` (pnpm 8 bumps `@sanity/cli`). `head -1 pnpm-lock.yaml` must print `lockfileVersion: '9.0'`.
+- Wrong pnpm, the symptom: `pnpm --filter @kcvv/studio typegen` dies with `getWorkspace is not a function` (pnpm 8 bumps `@sanity/cli`). `head -1 pnpm-lock.yaml` must print `lockfileVersion: '9.0'`. `scripts/check-repo-rules.test.mjs` fails a lockfile that does not (R203).
 - A worktree with no `pnpm install` has no husky hooks: lint-staged does not run, so `.md` and `.html` commits land unformatted. Install first, or run `pnpm exec prettier --check <file>` from the main checkout before you push.
 - Never run `prettier --write` on a wide glob over `docs/design/mockups/`. Those files are not prettier-clean on `main`, and one run rewrote about 250 tracked files. Pass an explicit list of the files you added.
 
@@ -117,7 +117,7 @@ Separate worktrees isolate the filesystem and nothing else. A wave stays at **4*
 
 ## PR
 
-Title: `<type>(<scope>): <description> (#<N>)`, a conventional commit with a scope from `commitlint.config.js` — the squash merge makes it the commit on `main`. Body: the core's sections only.
+Title: `<type>(<scope>): <description> (#<N>)`, a conventional commit with a scope from `commitlint.config.js` — the squash merge makes it the commit on `main`. Body: the core's sections only. The pull request job (`.github/workflows/pr-rules.yml`) fails a title that commitlint refuses or has no scope, a body with neither `Closes #N` nor `Part of #N`, and a head ref that is not `feat/issue-<N>` (R67, R68, R179). A bot pull request (author `…[bot]`) is exempt from the title and body rules, and a `renovate/`, `imgbot` or `dependabot/` branch is a legal head ref.
 
 ## Hard rules
 
