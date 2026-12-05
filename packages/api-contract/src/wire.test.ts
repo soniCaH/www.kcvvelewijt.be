@@ -148,19 +148,33 @@ const pathIds: Array<[string, Array<string>]> = [
 ];
 
 describe("the producer rejects a path id that is not a whole number", () => {
-  it.each(
-    pathIds.flatMap(([endpoint, ids]) =>
-      ids.flatMap((id) =>
-        ["1.5", "NaN", "Infinity", "abc", "", " ", "1e3", "-1"].map(
-          (bad) => [endpoint, id, bad, ids] as const,
-        ),
-      ),
+  // Each of these fails `PathId`'s digits-only check, `""` and `" "` included:
+  // `S.NumberFromString` alone would read them as 0.
+  const NOT_DIGITS = /Expected a string matching the RegExp \^\\d\+\$/;
+  const refusals = pathIds.flatMap(([endpoint, ids]) =>
+    ids.flatMap((id) =>
+      [
+        ["1.5", NOT_DIGITS],
+        ["NaN", NOT_DIGITS],
+        ["Infinity", NOT_DIGITS],
+        ["abc", NOT_DIGITS],
+        ["", NOT_DIGITS],
+        [" ", NOT_DIGITS],
+        ["1e3", NOT_DIGITS],
+        ["-1", NOT_DIGITS],
+        // Digits, but not an integer a number can hold exactly.
+        ["99999999999999999999", /Expected an integer/],
+      ].map(([bad, message]) => [endpoint, id, bad, message, ids] as const),
     ),
-  )("%s %s = %j", (endpoint, id, bad, ids) => {
+  );
+
+  it.each(refusals)("%s %s = %j", (endpoint, id, bad, message, ids) => {
     const path = consumerSends.find(([name]) => name === `${endpoint} params`);
     expect(path).toBeDefined();
     const input = Object.fromEntries(ids.map((k) => [k, k === id ? bad : "1"]));
-    expect(() => S.decodeUnknownSync(path![1] as never)(input)).toThrow();
+    expect(() => S.decodeUnknownSync(path![1] as never)(input)).toThrow(
+      message as RegExp,
+    );
   });
 });
 
@@ -171,15 +185,14 @@ describe("no schema sends a number JSON cannot carry", () => {
 });
 
 describe("a wire-shape change fails the layer", () => {
-  it("fails on a field JSON cannot carry", async () => {
+  it("fails on a field JSON cannot carry", () => {
     // A value with no JSON form: the wire codec refuses to encode it.
-    await expect(
-      assertRoundTrips(
-        S.Struct({
-          kickoff: S.declare((u): u is Map<never, never> => u instanceof Map),
-        }),
-      ),
-    ).rejects.toThrow();
+    const Unsendable = S.Struct({
+      kickoff: S.declare((u): u is Map<never, never> => u instanceof Map),
+    });
+    expect(() => roundTrip(Unsendable, { kickoff: new Map() })).toThrow(
+      /Expected JSON value/,
+    );
   });
 
   it("fails on a number JSON cannot carry", () => {

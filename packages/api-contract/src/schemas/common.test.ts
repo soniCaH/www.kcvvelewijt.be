@@ -25,6 +25,7 @@ describe("DateFromStringOrDate", () => {
   it.each([
     ["an empty string", ""],
     ["a non-date string", "garbage"],
+    ["a month that does not exist", "2026-13-45T10:00:00.000Z"],
     ["an Invalid Date", new Date(NaN)],
   ])("refuses %s", (_label, input) => {
     expect(() => decode(input)).toThrow();
