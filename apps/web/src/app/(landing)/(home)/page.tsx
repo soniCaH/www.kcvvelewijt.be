@@ -68,13 +68,12 @@ import {
   MatchbalBand,
   pickMatchbalBand,
   type MatchbalBandData,
-  deriveFirstTeamVM,
-  selectSeniorTeams,
   ClubshopBanner,
   IdentityBand,
   YouthBackdrop,
   YouthSection,
 } from "@/components/home";
+import { deriveFirstTeamVM, selectSeniorTeams } from "@/lib/utils/first-teams";
 import {
   EditorialHero,
   toEditorialHeroProps,

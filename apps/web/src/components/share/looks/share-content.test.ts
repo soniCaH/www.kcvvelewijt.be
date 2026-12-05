@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TOKENS } from "../constants";
+import { TOKENS } from "@/lib/og/share-tokens";
 import { EVENT_TYPE_FILL } from "@/components/event/event-type-style";
 import { buildMatchContent, eventColour, shareCover } from "./share-content";
 

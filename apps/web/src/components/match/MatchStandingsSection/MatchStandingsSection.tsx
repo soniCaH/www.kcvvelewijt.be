@@ -34,7 +34,7 @@ export interface MatchStandingsSectionAvailableProps extends MatchStandingsSecti
  *
  * A required, literal discriminant with no `entries` field at all — not an
  * optional `unavailable?: boolean` beside a populated `entries` — mirroring
- * `ScheduleMatch`/`ScheduleReservation` (`components/match/types.ts`): a
+ * `ScheduleMatch`/`ScheduleReservation` (`lib/utils/match-schedule.types.ts`): a
  * caller that has nothing to show has nothing to *construct* either, so
  * "unavailable but entries is populated" is a compile error instead of a
  * silently-dropped notice (#2576 review finding 6).

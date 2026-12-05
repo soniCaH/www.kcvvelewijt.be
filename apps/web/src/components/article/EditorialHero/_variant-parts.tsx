@@ -31,10 +31,8 @@ import { Crest, PageContainer } from "@/components/design-system";
 import { RoundAvatar } from "@/components/design-system/RoundAvatar";
 import { MatchStatusBadge } from "@/components/match/MatchStatusBadge";
 import type { ResolvedSubject } from "@/components/article/SubjectAttribution";
-import type {
-  ResolvedTransfer,
-  TransferFactValue,
-} from "@/components/article/blocks/TransferFact/types";
+import type { ResolvedTransfer } from "@/components/article/blocks/TransferFact/types";
+import type { TransferFactValue } from "@/lib/portable-text/transfer-fact.types";
 
 // ─── Interview ───────────────────────────────────────────────────────────────
 

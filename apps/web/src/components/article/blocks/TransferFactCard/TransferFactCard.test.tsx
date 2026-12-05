@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { TransferFactValue } from "../TransferFact/types";
+import type { TransferFactValue } from "@/lib/portable-text/transfer-fact.types";
 import { TransferFactCard } from "./TransferFactCard";
 
 const fact = (

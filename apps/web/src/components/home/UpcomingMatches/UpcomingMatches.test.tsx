@@ -12,7 +12,7 @@ import {
   mockUpcomingWithTournament,
 } from "./UpcomingMatches.mocks";
 import { trackEvent } from "@/lib/analytics/track-event";
-import type { UpcomingMatch } from "@/components/match/types";
+import type { UpcomingMatch } from "@/lib/utils/match-schedule.types";
 
 vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 

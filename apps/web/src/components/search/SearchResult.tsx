@@ -11,7 +11,7 @@
 import Link from "next/link";
 import { LinkPendingDots } from "@/components/design-system/LinkPendingDots";
 import { SanityImage } from "@/lib/image/sanity-image";
-import { SearchResult as SearchResultType } from "./SearchInterface";
+import type { SearchResult as SearchResultType } from "@/types/search";
 import { MonoLabel, StampBadge } from "@/components/design-system";
 import { toDisplayZone } from "@/lib/utils/dates";
 import { PRESS_DOWN_TRANSITION } from "@/components/design-system/press-down";

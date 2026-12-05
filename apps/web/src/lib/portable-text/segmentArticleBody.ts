@@ -1,5 +1,5 @@
 import type { PortableTextBlock } from "@portabletext/react";
-import type { TransferFactValue } from "@/components/article/blocks/TransferFact/types";
+import type { TransferFactValue } from "@/lib/portable-text/transfer-fact.types";
 import type { PortableTextBlockLike } from "./findPullquoteText";
 
 /**

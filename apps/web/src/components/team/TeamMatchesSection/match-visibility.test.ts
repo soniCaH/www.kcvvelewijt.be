@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { ScheduleRow } from "@/components/match/types";
+import type { ScheduleRow } from "@/lib/utils/match-schedule.types";
 import {
   findNextMatch,
   hasVisibleMatches,

@@ -10,7 +10,7 @@ vi.mock("@/lib/effect/runtime", () => ({
 
 // Passthrough: this module owns *which* match is picked, not how a Match is
 // reshaped into a ScheduleMatch — `transformMatchToSchedule` has its own tests.
-vi.mock("@/components/match/transform", () => ({
+vi.mock("@/lib/utils/match-schedule", () => ({
   transformMatchToSchedule: (m: { id: number; date: Date }) => ({
     id: m.id,
     date: m.date,

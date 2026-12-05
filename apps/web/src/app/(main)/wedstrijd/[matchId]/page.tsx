@@ -86,7 +86,7 @@ import {
 } from "@/components/design-system";
 import { RelatedRow } from "@/components/related/RelatedRow";
 import { mergeRelatedRow } from "@/components/related/mergeRelatedRow";
-import type { RelatedRowItem } from "@/components/related/types";
+import type { RelatedRowItem } from "@/lib/utils/related-content.types";
 import {
   matchArticlesToRelatedRow,
   mapGalleriesToRelatedRow,

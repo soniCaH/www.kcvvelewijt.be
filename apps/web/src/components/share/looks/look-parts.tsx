@@ -1,12 +1,12 @@
 import type React from "react";
 import { createContext, useContext } from "react";
+import { TOKENS } from "@/lib/og/share-tokens";
 import {
   BODY_FONT,
   DISPLAY_FONT,
   GRAIN_DATA_URL,
   KCVV_LOGO,
   MONO_FONT,
-  TOKENS,
 } from "../constants";
 import { SoccerBall } from "@/lib/icons.redesign";
 import { CardGraphic, CrestMatchup } from "../shared/ShareElements";

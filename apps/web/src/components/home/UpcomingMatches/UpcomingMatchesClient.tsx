@@ -17,7 +17,7 @@ import type {
   UpcomingReducedMatch,
   UpcomingReservation,
   UpcomingRow,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 import {
   trackAgendaCollapse,
   trackAgendaExpand,

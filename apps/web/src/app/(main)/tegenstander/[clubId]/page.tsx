@@ -34,8 +34,8 @@ import {
 } from "@/components/design-system";
 import { PageHero } from "@/components/layout/PageHero";
 import { TeamAgendaRow } from "@/components/team/TeamMatchesSection";
-import { transformMatchToSchedule } from "@/components/match";
-import { selectSeniorTeams } from "@/components/home";
+import { transformMatchToSchedule } from "@/lib/utils/match-schedule";
+import { selectSeniorTeams } from "@/lib/utils/first-teams";
 import { getResultColor } from "@/lib/utils/match-display";
 import { groupBySeason } from "@/lib/utils/season";
 import { OpponentSummaryCard } from "./OpponentSummaryCard";

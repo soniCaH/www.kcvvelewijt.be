@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TOKENS } from "../constants";
+import { TOKENS } from "@/lib/og/share-tokens";
 import {
   opponentName,
   overlayGradient,

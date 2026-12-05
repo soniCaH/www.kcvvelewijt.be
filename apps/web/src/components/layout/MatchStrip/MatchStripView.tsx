@@ -31,7 +31,7 @@ import type {
   ScheduleReservation,
   ScheduleRow,
   ScheduleTeam,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 
 const KCVV_LOGO_URL = "/images/logos/kcvv-logo.png";
 

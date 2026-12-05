@@ -8,7 +8,7 @@
 import type {
   SearchResult as SearchResultItem,
   SearchResultType,
-} from "./SearchInterface";
+} from "@/types/search";
 import { SearchResult } from "./SearchResult";
 import { SearchNoResultsCard } from "./SearchNoResultsCard";
 import { filterByActiveType } from "./search-filter-utils";

@@ -13,7 +13,7 @@ import { EditorialLink } from "@/components/design-system/EditorialLink";
 import { CalendarSubscribePanel } from "@/components/calendar/CalendarSubscribePanel";
 import { TeamAgendaRow } from "./TeamAgendaRow";
 import { findNextMatch, recentResults } from "./match-visibility";
-import type { ScheduleRow } from "@/components/match/types";
+import type { ScheduleRow } from "@/lib/utils/match-schedule.types";
 
 export interface TeamMatchesSectionProps {
   matches: readonly ScheduleRow[];

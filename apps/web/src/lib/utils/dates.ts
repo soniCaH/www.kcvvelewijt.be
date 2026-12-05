@@ -51,7 +51,7 @@ export const toDisplayZone = (date: Date | string): DateTime => {
  * the trip to the surface that renders it, and it does not: `ScheduleMatch`,
  * `UpcomingMatch` and `MatchHeroProps` would each have to adopt it,
  * `CalendarMatch` cannot — it carries its date as a `string` — and the very
- * first mapper drops it anyway (`components/match/transform.ts` assigns
+ * first mapper drops it anyway (`lib/utils/match-schedule.ts` assigns
  * `date: match.date` straight across, silently widening the brand away). So the
  * brand would guard the one place already holding the invariant and none of the
  * places that lose it. What holds it instead: two differently-*named* parses,

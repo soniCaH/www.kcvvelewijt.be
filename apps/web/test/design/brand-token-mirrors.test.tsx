@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { buildStrokeDataUrl } from "@/components/design-system/HighlighterStroke/strokes";
-import { TOKENS } from "@/components/share/constants";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { HighlighterStroke } from "@/components/design-system";
+import { TOKENS } from "@/lib/og/share-tokens";
 import { BRAND } from "@/lib/constants";
 
 /**
@@ -19,7 +21,7 @@ import { BRAND } from "@/lib/constants";
  * assertion — it spreads the /share palette rather than mirroring it.
  */
 const globalsCss = readFileSync(
-  join(__dirname, "..", "app", "globals.css"),
+  join(__dirname, "..", "..", "src", "app", "globals.css"),
   "utf8",
 );
 
@@ -41,9 +43,11 @@ describe("jersey-deep hex mirrors track globals.css", () => {
   });
 
   it("matches the highlighter stroke's url-encoded fill", () => {
-    expect(buildStrokeDataUrl("jersey-deep")).toContain(
-      `%23${jerseyDeep?.slice(1)}`,
-    );
+    expect(
+      renderToStaticMarkup(
+        <HighlighterStroke color="jersey-deep">x</HighlighterStroke>,
+      ),
+    ).toContain(`%23${jerseyDeep?.slice(1)}`);
   });
 
   it("matches the .prose-link marker baked into its data-URI SVG", () => {

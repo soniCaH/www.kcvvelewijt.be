@@ -68,7 +68,7 @@ export const CoatHero: Story = {
 /**
  * `garment="coat"` at card scale (#2485 / #2574) — the imageless-card
  * artefact a staff-document subject resolves to via
- * `@/lib/utils/card-subject-artefact`.
+ * `@/components/design-system/card-subject-artefact`.
  */
 export const CoatCard: Story = {
   args: { variant: "card", seed: "e5f6a7b8", garment: "coat" },

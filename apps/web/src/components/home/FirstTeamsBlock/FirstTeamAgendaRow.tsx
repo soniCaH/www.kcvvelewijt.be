@@ -1,7 +1,7 @@
 "use client";
 
 import { TeamAgendaRow } from "@/components/team/TeamMatchesSection/TeamAgendaRow";
-import type { ScheduleRow } from "@/components/match/types";
+import type { ScheduleRow } from "@/lib/utils/match-schedule.types";
 import {
   trackFirstTeamsCardClick,
   type FirstTeamsCardKind,

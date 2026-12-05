@@ -11,7 +11,7 @@
  *
  * Satori constraints worth knowing before editing:
  * - No CSS custom properties — colours are concrete literals mirroring the
- *   `@theme` block in `globals.css` (same reason `share/constants.ts` does it).
+ *   `@theme` block in `globals.css` (same reason `share-tokens.ts` does it).
  * - Fonts must be supplied as buffers. Freight is a Typekit face and cannot be
  *   self-hosted, so the card speaks in IBM Plex Mono — the one face in the
  *   approved set that is OFL-licensed and therefore embeddable. See DESIGN.md
@@ -23,7 +23,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { TOKENS as SHARE_TOKENS } from "@/components/share/constants";
+import { TOKENS as SHARE_TOKENS } from "@/lib/og/share-tokens";
 
 /**
  * Satori cannot read CSS custom properties, so the card needs concrete values.

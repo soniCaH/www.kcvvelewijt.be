@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { TOP_HEADING_LEVEL } from "@/components/article/ArticleBody";
+import { TOP_HEADING_LEVEL } from "@/components/article/heading-level";
 import {
   SubjectAvatar,
   SubjectAvatarCluster,

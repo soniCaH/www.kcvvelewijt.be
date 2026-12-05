@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils/cn";
 import { KCVV_CLUB_ID } from "@/lib/constants";
 import { reservationView } from "@/lib/utils/match-display";
 import { assertNever } from "@/lib/utils/assert-never";
-import type { MatchStatus } from "../types";
+import type { MatchStatus } from "@/lib/utils/match-schedule.types";
 import { MatchStatusBadge } from "../MatchStatusBadge";
 
 type MatchHeroKicker = "VOORBESCHOUWING" | "MATCHVERSLAG";

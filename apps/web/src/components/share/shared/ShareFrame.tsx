@@ -10,13 +10,8 @@ import React, {
   useRef,
 } from "react";
 import { wedstrijdZ, type BlockLayout } from "../looks/block-layout";
-import {
-  BODY_FONT,
-  GRAIN_DATA_URL,
-  KCVV_LOGO,
-  MONO_FONT,
-  TOKENS,
-} from "../constants";
+import { TOKENS } from "@/lib/og/share-tokens";
+import { BODY_FONT, GRAIN_DATA_URL, KCVV_LOGO, MONO_FONT } from "../constants";
 import {
   overlayGradient,
   resolvePalette,
