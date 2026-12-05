@@ -72,7 +72,7 @@ describe("getVisibleTeamPsdIds", () => {
     mockFetch.mockRejectedValueOnce(new Error("Network error"));
 
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         Effect.gen(function* () {
           const projection = yield* SanityProjection;
           return yield* projection.getVisibleTeamPsdIds();
@@ -80,9 +80,9 @@ describe("getVisibleTeamPsdIds", () => {
       ),
     );
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left).toBeInstanceOf(SanityQueryError);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure).toBeInstanceOf(SanityQueryError);
     }
   });
 });
@@ -139,7 +139,7 @@ describe("getPlayersImageState", () => {
     mockFetch.mockRejectedValueOnce(new Error("Network error"));
 
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         Effect.gen(function* () {
           const projection = yield* SanityProjection;
           return yield* projection.getPlayersImageState();
@@ -147,9 +147,9 @@ describe("getPlayersImageState", () => {
       ),
     );
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left).toBeInstanceOf(SanityQueryError);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure).toBeInstanceOf(SanityQueryError);
     }
   });
 });
@@ -372,14 +372,14 @@ describe("getStaffGaps", () => {
   it("fails with SanityQueryError on client error", async () => {
     mockFetch.mockRejectedValueOnce(new Error("boom"));
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         Effect.gen(function* () {
           const projection = yield* SanityProjection;
           return yield* projection.getStaffGaps();
         }).pipe(Effect.provide(makeTestLayer())),
       ),
     );
-    expect(result._tag).toBe("Left");
+    expect(result._tag).toBe("Failure");
   });
 });
 
@@ -515,7 +515,7 @@ describe("findDartsSignup", () => {
 describe("getFormRoutingConfig", () => {
   const get = () =>
     Effect.runPromise(
-      Effect.either(
+      Effect.result(
         Effect.provide(
           Effect.gen(function* () {
             const projection = yield* SanityProjection;
@@ -537,8 +537,8 @@ describe("getFormRoutingConfig", () => {
   it("returns the decoded config, null for a missing singleton", async () => {
     mockFetch.mockResolvedValueOnce(roles).mockResolvedValueOnce(null);
 
-    expect(await get()).toMatchObject({ _tag: "Right", right: roles });
-    expect(await get()).toMatchObject({ _tag: "Right", right: null });
+    expect(await get()).toMatchObject({ _tag: "Success", success: roles });
+    expect(await get()).toMatchObject({ _tag: "Success", success: null });
   });
 
   it("fails with SanityQueryError, never a TypeError, on a non-string role value", async () => {
@@ -549,11 +549,11 @@ describe("getFormRoutingConfig", () => {
 
     const result = await get();
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left).toBeInstanceOf(SanityQueryError);
-      expect(result.left.message).toContain("vrijwilliger");
-      expect(result.left.message).not.toContain("secret@example.com");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure).toBeInstanceOf(SanityQueryError);
+      expect(result.failure.message).toContain("vrijwilliger");
+      expect(result.failure.message).not.toContain("secret@example.com");
     }
   });
 });

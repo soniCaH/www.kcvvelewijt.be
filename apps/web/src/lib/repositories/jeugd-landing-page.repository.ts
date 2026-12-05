@@ -78,9 +78,10 @@ export interface JeugdLandingPageRepositoryInterface {
   >;
 }
 
-export class JeugdLandingPageRepository extends Context.Tag(
-  "JeugdLandingPageRepository",
-)<JeugdLandingPageRepository, JeugdLandingPageRepositoryInterface>() {}
+export class JeugdLandingPageRepository extends Context.Service<
+  JeugdLandingPageRepository,
+  JeugdLandingPageRepositoryInterface
+>()("JeugdLandingPageRepository") {}
 
 export const JeugdLandingPageRepositoryLive = Layer.succeed(
   JeugdLandingPageRepository,

@@ -143,9 +143,7 @@ describe("the native update script", () => {
   /** `vr:run:update`'s CI gate, run on its own — never the capture behind it. */
   const guard = () => {
     const { scripts } = S.decodeUnknownSync(
-      S.parseJson(
-        S.Struct({ scripts: S.Record({ key: S.String, value: S.String }) }),
-      ),
+      S.fromJsonString(S.Struct({ scripts: S.Record(S.String, S.String) })),
     )(readFileSync(join(dirname(SCRIPT), "..", "package.json"), "utf8"));
     const [gate] = scripts["vr:run:update"].split(
       "; node scripts/prefetch-typekit.mjs",

@@ -37,7 +37,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R07 | No `as unknown as` cast in story args. | `apps/web/CLAUDE.md:43` | ticket: #4007 |
 | R08 | A story title starts with `Foundation/`, `UI/`, `Features/<Domain>/`, `Layout/` or `Pages/`. | `apps/web/CLAUDE.md:49`, `apps/web/CLAUDE.md:59` | check: kcvv/story-title-group |
 | R09 | Never wrap `runPromise` in `try/catch` in a Server Component (two named exceptions). | `apps/web/CLAUDE.md:125` | ticket: #3977 |
-| R10 | Never a bare per-fetch `Effect.catchAll(() => Effect.succeed([]))`. | `apps/web/CLAUDE.md:127`, `docs/agents/code-patterns.md:17` | ticket: #3977 |
+| R10 | Never a bare per-fetch `Effect.catch(() => Effect.succeed([]))`. | `apps/web/CLAUDE.md:127`, `docs/agents/code-patterns.md:17` | ticket: #3977 |
 | R11 | No web-side data cache in front of a BFF read. | `apps/web/CLAUDE.md:128` | check: kcvv/no-unstable-cache |
 | R12 | A PSD id from a URL goes through `parsePsdId`, never `parseInt`. | `apps/web/CLAUDE.md:137` | check: kcvv/no-parse-int |
 | R13 | One function decides `kind`: `matchRowKind()`. Code that holds a raw match calls it; code that holds a view-model reads `.kind`. | `apps/web/CLAUDE.md:134`, `docs/domain-reference.md:65` | check: kcvv/no-match-row-kind-import |
@@ -204,7 +204,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R174 | Every schema, validator and preview file is exported by name from the schema barrel, and every schema is in `schemaTypes`. | `packages/sanity-schemas/CLAUDE.md:129`, `packages/sanity-schemas/CLAUDE.md:57`, `packages/sanity-schemas/CLAUDE.md:136` | check: scripts/check-code-rules.test.mjs::every schema, validator and preview file of the package is in the barrel |
 | R175 | A launcher card's `ui.description` is at most 100 characters and its `ui.icon` is a kebab-case name string. | `packages/sanity-studio/CLAUDE.md:59`, `packages/sanity-studio/CLAUDE.md:63` | check: packages/sanity-studio/src/prose-rules.test.ts::every launcher card has a description of at most 100 characters and a kebab-case icon (R175) |
 | R176 | A structure fragment file exports a single named function. | `packages/sanity-studio/CLAUDE.md:85` | check: packages/sanity-studio/src/prose-rules.test.ts::every structure fragment file exports a single named function (R176) |
-| R177 | Every HTTP error class has a runtime `HttpApiSchema.getStatusError` assertion. | `packages/api-contract/CLAUDE.md:48` | ticket: #3977 |
+| R177 | Every HTTP error class has a runtime assertion of the status `HttpApi.reflect` resolves for it (`{ httpApiStatus }`, never a bare `{ status }`). | `packages/api-contract/CLAUDE.md:48` | ticket: #3977 |
 | R178 | A commit body line never starts with `#`. | `.claude/CLAUDE.md:32` | ticket: #4009 |
 | R179 | An issue branch is `feat/issue-<N>` (the worktree script makes it). `research/<name>` and `prototype/<name>` are never merged. Bots use their own prefix. | parent `CLAUDE.md:13` | check: scripts/check-pr-rules.test.mjs::R179 an issue branch is feat/issue-N, and a bot uses its own prefix |
 | R180 | Dropped by #3959: blockers are native GitHub dependencies; `docs/agents/issue-tracker.md` loses its two "fall back to a `Blocked by` line" clauses. | parent `CLAUDE.md:29` | dropped: #3959 R180 (blockers are native GitHub dependencies) |

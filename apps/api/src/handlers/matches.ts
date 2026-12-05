@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { HttpApiBuilder } from "@effect/platform";
+import { HttpApiBuilder } from "effect/http-api";
 import {
   PsdApi,
   MatchesArray,
@@ -16,6 +16,7 @@ import { KvCacheService, TTL, TypedKvCache } from "../cache/kv-cache";
 import { WorkerEnvTag } from "../env";
 import { PsdGateService } from "../psd/gate";
 import { withErrorMapping } from "./error-mapping";
+import { asContractInstance } from "./contract-instance";
 
 const matchesCache = TypedKvCache(MatchesArray);
 const matchDetailCache = TypedKvCache(MatchDetail);
@@ -441,20 +442,34 @@ export const MatchesApiLive = HttpApiBuilder.group(
   "matches",
   (handlers) =>
     handlers
-      .handle("getMatchesByTeam", ({ path: { teamId } }) =>
-        withErrorMapping(getMatchesByTeamHandler(teamId)),
+      .handle("getMatchesByTeam", ({ params: { teamId } }) =>
+        withErrorMapping(getMatchesByTeamHandler(teamId)).pipe(
+          asContractInstance(MatchesArray),
+        ),
       )
-      .handle("getNextMatches", () => withErrorMapping(getNextMatchesHandler()))
+      .handle("getNextMatches", () =>
+        withErrorMapping(getNextMatchesHandler()).pipe(
+          asContractInstance(MatchesArray),
+        ),
+      )
       .handle("getMatchesWindow", () =>
-        withErrorMapping(getMatchesWindowHandler()),
+        withErrorMapping(getMatchesWindowHandler()).pipe(
+          asContractInstance(MatchesArray),
+        ),
       )
       .handle("getUpcomingMatches", () =>
-        withErrorMapping(getUpcomingMatchesHandler()),
+        withErrorMapping(getUpcomingMatchesHandler()).pipe(
+          asContractInstance(MatchesArray),
+        ),
       )
-      .handle("getMatchDetail", ({ path: { matchId } }) =>
-        withErrorMapping(getMatchDetailHandler(matchId)),
+      .handle("getMatchDetail", ({ params: { matchId } }) =>
+        withErrorMapping(getMatchDetailHandler(matchId)).pipe(
+          asContractInstance(MatchDetail),
+        ),
       )
-      .handle("getPlayerStats", ({ path: { memberId } }) =>
-        withErrorMapping(getPlayerStatsHandler(memberId)),
+      .handle("getPlayerStats", ({ params: { memberId } }) =>
+        withErrorMapping(getPlayerStatsHandler(memberId)).pipe(
+          asContractInstance(PlayerSeasonStats),
+        ),
       ),
 );

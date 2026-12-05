@@ -152,7 +152,7 @@ export const generateMetadata = async ({
 interface BffData {
   matches: readonly Match[];
   // Nullable (#2795): `null` means the ranking read failed *permanently* —
-  // specifically a `ParseError`/`HttpApiDecodeError`, a response this
+  // specifically a `SchemaError`, a response this
   // deploy can no longer decode — while the fixtures read fulfilled. A value
   // `deriveCompetitiveBlockState` reads into `ranking-unavailable`, never
   // `no-table`. A genuine "no table published yet" (including the BFF's own
@@ -163,7 +163,7 @@ interface BffData {
 }
 
 /**
- * Deliberately no plain `catch`/`catchAll` on either read (#2540 state 4 /
+ * Deliberately no plain `catch`/`catch` on either read (#2540 state 4 /
  * #2636 AC 4). A caught BFF failure would *succeed* — the empty render it
  * produces gets written into the 15-minute ISR cache like any other, so an
  * upstream blip on a Sunday afternoon would silently delete the league table
@@ -208,7 +208,7 @@ interface BffData {
  *   `psdTeamId`, a same-id 404 here overwhelmingly means "not published
  *   yet," so it degrades to `no-table`, never `ranking-unavailable` — the
  *   identical carve-out `/wedstrijd/[matchId]`'s `fetchStandings` makes
- *   (#2576/#2778). Only `ParseError`/`HttpApiDecodeError` — a response this
+ *   (#2576/#2778). Only `SchemaError` — a response this
  *   deploy genuinely cannot decode — still reach `degradeIfPermanent` and
  *   degrade to `null`.
  * - The **matches** read goes through `getTeamMatches`, whose channel is
@@ -225,7 +225,7 @@ interface BffData {
  * `degradeIfPermanent` is deliberately not universal (decided, not
  * outstanding — #2782). Four sites hand-spell a narrower version of this
  * split as a bare `Effect.catchTag("HttpNotFound", ...)`, catching only the
- * 404 case rather than the full three-tag permanent classifier: `app/
+ * 404 case rather than the full two-tag permanent classifier: `app/
  * sitemap.ts`, `(main)/share/page.tsx`, `(main)/tegenstander/[clubId]/
  * page.tsx`, and `(main)/wedstrijd/[matchId]/page.tsx`'s
  * `fetchMatchOrNotFound`. Converging any of them was considered and rejected
@@ -234,8 +234,8 @@ interface BffData {
  *
  * These four share the *decision* — stay narrow — not one single reason.
  * Two of them (`tegenstander`/`wedstrijd`) share this function's own ISR
- * rationale two paragraphs up: widening would let a `ParseError`/
- * `HttpApiDecodeError` stop throwing and get its degraded render written
+ * rationale two paragraphs up: widening would let a `SchemaError`
+ * stop throwing and get its degraded render written
  * into the ISR cache instead of leaving ISR to serve the last-good page
  * (itself only a fallback once a route has rendered successfully at least
  * once). `share` is `force-dynamic`, so that ISR rationale doesn't apply to

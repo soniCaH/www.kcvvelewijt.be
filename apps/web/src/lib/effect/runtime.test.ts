@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { Data, Effect, Runtime } from "effect";
+import { Data, Effect } from "effect";
 import { notFound, redirect } from "next/navigation";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { SanityReadError } from "@/lib/sanity/fetch-groq";
@@ -17,21 +17,25 @@ const { DYNAMIC_BAILOUT, connection } = vi.hoisted(() => {
 vi.mock("next/server", () => ({ connection }));
 
 /**
- * #3034 root cause: `Effect.runPromise` (and `ManagedRuntime.runPromise`,
- * which `runPromise` here wraps) never rejects with the error a defect threw
- * — it rejects with a brand-new `FiberFailureImpl` that copies only
+ * #3034 root cause (Effect 3): `Effect.runPromise` (and `ManagedRuntime.runPromise`,
+ * which `runPromise` here wraps) never rejected with the error a defect threw
+ * — it rejected with a brand-new `FiberFailureImpl` that copied only
  * `message`/`name`/`stack` from the underlying `Cause`. `notFound()`'s thrown
  * sentinel carries its HTTP status on a non-standard `.digest` property
  * (`next/dist/client/components/http-access-fallback` reads it via
- * `isHTTPAccessFallbackError`), which `FiberFailureImpl` drops on the floor.
+ * `isHTTPAccessFallbackError`), which `FiberFailureImpl` dropped on the floor.
  *
  * Every `Effect.catchTag("HttpNotFound", () => Effect.sync(() => notFound()))`
  * call site (`wedstrijd/[matchId]/page.tsx`, `ploegen/[slug]/wedstrijden/page.tsx`)
- * routes through this exact `runPromise`, so the page component's `await`
- * throws the digest-less wrapper instead of `notFound()`'s own error. Next's
- * `app-render.tsx` catch can no longer recognise it as `NEXT_HTTP_ERROR_FALLBACK`
- * and falls through to `res.statusCode = 500` — a real 500 for a route that
- * should 404 (soft or hard).
+ * routes through this exact `runPromise`. Its rejection must be `notFound()`'s
+ * own error, digest intact: Next's `app-render.tsx` catch recognises it as
+ * `NEXT_HTTP_ERROR_FALLBACK`, where anything else falls through to
+ * `res.statusCode = 500` — a real 500 for a route that should 404.
+ *
+ * Effect 4 rejects with the squashed cause itself (the first typed error, else
+ * the first defect), so a rejection is the very value that was thrown or
+ * failed: these tests pin that, and that `runPromise` still hands Next's own
+ * sentinels to `unstable_rethrow`.
  */
 describe("runPromise", () => {
   it("preserves notFound()'s digest through an Effect.sync throw (#3034)", async () => {
@@ -46,9 +50,8 @@ describe("runPromise", () => {
       (error: unknown) => error,
     );
 
-    // Not a FiberFailure any more for this one case — Next's own sentinel,
-    // digest intact, is what must reach `app-render.tsx`'s catch.
-    expect(Runtime.isFiberFailure(rejection)).toBe(false);
+    // Next's own sentinel, digest intact, is what must reach
+    // `app-render.tsx`'s catch.
     expect(rejection).toMatchObject({
       digest: expect.stringMatching(/^NEXT_HTTP_ERROR_FALLBACK;404/),
     });
@@ -68,7 +71,6 @@ describe("runPromise", () => {
       (error: unknown) => error,
     );
 
-    expect(Runtime.isFiberFailure(rejection)).toBe(false);
     expect(rejection).toMatchObject({
       digest: expect.stringMatching(/^NEXT_REDIRECT;/),
     });
@@ -85,12 +87,11 @@ describe("runPromise", () => {
     "GenuineFailureWithCause",
   )<{ readonly cause: unknown }> {}
 
-  it("still wraps a genuine (non-control-flow) failure as a FiberFailure, unchanged — even one shaped like SanityReadError (an Error subclass with its own .cause)", async () => {
-    const effect = Effect.fail(
-      new GenuineFailureWithCause({
-        cause: new Error("Sanity is unreachable"),
-      }),
-    ).pipe(Effect.orDie);
+  it("rejects a genuine (non-control-flow) failure with that failure itself, unchanged — even one shaped like SanityReadError (an Error subclass with its own .cause)", async () => {
+    const failure = new GenuineFailureWithCause({
+      cause: new Error("Sanity is unreachable"),
+    });
+    const effect = Effect.fail(failure).pipe(Effect.orDie);
 
     const rejection = await runPromise(effect).then(
       () => {
@@ -100,12 +101,12 @@ describe("runPromise", () => {
     );
 
     // Existing classification helpers (`isPermanentBffFailure`, this file's
-    // sibling test suites) all key off `Runtime.isFiberFailure` — a real bug
-    // must keep surfacing that way so those keep working and the route's
-    // error boundary (500) still fires for a genuine failure. The cause
-    // chain *was* walked (this error shape guarantees it) — it simply never
+    // sibling test suites) read the rejection's own `_tag` — a real bug must
+    // keep surfacing as itself so those keep working and the route's error
+    // boundary (500) still fires for a genuine failure. The cause chain
+    // *was* walked (this error shape guarantees it) — it simply never
     // bottomed out on one of Next's own signals, so nothing was rethrown.
-    expect(Runtime.isFiberFailure(rejection)).toBe(true);
+    expect(rejection).toBe(failure);
   });
 
   it("reclassifies a genuine error that WRAPS a notFound() sentinel as its own .cause — unstable_rethrow's documented cause-walk, not narrowed here (#3034 review findings 1/2)", async () => {
@@ -139,7 +140,6 @@ describe("runPromise", () => {
 
     // The outer `WrappingFailure` is discarded entirely — the sentinel
     // buried in its `.cause` is what actually gets re-thrown.
-    expect(Runtime.isFiberFailure(rejection)).toBe(false);
     expect(rejection).toBe(sentinel);
     expect(rejection).toMatchObject({
       digest: expect.stringMatching(/^NEXT_HTTP_ERROR_FALLBACK;404/),
@@ -159,9 +159,8 @@ describe("runPromise during `next build`", () => {
     connection.mockClear();
   });
 
-  const sanityDown = Effect.fail(
-    new SanityReadError({ cause: new Error("HTTP 503") }),
-  ).pipe(Effect.orDie);
+  const sanityFailure = new SanityReadError({ cause: new Error("HTTP 503") });
+  const sanityDown = Effect.fail(sanityFailure).pipe(Effect.orDie);
 
   const rejectionOf = (effect: Effect.Effect<unknown>) =>
     runPromise(effect).then(
@@ -179,27 +178,24 @@ describe("runPromise during `next build`", () => {
 
   it("leaves a permanent Sanity failure alone — an invalid GROQ query still fails the build", async () => {
     vi.stubEnv("NEXT_PHASE", PHASE_PRODUCTION_BUILD);
-    const invalidQuery = Effect.fail(
-      new SanityReadError({
-        cause: Object.assign(new Error("HTTP 400"), { statusCode: 400 }),
-      }),
-    ).pipe(Effect.orDie);
-    expect(Runtime.isFiberFailure(await rejectionOf(invalidQuery))).toBe(true);
+    const failure = new SanityReadError({
+      cause: Object.assign(new Error("HTTP 400"), { statusCode: 400 }),
+    });
+    const invalidQuery = Effect.fail(failure).pipe(Effect.orDie);
+    expect(await rejectionOf(invalidQuery)).toBe(failure);
     expect(connection).not.toHaveBeenCalled();
   });
 
   it("leaves a code defect alone — a red build still means the code is wrong", async () => {
     vi.stubEnv("NEXT_PHASE", PHASE_PRODUCTION_BUILD);
-    const rejection = await rejectionOf(
-      Effect.die(new TypeError("x is undefined")),
-    );
-    expect(Runtime.isFiberFailure(rejection)).toBe(true);
+    const defect = new TypeError("x is undefined");
+    expect(await rejectionOf(Effect.die(defect))).toBe(defect);
     expect(connection).not.toHaveBeenCalled();
   });
 
   it("leaves a Sanity read defect alone outside the build", async () => {
     vi.stubEnv("NEXT_PHASE", "");
-    expect(Runtime.isFiberFailure(await rejectionOf(sanityDown))).toBe(true);
+    expect(await rejectionOf(sanityDown)).toBe(sanityFailure);
     expect(connection).not.toHaveBeenCalled();
   });
 });

@@ -79,8 +79,8 @@ describe("fetchGroq", () => {
     const exit = await Effect.runPromiseExit(fetchGroq("*[_type=='x']"));
     expect(Exit.isFailure(exit)).toBe(true);
     if (!Exit.isFailure(exit)) return;
-    expect(Cause.isFailType(exit.cause)).toBe(true);
-    expect(Cause.isDieType(exit.cause)).toBe(false);
+    expect(Cause.hasFails(exit.cause)).toBe(true);
+    expect(Cause.hasDies(exit.cause)).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -119,8 +119,8 @@ describe("fetchGroq", () => {
       const exit = await Effect.runPromiseExit(fetchGroq("*[_type=='x']"));
       expect(Exit.isFailure(exit)).toBe(true);
       if (!Exit.isFailure(exit)) return;
-      expect(Cause.isFailType(exit.cause)).toBe(true);
-      expect(Cause.isDieType(exit.cause)).toBe(false);
+      expect(Cause.hasFails(exit.cause)).toBe(true);
+      expect(Cause.hasDies(exit.cause)).toBe(false);
     });
   });
 });

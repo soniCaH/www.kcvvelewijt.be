@@ -12,25 +12,17 @@ import { TEST_SECRET, signPayload } from "./test-helpers/webhook-signing";
 // gate-do.ts imports `cloudflare:workers`, which only workerd can load.
 vi.mock("./psd/gate-do", () => ({ PsdGate: class {} }));
 
-// Wraps the real web handler in a spy so a test can prove the app was (or
-// was never) reached, while the request still runs through real routing.
-const handlerSpy = vi.fn<(request: Request) => Promise<Response>>();
-vi.mock("@effect/platform", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@effect/platform")>();
-  return {
-    ...actual,
-    HttpApiBuilder: {
-      ...actual.HttpApiBuilder,
-      toWebHandler: (
-        ...args: Parameters<typeof actual.HttpApiBuilder.toWebHandler>
-      ) => {
-        const built = actual.HttpApiBuilder.toWebHandler(...args);
-        handlerSpy.mockImplementation(built.handler);
-        return { handler: handlerSpy, dispose: built.dispose };
-      },
-    },
-  };
-});
+// The app is "reached" when a request gets past the front door: the router (or
+// a handler) answers instead of the 401, and a KV read happens only then. A
+// refused request touches no binding at all.
+const kvReads = vi.fn<(key: string) => Promise<string | null>>(
+  async () => null,
+);
+const kv = {
+  get: kvReads,
+  put: async () => {},
+  delete: async () => {},
+} as unknown as KVNamespace;
 
 // Lets one test make the webhook handler throw; every other test runs the
 // real one.
@@ -64,6 +56,7 @@ const env = (overrides: Partial<TestEnv> = {}) =>
     BFF_SHARED_SECRET: SECRET,
     SANITY_WEBHOOK_SECRET: TEST_SECRET,
     SANITY_DATASET: "production",
+    PSD_CACHE: kv,
     ...overrides,
   });
 
@@ -81,7 +74,7 @@ beforeEach(() => {
 
 afterEach(() => {
   webhookOverride.fail = undefined;
-  handlerSpy.mockReset();
+  kvReads.mockClear();
   vi.restoreAllMocks();
 });
 
@@ -90,7 +83,7 @@ describe("worker fetch — BFF shared secret", () => {
     const res = await worker.fetch(get("/matches/next"), env(), ctx);
     expect(res.status).toBe(401);
     expect(await res.text()).toBe("Unauthorized");
-    expect(handlerSpy).not.toHaveBeenCalled();
+    expect(kvReads).not.toHaveBeenCalled();
   });
 
   it("refuses a wrong header with 401 before any service runs", async () => {
@@ -100,14 +93,52 @@ describe("worker fetch — BFF shared secret", () => {
       ctx,
     );
     expect(res.status).toBe(401);
-    expect(handlerSpy).not.toHaveBeenCalled();
+    expect(kvReads).not.toHaveBeenCalled();
   });
 
-  it("passes a request with the right header to the app unchanged", async () => {
-    const request = get("/no-such-route", { [BFF_KEY_HEADER]: SECRET });
-    const res = await worker.fetch(request, env(), ctx);
-    expect(handlerSpy).toHaveBeenCalledWith(request);
+  it("hands a request with the right header to the router: the same method, URL and headers", async () => {
+    // `/search` reads the visitor's IP header and keys its limiter on it, so the
+    // limiter's key proves the router saw this POST, its path and its header.
+    const limit = vi.fn(async () => ({ success: false }));
+    const res = await worker.fetch(
+      new Request("https://kcvv-api.workers.dev/search", {
+        method: "POST",
+        headers: {
+          [BFF_KEY_HEADER]: SECRET,
+          [CLIENT_IP_HEADER]: "203.0.113.9",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ query: "kantine" }),
+      }),
+      env({ SEARCH_IP_LIMITER: { limit } }),
+      ctx,
+    );
+    expect(res.status).toBe(429);
+    expect(limit).toHaveBeenCalledWith({ key: "ip:203.0.113.9" });
+  });
+
+  it("answers an unknown route with the router's 404, not the 401", async () => {
+    const res = await worker.fetch(
+      get("/no-such-route", { [BFF_KEY_HEADER]: SECRET }),
+      env(),
+      ctx,
+    );
     expect(res.status).toBe(404);
+  });
+
+  it("writes no request log line, not even for a refused request", async () => {
+    // Effect 4's router logs every request and the full decode error of a
+    // refused one unless told not to; the Worker has never logged either.
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    for (const path of ["/no-such-route", "/matches/abc", "/ranking/%20"]) {
+      await worker.fetch(get(path, { [BFF_KEY_HEADER]: SECRET }), env(), ctx);
+    }
+    const written = [...logSpy.mock.calls, ...infoSpy.mock.calls]
+      .flat()
+      .join(" ");
+    expect(written).not.toContain("Sent HTTP response");
+    expect(written).not.toContain("SchemaError");
   });
 
   it("refuses every request and logs an error when BFF_SHARED_SECRET is unset", async () => {
@@ -119,7 +150,7 @@ describe("worker fetch — BFF shared secret", () => {
       ctx,
     );
     expect(res.status).toBe(401);
-    expect(handlerSpy).not.toHaveBeenCalled();
+    expect(kvReads).not.toHaveBeenCalled();
     expect(logSpy.mock.calls.flat().join(" ")).toContain(
       "[auth] BFF_SHARED_SECRET not set — refusing all requests",
     );
@@ -157,7 +188,7 @@ describe("worker fetch — /webhooks/index is exempt and keeps its HMAC", () => 
       ctx,
     );
     expect(res.status).toBe(401);
-    expect(handlerSpy).not.toHaveBeenCalled();
+    expect(kvReads).not.toHaveBeenCalled();
   });
 
   it("lets a signed webhook past the shared-secret check without the header", async () => {
@@ -195,7 +226,7 @@ describe("worker fetch — /webhooks/darts-paid is exempt and keeps its HMAC (#3
     );
     expect(res.status).toBe(401);
     expect(await res.text()).toBe("Unauthorized");
-    expect(handlerSpy).not.toHaveBeenCalled();
+    expect(kvReads).not.toHaveBeenCalled();
   });
 
   it("lets a signed webhook past the shared-secret check without the header", async () => {
@@ -218,7 +249,7 @@ describe("worker fetch — /webhooks/darts-paid is exempt and keeps its HMAC (#3
       ok: true,
       action: "skipped_not_applicable",
     });
-    expect(handlerSpy).not.toHaveBeenCalled();
+    expect(kvReads).not.toHaveBeenCalled();
   });
 });
 
@@ -283,7 +314,7 @@ describe("worker fetch — /calendar redirects old subscribers (#3578)", () => {
     expect(res.headers.get("location")).toBe(
       "https://www.kcvvelewijt.be/api/calendar.ics?teamIds=1%2C2&side=home",
     );
-    expect(handlerSpy).not.toHaveBeenCalled();
+    expect(kvReads).not.toHaveBeenCalled();
   });
 
   it("sends no teamIds without teams (the all-teams feed)", async () => {
@@ -306,7 +337,7 @@ describe("worker fetch — /calendar redirects old subscribers (#3578)", () => {
     const res = await worker.fetch(calendar("?teams=1", "POST"), env(), ctx);
     expect(res.status).toBe(401);
     expect(res.headers.get("location")).toBeNull();
-    expect(handlerSpy).not.toHaveBeenCalled();
+    expect(kvReads).not.toHaveBeenCalled();
   });
 });
 
@@ -368,4 +399,72 @@ describe("worker fetch — /search per-visitor limit (#3468)", () => {
     });
     expect(limit).toHaveBeenCalledWith({ key: "ip:198.51.100.4" });
   });
+});
+
+describe("worker fetch — the env's vars reach a read inside a handler", () => {
+  // PSD config is read per call inside `PsdService`, not while the layer is
+  // built. Effect 4 gives a config provider only to what the layer it rides in
+  // outputs, so the app layer must merge the env layer in (`provideMerge`).
+  it("calls PSD with the key that is on env", async () => {
+    const psd = vi.fn(
+      async (_url: unknown, _init?: RequestInit) =>
+        new Response("", { status: 503 }),
+    );
+    vi.stubGlobal("fetch", psd);
+
+    await worker.fetch(
+      get("/matches/1", { [BFF_KEY_HEADER]: SECRET }),
+      env({ PSD_API_KEY: "key-from-env" }),
+      ctx,
+    );
+
+    const init = psd.mock.calls[0]?.[1] as RequestInit | undefined;
+    expect((init?.headers as Record<string, string>)["x-api-key"]).toBe(
+      "key-from-env",
+    );
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("worker fetch — a request builds the service layers once", () => {
+  // `KvCacheLive` reads `env.PSD_CACHE` when it is built, and every other
+  // service layer sits in the same composed layer, so one build of it is one
+  // build of each. A read of the property is a build, unless it is the config
+  // provider enumerating `env` or a KV call.
+  it.each(["/ranking/1", "/matches/next"])(
+    "%s: one build of KvCacheLive and so of the layers around it",
+    async (path) => {
+      const seen = { propReads: 0, enumerations: 0, kvCalls: 0 };
+      const kvCall = async <T>(value: T) => {
+        seen.kvCalls++;
+        return value;
+      };
+      const counting = {
+        get: () => kvCall(null),
+        put: () => kvCall(undefined),
+        delete: () => kvCall(undefined),
+        list: () => kvCall({ keys: [], list_complete: true }),
+      } as unknown as KVNamespace;
+      const counted = new Proxy(env({ PSD_CACHE: counting }), {
+        get: (target, key, receiver) => {
+          if (key === "PSD_CACHE") seen.propReads++;
+          return Reflect.get(target, key, receiver);
+        },
+        ownKeys: (target) => {
+          seen.enumerations++;
+          return Reflect.ownKeys(target);
+        },
+      });
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response("", { status: 503 })),
+      );
+
+      await worker.fetch(get(path, { [BFF_KEY_HEADER]: SECRET }), counted, ctx);
+      vi.unstubAllGlobals();
+
+      expect(seen.kvCalls).toBeGreaterThan(0);
+      expect(seen.propReads - seen.enumerations - seen.kvCalls).toBe(1);
+    },
+  );
 });

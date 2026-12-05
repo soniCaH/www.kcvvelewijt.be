@@ -54,7 +54,7 @@ const Image = async ({ params }: ImageProps) => {
   // An OG route has no error boundary to bubble into — a throw here serves a
   // broken image to every social crawler, so it degrades to the club card.
   // `TeamRepository.findBySlug` carries a typed `SanityReadError` (#2864), so
-  // the guard must be `degradeSection` — a plain `Effect.catchAll` would only
+  // the guard must be `degradeSection` — a plain `Effect.catch` would only
   // catch that channel, not a stray defect elsewhere in the same
   // `Effect.gen`.
   const card = await runPromise(

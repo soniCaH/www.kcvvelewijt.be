@@ -121,7 +121,7 @@ describe("runBirthdayPost", () => {
       Effect.succeed([person("An Smet", "2012-10-22", "U15")]),
     );
     const promise = Effect.runPromise(
-      Effect.either(
+      Effect.result(
         runBirthdayPost(new Date(now)).pipe(
           Effect.provide(
             Layer.merge(
@@ -142,7 +142,7 @@ describe("runBirthdayPost", () => {
     const fetchMock = vi.fn(async () => new Response("ok", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const { promise } = run(WEBHOOK, "2026-10-22T07:00:00Z");
-    expect((await promise)._tag).toBe("Right");
+    expect((await promise)._tag).toBe("Success");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(fetchMock.mock.calls[0])).toContain("An Smet");
   });
@@ -154,7 +154,7 @@ describe("runBirthdayPost", () => {
       undefined,
       "2026-10-22T07:00:00Z",
     );
-    expect((await promise)._tag).toBe("Right");
+    expect((await promise)._tag).toBe("Success");
     expect(getBirthdayPeople).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -163,7 +163,7 @@ describe("runBirthdayPost", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const { promise } = run(WEBHOOK, "2026-10-21T07:00:00Z");
-    expect((await promise)._tag).toBe("Right");
+    expect((await promise)._tag).toBe("Success");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -174,6 +174,6 @@ describe("runBirthdayPost", () => {
       vi.fn(async () => new Response("no", { status: 500 })),
     );
     const { promise } = run(WEBHOOK, "2026-10-22T07:00:00Z");
-    expect((await promise)._tag).toBe("Left");
+    expect((await promise)._tag).toBe("Failure");
   });
 });

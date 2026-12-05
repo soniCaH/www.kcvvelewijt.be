@@ -1,4 +1,4 @@
-import { Either, Schema as S } from "effect";
+import { Result, Schema as S, Struct } from "effect";
 import { HttpBadRequest } from "@kcvv/api-contract";
 
 /**
@@ -13,9 +13,9 @@ import { HttpBadRequest } from "@kcvv/api-contract";
 const FormRefusal = S.Struct({
   ...HttpBadRequest.fields,
   error: S.optional(S.String),
-}).pipe(S.omit("_tag"));
+}).mapFields(Struct.omit(["_tag"]));
 
-const decodeRefusal = S.decodeUnknownEither(FormRefusal);
+const decodeRefusal = S.decodeUnknownResult(FormRefusal);
 
 /**
  * Decodes a form POST's parsed body (`await response.json().catch(() => null)`)
@@ -23,10 +23,10 @@ const decodeRefusal = S.decodeUnknownEither(FormRefusal);
  * `undefined` when the body does not match it, so a body that matches neither
  * reads as the generic error the forms already show. Never throws.
  */
-export const makeFormBodyDecoder = <A, I>(success: S.Schema<A, I>) => {
-  const decodeSuccess = S.decodeUnknownEither(success);
+export const makeFormBodyDecoder = <A, I>(success: S.Codec<A, I>) => {
+  const decodeSuccess = S.decodeUnknownResult(success);
   return (body: unknown) => ({
-    success: Either.getOrUndefined(decodeSuccess(body)),
-    refusal: Either.getOrUndefined(decodeRefusal(body)),
+    success: Result.getOrUndefined(decodeSuccess(body)),
+    refusal: Result.getOrUndefined(decodeRefusal(body)),
   });
 };

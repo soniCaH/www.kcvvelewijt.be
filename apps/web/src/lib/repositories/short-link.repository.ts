@@ -23,10 +23,10 @@ export interface ShortLinkRepositoryInterface {
   readonly findAll: () => Effect.Effect<ShortLinkVM[], SanityReadError>;
 }
 
-export class ShortLinkRepository extends Context.Tag("ShortLinkRepository")<
+export class ShortLinkRepository extends Context.Service<
   ShortLinkRepository,
   ShortLinkRepositoryInterface
->() {}
+>()("ShortLinkRepository") {}
 
 export const ShortLinkRepositoryLive = Layer.succeed(ShortLinkRepository, {
   findAll: () =>

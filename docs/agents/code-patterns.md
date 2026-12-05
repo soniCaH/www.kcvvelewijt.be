@@ -4,7 +4,7 @@ KCVV-only notes kept from the retired `design-an-interface` and `triage-issue` c
 
 ## Interface patterns
 
-- **Effect services.** A service is a `Context.Tag` class with its interface beside it, for example `KvCacheService` (`apps/api/src/cache/kv-cache.ts`) and `EmailTransport` (`apps/api/src/email/resend.ts`). Errors are tagged and typed in the Effect's error channel: no `Promise` in the interface, no `throw`. Mirror a peer before writing a new one.
+- **Effect services.** A service is a `Context.Service` class with its interface beside it, for example `KvCacheService` (`apps/api/src/cache/kv-cache.ts`) and `EmailTransport` (`apps/api/src/email/resend.ts`). Errors are tagged and typed in the Effect's error channel: no `Promise` in the interface, no `throw`. Mirror a peer before writing a new one.
 - **HttpApi groups.** Endpoints live in `packages/api-contract/src/`, grouped by domain. Add only what `apps/api` actually serves; never an endpoint "for later". Conventions: `packages/api-contract/CLAUDE.md`.
 
 ## Debugging gotchas

@@ -2,7 +2,7 @@
  * A failed tag-list read must degrade to an empty page, not throw (#2863).
  *
  * `ArticleRepository.findTags` is a Sanity read, typed `Effect<A,
- * SanityReadError>` (#2864, `lib/sanity/fetch-groq.ts`). An `Effect.catchAll`
+ * SanityReadError>` (#2864, `lib/sanity/fetch-groq.ts`). An `Effect.catch`
  * on it would catch that typed channel but not a stray defect elsewhere in
  * the same `Effect.gen`; only a cause-aware guard (`degradeSection`) covers
  * both. The tag list is a filter facet, not the page's subject (the article

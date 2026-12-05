@@ -190,7 +190,7 @@ describe("handleSearch", () => {
 
   it("propagates EmbeddingError when embed fails", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         handleSearch({ query: "test", limit: 5 }).pipe(
           Effect.provide(
             Layer.succeed(EmbeddingService, {
@@ -205,15 +205,15 @@ describe("handleSearch", () => {
         ),
       ),
     );
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("EmbeddingError");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("EmbeddingError");
     }
   });
 
   it("propagates VectorizeError when query fails", async () => {
     const result = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         handleSearch({ query: "test", limit: 5 }).pipe(
           Effect.provide(Layer.succeed(EmbeddingService, makeEmbeddingMock())),
           Effect.provide(
@@ -229,9 +229,9 @@ describe("handleSearch", () => {
         ),
       ),
     );
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("VectorizeError");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("VectorizeError");
     }
   });
 

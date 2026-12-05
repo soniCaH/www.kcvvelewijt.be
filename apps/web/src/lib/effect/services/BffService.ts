@@ -1,12 +1,18 @@
-import { Context, Effect, Layer, type Cause } from "effect";
 import {
-  HttpApiClient,
+  Context,
+  Effect,
+  Layer,
+  Schema,
+  SchemaIssue,
+  type Cause,
+} from "effect";
+import {
   FetchHttpClient,
   HttpClient,
   HttpClientRequest,
-} from "@effect/platform";
-import type { HttpApiError, HttpClientError } from "@effect/platform";
-import type { ParseError } from "effect/ParseResult";
+  HttpClientError,
+} from "effect/http";
+import { HttpApiClient } from "effect/http-api";
 import {
   PsdApi,
   type Match,
@@ -25,14 +31,13 @@ import { readBffEnvOrThrow } from "@/lib/env/server";
 
 export type BffError =
   | HttpClientError.HttpClientError
-  | ParseError
-  | HttpApiError.HttpApiDecodeError
-  | Cause.TimeoutException
+  | Schema.SchemaError
+  | Cause.TimeoutError
   | HttpServiceUnavailable
   | HttpBadGateway
   | HttpNotFound;
 
-export class BffService extends Context.Tag("BffService")<
+export class BffService extends Context.Service<
   BffService,
   {
     getMatches: (teamId: number) => Effect.Effect<readonly Match[], BffError>;
@@ -55,9 +60,25 @@ export class BffService extends Context.Tag("BffService")<
       memberId: number,
     ) => Effect.Effect<PlayerSeasonStats, BffError>;
   }
->() {}
+>()("BffService") {}
 
 const DEFAULT_TIMEOUT = "30 seconds";
+
+/** The worker's empty 400 means it refused our request: a retry cannot help, so it is permanent. */
+const refusedRequestIsPermanent = <A, R>(
+  self: Effect.Effect<A, BffError, R>,
+): Effect.Effect<A, BffError, R> =>
+  Effect.mapError(self, (error) =>
+    HttpClientError.isHttpClientError(error) &&
+    error.reason._tag === "StatusCodeError" &&
+    error.reason.response.status === 400
+      ? new Schema.SchemaError(
+          new SchemaIssue.InvalidValue({
+            message: "the BFF refused the request with a 400",
+          }),
+        )
+      : error,
+  );
 
 /**
  * One `Effect.all` concurrency for every per-team BFF fan-out (`/kalender`,
@@ -97,7 +118,7 @@ export const BffServiceLive = Layer.effect(
       baseUrl: bffUrl,
       // #2924: a declared-error-status response whose body isn't this BFF's
       // own error shape (a stale/misconfigured worker) must classify as
-      // transient, not decode-fail into a permanent ParseError. See
+      // transient, not decode-fail into a permanent SchemaError. See
       // guard-declared-error-body.ts for the full reasoning.
       transformClient: (client) =>
         guardDeclaredErrorBody(client).pipe(
@@ -107,38 +128,40 @@ export const BffServiceLive = Layer.effect(
     return {
       getMatches: (teamId: number) =>
         client.matches
-          .getMatchesByTeam({ path: { teamId } })
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .getMatchesByTeam({ params: { teamId } })
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getNextMatches: () =>
-        client.matches.getNextMatches({}).pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+        client.matches
+          .getNextMatches({})
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getMatchesWindow: () =>
         client.matches
           .getMatchesWindow({})
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getUpcomingMatches: () =>
         client.matches
           .getUpcomingMatches({})
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getMatchDetail: (matchId: number) =>
         client.matches
-          .getMatchDetail({ path: { matchId } })
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .getMatchDetail({ params: { matchId } })
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getRanking: (teamId: number) =>
         client.ranking
-          .getRanking({ path: { teamId } })
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .getRanking({ params: { teamId } })
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getRelated: (id: string, limit?: number) =>
         client.related
-          .getRelated({ urlParams: { id, limit } })
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .getRelated({ query: { id, limit } })
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getOpponentHistory: (teamId: number, clubId: number) =>
         client.opponent
-          .getOpponentHistory({ path: { teamId, clubId } })
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .getOpponentHistory({ params: { teamId, clubId } })
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getPlayerStats: (memberId: number) =>
         client.matches
-          .getPlayerStats({ path: { memberId } })
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .getPlayerStats({ params: { memberId } })
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
     };
   }),
 ).pipe(Layer.provide(FetchHttpClient.layer));

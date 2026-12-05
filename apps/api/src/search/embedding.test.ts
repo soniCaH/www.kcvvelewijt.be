@@ -28,7 +28,7 @@ const makeEnvLayer = (ai: Ai) => {
 describe("EmbeddingService", () => {
   it("returns a 1024-dimensional float array", async () => {
     const layer = EmbeddingServiceLive.pipe(
-      Layer.provide(makeEnvLayer(makeAiMock())),
+      Layer.provideMerge(makeEnvLayer(makeAiMock())),
     );
 
     const result = await Effect.runPromise(
@@ -47,16 +47,16 @@ describe("EmbeddingService", () => {
       throw new Error("AI unavailable");
     });
     const layer = EmbeddingServiceLive.pipe(
-      Layer.provide(makeEnvLayer(failingAi)),
+      Layer.provideMerge(makeEnvLayer(failingAi)),
     );
 
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const svc = yield* EmbeddingService;
-        return yield* svc.embed("test").pipe(Effect.either);
+        return yield* svc.embed("test").pipe(Effect.result);
       }).pipe(Effect.provide(layer)),
     );
 
-    expect(result._tag).toBe("Left");
+    expect(result._tag).toBe("Failure");
   });
 });

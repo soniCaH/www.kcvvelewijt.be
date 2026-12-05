@@ -1,5 +1,5 @@
 import "server-only";
-import { Either, ParseResult, Schema as S } from "effect";
+import { Result, SchemaIssue, Schema as S } from "effect";
 
 /**
  * The only place the server reads `process.env` (#3879); ESLint bans it in the
@@ -14,7 +14,7 @@ import { Either, ParseResult, Schema as S } from "effect";
  */
 
 /** A string that is present and not blank; the decoded value is trimmed. */
-const Required = S.Trim.pipe(S.nonEmptyString());
+const Required = S.Trim.pipe(S.check(S.isNonEmpty()));
 
 const BffEnv = S.Struct({
   KCVV_API_URL: Required,
@@ -37,7 +37,7 @@ const OptionalEnv = S.Struct({
   NEXT_PHASE: S.optional(S.String),
 });
 
-const decodeBffEnv = S.decodeUnknownEither(BffEnv);
+const decodeBffEnv = S.decodeUnknownResult(BffEnv);
 const bffSlot: {
   url?: string;
   secret?: string;
@@ -72,7 +72,7 @@ const decodeOptionalEnv = S.decodeUnknownSync(OptionalEnv);
 /** The optional server vars: GA4, search debug, the read token, the build phase. */
 export const readOptionalServerEnv = () => decodeOptionalEnv(process.env);
 
-const decodeSanityEnv = S.decodeUnknownEither(SanityEnv);
+const decodeSanityEnv = S.decodeUnknownResult(SanityEnv);
 
 /**
  * The Sanity project id (required) and dataset. Next inlines a `NEXT_PUBLIC_*`
@@ -86,9 +86,10 @@ const readSanityEnv = () =>
   });
 
 /** The decoded group, or a throw that names the first missing or blank var. */
-const orThrow = <A>(result: Either.Either<A, ParseResult.ParseError>): A =>
-  Either.getOrThrowWith(result, (error) => {
-    const name = ParseResult.ArrayFormatter.formatErrorSync(error)[0]?.path[0];
+const orThrow = <A>(result: Result.Result<A, S.SchemaError>): A =>
+  Result.getOrThrowWith(result, (error) => {
+    const name = SchemaIssue.makeFormatterStandardSchemaV1()(error.issue)
+      .issues[0]?.path?.[0];
     return new Error(
       `${String(name)} is not set — add it to .env.local before starting the app`,
     );

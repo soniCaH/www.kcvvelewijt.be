@@ -89,10 +89,10 @@ export interface FormRoutingRepositoryInterface {
   >;
 }
 
-export class FormRoutingRepository extends Context.Tag("FormRoutingRepository")<
+export class FormRoutingRepository extends Context.Service<
   FormRoutingRepository,
   FormRoutingRepositoryInterface
->() {}
+>()("FormRoutingRepository") {}
 
 export const FormRoutingRepositoryLive = Layer.succeed(FormRoutingRepository, {
   getContacts: () =>

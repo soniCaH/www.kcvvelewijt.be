@@ -9,15 +9,47 @@ Consult this when working with Sanity, the BFF, Effect patterns, or the api-cont
 
 ## Stack Quick Reference
 
-| Concern            | Location                                         | Pattern                                                                 |
-| ------------------ | ------------------------------------------------ | ----------------------------------------------------------------------- |
-| Sanity reads       | `apps/web/src/lib/repositories/*.repository.ts`  | `defineQuery` + `fetchGroq` (`lib/sanity/fetch-groq.ts`), `Context.Tag` |
-| Effect schemas     | `packages/api-contract/src/schemas/`             | `Schema as S` from `effect`, never `S.Unknown`                          |
-| API definition     | `packages/api-contract/src/api/`                 | `@effect/platform` `HttpApiGroup` / `HttpApiEndpoint`, merged `PsdApi`  |
-| BFF handlers       | `apps/api/src/handlers/`                         | `HttpApiBuilder` on Cloudflare Workers, KV via `TypedKvCache`           |
-| Web BFF client     | `apps/web/src/lib/effect/services/BffService.ts` | `HttpApiClient.make(PsdApi)`                                            |
-| Web Effect runtime | `apps/web/src/lib/effect/runtime.ts`             | `runPromise` — error channel must be `never`                            |
-| Studio schemas     | `packages/sanity-schemas/src/`                   | Sanity schema definitions (shared by both studios)                      |
+| Concern            | Location                                         | Pattern                                                                     |
+| ------------------ | ------------------------------------------------ | --------------------------------------------------------------------------- |
+| Sanity reads       | `apps/web/src/lib/repositories/*.repository.ts`  | `defineQuery` + `fetchGroq` (`lib/sanity/fetch-groq.ts`), `Context.Service` |
+| Effect schemas     | `packages/api-contract/src/schemas/`             | `Schema as S` from `effect`, never `S.Unknown`                              |
+| API definition     | `packages/api-contract/src/api/`                 | `effect/http-api` `HttpApiGroup` / `HttpApiEndpoint`, merged `PsdApi`       |
+| BFF handlers       | `apps/api/src/handlers/`                         | `HttpApiBuilder` (`effect/http-api`) on Workers, KV via `TypedKvCache`      |
+| Web BFF client     | `apps/web/src/lib/effect/services/BffService.ts` | `HttpApiClient.make(PsdApi)`                                                |
+| Web Effect runtime | `apps/web/src/lib/effect/runtime.ts`             | `runPromise` — error channel must be `never`                                |
+| Studio schemas     | `packages/sanity-schemas/src/`                   | Sanity schema definitions (shared by both studios)                          |
+
+## Effect 4
+
+The whole repo is on `effect` 4.x (`apps/api`, `apps/web`, `packages/api-contract`; the pin is in each `package.json`). `@effect/platform` is gone: HTTP comes from `effect/http` (`HttpClient`, `HttpRouter`, `HttpServer`, `FetchHttpClient`, `HttpServerRequest`) and `effect/http-api` (`HttpApi`, `HttpApiGroup`, `HttpApiEndpoint`, `HttpApiBuilder`, `HttpApiClient`, `HttpApiSchema`). Read the upstream migration guide (`MIGRATION.md` and `migration/*.md` in `Effect-TS/effect`) before you guess a name. The renames this repo met:
+
+| Effect 3                                                     | Effect 4                                                                             |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `Context.Tag("X")<X, I>()`                                   | `Context.Service<X, I>()("X")`                                                       |
+| `Effect.catchAll`, `catchAllCause`                           | `Effect.catch`, `catchCause`                                                         |
+| `Effect.either`, `Either.isLeft` / `.left`                   | `Effect.result`, `Result.isFailure` / `.failure` (`.success` for `.right`)           |
+| `S.parseJson(s)`, `S.decodeUnknown(s)`                       | `S.fromJsonString(s)`, `S.decodeUnknownEffect(s)`                                    |
+| `S.Literal("a", "b")`, `S.Union(a, b)`                       | `S.Literals(["a", "b"])`, `S.Union([a, b])`                                          |
+| `S.minLength(1)`, `S.int()`                                  | `S.check(S.isMinLength(1))`, `S.check(S.isInt())`                                    |
+| `S.Record({ key, value })`, `S.mutable(r)`                   | `S.Record(key, value)`, `S.mutableKey(value)`                                        |
+| `ParseResult.ParseError`                                     | `S.SchemaError`                                                                      |
+| `Layer.setConfigProvider(p)`, `Effect.withConfigProvider(p)` | `ConfigProvider.layer(p)`, `Effect.provideService(ConfigProvider.ConfigProvider, p)` |
+| `HttpApiEndpoint.get(...).setPath(...).addSuccess(...)`      | one options object: `{ params, query, payload, success, error }`                     |
+| `({ path, urlParams })` in a handler or client call          | `({ params, query })`                                                                |
+| `HttpApiSchema.annotations({ status })`                      | `{ httpApiStatus }` on the class (a bare `{ status }` is inert)                      |
+
+What compiles and then bites (each has a test):
+
+- **A handler answers with an instance.** The server encodes the answer with the contract schema, and an `S.Class` schema accepts only an instance; the PSD transforms build plain objects. Every `.handle(...)` pipes through `asContractInstance(<success schema>)` (`apps/api/src/handlers/contract-instance.ts`); `handlers/tests/cold-cache.test.ts` runs all 14 endpoints on an empty KV. Gone with the move to `S.Struct` (#3978).
+- **A config provider reaches only what its layer outputs.** Config is read per call inside services, so every Worker entry point merges the env layer with `Layer.provideMerge(WorkerEnvLive(env))`; `Layer.provide` would hand it to the layer build only. A new entry point needs its own test (`index.test.ts`, `index.scheduled.test.ts`, `psd/tests/background-live.test.ts`).
+- **Handlers' services are per-request requirements.** `apps/api/src/index.ts` gives the service layers to the router with `HttpRouter.provideRequest`.
+- **A path id is `PathId`** (`schemas/common.ts`): `S.NumberFromString` reads `""` and `" "` as `0` and `"1e3"` as 1000.
+- **`S.Date` is "already a `Date`"**; the string form is `S.DateFromString`.
+- **`Effect.partition` returns `[passes, fails]`**, the reverse of Effect 3.
+- **`ConfigProvider.fromUnknown` reads `""` as missing** unless `preserveEmptyStrings` is set (`workerConfigProvider` sets it).
+- **A rejected `runPromise` carries the failure itself**, not a `FiberFailure`: read its `_tag` directly (`isPermanentBffFailure`).
+- **A refused request gets an empty 400**, a POST that is not JSON a 415, and `null` for an optional field reads as absent (`apps/api/CLAUDE.md`). The web reads the empty 400 as permanent (`refusedRequestIsPermanent` in `BffService.ts`), as it read the old JSON 400.
+- **`HttpRouter.toWebHandler` logs every request unless `{ disableLogger: true }`** (`apps/api/src/index.ts`).
 
 ## Sanity Reads
 
@@ -43,7 +75,7 @@ findBySlug: (slug) =>
 
 - **Section read** (the page survives without it): `degradeSection(effect, fallback, note)` from `lib/effect/degrade.ts`. Use `degradeSectionFlagged` when the fallback value (e.g. `null`) is also a real result.
 - **Subject read** (the page is about it): `Effect.orDie` with a one-line reason — a failure goes to the global boundary.
-- **BFF call**: classify first, not `degradeSection`. `degradeIfPermanent` (`lib/effect/degrade-if-permanent.ts`) degrades only the permanent tags in `PERMANENT_BFF_TAGS` (`HttpNotFound`, `ParseError`, `HttpApiDecodeError`). A transient failure (timeout, 502/503) still rejects, so ISR serves the last good page instead of caching the fallback. Once the read is already a rejected `Promise`, classify with `isPermanentBffFailure` (`lib/effect/classify-bff-failure.ts`).
+- **BFF call**: classify first, not `degradeSection`. `degradeIfPermanent` (`lib/effect/degrade-if-permanent.ts`) degrades only the permanent tags in `PERMANENT_BFF_TAGS` (`HttpNotFound`, `SchemaError`). A transient failure (timeout, 502/503, any `HttpClientError`, whatever its `reason`) still rejects, so ISR serves the last good page instead of caching the fallback. Once the read is already a rejected `Promise`, classify with `isPermanentBffFailure` (`lib/effect/classify-bff-failure.ts`).
 
 ```typescript
 import { runPromise } from "@/lib/effect/runtime";

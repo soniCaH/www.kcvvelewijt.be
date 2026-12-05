@@ -78,8 +78,6 @@ minimumReleaseAgeExclude:
   - "@commitlint/config-conventional@21.2.4"
   # Renovate security update: turbo@2.11.10 || 2.11.11 || 2.11.13
   - turbo@2.11.10 || 2.11.11 || 2.11.13
-  # Renovate security update: effect@3.22.4 || 3.22.5
-  - effect@3.22.4 || 3.22.5
   # Renovate security update: ical-generator@11.1.2 || 11.1.3 || 11.1.4
   - ical-generator@11.1.2 || 11.1.3 || 11.1.4
   # Renovate security update: next@16.4.3 || 16.4.5 || 16.4.6

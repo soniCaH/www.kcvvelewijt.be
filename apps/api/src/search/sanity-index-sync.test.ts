@@ -84,7 +84,9 @@ const makeEnvLayer = (overrides: Partial<TestEnv> = {}) => {
   // runSanityIndexSync reads/writes its manifest through KvCacheService's
   // durable operations now (#2873) — merged in (not just provided) so it
   // also satisfies KvCacheLive's own WorkerEnvTag requirement below.
-  return Layer.mergeAll(KvCacheLive, envLayer).pipe(Layer.provide(envLayer));
+  return Layer.mergeAll(KvCacheLive, envLayer).pipe(
+    Layer.provideMerge(envLayer),
+  );
 };
 
 const makeEmbeddingMock = (): EmbeddingServiceInterface => {
@@ -553,7 +555,7 @@ describe("runSanityIndexSync", () => {
       sweep(
         { fetchResponsibility: noopFetch([mockDoc]) },
         failingVectorize,
-      ).pipe(Effect.provide(Logger.replace(Logger.defaultLogger, TestLogger))),
+      ).pipe(Effect.provide(Logger.layer([TestLogger]))),
     );
 
     // Degradation still ran to completion (the drop is logged below) — but
@@ -717,9 +719,7 @@ describe("runSanityIndexSync", () => {
         sweep({}, failingVectorize, {
           SEARCH_INDEX_PRUNE_DRY_RUN: "false",
           PSD_CACHE: kv,
-        }).pipe(
-          Effect.provide(Logger.replace(Logger.defaultLogger, TestLogger)),
-        ),
+        }).pipe(Effect.provide(Logger.layer([TestLogger]))),
       );
 
       // The log reports what was actually confirmed deleted (zero), not the
@@ -1086,9 +1086,7 @@ describe("runSanityIndexSync", () => {
           },
           mock2,
           { SEARCH_INDEX_PRUNE_DRY_RUN: "false", PSD_CACHE: kv },
-        ).pipe(
-          Effect.provide(Logger.replace(Logger.defaultLogger, TestLogger)),
-        ),
+        ).pipe(Effect.provide(Logger.layer([TestLogger]))),
       );
 
       // Deleted exactly once across the whole sweep, not once per set.
@@ -1192,7 +1190,7 @@ describe("runSanityIndexSync", () => {
 
       // Sweep 2: the article phase's Sanity fetch fails outright. Even
       // though the article is now absent from articleResult (the phase's
-      // catchAll degrades it to []), that absence must not be read as "this
+      // catch degrades it to []), that absence must not be read as "this
       // article stopped matching the query" — it's unknown, not gone.
       const { deleteCalls, mock: mock2 } = makeVectorizeCapture();
       await Effect.runPromise(
@@ -1300,7 +1298,7 @@ describe("runSanityIndexSync", () => {
       const { deleteCalls, mock: mock2 } = makeVectorizeCapture();
       await Effect.runPromise(
         sweep({}, mock2, { PSD_CACHE: kv }).pipe(
-          Effect.provide(Logger.replace(Logger.defaultLogger, TestLogger)),
+          Effect.provide(Logger.layer([TestLogger])),
         ),
       );
 

@@ -46,7 +46,7 @@ const MATCH_STATUS_VALUES = [
   "stopped",
 ] as const;
 
-export const MatchStatus = S.Literal(...MATCH_STATUS_VALUES);
+export const MatchStatus = S.Literals(MATCH_STATUS_VALUES);
 export type MatchStatus = S.Schema.Type<typeof MatchStatus>;
 
 /**
@@ -59,7 +59,13 @@ export type MatchStatus = S.Schema.Type<typeof MatchStatus>;
  * `FRIENDLY` → `"friendly"`, `TOURNAMENT` → `"tournament"`, anything else →
  * `"other"`).
  */
-export const CompetitionType = S.Literal("league", "cup", "friendly", "tournament", "other");
+export const CompetitionType = S.Literals([
+  "league",
+  "cup",
+  "friendly",
+  "tournament",
+  "other",
+]);
 export type CompetitionType = S.Schema.Type<typeof CompetitionType>;
 
 /** Shared fields between Match and MatchDetail (`is_home` is Match-only) */
@@ -109,11 +115,13 @@ export class Match extends S.Class<Match>("Match")({
 export const MatchesArray = S.Array(Match);
 
 /** Card type for match events */
-export const CardType = S.Literal("yellow", "red", "double_yellow");
+export const CardType = S.Literals(["yellow", "red", "double_yellow"]);
 export type CardType = S.Schema.Type<typeof CardType>;
 
 /** Normalized lineup player for UI consumption */
-export class MatchLineupPlayer extends S.Class<MatchLineupPlayer>("MatchLineupPlayer")({
+export class MatchLineupPlayer extends S.Class<MatchLineupPlayer>(
+  "MatchLineupPlayer",
+)({
   id: S.optional(S.Finite),
   name: S.String,
   number: S.optional(S.Finite),
@@ -121,7 +129,13 @@ export class MatchLineupPlayer extends S.Class<MatchLineupPlayer>("MatchLineupPl
   isCaptain: S.Boolean,
   isKeeper: S.optional(S.Boolean),
   position: S.optional(S.String),
-  status: S.Literal("starter", "substitute", "substituted", "subbed_in", "unknown"),
+  status: S.Literals([
+    "starter",
+    "substitute",
+    "substituted",
+    "subbed_in",
+    "unknown",
+  ]),
   card: S.optional(CardType),
 }) {}
 
@@ -140,13 +154,13 @@ export class MatchLineup extends S.Class<MatchLineup>("MatchLineup")({
  * `subtype: "double_yellow"` to this value; a direct red still maps to
  * `red_card`.
  */
-export const MatchEventType = S.Literal(
+export const MatchEventType = S.Literals([
   "goal",
   "yellow_card",
   "second_yellow",
   "red_card",
   "substitution",
-);
+]);
 export type MatchEventType = S.Schema.Type<typeof MatchEventType>;
 
 /** Normalized match event for UI consumption */
@@ -154,7 +168,7 @@ export class MatchEvent extends S.Class<MatchEvent>("MatchEvent")({
   id: S.Finite,
   type: MatchEventType,
   minute: S.Finite,
-  team: S.Literal("home", "away"),
+  team: S.Literals(["home", "away"]),
   player: S.optional(S.String),
   playerIn: S.optional(S.String),
   playerOut: S.optional(S.String),

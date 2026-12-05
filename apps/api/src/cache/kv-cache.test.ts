@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { Effect, Layer, Logger, LogLevel, Schema as S } from "effect";
+import { Effect, Layer, Logger, References, Schema as S } from "effect";
 import { IncidentTracker } from "../psd/incident";
 import {
   KvCacheService,
@@ -148,12 +148,11 @@ const seedStaleSince = (
 /** Collect every log entry emitted while the returned layer is provided. */
 const captureLogs = () => {
   const entries: { level: string; message: string }[] = [];
-  const layer = Logger.replace(
-    Logger.defaultLogger,
+  const layer = Logger.layer([
     Logger.make(({ logLevel, message }) => {
-      entries.push({ level: logLevel.label, message: String(message) });
+      entries.push({ level: logLevel, message: String(message) });
     }),
-  );
+  ]);
   return { entries, layer };
 };
 
@@ -998,7 +997,7 @@ describe("TypedKvCache — PSD incident alerting (#2329)", () => {
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
           Effect.provide(capture),
-          Effect.provide(Logger.minimumLogLevel(LogLevel.All)),
+          Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
           Effect.provide(KvCacheLive),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
@@ -1008,7 +1007,7 @@ describe("TypedKvCache — PSD incident alerting (#2329)", () => {
     expect(result).toEqual({ name: "stale", value: 1 });
     expect(
       entries.some(
-        (e) => e.level === "ERROR" && e.message.includes("refresh failed"),
+        (e) => e.level === "Error" && e.message.includes("refresh failed"),
       ),
     ).toBe(true);
     // Under the 24 h threshold → no slow-drift nudge.
@@ -1030,7 +1029,7 @@ describe("TypedKvCache — PSD incident alerting (#2329)", () => {
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
           Effect.provide(capture),
-          Effect.provide(Logger.minimumLogLevel(LogLevel.All)),
+          Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
           Effect.provide(KvCacheLive),
           Effect.provide(isolatedGate()),
           Effect.provide(makeEnvLayer(mockKv)),
@@ -1044,7 +1043,7 @@ describe("TypedKvCache — PSD incident alerting (#2329)", () => {
     // anything about the failed-refresh path.
     expect(
       entries.some(
-        (e) => e.level === "ERROR" && e.message.includes("refresh failed"),
+        (e) => e.level === "Error" && e.message.includes("refresh failed"),
       ),
     ).toBe(true);
   });
@@ -1184,7 +1183,7 @@ describe("TypedKvCache — non-PSD-backed caches never speak for PSD incident st
         TypedKvCache(TestSchema, { psdBacked: false })
           .getOrFetch("vec:1:max", fetchEffect, 60)
           .pipe(
-            Effect.either,
+            Effect.result,
             Effect.provide(KvCacheLive),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(mockKv)),
@@ -1245,7 +1244,7 @@ describe("Scheduled-job failure signal stays decoupled from PSD incident state (
         )
         .pipe(
           Effect.provide(capture),
-          Effect.provide(Logger.minimumLogLevel(LogLevel.All)),
+          Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
           Effect.provide(KvCacheLive),
           Effect.provide(gateLayer),
           Effect.provide(makeEnvLayer(mockKv)),
@@ -1254,7 +1253,7 @@ describe("Scheduled-job failure signal stays decoupled from PSD incident state (
 
     expect(
       entries.some(
-        (e) => e.level === "ERROR" && e.message.includes("refresh failed"),
+        (e) => e.level === "Error" && e.message.includes("refresh failed"),
       ),
     ).toBe(true);
     expect(incident.isOpen).toBe(true); // opened NOW, for the first time, by this read failure alone
@@ -1314,7 +1313,7 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
     const { runnerLayer, settle } = withRunner(
       mockKv,
       gate,
-      Layer.merge(capture, Logger.minimumLogLevel(LogLevel.All)),
+      Layer.merge(capture, Layer.succeed(References.MinimumLogLevel, "All")),
     );
 
     await Effect.runPromise(
@@ -1324,7 +1323,7 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
         })
         .pipe(
           Effect.provide(capture),
-          Effect.provide(Logger.minimumLogLevel(LogLevel.All)),
+          Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
           Effect.provide(runnerLayer),
           Effect.provide(KvCacheLive),
           Effect.provide(gate),
@@ -1338,7 +1337,7 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
     expect(
       entries.some(
         (e) =>
-          e.level === "ERROR" && e.message.includes("timed out after 20ms"),
+          e.level === "Error" && e.message.includes("timed out after 20ms"),
       ),
     ).toBe(true);
     // Escalation is a log decision, not an incident: still no outage reported.
@@ -1364,7 +1363,7 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
         )
         .pipe(
           Effect.provide(capture),
-          Effect.provide(Logger.minimumLogLevel(LogLevel.All)),
+          Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
           Effect.provide(runnerLayer),
           Effect.provide(KvCacheLive),
           Effect.provide(PsdGateTest),
@@ -1377,7 +1376,7 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
     expect(mockKv.store.get("nudge:test-key")).toBe("1");
     expect(
       entries.some(
-        (e) => e.level === "ERROR" && e.message.includes("have not landed"),
+        (e) => e.level === "Error" && e.message.includes("have not landed"),
       ),
     ).toBe(true);
   });
@@ -1436,7 +1435,7 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
         )
         .pipe(
           Effect.provide(capture),
-          Effect.provide(Logger.minimumLogLevel(LogLevel.All)),
+          Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
           Effect.provide(runnerLayer),
           Effect.provide(KvCacheLive),
           Effect.provide(PsdGateTest),
@@ -1447,7 +1446,7 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
 
     expect(result).toEqual({ name: "stale", value: 1 });
     expect(mockKv.store.get("nudge:test-key")).toBeUndefined();
-    expect(entries.some((e) => e.level === "ERROR")).toBe(false);
+    expect(entries.some((e) => e.level === "Error")).toBe(false);
   });
 
   it("a drifting key with a negative marker present still nudges", async () => {
@@ -1778,12 +1777,12 @@ describe("makeDurableKv (#2873)", () => {
     const durable = makeDurableKv(mockKv as unknown as KVNamespace);
 
     const result = await Effect.runPromise(
-      durable.get("some:key").pipe(Effect.either),
+      durable.get("some:key").pipe(Effect.result),
     );
 
-    expect(result._tag).toBe("Left");
+    expect(result._tag).toBe("Failure");
     expect(
-      (result as Extract<typeof result, { _tag: "Left" }>).left,
+      (result as Extract<typeof result, { _tag: "Failure" }>).failure,
     ).toBeInstanceOf(KvError);
   });
 
@@ -1795,12 +1794,12 @@ describe("makeDurableKv (#2873)", () => {
     const durable = makeDurableKv(mockKv as unknown as KVNamespace);
 
     const result = await Effect.runPromise(
-      durable.list({ prefix: "x:" }).pipe(Effect.either),
+      durable.list({ prefix: "x:" }).pipe(Effect.result),
     );
 
-    expect(result._tag).toBe("Left");
+    expect(result._tag).toBe("Failure");
     expect(
-      (result as Extract<typeof result, { _tag: "Left" }>).left,
+      (result as Extract<typeof result, { _tag: "Failure" }>).failure,
     ).toBeInstanceOf(KvError);
   });
 
@@ -1815,14 +1814,14 @@ describe("makeDurableKv (#2873)", () => {
     const durable = makeDurableKv(mockKv as unknown as KVNamespace);
 
     const [setResult, foreverResult, deleteResult] = await Promise.all([
-      Effect.runPromise(durable.set("k", "v", 60).pipe(Effect.either)),
-      Effect.runPromise(durable.setForever("k", "v").pipe(Effect.either)),
-      Effect.runPromise(durable.delete("k").pipe(Effect.either)),
+      Effect.runPromise(durable.set("k", "v", 60).pipe(Effect.result)),
+      Effect.runPromise(durable.setForever("k", "v").pipe(Effect.result)),
+      Effect.runPromise(durable.delete("k").pipe(Effect.result)),
     ]);
 
-    expect(setResult._tag).toBe("Left");
-    expect(foreverResult._tag).toBe("Left");
-    expect(deleteResult._tag).toBe("Left");
+    expect(setResult._tag).toBe("Failure");
+    expect(foreverResult._tag).toBe("Failure");
+    expect(deleteResult._tag).toBe("Failure");
   });
 
   it("list drains every page in order until list_complete", async () => {
@@ -1979,16 +1978,16 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
             60,
           )
           .pipe(
-            Effect.either,
+            Effect.result,
             Effect.provide(KvCacheLive),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(makeMockKv(), budgetEnv)),
           ),
       );
 
-    expect((await run())._tag).toBe("Right");
+    expect((await run())._tag).toBe("Success");
     await logic.acquireToken(); // one PSD call elsewhere takes the day to 100
-    expect((await run())._tag).toBe("Left");
+    expect((await run())._tag).toBe("Failure");
   });
 
   it("a cold miss under the budget still fetches", async () => {
@@ -2119,16 +2118,16 @@ describe("TypedKvCache — whole-fetch cap on the cold-miss leader (#3467)", () 
           fetchTimeoutMs: 20,
         })
         .pipe(
-          Effect.either,
+          Effect.result,
           Effect.provide(KvCacheLive),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left).toBeInstanceOf(UpstreamUnavailableError);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure).toBeInstanceOf(UpstreamUnavailableError);
     }
     // The flight ended with the failure, so the next reader can lead.
     expect(logic.isInFlight("test-key")).toBe(false);

@@ -1,18 +1,21 @@
-import { Runtime, Cause } from "effect";
 import type { BffError } from "@/lib/effect/services/BffService";
 
 /**
  * Tags that mean "this will not resolve itself on the next retry" — a
  * mistyped or stale `psdId` in Sanity (`HttpNotFound`), or a response PSD
- * sent that no longer matches this deploy's decoded shape (`ParseError`,
- * `HttpApiDecodeError`). Every other `BffError` tag — a timeout, a 502/503,
- * a generic client/network error — is a transient blip: retried by the next
- * ISR regeneration, which is exactly what letting it throw is for.
+ * sent that no longer matches this deploy's decoded shape (`SchemaError`, the
+ * client's own decode failure). Every other `BffError` tag — a timeout, a
+ * 502/503, an `HttpClientError` whatever its `reason` (transport, status,
+ * decode, empty body) — is a transient blip: retried by the next ISR
+ * regeneration, which is exactly what letting it throw is for.
+ *
+ * A refused request (the worker's empty 400) becomes a `SchemaError` in
+ * `BffService`, so it is permanent here too.
  *
  * **The single source of truth for this split.** `isPermanentBffFailure`
  * below and `degradeIfPermanent` (`lib/effect/degrade-if-permanent.ts`) both
  * build off this list rather than hand-typing their own copy of the same
- * three tags. `/ploegen/[slug]/page.tsx`'s `fetchBffData` relies on both
+ * two tags. `/ploegen/[slug]/page.tsx`'s `fetchBffData` relies on both
  * classifying identically for its two BFF reads — a fourth tag added to only
  * one hand-typed copy would silently disagree between them, with no compiler
  * or test signal (#2778 review finding 1).
@@ -36,8 +39,7 @@ import type { BffError } from "@/lib/effect/services/BffService";
  */
 export const PERMANENT_BFF_TAGS = [
   "HttpNotFound",
-  "ParseError",
-  "HttpApiDecodeError",
+  "SchemaError",
 ] as const satisfies readonly BffError["_tag"][];
 
 /** The literal union of `PERMANENT_BFF_TAGS` — the tags `degradeIfPermanent` catches. */
@@ -48,41 +50,17 @@ const PERMANENT_TAGS: ReadonlySet<BffError["_tag"]> = new Set(
 );
 
 /**
- * Unwraps a rejected `Effect.runPromise`'s `FiberFailure` back to the value
- * `Cause.squash` produces off it — the one shared three-step unwrap
- * (`Runtime.isFiberFailure` guard, `Runtime.FiberFailureCauseId` symbol,
- * `Cause.squash`) every consumer that needs to inspect *what* a rejection
- * actually was needs. Returns `undefined` for anything that is not a
- * `FiberFailure` at all (defensive: a plain `TypeError`, a value thrown by
- * non-Effect code) rather than throwing, so callers can treat "not a
- * FiberFailure" as their own not-applicable case.
- *
- * Generic — not BFF-specific — but lives here because `isPermanentBffFailure`
- * below was this repo's first consumer of the unwrap. `runtime.ts`'s
- * `runPromise` is the second (#3034); two independent hand-copies of the same
- * three-step unwrap is exactly the peer-drift root `CLAUDE.md` warns about —
- * the next person to touch one would silently not touch the other.
- */
-export const squashFiberFailure = (error: unknown): unknown => {
-  return Runtime.isFiberFailure(error)
-    ? Cause.squash(error[Runtime.FiberFailureCauseId])
-    : undefined;
-};
-
-/**
  * True when a value caught from a rejected `Effect.runPromise` carries one of
  * `PERMANENT_BFF_TAGS`.
  *
- * A value that is not a `FiberFailure` at all (`squashFiberFailure` returns
- * `undefined`) reads as **not** permanent, so it still throws and gets the
- * ISR-fallback treatment rather than silently degrading on a shape this
- * function does not recognise.
+ * A rejected `runPromise` is the failure itself, so its `_tag` is read directly.
+ * A value that is not a tagged error at all (a plain `TypeError`, a value
+ * thrown by non-Effect code) reads as **not** permanent, so it still throws
+ * and gets the ISR-fallback treatment rather than silently degrading.
  *
  * @see https://github.com/soniCaH/www.kcvvelewijt.be/issues/2636 — finding 3
  */
 export const isPermanentBffFailure = (error: unknown): boolean => {
-  const squashed = squashFiberFailure(error);
-  if (squashed === undefined) return false;
-  const tag = (squashed as { _tag?: unknown })?._tag;
+  const tag = (error as { _tag?: unknown } | null | undefined)?._tag;
   return typeof tag === "string" && PERMANENT_TAGS.has(tag as BffError["_tag"]);
 };

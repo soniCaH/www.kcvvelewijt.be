@@ -119,7 +119,7 @@ const fetchCalendarData = async (): Promise<CalendarData> => {
                 `[Calendar] Failed to fetch matches for team ${t.name} (psdId: ${t.psdId}): ${String(error)}`,
               ),
             ),
-            Effect.catchAll(() => Effect.succeed([] as readonly Match[])),
+            Effect.catch(() => Effect.succeed([] as readonly Match[])),
           ),
         ),
         { concurrency: BFF_FAN_OUT_CONCURRENCY },

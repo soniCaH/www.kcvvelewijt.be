@@ -1,4 +1,4 @@
-import { Context, Layer } from "effect";
+import { ConfigProvider, Context, Layer } from "effect";
 import { workerConfigProvider } from "./config";
 
 /**
@@ -14,15 +14,14 @@ export interface WorkerEnv {
   readonly PSD_GATE: DurableObjectNamespace; // global PSD rate-limit + single-flight gate (see psd/gate.ts)
 }
 
-export class WorkerEnvTag extends Context.Tag("WorkerEnv")<
-  WorkerEnvTag,
-  WorkerEnv
->() {}
+export class WorkerEnvTag extends Context.Service<WorkerEnvTag, WorkerEnv>()(
+  "WorkerEnv",
+) {}
 
 /** The Worker's env as a layer: the bindings as `WorkerEnvTag`, and its string
  * vars as the config provider that `config.ts` reads from. */
 export const WorkerEnvLive = (env: WorkerEnv) =>
   Layer.merge(
     Layer.succeed(WorkerEnvTag, env),
-    Layer.setConfigProvider(workerConfigProvider(env)),
+    ConfigProvider.layer(workerConfigProvider(env)),
   );

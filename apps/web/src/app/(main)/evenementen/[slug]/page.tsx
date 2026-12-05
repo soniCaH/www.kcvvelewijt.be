@@ -151,7 +151,7 @@ const EventDetailPage = async ({ params }: EventPageProps) => {
   // `upcoming`/`galleries` depend on the now-confirmed event id, so they run
   // as their own read rather than folding into `fetchEventOrNull` above.
   // `galleries` is a section and degrades independently with its own
-  // `catchAllCause` (#2864); `upcoming` shares the event's subject-read fate
+  // `catchCause` (#2864); `upcoming` shares the event's subject-read fate
   // via `Effect.orDie`.
   const { upcoming, galleries } = await runPromise(
     Effect.gen(function* () {
@@ -161,7 +161,7 @@ const EventDetailPage = async ({ params }: EventPageProps) => {
       // a Sanity hiccup degrades to "no galleries" rather than failing the page.
       const galleries: GalleryCardVM[] = yield* PhotoGalleryRepository.pipe(
         Effect.flatMap((repo) => repo.findByLinkedEvent(event.id)),
-        Effect.catchAllCause(() => Effect.succeed<GalleryCardVM[]>([])),
+        Effect.catchCause(() => Effect.succeed<GalleryCardVM[]>([])),
       );
       return { upcoming, galleries };
     }).pipe(Effect.orDie),

@@ -119,7 +119,7 @@ describe("/ploegen listing — Phase 6.C composition", () => {
     // `AppLayer` construction failure (e.g. a missing `KCVV_API_URL`) — both
     // surface identically as a rejected `runPromise`, which is exactly what
     // `fetchTeams`'s outer try/catch must survive. `degradeSection`'s
-    // in-effect `catchAllCause` alone cannot see the latter.
+    // in-effect `catchCause` alone cannot see the latter.
     const { runPromise } = await import("@/lib/effect/runtime");
     vi.mocked(runPromise).mockRejectedValueOnce(
       new Error("KCVV_API_URL is not set"),

@@ -1,16 +1,17 @@
-import { Schema as S } from "effect";
+import { Effect, Schema as S } from "effect";
 
-export const SearchContentType = S.Literal(
+export const SearchContentType = S.Literals([
   "responsibility",
   "article",
   "general",
-);
+]);
 
 export class SearchRequest extends S.Class<SearchRequest>("SearchRequest")({
-  query: S.Trim.pipe(S.minLength(1), S.maxLength(1024)),
+  query: S.Trim.pipe(S.check(S.isMinLength(1)), S.check(S.isMaxLength(1024))),
   type: S.optional(SearchContentType),
-  limit: S.optional(S.Int.pipe(S.between(1, 10))).pipe(
-    S.withDefaults({ constructor: () => 5, decoding: () => 5 }),
+  limit: S.Int.pipe(S.check(S.isBetween({ minimum: 1, maximum: 10 }))).pipe(
+    S.withDecodingDefaultType(Effect.succeed(5)),
+    S.withConstructorDefault(Effect.succeed(5)),
   ),
 }) {}
 
@@ -20,7 +21,11 @@ export class SearchRequest extends S.Class<SearchRequest>("SearchRequest")({
  * retired, and an unexpected one fails the whole SearchResponse rather than
  * its own row.
  */
-export const SearchResultType = S.Literal("responsibility", "article", "page");
+export const SearchResultType = S.Literals([
+  "responsibility",
+  "article",
+  "page",
+]);
 
 export class SearchResult extends S.Class<SearchResult>("SearchResult")({
   /** Sanity document _id */
@@ -39,11 +44,11 @@ export class SearchResult extends S.Class<SearchResult>("SearchResult")({
 
 export class SearchResponse extends S.Class<SearchResponse>("SearchResponse")({
   results: S.Array(SearchResult),
-  answer: S.optional(S.String.pipe(S.pattern(/\S/))),
+  answer: S.optional(S.String.pipe(S.check(S.isPattern(/\S/)))),
 }) {}
 
 /** A youth team's U-code as the club names it: `U9`, `U17`. */
-const TeamAge = S.String.pipe(S.pattern(/^U\d{1,2}$/));
+const TeamAge = S.String.pipe(S.check(S.isPattern(/^U\d{1,2}$/)));
 
 /**
  * The AI fallback of the `/hulp` team card (#3559): the query the rules found
@@ -52,8 +57,11 @@ const TeamAge = S.String.pipe(S.pattern(/^U\d{1,2}$/));
 export class TeamGuessRequest extends S.Class<TeamGuessRequest>(
   "TeamGuessRequest",
 )({
-  query: S.Trim.pipe(S.minLength(1), S.maxLength(1024)),
-  ages: S.Array(TeamAge).pipe(S.minItems(1), S.maxItems(30)),
+  query: S.Trim.pipe(S.check(S.isMinLength(1)), S.check(S.isMaxLength(1024))),
+  ages: S.Array(TeamAge).pipe(
+    S.check(S.isMinLength(1)),
+    S.check(S.isMaxLength(30)),
+  ),
 }) {}
 
 /** One of the request's `ages`, or `null` — the AI found none, or was not asked. */

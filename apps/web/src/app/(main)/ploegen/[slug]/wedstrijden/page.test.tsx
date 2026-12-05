@@ -18,11 +18,11 @@
  *   outage. Degrading that to `[]` would render "Nog geen wedstrijden
  *   gepland" for a team with a full fixture list.
  * - `page.tsx`'s own neighbouring comment already decided the principle for
- *   `ParseError`/`HttpApiDecodeError`: a 404 for a team whose lookup just
+ *   `SchemaError`: a 404 for a team whose lookup just
  *   succeeded is the strictly worse outcome. `HttpNotFound` was the lone
  *   exception to a rule the file had already written down.
  *
- * So all three permanent tags now share one path: the error boundary. This
+ * So both permanent tags now share one path: the error boundary. This
  * suite pins that, and pins that the route's own team-level 404 still
  * reaches the not-found page. That last case does NOT exercise #3034's
  * `runPromise` digest fix — `page.tsx`'s `!team` branch throws outside the
@@ -36,9 +36,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Effect, Layer, Runtime } from "effect";
+import { Effect, Layer, Schema as S } from "effect";
 import { HttpNotFound } from "@kcvv/api-contract";
-import { HttpApiError } from "@effect/platform";
 import type { TeamDetailVM } from "@/lib/repositories/team.repository";
 
 const { mockFindBySlug, mockGetMatches } = vi.hoisted(() => ({
@@ -144,9 +143,10 @@ describe("/ploegen/[slug]/wedstrijden — a failed matches read never 404s a res
     expect(rejection).not.toMatchObject({
       digest: expect.stringMatching(/^NEXT_HTTP_ERROR_FALLBACK;404/),
     });
-    // Positive half: it is a died Effect reaching the error boundary, which
-    // is the outcome this route now shares across every permanent tag.
-    expect(Runtime.isFiberFailure(rejection)).toBe(true);
+    // Positive half: it is the failure itself reaching the error boundary
+    // (Effect 4 rejects with the squashed cause), which is the outcome this
+    // route now shares across every permanent tag.
+    expect(rejection).toBeInstanceOf(HttpNotFound);
   });
 
   it("treats HttpNotFound exactly like the other permanent tags on the same read", async () => {
@@ -160,21 +160,24 @@ describe("/ploegen/[slug]/wedstrijden — a failed matches read never 404s a res
     );
     const notFoundRejection = await renderAndCatch();
 
-    mockGetMatches.mockReturnValue(
-      Effect.fail(
-        new HttpApiError.HttpApiDecodeError({
-          issues: [],
-          message: "bad shape",
-        }),
-      ),
-    );
+    const decodeFailure = (() => {
+      try {
+        return S.decodeUnknownSync(S.Number)("bad shape");
+      } catch (error) {
+        return error;
+      }
+    })();
+    expect(decodeFailure).toBeInstanceOf(S.SchemaError);
+    mockGetMatches.mockReturnValue(Effect.fail(decodeFailure));
     const decodeRejection = await renderAndCatch();
 
     // The whole point of #3041: no tag on this read gets its own path, and
-    // the shared path is the error boundary — asserted as `true`, not merely
-    // as "the same as each other", which two `false`s would also satisfy.
-    expect(Runtime.isFiberFailure(notFoundRejection)).toBe(true);
-    expect(Runtime.isFiberFailure(decodeRejection)).toBe(true);
+    // the shared path is the error boundary — each rejects with its own
+    // failure, and neither carries the 404 digest.
+    expect(notFoundRejection).toBeInstanceOf(HttpNotFound);
+    expect(decodeRejection).toBe(decodeFailure);
+    expect(notFoundRejection).not.toHaveProperty("digest");
+    expect(decodeRejection).not.toHaveProperty("digest");
   });
 
   it("still reaches the not-found page with its digest intact when the TEAM is unknown", async () => {
@@ -187,7 +190,6 @@ describe("/ploegen/[slug]/wedstrijden — a failed matches read never 404s a res
     // throw never passes through `runPromise` and the digest restoration is
     // not exercised here. `runtime.test.ts` owns that.
     expect(mockGetMatches).not.toHaveBeenCalled();
-    expect(Runtime.isFiberFailure(rejection)).toBe(false);
     expect(rejection).toMatchObject({
       digest: expect.stringMatching(/^NEXT_HTTP_ERROR_FALLBACK;404/),
     });

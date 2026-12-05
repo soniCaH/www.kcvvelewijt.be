@@ -194,10 +194,10 @@ export interface StaffRepositoryInterface {
   >;
 }
 
-export class StaffRepository extends Context.Tag("StaffRepository")<
+export class StaffRepository extends Context.Service<
   StaffRepository,
   StaffRepositoryInterface
->() {}
+>()("StaffRepository") {}
 
 export const StaffRepositoryLive = Layer.succeed(StaffRepository, {
   findAll: () =>

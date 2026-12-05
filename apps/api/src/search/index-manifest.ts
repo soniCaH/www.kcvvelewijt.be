@@ -10,10 +10,10 @@ import {
 // reverse would be circular. Unifying the two retry schedules belongs to
 // #2854 (consolidating this reconciliation shape with psd-sanity-sync's),
 // not here.
-const MANIFEST_RETRY = Schedule.exponential("100 millis").pipe(
-  Schedule.jittered,
-  Schedule.intersect(Schedule.recurs(3)),
-);
+const MANIFEST_RETRY = Schedule.max([
+  Schedule.exponential("100 millis").pipe(Schedule.jittered),
+  Schedule.recurs(3),
+]);
 
 /**
  * The manifest of ids the search index is believed to hold: a single KV
@@ -163,7 +163,7 @@ export const addToManifest = (
     .pipe(Effect.mapError(toManifestError))
     .pipe(Effect.retry(MANIFEST_RETRY))
     .pipe(
-      Effect.catchAll((e) =>
+      Effect.catch((e) =>
         Effect.logError(
           `[index-manifest] giving up on manifest update for ${id} after retries: ${String(e)}`,
         ),
@@ -219,7 +219,7 @@ export const deletePendingKeys = (
       kv
         .delete(key)
         .pipe(
-          Effect.catchAll((e) =>
+          Effect.catch((e) =>
             Effect.logWarning(
               `[index-manifest] failed to delete absorbed marker ${key}: ${String(e)}`,
             ),

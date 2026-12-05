@@ -135,13 +135,15 @@ const makeEnvLayer = (
   // VectorizeServiceLive needs KvCacheService now too (#2873, manifest
   // marker recording) — merged in here (not just provided) so it also
   // satisfies KvCacheLive's own WorkerEnvTag requirement below.
-  return Layer.mergeAll(KvCacheLive, envLayer).pipe(Layer.provide(envLayer));
+  return Layer.mergeAll(KvCacheLive, envLayer).pipe(
+    Layer.provideMerge(envLayer),
+  );
 };
 
 describe("VectorizeService", () => {
   it("upserts vectors without error", async () => {
     const layer = VectorizeServiceLive.pipe(
-      Layer.provide(makeEnvLayer(makeVectorizeMock())),
+      Layer.provideMerge(makeEnvLayer(makeVectorizeMock())),
     );
 
     await Effect.runPromise(
@@ -165,7 +167,7 @@ describe("VectorizeService", () => {
 
   it("returns query matches with score and metadata", async () => {
     const layer = VectorizeServiceLive.pipe(
-      Layer.provide(makeEnvLayer(makeVectorizeMock())),
+      Layer.provideMerge(makeEnvLayer(makeVectorizeMock())),
     );
 
     const matches = await Effect.runPromise(
@@ -212,7 +214,7 @@ describe("VectorizeService", () => {
     } as unknown as VectorizeIndex;
 
     const layer = VectorizeServiceLive.pipe(
-      Layer.provide(makeEnvLayer(mockIndex)),
+      Layer.provideMerge(makeEnvLayer(mockIndex)),
     );
 
     const matches = await Effect.runPromise(
@@ -258,7 +260,7 @@ describe("VectorizeService", () => {
     } as unknown as VectorizeIndex;
 
     const layer = VectorizeServiceLive.pipe(
-      Layer.provide(makeEnvLayer(mockIndex)),
+      Layer.provideMerge(makeEnvLayer(mockIndex)),
     );
 
     const matches = await Effect.runPromise(
@@ -283,7 +285,7 @@ describe("VectorizeService", () => {
     } as unknown as VectorizeIndex;
 
     const layer = VectorizeServiceLive.pipe(
-      Layer.provide(makeEnvLayer(failIndex)),
+      Layer.provideMerge(makeEnvLayer(failIndex)),
     );
 
     const result = await Effect.runPromise(
@@ -297,13 +299,13 @@ describe("VectorizeService", () => {
               metadata: { slug: "x", type: "x", title: "x", excerpt: "x" },
             },
           ])
-          .pipe(Effect.either);
+          .pipe(Effect.result);
       }).pipe(Effect.provide(layer)),
     );
 
-    expect(result._tag).toBe("Left");
+    expect(result._tag).toBe("Failure");
     expect(
-      (result as Extract<typeof result, { _tag: "Left" }>).left,
+      (result as Extract<typeof result, { _tag: "Failure" }>).failure,
     ).toBeInstanceOf(VectorizeError);
   });
 
@@ -324,7 +326,7 @@ describe("VectorizeService", () => {
     });
 
     const layer = VectorizeServiceLive.pipe(
-      Layer.provide(makeEnvLayer(mockIndex)),
+      Layer.provideMerge(makeEnvLayer(mockIndex)),
     );
 
     const records = await Effect.runPromise(
@@ -345,7 +347,7 @@ describe("VectorizeService", () => {
     });
 
     const layer = VectorizeServiceLive.pipe(
-      Layer.provide(makeEnvLayer(mockIndex)),
+      Layer.provideMerge(makeEnvLayer(mockIndex)),
     );
 
     const records = await Effect.runPromise(
@@ -366,19 +368,19 @@ describe("VectorizeService", () => {
     });
 
     const layer = VectorizeServiceLive.pipe(
-      Layer.provide(makeEnvLayer(failIndex)),
+      Layer.provideMerge(makeEnvLayer(failIndex)),
     );
 
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const svc = yield* VectorizeService;
-        return yield* svc.getByIds(["doc-abc"]).pipe(Effect.either);
+        return yield* svc.getByIds(["doc-abc"]).pipe(Effect.result);
       }).pipe(Effect.provide(layer)),
     );
 
-    expect(result._tag).toBe("Left");
+    expect(result._tag).toBe("Failure");
     expect(
-      (result as Extract<typeof result, { _tag: "Left" }>).left,
+      (result as Extract<typeof result, { _tag: "Failure" }>).failure,
     ).toBeInstanceOf(VectorizeError);
   });
 
@@ -396,7 +398,7 @@ describe("VectorizeService", () => {
     });
 
     const layer = VectorizeServiceLive.pipe(
-      Layer.provide(makeEnvLayer(mockIndex)),
+      Layer.provideMerge(makeEnvLayer(mockIndex)),
     );
 
     await Effect.runPromise(
@@ -417,19 +419,19 @@ describe("VectorizeService", () => {
     });
 
     const layer = VectorizeServiceLive.pipe(
-      Layer.provide(makeEnvLayer(failIndex)),
+      Layer.provideMerge(makeEnvLayer(failIndex)),
     );
 
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const svc = yield* VectorizeService;
-        return yield* svc.deleteByIds(["doc-abc"]).pipe(Effect.either);
+        return yield* svc.deleteByIds(["doc-abc"]).pipe(Effect.result);
       }).pipe(Effect.provide(layer)),
     );
 
-    expect(result._tag).toBe("Left");
+    expect(result._tag).toBe("Failure");
     expect(
-      (result as Extract<typeof result, { _tag: "Left" }>).left,
+      (result as Extract<typeof result, { _tag: "Failure" }>).failure,
     ).toBeInstanceOf(VectorizeError);
   });
 
@@ -442,7 +444,7 @@ describe("VectorizeService", () => {
     } as unknown as VectorizeIndex;
 
     const layer = VectorizeServiceLive.pipe(
-      Layer.provide(makeEnvLayer(failIndex)),
+      Layer.provideMerge(makeEnvLayer(failIndex)),
     );
 
     const result = await Effect.runPromise(
@@ -450,13 +452,13 @@ describe("VectorizeService", () => {
         const svc = yield* VectorizeService;
         return yield* svc
           .query(Array(1024).fill(0.1), { topK: 5, returnMetadata: "all" })
-          .pipe(Effect.either);
+          .pipe(Effect.result);
       }).pipe(Effect.provide(layer)),
     );
 
-    expect(result._tag).toBe("Left");
+    expect(result._tag).toBe("Failure");
     expect(
-      (result as Extract<typeof result, { _tag: "Left" }>).left,
+      (result as Extract<typeof result, { _tag: "Failure" }>).failure,
     ).toBeInstanceOf(VectorizeError);
   });
 
@@ -471,7 +473,7 @@ describe("VectorizeService", () => {
     it("records every successfully upserted id as a pending manifest marker", async () => {
       const kv = makeKvNamespaceMock();
       const layer = VectorizeServiceLive.pipe(
-        Layer.provide(makeEnvLayer(makeVectorizeMock(), { kv })),
+        Layer.provideMerge(makeEnvLayer(makeVectorizeMock(), { kv })),
       );
 
       await Effect.runPromise(
@@ -506,7 +508,7 @@ describe("VectorizeService", () => {
         },
       } as unknown as VectorizeIndex;
       const layer = VectorizeServiceLive.pipe(
-        Layer.provide(makeEnvLayer(failIndex, { kv })),
+        Layer.provideMerge(makeEnvLayer(failIndex, { kv })),
       );
 
       await Effect.runPromise(
@@ -520,7 +522,7 @@ describe("VectorizeService", () => {
                 metadata: { slug: "x", type: "x" },
               },
             ])
-            .pipe(Effect.either);
+            .pipe(Effect.result);
         }).pipe(Effect.provide(layer)),
       );
 
@@ -533,7 +535,7 @@ describe("VectorizeService", () => {
     it("retries a transient marker-write failure and still records the id", async () => {
       const kv = makeFlakyKvNamespaceMock(1); // fails once, succeeds after
       const layer = VectorizeServiceLive.pipe(
-        Layer.provide(makeEnvLayer(makeVectorizeMock(), { kv })),
+        Layer.provideMerge(makeEnvLayer(makeVectorizeMock(), { kv })),
       );
 
       await Effect.runPromise(
@@ -558,7 +560,7 @@ describe("VectorizeService", () => {
     it("does not fail the upsert when every marker-write retry is exhausted", async () => {
       const kv = makeFlakyKvNamespaceMock(Infinity); // never succeeds
       const layer = VectorizeServiceLive.pipe(
-        Layer.provide(makeEnvLayer(makeVectorizeMock(), { kv })),
+        Layer.provideMerge(makeEnvLayer(makeVectorizeMock(), { kv })),
       );
 
       const result = await Effect.runPromise(
@@ -572,11 +574,11 @@ describe("VectorizeService", () => {
                 metadata: { slug: "x", type: "x" },
               },
             ])
-            .pipe(Effect.either);
+            .pipe(Effect.result);
         }).pipe(Effect.provide(layer)),
       );
 
-      expect(result._tag).toBe("Right");
+      expect(result._tag).toBe("Success");
     });
 
     it("survives two concurrent upserts for different ids (#2856) — no shared read to race on", async () => {
@@ -587,7 +589,7 @@ describe("VectorizeService", () => {
       // upserts are started before either is awaited.
       const kv = makeKvNamespaceMock();
       const layer = VectorizeServiceLive.pipe(
-        Layer.provide(makeEnvLayer(makeVectorizeMock(), { kv })),
+        Layer.provideMerge(makeEnvLayer(makeVectorizeMock(), { kv })),
       );
       const run = (id: string) =>
         Effect.runPromise(
@@ -644,12 +646,12 @@ describe("VectorizeService", () => {
     it("keeps staging and production pending markers on separate keys sharing the same KV (#2833 regression)", async () => {
       const kv = makeKvNamespaceMock();
       const stagingLayer = VectorizeServiceLive.pipe(
-        Layer.provide(
+        Layer.provideMerge(
           makeEnvLayer(makeVectorizeMock(), { kv, dataset: "staging" }),
         ),
       );
       const productionLayer = VectorizeServiceLive.pipe(
-        Layer.provide(
+        Layer.provideMerge(
           makeEnvLayer(makeVectorizeMock(), { kv, dataset: "production" }),
         ),
       );

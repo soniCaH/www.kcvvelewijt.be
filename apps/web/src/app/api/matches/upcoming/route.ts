@@ -1,4 +1,4 @@
-import { Effect, Either } from "effect";
+import { Effect, Result } from "effect";
 import { readBffEnv } from "@/lib/env/server";
 import { runPromise } from "@/lib/effect/runtime";
 import { BffService } from "@/lib/effect/services/BffService";
@@ -30,19 +30,19 @@ const failure = (status: number) =>
  */
 export const GET = async () => {
   // Checked first: without it the BFF client cannot even be built.
-  if (Either.isLeft(readBffEnv())) return failure(503);
+  if (Result.isFailure(readBffEnv())) return failure(503);
 
   try {
     const result = await runPromise(
       Effect.flatMap(BffService, (bff) => bff.getUpcomingMatches()).pipe(
-        Effect.either,
+        Effect.result,
       ),
     );
-    if (Either.isLeft(result)) {
-      console.error("[Upcoming matches API] BFF error:", result.left);
+    if (Result.isFailure(result)) {
+      console.error("[Upcoming matches API] BFF error:", result.failure);
       return failure(502);
     }
-    return Response.json(result.right, {
+    return Response.json(result.success, {
       headers: { ...CORS, "Cache-Control": `public, s-maxage=${ONE_DAY}` },
     });
   } catch (error) {

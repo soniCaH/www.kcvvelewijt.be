@@ -15,7 +15,7 @@
  * **A Sanity read carries a typed `SanityReadError` (#2864).** A subject read
  * dies via an explicit call-site `Effect.orDie`, and every section degrade
  * goes through `degradeSection` (`lib/effect/degrade.ts`) — the compiler
- * enforces that every call site picks one, so a `catchAllCause` reaching for
+ * enforces that every call site picks one, so a `catchCause` reaching for
  * a subject read now fails `type-check` rather than only this test. The
  * subject cases below are regression cover for the render behaviour, not for
  * the type hole itself.
@@ -35,7 +35,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { Effect, Layer, Runtime, Cause } from "effect";
+import { Effect, Layer } from "effect";
 import { HttpNotFound, HttpBadGateway } from "@kcvv/api-contract";
 import { createMatchDetail } from "@/app/(main)/wedstrijd/[matchId]/match-detail.fixtures";
 import { makeTaggedBffError } from "@/lib/effect/bff-error.fixtures";
@@ -152,13 +152,10 @@ const leagueMatchFixture = (id: number) => {
   });
 };
 
-/** Unwrap a rejected `Effect.runPromise`'s `FiberFailure` down to the tagged
- * error's own `_tag` — same squash `isPermanentBffFailure` uses. */
-const rejectedBffErrorTag = (error: unknown): unknown => {
-  if (!Runtime.isFiberFailure(error)) return undefined;
-  const squashed = Cause.squash(error[Runtime.FiberFailureCauseId]);
-  return (squashed as { _tag?: unknown })?._tag;
-};
+/** The tagged error's own `_tag` off a rejected `runPromise` — Effect 4 rejects
+ * with the failure itself, the value `isPermanentBffFailure` reads. */
+const rejectedBffErrorTag = (error: unknown): unknown =>
+  (error as { _tag?: unknown } | undefined)?._tag;
 
 describe("a failed subject takes the page down (#2563)", () => {
   it("/sponsors — the sponsor wall is the subject, so the page throws", async () => {
@@ -268,7 +265,7 @@ describe("/wedstrijd/[matchId] classifies a failed ranking read (#2778)", () => 
     // failure sentinel is reserved for exactly this class of error, not the
     // 404 above.
     mockGetRanking.mockReturnValue(
-      Effect.fail(makeTaggedBffError("HttpApiDecodeError")),
+      Effect.fail(makeTaggedBffError("SchemaError")),
     );
 
     const element = await MatchPage({
@@ -296,18 +293,17 @@ describe("/wedstrijd/[matchId] maps an unknown match id to a real notFound(), no
 
   // Root cause: `Effect.catchTag("HttpNotFound", () => Effect.sync(() =>
   // notFound()))` throws Next's sentinel *inside* the Effect fiber.
-  // `ManagedRuntime.runPromise` never rejects with the error a defect threw —
-  // it rejects with a fresh `FiberFailureImpl` that copies only
+  // Effect 3's `ManagedRuntime.runPromise` never rejected with the error a
+  // defect threw — it rejected with a fresh `FiberFailureImpl` that copied only
   // `message`/`name`/`stack`, dropping the non-standard `.digest` property
   // `isHTTPAccessFallbackError` (`next/dist/client/components/http-access-
-  // fallback`) keys off. `app-render.tsx`'s catch can then no longer
-  // recognise the rejection as `NEXT_HTTP_ERROR_FALLBACK` and falls through
+  // fallback`) keys off. `app-render.tsx`'s catch could then no longer
+  // recognise the rejection as `NEXT_HTTP_ERROR_FALLBACK` and fell through
   // to `res.statusCode = 500` — a real 500 for a route that should 404.
   //
-  // This asserts the fix at the one place `MatchPage` actually reaches it:
+  // This asserts the outcome at the one place `MatchPage` actually reaches it:
   // the rejection the page's own `await fetchMatchOrNotFound(...)` produces
-  // for a genuinely-unknown id must carry `notFound()`'s own `.digest`, not
-  // an unrecognisable `FiberFailure` wrapper.
+  // for a genuinely-unknown id must carry `notFound()`'s own `.digest`.
   it("a HttpNotFound match-detail read rejects with notFound()'s own digest", async () => {
     mockGetMatchDetail.mockReturnValue(
       Effect.fail(new HttpNotFound({ error: "unknown match id" })),
@@ -322,7 +318,6 @@ describe("/wedstrijd/[matchId] maps an unknown match id to a real notFound(), no
       (error: unknown) => error,
     );
 
-    expect(Runtime.isFiberFailure(rejection)).toBe(false);
     expect(rejection).toMatchObject({
       digest: expect.stringMatching(/^NEXT_HTTP_ERROR_FALLBACK;404/),
     });

@@ -162,7 +162,7 @@ const runService = <A>(
     return yield* fn(service);
   });
   return Effect.runPromise(
-    Effect.either(
+    Effect.result(
       program.pipe(
         Effect.provide(PsdServiceLive),
         Effect.provide(PsdGateTest),
@@ -208,8 +208,8 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") expect(result.right).toEqual([]);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") expect(result.success).toEqual([]);
     // The games endpoint is never reached — there is no season id to ask for.
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
@@ -221,15 +221,15 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right).toHaveLength(1);
-      expect(result.right[0]?.id).toBe(101);
-      expect(result.right[0]?.status).toBe("finished");
-      expect(result.right[0]?.home_team.name).toBe("KCVV Elewijt");
-      expect(result.right[0]?.competition).toBe("3de Nationale");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success).toHaveLength(1);
+      expect(result.success[0]?.id).toBe(101);
+      expect(result.success[0]?.status).toBe("finished");
+      expect(result.success[0]?.home_team.name).toBe("KCVV Elewijt");
+      expect(result.success[0]?.competition).toBe("3de Nationale");
       // Contract boundary: validate transform output against api-contract schema
-      expect(() => S.decodeUnknownSync(Match)(result.right[0])).not.toThrow();
+      expect(() => S.decodeUnknownSync(Match)(result.success[0])).not.toThrow();
     }
   });
 
@@ -251,9 +251,9 @@ describe("PsdService.getTeamMatches", () => {
       kvMock,
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right[0]?.kcvv_team_label).toBe("A-Ploeg");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success[0]?.kcvv_team_label).toBe("A-Ploeg");
     }
   });
 
@@ -285,10 +285,10 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right[0]?.home_team.team_label).toBeUndefined();
-      expect(result.right[0]?.away_team.team_label).toBe("U23");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success[0]?.home_team.team_label).toBeUndefined();
+      expect(result.success[0]?.away_team.team_label).toBe("U23");
     }
   });
 
@@ -314,9 +314,9 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right[0]?.competition).toBe("Beker van Brabant");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success[0]?.competition).toBe("Beker van Brabant");
     }
   });
 
@@ -346,11 +346,11 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right[0]?.status).toBe("cancelled");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success[0]?.status).toBe("cancelled");
       // Contract boundary: cancelled is a valid MatchStatus literal
-      expect(() => S.decodeUnknownSync(Match)(result.right[0])).not.toThrow();
+      expect(() => S.decodeUnknownSync(Match)(result.success[0])).not.toThrow();
     }
   });
 
@@ -376,9 +376,9 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right[0]?.competition).toBe("Vriendschappelijk");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success[0]?.competition).toBe("Vriendschappelijk");
     }
   });
 
@@ -404,11 +404,11 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
       // Should return only the valid game, ghost game filtered out
-      expect(result.right).toHaveLength(1);
-      expect(result.right[0]?.id).toBe(101);
+      expect(result.success).toHaveLength(1);
+      expect(result.success[0]?.id).toBe(101);
     }
   });
 
@@ -429,9 +429,9 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(7));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right[0]?.is_home).toBe(true);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success[0]?.is_home).toBe(true);
     }
   });
 
@@ -452,9 +452,9 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(8));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right[0]?.is_home).toBe(false);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success[0]?.is_home).toBe(false);
     }
   });
 
@@ -465,9 +465,9 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right[0]?.is_home).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success[0]?.is_home).toBeUndefined();
     }
   });
 
@@ -487,9 +487,9 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(7));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right[0]?.is_home).toBe(true);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success[0]?.is_home).toBe(true);
     }
   });
 
@@ -502,9 +502,9 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(1));
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
   });
 
@@ -525,13 +525,13 @@ describe("PsdService.getTeamMatches", () => {
 
     const result = await runService((svc) => svc.getTeamMatches(1));
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("ResourceNotFound");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("ResourceNotFound");
       // Distinguishes it from the no-active-season case, which always
       // carries resourceType "season" / resourceId "current".
-      if (result.left._tag === "ResourceNotFound") {
-        expect(result.left.resourceType).toBe("psd-resource");
+      if (result.failure._tag === "ResourceNotFound") {
+        expect(result.failure.resourceType).toBe("psd-resource");
       }
     }
     // Never reaches the games endpoint — the season lookup itself failed.
@@ -560,18 +560,18 @@ describe("PsdService.getNextMatches", () => {
     // Default sanityMock returns ["1"] — only team 1 is visible, team 23 is excluded
     const result = await runFanout((svc) => svc.getNextMatches());
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
       // Team 23 not in Sanity visible list — only team 1 returns a match
-      expect(result.right).toHaveLength(1);
-      expect(result.right[0]?.id).toBe(102);
-      expect(result.right[0]?.status).toBe("scheduled");
+      expect(result.success).toHaveLength(1);
+      expect(result.success[0]?.id).toBe(102);
+      expect(result.success[0]?.status).toBe("scheduled");
       // kcvv_team_id should be the PSD team ID (1), not the club ID
-      expect(result.right[0]?.kcvv_team_id).toBe(1);
+      expect(result.success[0]?.kcvv_team_id).toBe(1);
       // kcvv_team_label derived from team name/age
-      expect(result.right[0]?.kcvv_team_label).toBe("A-Ploeg");
+      expect(result.success[0]?.kcvv_team_label).toBe("A-Ploeg");
       // Contract boundary: validate transform output against api-contract schema
-      for (const match of result.right) {
+      for (const match of result.success) {
         expect(() => S.decodeUnknownSync(Match)(match)).not.toThrow();
       }
     }
@@ -609,12 +609,12 @@ describe("PsdService.getNextMatches", () => {
       sanityMock: makeSanityMock(["1", "23"]),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
       // Two visible teams × four upcoming fixtures each = two rows, not eight —
       // and each row is that team's earliest, not the feed's first.
       expect(
-        result.right.map((m) => [
+        result.success.map((m) => [
           m.kcvv_team_id,
           m.date.toISOString().slice(0, 10),
         ]),
@@ -657,11 +657,11 @@ describe("PsdService.getNextMatches", () => {
 
     const result = await runFanout((svc) => svc.getNextMatches());
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
       // Ghost game should be filtered, valid future game returned
-      expect(result.right).toHaveLength(1);
-      expect(result.right[0]?.id).toBe(102);
+      expect(result.success).toHaveLength(1);
+      expect(result.success[0]?.id).toBe(102);
     }
   });
 
@@ -684,9 +684,9 @@ describe("PsdService.getNextMatches", () => {
 
     const result = await runFanout((svc) => svc.getNextMatches());
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
   });
 
@@ -720,17 +720,17 @@ describe("PsdService.getNextMatches", () => {
 
     mockPsd(false);
     const partial = await runFanout((svc) => svc.getNextMatches(), opts);
-    expect(partial._tag).toBe("Right");
-    if (partial._tag === "Right") {
-      expect(partial.right).toHaveLength(1);
-      expect(isPartialFanout(partial.right)).toBe(true);
+    expect(partial._tag).toBe("Success");
+    if (partial._tag === "Success") {
+      expect(partial.success).toHaveLength(1);
+      expect(isPartialFanout(partial.success)).toBe(true);
     }
 
     mockPsd(true);
     const complete = await runFanout((svc) => svc.getNextMatches(), opts);
-    expect(complete._tag).toBe("Right");
-    if (complete._tag === "Right") {
-      expect(isPartialFanout(complete.right)).toBe(false);
+    expect(complete._tag).toBe("Success");
+    if (complete._tag === "Success") {
+      expect(isPartialFanout(complete.success)).toBe(false);
     }
   });
 
@@ -749,9 +749,9 @@ describe("PsdService.getNextMatches", () => {
 
     const result = await runFanout((svc) => svc.getNextMatches());
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right).toHaveLength(0);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success).toHaveLength(0);
     }
   });
 
@@ -788,11 +788,11 @@ describe("PsdService.getNextMatches", () => {
       sanityMock,
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
       // Team 2 and team 23 must both be excluded — only team 1 is in the Sanity visible list
-      expect(result.right).toHaveLength(1);
-      expect(result.right[0]?.kcvv_team_id).toBe(1);
+      expect(result.success).toHaveLength(1);
+      expect(result.success[0]?.kcvv_team_id).toBe(1);
     }
   });
 
@@ -922,10 +922,10 @@ describe("PsdService fan-outs with a warm team map (#3631)", () => {
     });
 
     expect(teamsCalls()).toHaveLength(0);
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.map((m) => m.kcvv_team_id)).toEqual([1]);
-      expect(result.right[0]?.kcvv_team_label).toBe("A-Ploeg");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.map((m) => m.kcvv_team_id)).toEqual([1]);
+      expect(result.success[0]?.kcvv_team_label).toBe("A-Ploeg");
     }
   });
 
@@ -937,7 +937,7 @@ describe("PsdService fan-outs with a warm team map (#3631)", () => {
     });
 
     expect(teamsCalls()).toHaveLength(0);
-    expect(result._tag).toBe("Right");
+    expect(result._tag).toBe("Success");
   });
 });
 
@@ -1032,15 +1032,15 @@ describe("PsdService.getMatchesWindow", () => {
 
     const result = await runFanout((svc) => svc.getMatchesWindow());
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
       // started-today (201) is the key regression vs getNextMatches; upcoming
       // (202) is in window; yesterday (200) and far-future (203) are excluded.
       // Sorted by kickoff ascending → [201, 202].
-      expect(result.right.map((m) => m.id)).toEqual([201, 202]);
-      expect(result.right[0]?.kcvv_team_id).toBe(1);
-      expect(result.right[0]?.kcvv_team_label).toBe("A-Ploeg");
-      for (const match of result.right) {
+      expect(result.success.map((m) => m.id)).toEqual([201, 202]);
+      expect(result.success[0]?.kcvv_team_id).toBe(1);
+      expect(result.success[0]?.kcvv_team_label).toBe("A-Ploeg");
+      for (const match of result.success) {
         expect(() => S.decodeUnknownSync(Match)(match)).not.toThrow();
       }
     }
@@ -1063,11 +1063,11 @@ describe("PsdService.getMatchesWindow", () => {
 
     const result = await runFanout((svc) => svc.getUpcomingMatches());
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
       // Yesterday (200) is gone; today, this week and +13d all stay.
-      expect(result.right.map((m) => m.id)).toEqual([201, 202, 203]);
-      expect(result.right[0]?.kcvv_team_label).toBe("A-Ploeg");
+      expect(result.success.map((m) => m.id)).toEqual([201, 202, 203]);
+      expect(result.success[0]?.kcvv_team_label).toBe("A-Ploeg");
     }
   });
 
@@ -1088,11 +1088,11 @@ describe("PsdService.getMatchesWindow", () => {
 
     const next = await runFanout((svc) => svc.getNextMatches());
 
-    expect(next._tag).toBe("Right");
-    if (next._tag === "Right") {
+    expect(next._tag).toBe("Success");
+    if (next._tag === "Success") {
       // Only the next upcoming fixture (>= now) survives — the started-today
       // match (201) is gone, leaving the +3d fixture (202).
-      expect(next.right.map((m) => m.id)).toEqual([202]);
+      expect(next.success.map((m) => m.id)).toEqual([202]);
     }
   });
 
@@ -1117,7 +1117,7 @@ describe("PsdService.getMatchesWindow", () => {
     });
     const ids = async (op: "getNextMatches" | "getMatchesWindow") => {
       const r = await runFanout((svc) => svc[op]());
-      return r._tag === "Right" ? r.right.map((m) => m.id) : "failed";
+      return r._tag === "Success" ? r.success.map((m) => m.id) : "failed";
     };
 
     vi.setSystemTime(new Date("2026-06-17T12:59:00.000Z"));
@@ -1170,13 +1170,13 @@ describe("PsdService.getMatchesWindow", () => {
       sanityMock: makeSanityMock(["1", "2"]),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
       // 06-18 11:00 (301) < 06-18 14:30 (302) < 06-20 15:00 (202).
-      expect(result.right.map((m) => m.id)).toEqual([301, 302, 202]);
-      expect(result.right[0]?.kcvv_team_label).toBe("B-Ploeg");
-      expect(result.right[1]?.kcvv_team_label).toBe("B-Ploeg");
-      expect(result.right[2]?.kcvv_team_label).toBe("A-Ploeg");
+      expect(result.success.map((m) => m.id)).toEqual([301, 302, 202]);
+      expect(result.success[0]?.kcvv_team_label).toBe("B-Ploeg");
+      expect(result.success[1]?.kcvv_team_label).toBe("B-Ploeg");
+      expect(result.success[2]?.kcvv_team_label).toBe("A-Ploeg");
     }
   });
 
@@ -1217,12 +1217,12 @@ describe("PsdService.getMatchesWindow", () => {
       sanityMock: makeSanityMock(["1", "2"]),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
       // Team 2 failed, team 1's in-window matches still returned.
-      expect(result.right.map((m) => m.id)).toEqual([201, 202]);
+      expect(result.success.map((m) => m.id)).toEqual([201, 202]);
       // …and the result says it is incomplete, so it is cached briefly (#3489).
-      expect(isPartialFanout(result.right)).toBe(true);
+      expect(isPartialFanout(result.success)).toBe(true);
     }
   });
 
@@ -1244,9 +1244,9 @@ describe("PsdService.getMatchesWindow", () => {
 
     const result = await runFanout((svc) => svc.getMatchesWindow());
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
   });
 
@@ -1267,9 +1267,9 @@ describe("PsdService.getMatchesWindow", () => {
 
     const result = await runFanout((svc) => svc.getMatchesWindow());
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right).toHaveLength(0);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success).toHaveLength(0);
     }
   });
 });
@@ -1340,11 +1340,11 @@ describe("PsdService — a PSD var that cannot be read (#3880)", () => {
         envOverrides: { [name]: undefined },
       });
 
-      expect(result._tag).toBe("Left");
-      if (result._tag === "Left") {
-        expect(result.left._tag).toBe("UpstreamUnavailable");
-        expect(result.left.message).toContain(name);
-        expect(shouldServeStale(result.left)).toBe(true);
+      expect(result._tag).toBe("Failure");
+      if (result._tag === "Failure") {
+        expect(result.failure._tag).toBe("UpstreamUnavailable");
+        expect(result.failure.message).toContain(name);
+        expect(shouldServeStale(result.failure)).toBe(true);
       }
       expect(global.fetch).not.toHaveBeenCalled();
     },
@@ -1355,9 +1355,9 @@ describe("PsdService — a PSD var that cannot be read (#3880)", () => {
       envOverrides: { FOOTBALISTO_LOGO_CDN_URL: undefined },
     });
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left.message).toContain("FOOTBALISTO_LOGO_CDN_URL");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure.message).toContain("FOOTBALISTO_LOGO_CDN_URL");
     }
     expect(global.fetch).not.toHaveBeenCalled();
   });
@@ -1409,19 +1409,19 @@ describe("PsdService.getRanking", () => {
 
     const result = await runService((svc) => svc.getRanking(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right).toHaveLength(2);
-      expect(result.right.map((t) => t.competition_id)).toEqual([
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success).toHaveLength(2);
+      expect(result.success.map((t) => t.competition_id)).toEqual([
         222464, 217486,
       ]);
       // The provider's bookkeeping prefix is stripped on the way out.
-      expect(result.right.map((t) => t.competition_name)).toEqual([
+      expect(result.success.map((t) => t.competition_name)).toEqual([
         "3de Afdeling Voetb Vl A",
         "Gewestelijk U13 BJ",
       ]);
 
-      const first = result.right[0]!;
+      const first = result.success[0]!;
       expect(first.entries).toHaveLength(2);
       expect(first.entries[0]?.team_name).toBe("KCVV Elewijt");
       expect(first.entries[0]?.position).toBe(1);
@@ -1430,7 +1430,7 @@ describe("PsdService.getRanking", () => {
         "https://cdn.example.com/extra_groot/200.png",
       );
       // Contract boundary: validate transform output against api-contract schema
-      for (const table of result.right) {
+      for (const table of result.success) {
         expect(() => S.decodeUnknownSync(RankingTable)(table)).not.toThrow();
         for (const entry of table.entries) {
           expect(() => S.decodeUnknownSync(RankingEntry)(entry)).not.toThrow();
@@ -1457,10 +1457,10 @@ describe("PsdService.getRanking", () => {
 
     const result = await runService((svc) => svc.getRanking(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right).toHaveLength(1);
-      expect(result.right[0]?.competition_id).toBe(222464);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success).toHaveLength(1);
+      expect(result.success[0]?.competition_id).toBe(222464);
     }
   });
 
@@ -1475,9 +1475,9 @@ describe("PsdService.getRanking", () => {
 
     const result = await runService((svc) => svc.getRanking(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right).toHaveLength(0);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success).toHaveLength(0);
     }
   });
 
@@ -1492,9 +1492,9 @@ describe("PsdService.getRanking", () => {
 
     const result = await runService((svc) => svc.getRanking(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right).toHaveLength(0);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success).toHaveLength(0);
     }
   });
 
@@ -1530,12 +1530,12 @@ describe("PsdService.getRanking", () => {
 
     const result = await runService((svc) => svc.getRanking(1));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
       // Should return only the valid entry, invalid one filtered out
-      expect(result.right).toHaveLength(1);
-      expect(result.right[0]?.entries).toHaveLength(1);
-      expect(result.right[0]?.entries[0]?.team_name).toBe("KCVV Elewijt");
+      expect(result.success).toHaveLength(1);
+      expect(result.success[0]?.entries).toHaveLength(1);
+      expect(result.success[0]?.entries[0]?.team_name).toBe("KCVV Elewijt");
     }
   });
 
@@ -1577,7 +1577,7 @@ describe("PsdService.getRanking", () => {
         Effect.provide(makeEnvLayer()),
         Effect.provide(Layer.succeed(KvCacheService, cacheMock)),
         Effect.provide(Layer.succeed(SanityProjection, makeSanityMock())),
-        Effect.provide(Logger.replace(Logger.defaultLogger, TestLogger)),
+        Effect.provide(Logger.layer([TestLogger])),
       ),
     );
 
@@ -1619,10 +1619,10 @@ describe("PsdService.getRanking", () => {
 
     // A table nobody can decode drops out; the sibling still renders. The
     // handler is what turns "no table at all" into a 404.
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right).toHaveLength(1);
-      expect(result.right[0]?.competition_id).toBe(217486);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success).toHaveLength(1);
+      expect(result.success[0]?.competition_id).toBe(217486);
     }
   });
 });
@@ -1643,9 +1643,9 @@ describe("PsdService.getMatchDetail", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(99));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.competition).toBe("Competitie");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.competition).toBe("Competitie");
     }
   });
 
@@ -1658,15 +1658,15 @@ describe("PsdService.getMatchDetail", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(99));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.id).toBe(99);
-      expect(result.right.hasReport).toBe(true);
-      expect(result.right.status).toBe("finished");
-      expect(result.right.home_team.score).toBe(2);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.id).toBe(99);
+      expect(result.success.hasReport).toBe(true);
+      expect(result.success.status).toBe("finished");
+      expect(result.success.home_team.score).toBe(2);
       // Contract boundary: validate transform output against api-contract schema
       expect(() =>
-        S.decodeUnknownSync(MatchDetail)(result.right),
+        S.decodeUnknownSync(MatchDetail)(result.success),
       ).not.toThrow();
     }
   });
@@ -1680,10 +1680,10 @@ describe("PsdService.getMatchDetail", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(99));
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
-      expect((result.left as UpstreamUnavailableError).status).toBe(500);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
+      expect((result.failure as UpstreamUnavailableError).status).toBe(500);
     }
   });
 
@@ -1706,11 +1706,15 @@ describe("PsdService.getMatchDetail", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(919191919));
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("ResourceNotFound");
-      expect((result.left as ResourceNotFoundError).resourceType).toBe("match");
-      expect((result.left as ResourceNotFoundError).resourceId).toBe(919191919);
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("ResourceNotFound");
+      expect((result.failure as ResourceNotFoundError).resourceType).toBe(
+        "match",
+      );
+      expect((result.failure as ResourceNotFoundError).resourceId).toBe(
+        919191919,
+      );
     }
   });
 
@@ -1730,10 +1734,10 @@ describe("PsdService.getMatchDetail", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(99));
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamDecode");
-      expect((result.left as UpstreamDecodeError).message).toBe(
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamDecode");
+      expect((result.failure as UpstreamDecodeError).message).toBe(
         "Failed to parse JSON",
       );
     }
@@ -1749,10 +1753,10 @@ describe("PsdService.getMatchDetail", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(99));
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamDecode");
-      expect((result.left as UpstreamDecodeError).message).toBe(
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamDecode");
+      expect((result.failure as UpstreamDecodeError).message).toBe(
         "Schema validation failed",
       );
     }
@@ -1807,11 +1811,11 @@ describe("PsdService.getMatchDetail — status/score backfill from season list",
       }),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.status).toBe("finished");
-      expect(result.right.home_team.score).toBe(3);
-      expect(result.right.away_team.score).toBe(1);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.status).toBe("finished");
+      expect(result.success.home_team.score).toBe(3);
+      expect(result.success.away_team.score).toBe(1);
     }
   });
 
@@ -1831,10 +1835,10 @@ describe("PsdService.getMatchDetail — status/score backfill from season list",
         kvMock: indexKvMock({ teamId: 1, competitionType: "league", status }),
       });
 
-      expect(result._tag).toBe("Right");
-      if (result._tag === "Right") {
-        expect(result.right.status).toBe(status);
-        expect(result.right.home_team.score).toBeUndefined();
+      expect(result._tag).toBe("Success");
+      if (result._tag === "Success") {
+        expect(result.success.status).toBe(status);
+        expect(result.success.home_team.score).toBeUndefined();
       }
     },
   );
@@ -1859,10 +1863,10 @@ describe("PsdService.getMatchDetail — status/score backfill from season list",
       }),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.status).toBe("forfeited");
-      expect(result.right.away_team.score).toBe(5);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.status).toBe("forfeited");
+      expect(result.success.away_team.score).toBe(5);
     }
   });
 
@@ -1886,8 +1890,9 @@ describe("PsdService.getMatchDetail — status/score backfill from season list",
       }),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") expect(result.right.status).toBe("scheduled");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success")
+      expect(result.success.status).toBe("scheduled");
   });
 
   it("does not downgrade a result /info already reports (forward-only)", async () => {
@@ -1907,11 +1912,11 @@ describe("PsdService.getMatchDetail — status/score backfill from season list",
       }),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.status).toBe("finished");
-      expect(result.right.home_team.score).toBe(2);
-      expect(result.right.away_team.score).toBe(0);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.status).toBe("finished");
+      expect(result.success.home_team.score).toBe(2);
+      expect(result.success.away_team.score).toBe(0);
     }
   });
 
@@ -1935,11 +1940,11 @@ describe("PsdService.getMatchDetail — status/score backfill from season list",
       }),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.status).toBe("finished");
-      expect(result.right.home_team.score).toBe(2);
-      expect(result.right.away_team.score).toBe(0);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.status).toBe("finished");
+      expect(result.success.home_team.score).toBe(2);
+      expect(result.success.away_team.score).toBe(0);
     }
   });
 
@@ -1958,13 +1963,13 @@ describe("PsdService.getMatchDetail — status/score backfill from season list",
       }),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.status).toBe("scheduled");
-      expect(result.right.home_team.score).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.status).toBe("scheduled");
+      expect(result.success.home_team.score).toBeUndefined();
       // Enrichment still applies (team id + competition type).
-      expect(result.right.kcvv_team_id).toBe(1);
-      expect(result.right.competitionType).toBe("league");
+      expect(result.success.kcvv_team_id).toBe(1);
+      expect(result.success.competitionType).toBe("league");
     }
   });
 });
@@ -2002,14 +2007,14 @@ describe("PsdService.getMatchDetail - events", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.events).toHaveLength(1);
-      expect(result.right.events![0]?.type).toBe("goal");
-      expect(result.right.events![0]?.minute).toBe(23);
-      expect(result.right.events![0]?.team).toBe("home");
-      expect(result.right.events![0]?.player).toBe("De Smet");
-      expect(result.right.events![0]?.id).toBe(10);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.events).toHaveLength(1);
+      expect(result.success.events![0]?.type).toBe("goal");
+      expect(result.success.events![0]?.minute).toBe(23);
+      expect(result.success.events![0]?.team).toBe("home");
+      expect(result.success.events![0]?.player).toBe("De Smet");
+      expect(result.success.events![0]?.id).toBe(10);
     }
   });
 
@@ -2034,9 +2039,9 @@ describe("PsdService.getMatchDetail - events", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.events![0]?.team).toBe("away");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.events![0]?.team).toBe("away");
     }
   });
 
@@ -2060,10 +2065,10 @@ describe("PsdService.getMatchDetail - events", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.events![0]?.isPenalty).toBe(true);
-      expect(result.right.events![0]?.isOwnGoal).toBe(false);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.events![0]?.isPenalty).toBe(true);
+      expect(result.success.events![0]?.isOwnGoal).toBe(false);
     }
   });
 
@@ -2087,10 +2092,10 @@ describe("PsdService.getMatchDetail - events", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.events![0]?.isOwnGoal).toBe(true);
-      expect(result.right.events![0]?.isPenalty).toBe(false);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.events![0]?.isOwnGoal).toBe(true);
+      expect(result.success.events![0]?.isPenalty).toBe(false);
     }
   });
 
@@ -2114,11 +2119,11 @@ describe("PsdService.getMatchDetail - events", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.events![0]?.type).toBe("yellow_card");
-      expect(result.right.events![0]?.minute).toBe(35);
-      expect(result.right.events![0]?.player).toBe("Claes");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.events![0]?.type).toBe("yellow_card");
+      expect(result.success.events![0]?.minute).toBe(35);
+      expect(result.success.events![0]?.player).toBe("Claes");
     }
   });
 
@@ -2142,10 +2147,10 @@ describe("PsdService.getMatchDetail - events", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.events![0]?.type).toBe("red_card");
-      expect(result.right.events![0]?.team).toBe("away");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.events![0]?.type).toBe("red_card");
+      expect(result.success.events![0]?.team).toBe("away");
     }
   });
 
@@ -2172,9 +2177,9 @@ describe("PsdService.getMatchDetail - events", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.events![0]?.type).toBe("second_yellow");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.events![0]?.type).toBe("second_yellow");
     }
   });
 
@@ -2198,11 +2203,11 @@ describe("PsdService.getMatchDetail - events", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.events![0]?.type).toBe("substitution");
-      expect(result.right.events![0]?.playerOut).toBe("Goossens");
-      expect(result.right.events![0]?.minute).toBe(65);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.events![0]?.type).toBe("substitution");
+      expect(result.success.events![0]?.playerOut).toBe("Goossens");
+      expect(result.success.events![0]?.minute).toBe(65);
     }
   });
 
@@ -2226,9 +2231,9 @@ describe("PsdService.getMatchDetail - events", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.events).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.events).toBeUndefined();
     }
   });
 
@@ -2241,9 +2246,9 @@ describe("PsdService.getMatchDetail - events", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(99));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.events).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.events).toBeUndefined();
     }
   });
 
@@ -2256,10 +2261,10 @@ describe("PsdService.getMatchDetail - events", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
       expect(() =>
-        S.decodeUnknownSync(MatchDetail)(result.right),
+        S.decodeUnknownSync(MatchDetail)(result.success),
       ).not.toThrow();
     }
   });
@@ -2285,10 +2290,10 @@ describe("PsdService.getMatchDetail - resilient decoding", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(99));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.lineup?.home).toHaveLength(1);
-      expect(result.right.lineup?.home[0]?.name).toBe("De Smet");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.lineup?.home).toHaveLength(1);
+      expect(result.success.lineup?.home[0]?.name).toBe("De Smet");
     }
   });
 
@@ -2314,10 +2319,10 @@ describe("PsdService.getMatchDetail - resilient decoding", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.events).toHaveLength(1);
-      expect(result.right.events![0]?.type).toBe("goal");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.events).toHaveLength(1);
+      expect(result.success.events![0]?.type).toBe("goal");
     }
   });
 
@@ -2342,11 +2347,11 @@ describe("PsdService.getMatchDetail - resilient decoding", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(42));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.hasReport).toBe(false);
-      expect(result.right.lineup).toBeUndefined();
-      expect(result.right.events).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.hasReport).toBe(false);
+      expect(result.success.lineup).toBeUndefined();
+      expect(result.success.events).toBeUndefined();
     }
   });
 });
@@ -2382,15 +2387,15 @@ describe("PsdService.getPlayerStats", () => {
 
     const result = await runService((svc) => svc.getPlayerStats(42));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.memberId).toBe(42);
-      expect(result.right.teams).toHaveLength(1);
-      expect(result.right.teams[0]?.team).toBe("KCVV Elewijt A");
-      expect(result.right.teams[0]?.gamesPlayed).toBe(15);
-      expect(result.right.teams[0]?.goals).toBe(8);
-      expect(result.right.teams[0]?.assists).toBe(4);
-      expect(result.right.teams[0]?.minutes).toBe(1200);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.memberId).toBe(42);
+      expect(result.success.teams).toHaveLength(1);
+      expect(result.success.teams[0]?.team).toBe("KCVV Elewijt A");
+      expect(result.success.teams[0]?.gamesPlayed).toBe(15);
+      expect(result.success.teams[0]?.goals).toBe(8);
+      expect(result.success.teams[0]?.assists).toBe(4);
+      expect(result.success.teams[0]?.minutes).toBe(1200);
     }
   });
 
@@ -2423,10 +2428,10 @@ describe("PsdService.getPlayerStats", () => {
 
     const result = await runService((svc) => svc.getPlayerStats(42));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.memberId).toBe(42);
-      expect(result.right.teams).toHaveLength(0);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.memberId).toBe(42);
+      expect(result.success.teams).toHaveLength(0);
     }
   });
 
@@ -2448,9 +2453,9 @@ describe("PsdService.getPlayerStats", () => {
 
     const result = await runService((svc) => svc.getPlayerStats(42));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.teams[0]?.team).toBe("Unknown");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.teams[0]?.team).toBe("Unknown");
     }
   });
 
@@ -2465,9 +2470,9 @@ describe("PsdService.getPlayerStats", () => {
 
     const result = await runService((svc) => svc.getPlayerStats(99999));
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("ResourceNotFound");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("ResourceNotFound");
     }
   });
 });
@@ -2503,13 +2508,13 @@ describe("PsdService.getMatchDetail - competition/team enrichment", () => {
       kvMock,
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.kcvv_team_id).toBe(1);
-      expect(result.right.competitionType).toBe("league");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.kcvv_team_id).toBe(1);
+      expect(result.success.competitionType).toBe("league");
       // The match page names the KCVV team that plays (#3705).
-      expect(result.right.kcvv_team_label).toBe("A-Ploeg");
-      expect(isPartialFanout(result.right)).toBe(false);
+      expect(result.success.kcvv_team_label).toBe("A-Ploeg");
+      expect(isPartialFanout(result.success)).toBe(false);
     }
   });
 
@@ -2547,11 +2552,11 @@ describe("PsdService.getMatchDetail - competition/team enrichment", () => {
       kvMock,
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.kcvv_team_id).toBe(1);
-      expect(result.right.kcvv_team_label).toBeUndefined();
-      expect(isPartialFanout(result.right)).toBe(true);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.kcvv_team_id).toBe(1);
+      expect(result.success.kcvv_team_label).toBeUndefined();
+      expect(isPartialFanout(result.success)).toBe(true);
     }
   });
 
@@ -2565,11 +2570,11 @@ describe("PsdService.getMatchDetail - competition/team enrichment", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.kcvv_team_id).toBeUndefined();
-      expect(result.right.kcvv_team_label).toBeUndefined();
-      expect(result.right.competitionType).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.kcvv_team_id).toBeUndefined();
+      expect(result.success.kcvv_team_label).toBeUndefined();
+      expect(result.success.competitionType).toBeUndefined();
     }
   });
 
@@ -2618,11 +2623,11 @@ describe("PsdService.getMatchDetail - competition/team enrichment", () => {
       kvMock,
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.kcvv_team_id).toBe(1);
-      expect(result.right.competitionType).toBe("league");
-      expect(result.right.kcvv_team_label).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.kcvv_team_id).toBe(1);
+      expect(result.success.competitionType).toBe("league");
+      expect(result.success.kcvv_team_label).toBeUndefined();
     }
   });
 });
@@ -2662,9 +2667,9 @@ describe("PsdService.getMatchDetail — venue (#2491)", () => {
       kvMock: kvMockFor(true),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.venue).toBe(CLUB_VENUE);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.venue).toBe(CLUB_VENUE);
     }
   });
 
@@ -2679,9 +2684,9 @@ describe("PsdService.getMatchDetail — venue (#2491)", () => {
       kvMock: kvMockFor(false),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.venue).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.venue).toBeUndefined();
     }
   });
 
@@ -2696,9 +2701,9 @@ describe("PsdService.getMatchDetail — venue (#2491)", () => {
       kvMock: kvMockFor(undefined),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.venue).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.venue).toBeUndefined();
     }
   });
 
@@ -2721,9 +2726,9 @@ describe("PsdService.getMatchDetail — venue (#2491)", () => {
         kvMock: kvMockFor(isHome),
       });
 
-      expect(result._tag).toBe("Right");
-      if (result._tag === "Right") {
-        expect(result.right).not.toHaveProperty("is_home");
+      expect(result._tag).toBe("Success");
+      if (result._tag === "Success") {
+        expect(result.success).not.toHaveProperty("is_home");
       }
     }
   });
@@ -2737,9 +2742,9 @@ describe("PsdService.getMatchDetail — venue (#2491)", () => {
 
     const result = await runService((svc) => svc.getMatchDetail(123));
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.venue).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.venue).toBeUndefined();
     }
   });
 
@@ -2763,10 +2768,10 @@ describe("PsdService.getMatchDetail — venue (#2491)", () => {
       kvMock: kvMockFor(true),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.is_placeholder).toBe(true);
-      expect(result.right.venue).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.is_placeholder).toBe(true);
+      expect(result.success.venue).toBeUndefined();
     }
   });
 
@@ -2816,10 +2821,10 @@ describe("PsdService.getMatchDetail — venue (#2491)", () => {
       kvMock,
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.venue).toBe(CLUB_VENUE);
-      expect(result.right).not.toHaveProperty("is_home");
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.venue).toBe(CLUB_VENUE);
+      expect(result.success).not.toHaveProperty("is_home");
     }
   });
 
@@ -2879,9 +2884,9 @@ describe("PsdService.getMatchDetail — venue (#2491)", () => {
       kvMock,
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.venue).toBe(CLUB_VENUE);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.venue).toBe(CLUB_VENUE);
     }
   });
 });
@@ -2918,8 +2923,8 @@ describe("PsdService — youth score gate (#3428)", () => {
     const result = await runService((svc) => svc.getTeamMatches(1), {
       kvMock: kvWithAges({ "1": age }),
     });
-    if (result._tag !== "Right") throw new Error("expected Right");
-    return result.right;
+    if (result._tag !== "Success") throw new Error("expected Right");
+    return result.success;
   };
 
   it("team matches: a U13 team's finished match has no score and stays finished", async () => {
@@ -2959,11 +2964,11 @@ describe("PsdService — youth score gate (#3428)", () => {
 
     const result = await runFanout((svc) => svc.getMatchesWindow());
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right).toHaveLength(1);
-      expect(result.right[0]?.status).toBe("finished");
-      expect(result.right[0]?.home_team.score).toBeUndefined();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success).toHaveLength(1);
+      expect(result.success[0]?.status).toBe("finished");
+      expect(result.success[0]?.home_team.score).toBeUndefined();
     }
   });
 
@@ -2989,15 +2994,15 @@ describe("PsdService — youth score gate (#3428)", () => {
       kvMock: kvWithAges({ "1": "U10" }, { "psd:match-team-index:v5": index }),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") {
-      expect(result.right.status).toBe("finished");
-      expect(result.right.kcvv_team_id).toBe(1);
-      expect("score" in result.right.home_team).toBe(false);
-      expect("score" in result.right.away_team).toBe(false);
-      expect(result.right.events?.some((e) => e.type === "goal")).toBeFalsy();
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success") {
+      expect(result.success.status).toBe("finished");
+      expect(result.success.kcvv_team_id).toBe(1);
+      expect("score" in result.success.home_team).toBe(false);
+      expect("score" in result.success.away_team).toBe(false);
+      expect(result.success.events?.some((e) => e.type === "goal")).toBeFalsy();
       expect(() =>
-        S.decodeUnknownSync(MatchDetail)(result.right),
+        S.decodeUnknownSync(MatchDetail)(result.success),
       ).not.toThrow();
     }
   });
@@ -3013,8 +3018,9 @@ describe("PsdService — youth score gate (#3428)", () => {
       kvMock: kvWithAges({ "1": "U10" }),
     });
 
-    expect(result._tag).toBe("Right");
-    if (result._tag === "Right") expect(result.right.home_team.score).toBe(2);
+    expect(result._tag).toBe("Success");
+    if (result._tag === "Success")
+      expect(result.success.home_team.score).toBe(2);
   });
 
   it("match detail: fails closed while the match-team index is unknown", async () => {
@@ -3028,9 +3034,9 @@ describe("PsdService — youth score gate (#3428)", () => {
       kvMock: kvWithAges({}, { "psd:match-team-index:v5": "null" }),
     });
 
-    expect(result._tag).toBe("Left");
-    if (result._tag === "Left") {
-      expect(result.left._tag).toBe("UpstreamUnavailable");
+    expect(result._tag).toBe("Failure");
+    if (result._tag === "Failure") {
+      expect(result.failure._tag).toBe("UpstreamUnavailable");
     }
   });
 
@@ -3067,7 +3073,7 @@ describe("PsdService — youth score gate (#3428)", () => {
       },
     });
 
-    expect(result._tag).toBe("Left");
+    expect(result._tag).toBe("Failure");
     expect(sets).toContainEqual(["psd:match-team-index:v5", "null"]);
   });
 });
@@ -3120,7 +3126,7 @@ describe("PsdService — a KV value of the wrong shape is a miss (#3877)", () =>
       kvMock: kvWith({ "psd:competition-labels": '{"9":5}' }),
     });
 
-    expect(result._tag).toBe("Right");
+    expect(result._tag).toBe("Success");
     expect(paths.some((p) => p.includes("/competitions"))).toBe(true);
   });
 
@@ -3135,7 +3141,7 @@ describe("PsdService — a KV value of the wrong shape is a miss (#3877)", () =>
       }),
     });
 
-    expect(result._tag).toBe("Right");
+    expect(result._tag).toBe("Success");
     expect(paths.some((p) => p.endsWith("/teams"))).toBe(true);
   });
 
@@ -3150,7 +3156,7 @@ describe("PsdService — a KV value of the wrong shape is a miss (#3877)", () =>
       }),
     });
 
-    expect(result._tag).toBe("Right");
+    expect(result._tag).toBe("Success");
     expect(paths.some((p) => p.includes("/games/team/"))).toBe(true);
   });
 });

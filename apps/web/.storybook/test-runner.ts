@@ -27,14 +27,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // never ran, this is `{}` and every Typekit request falls through to the
 // deny-and-record path below instead of silently reaching the network.
 const TYPEKIT_CACHE_DIR = join(__dirname, ".typekit-cache");
-const TypekitManifest = S.Record({
-  key: S.String,
-  value: S.Struct({ file: S.String, contentType: S.String }),
-});
+const TypekitManifest = S.Record(
+  S.String,
+  S.Struct({ file: S.String, contentType: S.String }),
+);
 type TypekitCacheEntry = S.Schema.Type<typeof TypekitManifest>[string];
 const loadTypekitManifest = (): Record<string, TypekitCacheEntry> => {
   try {
-    return S.decodeUnknownSync(S.parseJson(TypekitManifest))(
+    return S.decodeUnknownSync(S.fromJsonString(TypekitManifest))(
       readFileSync(join(TYPEKIT_CACHE_DIR, "manifest.json"), "utf8"),
     );
   } catch {

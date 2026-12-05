@@ -175,9 +175,10 @@ export interface ResponsibilityRepositoryInterface {
   readonly findAll: () => Effect.Effect<ResponsibilityPath[], SanityReadError>;
 }
 
-export class ResponsibilityRepository extends Context.Tag(
-  "ResponsibilityRepository",
-)<ResponsibilityRepository, ResponsibilityRepositoryInterface>() {}
+export class ResponsibilityRepository extends Context.Service<
+  ResponsibilityRepository,
+  ResponsibilityRepositoryInterface
+>()("ResponsibilityRepository") {}
 
 export const ResponsibilityRepositoryLive = Layer.succeed(
   ResponsibilityRepository,

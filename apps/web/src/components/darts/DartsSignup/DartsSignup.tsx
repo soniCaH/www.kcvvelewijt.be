@@ -44,7 +44,9 @@ const ProxiedOk = S.Struct({
   ok: S.Literal(true),
   waitlist: S.optional(S.Never),
 });
-const decodeBody = makeFormBodyDecoder(S.Union(DartsSignupResponse, ProxiedOk));
+const decodeBody = makeFormBodyDecoder(
+  S.Union([DartsSignupResponse, ProxiedOk]),
+);
 const decodeSpots = S.decodeUnknownOption(DartsSpotsResponse);
 const REQUIRED_MSG = "Verplicht.";
 

@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { HttpApiBuilder } from "@effect/platform";
+import { HttpApiBuilder } from "effect/http-api";
 import {
   HttpServiceUnavailable,
   PsdApi,
@@ -11,9 +11,10 @@ import { KvCacheService, TTL, TypedKvCache } from "../cache/kv-cache";
 import { VectorizeService } from "../search/vectorize";
 import { WorkerEnvTag } from "../env";
 import { PsdGateService } from "../psd/gate";
+import { asContractInstance } from "./contract-instance";
 
 const DEFAULT_LIMIT = 3;
-const MAX_LIMIT = 5; // upper bound from S.between(1, 5) in api-contract
+const MAX_LIMIT = 5; // upper bound from S.check(S.isBetween({ minimum: 1, maximum: 5 })) in api-contract
 
 // `fetch` needs VectorizeService, not PsdService — its outcome must never
 // speak for PSD health (`TypedKvCache`'s `psdBacked` option, #2868 review).
@@ -64,10 +65,10 @@ export const RelatedApiLive = HttpApiBuilder.group(
   PsdApi,
   "related",
   (handlers) =>
-    handlers.handle("getRelated", ({ urlParams }) =>
+    handlers.handle("getRelated", ({ query }) =>
       getRelatedHandler({
-        id: urlParams.id,
-        limit: urlParams.limit ?? DEFAULT_LIMIT,
-      }),
+        id: query.id,
+        limit: query.limit ?? DEFAULT_LIMIT,
+      }).pipe(asContractInstance(S.Array(RelatedItem))),
     ),
 );

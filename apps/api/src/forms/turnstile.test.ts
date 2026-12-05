@@ -3,16 +3,15 @@ import { Effect, Logger } from "effect";
 import { makeTestEnvLayer, type TestEnv } from "../test-helpers/env-layer";
 import { verifyTurnstile } from "./turnstile";
 
-type Level = "Error" | "Warning";
+type Level = "Error" | "Warn";
 
 const run = (env: Partial<TestEnv>) => {
   const logs: { level: string; message: string }[] = [];
-  const logger = Logger.replace(
-    Logger.defaultLogger,
+  const logger = Logger.layer([
     Logger.make(({ logLevel, message }) => {
-      logs.push({ level: logLevel._tag, message: String(message) });
+      logs.push({ level: logLevel, message: String(message) });
     }),
-  );
+  ]);
   const result = Effect.runPromise(
     verifyTurnstile("tok").pipe(
       Effect.provide(makeTestEnvLayer(env)),
@@ -49,7 +48,7 @@ describe("verifyTurnstile (#3464)", () => {
     const { result, logged } = run({ ALLOW_MISSING_FORM_SECRETS: "true" });
 
     expect(await result).toBe(true);
-    expect(logged("Warning")).toHaveLength(1);
+    expect(logged("Warn")).toHaveLength(1);
     expect(logged("Error")).toHaveLength(0);
     expect(fetchMock).not.toHaveBeenCalled();
   });

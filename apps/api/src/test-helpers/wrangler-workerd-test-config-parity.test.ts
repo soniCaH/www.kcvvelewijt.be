@@ -4,7 +4,7 @@ import { Schema as S } from "effect";
 import { describe, expect, it } from "vitest";
 
 const decodeWorkerdTestConfig = S.decodeUnknownSync(
-  S.parseJson(
+  S.fromJsonString(
     S.Struct({
       compatibility_date: S.optional(S.String),
       compatibility_flags: S.optional(S.Array(S.String)),

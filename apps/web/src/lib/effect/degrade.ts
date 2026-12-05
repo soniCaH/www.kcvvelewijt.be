@@ -8,10 +8,10 @@ import { Effect } from "effect";
  * This is the section half — the subject half is a bare read with no handler at
  * all, which is the whole point of not having a `degradePage` next to this.
  *
- * **Why `catchAllCause` and not `catchAll`.** A Sanity read's own failure is
+ * **Why `catchCause` and not `catch`.** A Sanity read's own failure is
  * now a typed `SanityReadError` (`lib/sanity/fetch-groq.ts`, #2864) that
- * `catchAll` would catch — but `catchAllCause` also catches a genuine defect
- * (an unexpected throw elsewhere in the same `Effect.gen`), which `catchAll`
+ * `catch` would catch — but `catchCause` also catches a genuine defect
+ * (an unexpected throw elsewhere in the same `Effect.gen`), which `catch`
  * would let crash the page regardless. One spelling covers both, so it lives
  * here under a name rather than being re-derived per call site.
  *
@@ -27,7 +27,7 @@ export const degradeSection = <A, E, R>(
   note: string,
 ): Effect.Effect<A, never, R> =>
   self.pipe(
-    Effect.catchAllCause((cause) => {
+    Effect.catchCause((cause) => {
       console.warn(note, { cause });
       return Effect.succeed(fallback);
     }),
@@ -46,7 +46,7 @@ export const READ_FAILED: unique symbol = Symbol("READ_FAILED");
  * `degradeSection`, always falling back to `READ_FAILED`. `E` is generic,
  * same as `degradeSection` above — a Sanity read's `SanityReadError`
  * (`lib/sanity/fetch-groq.ts`) included, since #2864 gave it a typed error
- * channel. Not a substitute for a BFF call's own `Effect.catchAll`/
+ * channel. Not a substitute for a BFF call's own `Effect.catch`/
  * `Effect.catchTags` — those classify permanent vs. transient first.
  */
 export const degradeSectionFlagged = <A, E, R>(

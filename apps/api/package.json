@@ -16,11 +16,10 @@
     "cache:clear:staging:key": "wrangler kv key delete --binding=PSD_CACHE --env staging --remote"
   },
   "dependencies": {
-    "@effect/platform": "0.97.2",
     "@kcvv/api-contract": "workspace:*",
     "@sanity/client": "catalog:",
     "@sanity/webhook": "4.0.4",
-    "effect": "3.22.5"
+    "effect": "4.2.0"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.8.5",

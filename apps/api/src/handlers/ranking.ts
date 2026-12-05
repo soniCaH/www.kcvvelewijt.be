@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { HttpApiBuilder } from "@effect/platform";
+import { HttpApiBuilder } from "effect/http-api";
 import {
   PsdApi,
   RankingTableArray,
@@ -21,6 +21,7 @@ import {
 import { WorkerEnvTag } from "../env";
 import { PsdGateService } from "../psd/gate";
 import { withErrorMapping } from "./error-mapping";
+import { asContractInstance } from "./contract-instance";
 
 const rankingCache = TypedKvCache(RankingTableArray);
 
@@ -93,7 +94,9 @@ export const RankingApiLive = HttpApiBuilder.group(
   PsdApi,
   "ranking",
   (handlers) =>
-    handlers.handle("getRanking", ({ path: { teamId } }) =>
-      withErrorMapping(getRankingHandler(teamId)),
+    handlers.handle("getRanking", ({ params: { teamId } }) =>
+      withErrorMapping(getRankingHandler(teamId)).pipe(
+        asContractInstance(RankingTableArray),
+      ),
     ),
 );

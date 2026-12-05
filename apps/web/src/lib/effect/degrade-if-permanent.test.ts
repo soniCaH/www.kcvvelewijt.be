@@ -21,11 +21,7 @@ describe("degradeIfPermanent", () => {
     vi.restoreAllMocks();
   });
 
-  it.each<BffError["_tag"]>([
-    "HttpNotFound",
-    "ParseError",
-    "HttpApiDecodeError",
-  ])(
+  it.each<BffError["_tag"]>(["HttpNotFound", "SchemaError"])(
     "resolves %s to the permanent fallback instead of rejecting",
     async (tag) => {
       const result = await Effect.runPromise(
@@ -49,14 +45,28 @@ describe("degradeIfPermanent", () => {
   it.each<BffError["_tag"]>([
     "HttpServiceUnavailable",
     "HttpBadGateway",
-    "TimeoutException",
-    "RequestError",
-    "ResponseError",
+    "TimeoutError",
+    "HttpClientError",
   ])("leaves %s rejecting unchanged (transient)", async (tag) => {
     await expect(
       Effect.runPromise(
         degradeIfPermanent(failingEffect(tag), "fallback" as const),
       ),
+    ).rejects.toBeTruthy();
+  });
+
+  // Effect 4 skips every typed-error handler (`catchTag`, `catchTags`, `catchIf`)
+  // for a cause that holds a typed error AND a defect (a finalizer that died
+  // after the effect failed); Effect 3 ran the handler and dropped the defect.
+  // The web has no finalizer of its own in this path, so the case is rare; if it
+  // does happen the page must throw for ISR, not degrade on half a story.
+  it("does not degrade a permanent failure that arrives together with a defect", async () => {
+    const withDefect = failingEffect("HttpNotFound").pipe(
+      Effect.ensuring(Effect.die(new TypeError("finalizer died"))),
+    );
+
+    await expect(
+      Effect.runPromise(degradeIfPermanent(withDefect, "fallback" as const)),
     ).rejects.toBeTruthy();
   });
 

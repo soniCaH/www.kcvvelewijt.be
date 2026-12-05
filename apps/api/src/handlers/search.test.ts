@@ -112,7 +112,7 @@ const setup = (
       searchWithCeilings(
         { query: "kantine", limit: 5, ...payload },
         ip ?? undefined,
-      ).pipe(Effect.either, Effect.provide(layer)),
+      ).pipe(Effect.result, Effect.provide(layer)),
     );
   const guess = (
     payload: Partial<typeof TeamGuessRequest.Type> = {},
@@ -126,7 +126,7 @@ const setup = (
           ...payload,
         },
         ip,
-      ).pipe(Effect.either, Effect.provide(layer)),
+      ).pipe(Effect.result, Effect.provide(layer)),
     );
   return {
     search,
@@ -168,7 +168,7 @@ describe("searchWithCeilings — response cache (#3468)", () => {
     const second = await search({ query: "  kantine  " });
 
     expect(second).toEqual(first);
-    expect(second).toMatchObject({ right: { answer: "Een antwoord." } });
+    expect(second).toMatchObject({ success: { answer: "Een antwoord." } });
     expect(embed).toHaveBeenCalledTimes(1);
     expect(query).toHaveBeenCalledTimes(1);
     expect(generateAnswer).toHaveBeenCalledTimes(1);
@@ -216,7 +216,7 @@ describe("searchWithCeilings — rate limits (#3468)", () => {
     const eleventh = await search({ query: "q10" });
 
     expect(eleventh).toMatchObject({
-      left: {
+      failure: {
         _tag: "HttpTooManyRequests",
         error: "Too many searches, try again in a minute",
       },
@@ -231,7 +231,7 @@ describe("searchWithCeilings — rate limits (#3468)", () => {
     const { search } = setup({ ipLimit: 1 });
     await search({});
     expect(await search({})).toMatchObject({
-      left: { _tag: "HttpTooManyRequests" },
+      failure: { _tag: "HttpTooManyRequests" },
     });
   });
 
@@ -252,7 +252,7 @@ describe("searchWithCeilings — rate limits (#3468)", () => {
   it("over the global limit → 429 and no AI call", async () => {
     const { search, embed, generateAnswer } = setup({ globalLimit: 0 });
     expect(await search({})).toMatchObject({
-      left: {
+      failure: {
         _tag: "HttpTooManyRequests",
         error: "Too many searches, try again in a minute",
       },
@@ -267,22 +267,22 @@ describe("searchWithCeilings — 503 (#3468)", () => {
     const { search } = setup({ embedFails: true });
     const result = await search({});
     expect(result).toMatchObject({
-      left: { _tag: "HttpServiceUnavailable" },
+      failure: { _tag: "HttpServiceUnavailable" },
     });
-    if (result._tag === "Left")
-      expect(result.left.error).toBe("Search service unavailable");
+    if (result._tag === "Failure")
+      expect(result.failure.error).toBe("Search service unavailable");
   });
 });
 
 describe("teamGuessWithCeilings (#3559)", () => {
   it("answers the age the AI picked", async () => {
     const { guess } = setup({ guess: "U9" });
-    expect(await guess()).toMatchObject({ right: { age: "U9" } });
+    expect(await guess()).toMatchObject({ success: { age: "U9" } });
   });
 
   it("cap reached or AI error → age null, never an error", async () => {
     const { guess } = setup({ guess: undefined });
-    expect(await guess()).toMatchObject({ right: { age: null } });
+    expect(await guess()).toMatchObject({ success: { age: null } });
   });
 
   it("caches a pick and a none under its own prefix, never a not-asked", async () => {
@@ -327,7 +327,7 @@ describe("teamGuessWithCeilings (#3559)", () => {
     const { search, guess, guessTeam } = setup({ ipLimit: 1 });
     await search({});
     expect(await guess()).toMatchObject({
-      left: { _tag: "HttpTooManyRequests" },
+      failure: { _tag: "HttpTooManyRequests" },
     });
     expect(guessTeam).not.toHaveBeenCalled();
   });
@@ -335,7 +335,7 @@ describe("teamGuessWithCeilings (#3559)", () => {
   it("over the global limit → 429 and no AI call", async () => {
     const { guess, guessTeam } = setup({ globalLimit: 0 });
     expect(await guess()).toMatchObject({
-      left: { _tag: "HttpTooManyRequests" },
+      failure: { _tag: "HttpTooManyRequests" },
     });
     expect(guessTeam).not.toHaveBeenCalled();
   });

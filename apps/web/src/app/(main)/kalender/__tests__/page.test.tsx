@@ -2,7 +2,7 @@
  * `/kalender` — the homepage agenda on top of the calendar (#3430).
  *
  * Mocks each service's `*Live` Layer (not `runPromise`), so the page's real
- * `Effect.catchAll` guard runs — the point is that a failed agenda read is a
+ * `Effect.catch` guard runs — the point is that a failed agenda read is a
  * section failure, not a page failure.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";

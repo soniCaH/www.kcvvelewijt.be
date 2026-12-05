@@ -1,4 +1,4 @@
-import { HttpApi } from "@effect/platform";
+import { HttpApi } from "effect/http-api";
 import { MatchesApi } from "./matches";
 import { OpponentApi } from "./opponent";
 import { RankingApi } from "./ranking";

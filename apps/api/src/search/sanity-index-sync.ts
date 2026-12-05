@@ -2,10 +2,10 @@ import { createClient } from "@sanity/client";
 import {
   Array as Arr,
   Effect,
-  Either,
+  Result,
   Ref,
   Schedule,
-  type ConfigError,
+  type Config,
 } from "effect";
 import {
   dieOnConfigError,
@@ -125,10 +125,10 @@ const EXCLUDED_ARTICLE_QUERY = `*[_type == "article" && !(${ARTICLE_PUBLISHED_FI
 const MAX_VECTORS_PER_UPSERT = 1000;
 
 // Belt-and-suspenders for a transient limit; batching is what removes the burst.
-const UPSERT_RETRY = Schedule.exponential("100 millis").pipe(
-  Schedule.jittered,
-  Schedule.intersect(Schedule.recurs(3)),
-);
+const UPSERT_RETRY = Schedule.max([
+  Schedule.exponential("100 millis").pipe(Schedule.jittered),
+  Schedule.recurs(3),
+]);
 
 // A fetch that succeeds but returns an incomplete result (a truncated GROQ
 // response as the corpus grows, a projection regression that drops `_id`)
@@ -257,7 +257,7 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
     // call below shares this handle rather than repeating the dataset at each
     // call site, so they can't drift onto different datasets.
     // An unreadable dataset refuses the run like a mismatched one (#3880).
-    const refuseUnreadable = (error: ConfigError.ConfigError) =>
+    const refuseUnreadable = (error: Config.ConfigError) =>
       new Error(`[search-sync] refusing to sync: ${error}`);
     const manifestKv = cache.durable.forDataset(
       yield* sanityDataset.pipe(
@@ -320,9 +320,9 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
         try: fetch,
         catch: (e) => new Error(`Sanity ${label} fetch failed: ${String(e)}`),
       }).pipe(
-        Effect.catchAll((e) =>
+        Effect.catch((e) =>
           Ref.set(reconciliationSafe, false).pipe(
-            Effect.zipRight(
+            Effect.andThen(
               Effect.log(`[search-sync] Skipping ${label}: ${String(e)}`),
             ),
             Effect.as([] as T[]),
@@ -343,7 +343,7 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
     ) =>
       embedding.embed(text).pipe(
         Effect.map((values): VectorRecord | null => ({ id, values, metadata })),
-        Effect.catchAll((e) =>
+        Effect.catch((e) =>
           Effect.log(`[search-sync] skipped ${id}: ${String(e)}`).pipe(
             Effect.as(null),
           ),
@@ -365,7 +365,7 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
           vectorize.upsert(chunk).pipe(
             Effect.retry(UPSERT_RETRY),
             Effect.as(chunk.length),
-            Effect.catchAll((e) =>
+            Effect.catch((e) =>
               Effect.logError(
                 `[search-sync] Upsert failed after retries — dropped ${chunk.length} of ${vectors.length} ${label}: ${String(e)}`,
               ).pipe(Effect.as(0)),
@@ -390,7 +390,7 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
           vectorize.deleteByIds(chunk).pipe(
             Effect.retry(UPSERT_RETRY),
             Effect.as(chunk),
-            Effect.catchAll((e) =>
+            Effect.catch((e) =>
               Effect.logError(
                 `[search-sync] Prune failed after retries — could not delete ${chunk.length} of ${ids.length} orphaned vectors: ${String(e)}`,
               ).pipe(Effect.as([] as string[])),
@@ -400,7 +400,7 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
       ).pipe(Effect.map((confirmed) => confirmed.flat()));
 
     // ── Responsibility paths ──────────────────────────────────────────────
-    // No catchAll: a failed fetch here fails the whole run (Effect.gen
+    // No catch: a failed fetch here fails the whole run (Effect.gen
     // aborts before reaching reconciliation), a stronger guarantee than
     // reconciliationSafe gives the other phases.
 
@@ -560,14 +560,14 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
         ...galleryResult.map((d) => d._id),
       ];
 
-      const manifestRead = yield* Effect.either(readManifest(manifestKv));
+      const manifestRead = yield* Effect.result(readManifest(manifestKv));
 
-      if (Either.isLeft(manifestRead)) {
+      if (Result.isFailure(manifestRead)) {
         yield* Effect.logWarning(
-          `[search-sync] Skipping reconciliation — manifest read failed, leaving it untouched: ${String(manifestRead.left)}`,
+          `[search-sync] Skipping reconciliation — manifest read failed, leaving it untouched: ${String(manifestRead.failure)}`,
         );
       } else {
-        const previousManifest = manifestRead.right;
+        const previousManifest = manifestRead.success;
 
         // Absorb pending markers (webhook additions, #2856) BEFORE diffing,
         // not just before writing — see the "Reconciliation" block comment
@@ -578,13 +578,13 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
         // untouched by a failed list (nothing was deleted), so they're
         // retried next sweep; not worth failing the whole reconciliation
         // over, unlike a failed manifest read.
-        const pendingRead = yield* Effect.either(listPendingIds(manifestKv));
-        if (Either.isLeft(pendingRead)) {
+        const pendingRead = yield* Effect.result(listPendingIds(manifestKv));
+        if (Result.isFailure(pendingRead)) {
           yield* Effect.logWarning(
-            `[search-sync] Could not list pending markers this sweep, will retry next time: ${String(pendingRead.left)}`,
+            `[search-sync] Could not list pending markers this sweep, will retry next time: ${String(pendingRead.failure)}`,
           );
         }
-        const { ids: pendingIds, keys: pendingKeys } = Either.getOrElse(
+        const { ids: pendingIds, keys: pendingKeys } = Result.getOrElse(
           pendingRead,
           () => ({ ids: [] as string[], keys: [] as string[] }),
         );

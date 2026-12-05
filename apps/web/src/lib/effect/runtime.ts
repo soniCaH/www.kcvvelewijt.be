@@ -3,7 +3,6 @@ import { unstable_rethrow } from "next/navigation";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { connection } from "next/server";
 import { SanityReadError } from "../sanity/fetch-groq";
-import { squashFiberFailure } from "./classify-bff-failure";
 import { BffService, BffServiceLive } from "./services/BffService";
 import {
   PlayerRepository,
@@ -76,27 +75,18 @@ const runtime = ManagedRuntime.make(AppLayer);
  * should take the page down calls `Effect.orDie` itself, at the call site,
  * with a one-line reason (#2433 rule 2/3).
  *
- * **Restores Next's own control-flow signals before they leave Effect-land
- * (#3034).** `ManagedRuntime.runPromise` never rejects with the error a
- * defect actually threw — it rejects with a fresh `FiberFailureImpl` that
- * copies only `message`/`name`/`stack` off the `Cause` (see
- * `effect/internal/runtime.ts`'s `fiberFailure`). `notFound()` throws a plain
- * `Error` whose *only* load-bearing part is a non-standard `.digest`
- * string — `isHTTPAccessFallbackError` in
+ * **Next's own control-flow signals leave Effect-land untouched (#3034).**
+ * `notFound()` throws a plain `Error` whose *only* load-bearing part is a
+ * non-standard `.digest` string — `isHTTPAccessFallbackError` in
  * `next/dist/client/components/http-access-fallback` keys off exactly that
- * property, which `FiberFailureImpl` drops. A route wrapping
+ * property. A route wrapping
  * `Effect.catchTag("HttpNotFound", () => Effect.sync(() => notFound()))`
- * therefore has its `notFound()` call silently turned into an unrecognised
- * error by the time it reaches `app-render.tsx`'s catch, which falls through
- * to `res.statusCode = 500` — a real 500 where a 404 (soft or hard) was
- * intended.
- *
- * `squashFiberFailure` unwraps the `FiberFailure` back to the original
- * thrown value; that value is handed to Next's own `unstable_rethrow`
+ * has that call end as a defect. `runPromise` rejects with that very `Error`,
+ * `.digest` and all, and it is handed to Next's own `unstable_rethrow`
  * (`next/navigation`), the public API for exactly this — a `try/catch`
  * swallowing one of Next's control-flow sentinels.
  *
- * **The actual predicate is wider than "the squashed value is one of Next's
+ * **The actual predicate is wider than "the rejection is one of Next's
  * signals".** `unstable_rethrow`'s own last two lines are
  * `if (error instanceof Error && 'cause' in error) unstable_rethrow(error.cause)`
  * — it walks the *whole* `.cause` chain, re-throwing on the first match
@@ -116,9 +106,9 @@ const runtime = ManagedRuntime.make(AppLayer);
  * `NEXT_HTTP_ERROR_FALLBACK`-style digest matching ourselves would silently
  * drift from Next's own on the next Next upgrade, a worse failure than the
  * latent one this fixes. Every other failure (one whose cause chain, if it
- * has one, never bottoms out on a Next signal) keeps flowing through as the
- * same `FiberFailure` it always has — `isPermanentBffFailure` and friends,
- * which key off that shape, are unaffected.
+ * has one, never bottoms out on a Next signal) keeps rejecting as the same
+ * value — `isPermanentBffFailure` and friends, which read its `_tag`, are
+ * unaffected.
  *
  * **A Sanity read defect at build leaves the page out instead of killing the
  * build (#3135, flake class H).** A prerendered page's subject read
@@ -160,17 +150,14 @@ export const runPromise = <A>(
   >,
 ) =>
   runtime.runPromise(effect).catch(async (error: unknown) => {
-    const squashed = squashFiberFailure(error);
-    if (squashed !== undefined) {
-      unstable_rethrow(squashed);
-      // At build, `connection()` throws Next's own dynamic-usage signal (#3135).
-      if (
-        squashed instanceof SanityReadError &&
-        squashed.transient &&
-        readOptionalServerEnv().NEXT_PHASE === PHASE_PRODUCTION_BUILD
-      ) {
-        await connection();
-      }
+    unstable_rethrow(error);
+    // At build, `connection()` throws Next's own dynamic-usage signal (#3135).
+    if (
+      error instanceof SanityReadError &&
+      error.transient &&
+      readOptionalServerEnv().NEXT_PHASE === PHASE_PRODUCTION_BUILD
+    ) {
+      await connection();
     }
     throw error;
   });

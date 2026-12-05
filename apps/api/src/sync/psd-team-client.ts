@@ -53,14 +53,14 @@ export interface PsdTeamClientInterface {
   >;
 }
 
-export class PsdTeamClient extends Context.Tag("PsdTeamClient")<
+export class PsdTeamClient extends Context.Service<
   PsdTeamClient,
   PsdTeamClientInterface
->() {}
+>()("PsdTeamClient") {}
 
 const fetchJson = <A, I>(
   url: string,
-  schema: S.Schema<A, I>,
+  schema: S.Codec<A, I>,
   headers: Record<string, string>,
 ) => {
   return Effect.gen(function* () {
@@ -85,7 +85,7 @@ const fetchJson = <A, I>(
         new PsdTeamClientError("Failed to parse JSON", undefined, cause),
     });
 
-    return yield* S.decodeUnknown(schema)(json).pipe(
+    return yield* S.decodeUnknownEffect(schema)(json).pipe(
       Effect.mapError(
         (cause) =>
           new PsdTeamClientValidationError("Schema validation failed", cause),
@@ -118,7 +118,7 @@ export const PsdTeamClientLive = Layer.effect(
     // `path` is relative to PSD_API_BASE_URL. The credentials are read per call,
     // ahead of the token: a missing one fails the job with a typed error naming
     // the var (#3880).
-    const countedFetch = <A, I>(path: string, schema: S.Schema<A, I>) =>
+    const countedFetch = <A, I>(path: string, schema: S.Codec<A, I>) =>
       psdApiRequest.pipe(
         Effect.tapError(logConfigError),
         Effect.mapError(
@@ -126,7 +126,7 @@ export const PsdTeamClientLive = Layer.effect(
         ),
         Effect.flatMap(({ baseUrl, headers }) =>
           gate.acquireToken.pipe(
-            Effect.zipRight(fetchJson(`${baseUrl}${path}`, schema, headers)),
+            Effect.andThen(fetchJson(`${baseUrl}${path}`, schema, headers)),
           ),
         ),
       );

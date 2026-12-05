@@ -29,7 +29,7 @@ const makeCacheDouble = () => {
 };
 
 const decodeJobAlertState = S.decodeUnknownSync(
-  S.parseJson(
+  S.fromJsonString(
     S.Struct({ consecutiveFailures: S.Number, announced: S.Boolean }),
   ),
 );

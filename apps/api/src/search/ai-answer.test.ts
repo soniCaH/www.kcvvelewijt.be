@@ -38,12 +38,11 @@ const setup = (
       }),
     ),
   );
-  const logger = Logger.replace(
-    Logger.defaultLogger,
+  const logger = Logger.layer([
     Logger.make(({ logLevel, message }) => {
-      if (logLevel._tag === "Error") errors.push(String(message));
+      if (logLevel === "Error") errors.push(String(message));
     }),
-  );
+  ]);
   const answer = () =>
     Effect.runPromise(
       Effect.flatMap(AiAnswerService, (ai) =>

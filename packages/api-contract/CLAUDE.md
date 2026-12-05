@@ -1,13 +1,13 @@
 # api-contract Package
 
-Shared Effect Schema types and HttpApi definition consumed by both `apps/web` and `apps/api` (Cloudflare Worker BFF).
+Shared Effect 4 Schema types and HttpApi definition (`effect/http-api`, no `@effect/platform`) consumed by both `apps/web` and `apps/api` (Cloudflare Worker BFF).
 
 ## Structure
 
 ```text
 src/
 ├── schemas/
-│   ├── common.ts       ← DateFromStringOrDate
+│   ├── common.ts       ← DateFromStringOrDate, PathId (a digits-only path id)
 │   ├── http-errors.ts  ← HttpServiceUnavailable, HttpBadGateway, HttpNotFound, HttpBadRequest, HttpTooManyRequests (429, #3468)
 │   ├── match.ts        ← Match, MatchDetail, MatchTeam, MatchStatus, MatchLineup, MatchLineupPlayer, MatchEvent, CardType
 │   ├── opponent.ts     ← OpponentHistory, OpponentInfo, OpponentSummary
@@ -28,7 +28,7 @@ src/
 │   └── index.ts        ← PsdApi root export + BFF_KEY_HEADER (`x-kcvv-bff-key`, #3485) + CLIENT_IP_HEADER (`x-kcvv-client-ip`, #3468)
 ├── darts-facts.ts      ← isDartsSignupClosed, dartsPriceAmount — helpers over `apps/web/src/data/darts.json` (#3812) — plain functions, not schemas
 ├── organigram.ts       ← YOUTH_COORDINATOR_ROLE_CODES, TVJO_ROLE_CODE (#3420) — plain constants, not schemas
-├── wire.test.ts        ← the BFF seam: every schema round-trips encode → JSON → decode
+├── wire.test.ts        ← the BFF seam: every schema round-trips encode → JSON → decode (`S.toCodecJson`, the codec HttpApi puts on the wire)
 └── index.ts            ← re-exports everything
 ```
 
@@ -39,10 +39,13 @@ src/
 - **No `let`** — lint rule `kcvv/no-let` (`eslint.config.mjs`, #3717), tests included. A `let` + `try/catch` becomes a helper that returns; a counter becomes `reduce`/`map`; shared state in a test is a `const` holder object.
 - **No nested ternary** — lint rule `no-nested-ternary` (`eslint.config.mjs`, #3855), tests included. A multi-way choice becomes a small arrow helper whose `switch`/`if` chain returns, or a lookup object when every branch is a plain value; a single ternary inside a branch may stay.
 - **Arrow functions only** — lint (`eslint.config.mjs`, #3866, rule #3865) fails every `function` declaration, tests included, `export default function` too (core `func-style: ["error", "expression"]` plus a `kcvv/no-default-function` selector). It does not check function expressions such as `const f = function () {}`. A helper is `const name = () => …` and goes above its first use at module load (a `const` has no hoisting; a break shows at runtime, not in type-check). A generator is `const name = function* () { … }`; `Effect.gen(function* () { … })` is an expression and passes. Class and object methods are not declarations.
-- **Numbers are `S.Finite`, never `S.Number`.** JSON has no `NaN` or `Infinity`: both arrive as `null`, and then the decode on the other side fails. Path and query ids are `S.NumberFromString.pipe(S.int())`, so `/match/NaN/detail` gets a 400 and never reaches PSD. `src/wire.test.ts` enforces both rules; red there means the wire is wrong, so fix the schema, not the test.
+- **Numbers are `S.Finite`, never `S.Number`.** JSON has no `NaN` or `Infinity`: a plain `JSON.stringify` sends both as `null` (Effect 4's `S.toCodecJson`, the wire codec, sends them as strings, but a reader that does not use the contract sees `null`), and then the decode on the other side fails. A path id is `PathId` (`schemas/common.ts`: digits only, then `S.NumberFromString`, then a whole number), a query id `S.NumberFromString.pipe(S.check(S.isInt()))`. Effect 4's `S.NumberFromString` reads `""` and `" "` as `0` and `"1e3"` as 1000, so a bare one would let `/matches/%20` reach the handler as team 0. `/match/NaN/detail` gets a 400 and never reaches PSD. `src/wire.test.ts` enforces both rules; red there means the wire is wrong, so fix the schema, not the test.
 - Schemas here are the single source of truth. `apps/web/src/lib/effect/schemas/` holds re-exports only (`match.schema.ts`); never add a schema there.
 - HttpApi groups live in `src/api/`, schemas in `src/schemas/`
 - Export everything from `src/index.ts`
 - No `.js` extensions in imports — `moduleResolution: "bundler"` is used (compatible with Next.js/Turbopack and Wrangler/esbuild)
 - After adding/changing schemas, run `pnpm --filter @kcvv/api-contract build` so apps/web picks up updated `.d.ts` files
-- **An HTTP error's status must be attached with `HttpApiSchema.annotations({ status })`, never a bare third-argument object.** `S.TaggedError<X>()(tag, fields, { status: N })` type-checks — `{ status }` is a valid plain schema annotation — but `@effect/platform` does not read status from there; it reads a dedicated symbol key set only by `HttpApiSchema.annotations`. The bare form is silently inert and the error serves (and decodes) as the default 500 regardless of the number written next to it. This is exactly the #2440 bug: all four classes in `src/schemas/http-errors.ts` carried a working-looking `{ status: 404 }` etc. for an unknown length of time while every one of them actually served 500. `tsc` cannot catch this — write a runtime assertion via `HttpApiSchema.getStatusError(X)` for any new error class (see `src/schemas/http-errors.test.ts`), not just a type-level check.
+- **An HTTP error's status must be attached as `{ httpApiStatus: N }`, never a bare `{ status: N }`.** `S.TaggedError<X>()(tag, fields, { httpApiStatus: N })` is what Effect 4's `effect/http-api` reads (`HttpApiSchema.status(N)` is the same for a schema that is not a class). `{ status: N }` type-checks — it is a valid plain schema annotation — but nothing reads it, and the error serves (and decodes) as the default 500 whatever number sits next to it. This is the #2440 bug, and the Effect 3 spelling (`HttpApiSchema.annotations({ status })`) fails the same way after the move to Effect 4. `tsc` cannot catch it: `src/schemas/http-errors.test.ts` reads the status HttpApi resolves for each error class off `HttpApi.reflect(PsdApi)`; add a row there for any new error class.
+- **An endpoint is one options object**: `HttpApiEndpoint.get("name", "/path/:id", { params, query, payload, success, error })` (Effect 3 chained `.setPath().addSuccess().addError()`). A handler reads `({ params, query, payload })`.
+- **A date that arrives as a string is `S.DateFromString`**; `S.Date` is "already a `Date`" in Effect 4 (`DateFromStringOrDate` is the union of the two).
+- **A contract class still needs an instance on the server.** The server encodes an answer with the schema, and an `S.Class` accepts only an instance: `apps/api` hands every answer through `asContractInstance` (`apps/api/CLAUDE.md` → "Effect 4"). A plain object is valid only after the move of the contract to `S.Struct` (#3978).

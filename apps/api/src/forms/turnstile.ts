@@ -61,7 +61,7 @@ export const verifyTurnstile = (token: string): Effect.Effect<boolean> =>
       },
       catch: (cause) => cause,
     }).pipe(
-      Effect.catchAll((cause) =>
+      Effect.catch((cause) =>
         Effect.as(
           Effect.logError(
             `[turnstile] verification call failed, rejecting: ${String(cause)}`,

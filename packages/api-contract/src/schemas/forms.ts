@@ -1,13 +1,13 @@
 import { Schema as S } from "effect";
 
 /** The five membership roles a public applicant can pick. */
-export const MembershipRole = S.Literal(
+export const MembershipRole = S.Literals([
   "speler",
   "jeugdspeler",
   "vrijwilliger",
   "trainer",
   "scheidsrechter",
-);
+]);
 export type MembershipRole = S.Schema.Type<typeof MembershipRole>;
 
 /** Roles that must acknowledge the medical-certificate requirement. */
@@ -64,15 +64,15 @@ export const isPlausibleBirthDate = (birthDate: string, now: Date): boolean => {
   return age >= 0 && age <= MAX_APPLICANT_AGE;
 };
 
-export const MembershipGender = S.Literal("m", "f", "x");
+export const MembershipGender = S.Literals(["m", "f", "x"]);
 export type MembershipGender = S.Schema.Type<typeof MembershipGender>;
 
 /** Permissive single-line email check — full RFC validation is not worth it. */
 export const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export const EmailAddress = S.Trim.pipe(
-  S.minLength(1),
-  S.pattern(EMAIL_PATTERN),
+  S.check(S.isMinLength(1)),
+  S.check(S.isPattern(EMAIL_PATTERN)),
 );
 
 /**
@@ -85,18 +85,23 @@ export class MembershipRequest extends S.Class<MembershipRequest>(
   "MembershipRequest",
 )({
   role: MembershipRole,
-  firstName: S.Trim.pipe(S.minLength(1), S.maxLength(100)),
-  lastName: S.Trim.pipe(S.minLength(1), S.maxLength(100)),
+  firstName: S.Trim.pipe(
+    S.check(S.isMinLength(1)),
+    S.check(S.isMaxLength(100)),
+  ),
+  lastName: S.Trim.pipe(S.check(S.isMinLength(1)), S.check(S.isMaxLength(100))),
   /** Full date `YYYY-MM-DD` — needed to compute the minor flag. */
-  birthDate: S.String.pipe(S.pattern(/^\d{4}-\d{2}-\d{2}$/)),
+  birthDate: S.String.pipe(S.check(S.isPattern(/^\d{4}-\d{2}-\d{2}$/))),
   /** Optional at the interest stage — absent means "not given". */
   gender: S.optional(MembershipGender),
   /** City only — no street, no postal code. Optional; absent means "not given". */
-  municipality: S.optional(S.Trim.pipe(S.minLength(1), S.maxLength(100))),
+  municipality: S.optional(
+    S.Trim.pipe(S.check(S.isMinLength(1)), S.check(S.isMaxLength(100))),
+  ),
   email: EmailAddress,
-  priorClub: S.optional(S.Trim.pipe(S.maxLength(200))),
+  priorClub: S.optional(S.Trim.pipe(S.check(S.isMaxLength(200)))),
   /** Free remark for the club — longer than 1000 is a 400, never a silent cut. */
-  remark: S.optional(S.Trim.pipe(S.maxLength(1000))),
+  remark: S.optional(S.Trim.pipe(S.check(S.isMaxLength(1000)))),
   /** Parent/guardian email — required server-side only when the applicant is a minor. */
   parentEmail: S.optional(EmailAddress),
   parentalConsent: S.optional(S.Boolean),

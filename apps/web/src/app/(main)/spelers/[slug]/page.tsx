@@ -88,7 +88,7 @@ export const generateStaticParams = async () => {
 // takes it down with it via `Effect.orDie` (#2864). Wrapped in React
 // `cache()` so the same-segment `layout.tsx` (existence check, #2968),
 // `generateMetadata` below, and the page component share one read per
-// request instead of three — `@effect/platform` always attaches an
+// request instead of three — Effect's `FetchHttpClient` always attaches an
 // `AbortSignal`, which opts the request out of Next's own `fetch`
 // memoization (same pattern as `/wedstrijd/[matchId]`'s
 // `fetchMatchOrNotFound`, #2441).

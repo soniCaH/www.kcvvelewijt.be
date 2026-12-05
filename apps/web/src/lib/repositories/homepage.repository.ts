@@ -203,10 +203,10 @@ export interface HomepageRepositoryInterface {
   readonly getHomepage: () => Effect.Effect<HomepageVM, SanityReadError>;
 }
 
-export class HomepageRepository extends Context.Tag("HomepageRepository")<
+export class HomepageRepository extends Context.Service<
   HomepageRepository,
   HomepageRepositoryInterface
->() {}
+>()("HomepageRepository") {}
 
 export const HomepageRepositoryLive = Layer.succeed(HomepageRepository, {
   // One read of the `homePage` singleton for both halves (#2858). Tagged with
