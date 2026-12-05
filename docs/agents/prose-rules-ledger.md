@@ -1,6 +1,6 @@
 # Prose-rules ledger
 
-The 225 rules that live only in prose and that a tool could check (#3946), with the end state of each (#3969, check 5 of #3941). It is the living copy of the research file `prose-rules-ledger.md` on branch `research/prose-rules-ledger` (commit `d2ababafa`); that branch is never merged and the research docs are frozen. The 28 rulings of #3959 are applied: a ruled rule carries its new sentence, and a rule the ruling dropped says so.
+The 226 rules that live only in prose and that a tool could check (#3946), with the end state of each (#3969, check 5 of #3941). It is the living copy of the research file `prose-rules-ledger.md` on branch `research/prose-rules-ledger` (commit `d2ababafa`); that branch is never merged and the research docs are frozen. The 28 rulings of #3959 are applied: a ruled rule carries its new sentence, and a rule the ruling dropped says so.
 
 `pnpm lint:prose-rules` (`scripts/check-prose-rules.mjs`, tested in `scripts/check-prose-rules.test.mjs`) runs in CI beside `pnpm lint:doc-paths`. It fails on a row with no state, on a state that is not one of the four forms below, on a duplicate or missing row id, and on a `check:` that points at nothing.
 
@@ -36,24 +36,24 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R06 | Story handlers use `fn()`, never `argTypes: { x: { action } }`. | `apps/web/CLAUDE.md:40` | check: kcvv/no-story-argtypes-action |
 | R07 | No `as unknown as` cast in story args. | `apps/web/CLAUDE.md:43` | ticket: #4007 |
 | R08 | A story title starts with `Foundation/`, `UI/`, `Features/<Domain>/`, `Layout/` or `Pages/`. | `apps/web/CLAUDE.md:49`, `apps/web/CLAUDE.md:59` | check: kcvv/story-title-group |
-| R09 | Never wrap `runPromise` in `try/catch` in a Server Component (two named exceptions). | `apps/web/CLAUDE.md:125` | ticket: #3977 |
-| R10 | Never a bare per-fetch `Effect.catch(() => Effect.succeed([]))`. | `apps/web/CLAUDE.md:127`, `docs/agents/code-patterns.md:17` | ticket: #3977 |
+| R09 | Never wrap `runPromise` in `try/catch` in a Server Component (two named exceptions). | `apps/web/CLAUDE.md:125` | check: kcvv/no-try-around-run-promise |
+| R10 | Never a bare per-fetch `Effect.catch(() => Effect.succeed([]))`. | `apps/web/CLAUDE.md:127`, `docs/agents/code-patterns.md:17` | check: kcvv/no-bare-catch-to-empty |
 | R11 | No web-side data cache in front of a BFF read. | `apps/web/CLAUDE.md:128` | check: kcvv/no-unstable-cache |
 | R12 | A PSD id from a URL goes through `parsePsdId`, never `parseInt`. | `apps/web/CLAUDE.md:137` | check: kcvv/no-parse-int |
 | R13 | One function decides `kind`: `matchRowKind()`. Code that holds a raw match calls it; code that holds a view-model reads `.kind`. | `apps/web/CLAUDE.md:134`, `docs/domain-reference.md:65` | check: kcvv/no-match-row-kind-import |
 | R14 | No E2E spec skips on data (`test.skip` for a viewport is fine). | `docs/agents/testing-ops.md:129` | check: kcvv/no-e2e-data-skip |
 | R15 | E2E asserts no geometry. | `apps/web/CLAUDE.md:219` | ticket: #4008 |
 | R16 | Never raise a test's timeout to make room. | `apps/web/CLAUDE.md:233`, `.claude/CLAUDE.md:65` | ticket: #4008 |
-| R17 | No `S.Unknown` in api-contract or in PSD schemas (the `S.Array(S.Unknown)` wrapper is fine). | `packages/api-contract/CLAUDE.md:38`, `apps/api/CLAUDE.md:255`, `.claude/skills/kcvv-stack/SKILL.md:15` | ticket: #3977 |
-| R18 | No `.js` extension in an api-contract import. | `packages/api-contract/CLAUDE.md:46`, `.claude/skills/kcvv-stack/SKILL.md:73` | ticket: #3977 |
-| R19 | An HTTP error's status is never a bare third argument `{ status }`. | `packages/api-contract/CLAUDE.md:48` | ticket: #3977 |
-| R20 | HttpApi groups live in the contract's `api` folder. | `packages/api-contract/CLAUDE.md:44`, `docs/agents/code-patterns.md:8` | ticket: #3977 |
+| R17 | No `S.Unknown` in api-contract or in PSD schemas (the `S.Array(S.Unknown)` wrapper is fine). | `packages/api-contract/CLAUDE.md:38`, `apps/api/CLAUDE.md:255`, `.claude/skills/kcvv-stack/SKILL.md:15` | check: kcvv/no-schema-unknown |
+| R18 | No `.js` extension in an api-contract import. | `packages/api-contract/CLAUDE.md:46`, `.claude/skills/kcvv-stack/SKILL.md:73` | check: kcvv/no-js-extension-import |
+| R19 | An HTTP error's status is never a bare third argument `{ status }`. | `packages/api-contract/CLAUDE.md:48` | check: kcvv/no-bare-status-third-arg |
+| R20 | HttpApi groups live in the contract's `api` folder. | `packages/api-contract/CLAUDE.md:44`, `docs/agents/code-patterns.md:8` | check: kcvv/http-api-group-in-api-folder |
 | R21 | `apps/web/src/lib/effect/schemas/` holds re-exports only. | `packages/api-contract/CLAUDE.md:43` | ticket: #3989 |
 | R22 | No club-id literal `1235` in `apps/api`. | `docs/agents/code-patterns.md:19` | check: kcvv/no-club-id-literal |
-| R23 | Every KV access goes through `KvCacheService`. | `apps/api/CLAUDE.md:270`, `docs/agents/api-ops.md:235` | ticket: #3977 |
+| R23 | Every KV access goes through `KvCacheService`. | `apps/api/CLAUDE.md:270`, `docs/agents/api-ops.md:235` | check: kcvv/no-raw-kv-access |
 | R24 | Never rate-limit off `Date.now()` inside the `PsdGate` Durable Object. | `apps/api/CLAUDE.md:271` | ticket: #3988 |
 | R25 | No CORS middleware on the worker. | `apps/api/CLAUDE.md:131` | check: kcvv/no-cors |
-| R26 | An Effect service has no `throw`: errors are typed in the error channel. | `docs/agents/code-patterns.md:7` | ticket: #3977 |
+| R26 | An Effect service has no `throw`: errors are typed in the error channel. | `docs/agents/code-patterns.md:7` | check: kcvv/no-throw-in-effect-service |
 | R27 | `defineType` / `defineField` only in `packages/sanity-schemas`. | `apps/studio/CLAUDE.md:16`, `packages/sanity-studio/CLAUDE.md:12`, `apps/studio/README.md:5` | check: kcvv/no-define-schema-outside-schemas |
 | R28 | The schema package stays React-free. | `packages/sanity-studio/CLAUDE.md:12`, `packages/sanity-schemas/README.md:16` | check: kcvv/no-react-import |
 | R29 | A studio's dataset is hardcoded, never read from env. | `apps/studio/CLAUDE.md:26`, `apps/studio-staging/CLAUDE.md:21`, `apps/studio/README.md:13` | check: kcvv/no-env-dataset |
@@ -142,30 +142,30 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R112 | A staff function is a "role": "position" is for players only. | `docs/domain-reference.md:317`, `GLOSSARY.md:93`, `GLOSSARY.md:86` | check: kcvv/no-staff-position-field |
 | R113 | In `scripts/sanity-ops`, a Sanity client is built only in `scripts/sanity-ops/src/shared/sanity-client.ts`; no script copies it. | `scripts/sanity-ops/README.md:29` | check: kcvv/no-sanity-client-build |
 | R114 | `apps/api/src/psd/gate-do.ts` is imported only by the worker entry (and the workerd test entry), never by code the Node tests load. | `apps/api/README.md:86` | check: depcruise/api-gate-do-only-from-worker-entry |
-| R115 | `gate.reportOutcome` is called from `apps/api/src/cache/kv-cache.ts` and nowhere else. | `apps/api/CLAUDE.md:265` | ticket: #3977 |
-| R116 | `reportScheduledJobOutcome` is never called inside the sync's own `try`. | `apps/api/CLAUDE.md:265` | ticket: #3977 |
+| R115 | `gate.reportOutcome` is called from `apps/api/src/cache/kv-cache.ts` and nowhere else. | `apps/api/CLAUDE.md:265` | check: kcvv/report-outcome-in-kv-cache-only |
+| R116 | `reportScheduledJobOutcome` is never called inside the sync's own `try`. | `apps/api/CLAUDE.md:265` | check: kcvv/no-job-outcome-in-sync-try |
 | R117 | `normaliseClubName()` runs at the emission site in `apps/api/src/psd/transforms.ts`, never at decode time, and no consumer re-cases a club name. | `apps/api/CLAUDE.md:280`, `docs/design/mockups/phase-10-scheurkalender/sk2-poster-layout-locked.md:62` | check: kcvv/no-normalise-club-name-outside-transforms |
-| R118 | Never `Effect.orDie` in a handler: a typed error keeps its declared status, a defect is a 500. | `apps/api/CLAUDE.md:262` | ticket: #3977 |
+| R118 | Never `Effect.orDie` in a handler: a typed error keeps its declared status, a defect is a 500. | `apps/api/CLAUDE.md:262` | check: kcvv/no-or-die-in-handler |
 | R119 | A studio app holds no React component: no .tsx file and no `react` import in `apps/studio` or `apps/studio-staging`. | `apps/studio/CLAUDE.md:17`, `apps/studio-staging/CLAUDE.md:16` | check: kcvv/no-react-import |
 | R120 | `document.actions` spreads `prev` first. | `apps/studio/CLAUDE.md:24` | check: kcvv/document-actions-spread-prev |
 | R121 | `createPreviewAction(...)` is called once, at module level, in each studio's sanity.config.ts. | `apps/studio/CLAUDE.md:25`, `packages/sanity-studio/CLAUDE.md:41` | check: kcvv/preview-action-once-at-module-level |
 | R122 | No `withPlaceholder`, `sectionIntro` or `*-guidance.ts` abstraction: guidance is inline `description` and `.error(...)`. | `packages/sanity-schemas/CLAUDE.md:72` | check: kcvv/no-guidance-abstraction |
 | R123 | A required rule's `.error(...)` text starts with `Verplicht.`. | `packages/sanity-schemas/CLAUDE.md:92`, `packages/sanity-studio/CLAUDE.md:122` | ticket: #4000 |
-| R124 | A schema file imports Effect Schema as `import { Schema as S } from "effect"` (no other schema library, no other alias). | `packages/api-contract/CLAUDE.md:37` | ticket: #3977 |
+| R124 | A schema file imports Effect Schema as `import { Schema as S } from "effect"` (no other schema library, no other alias). | `packages/api-contract/CLAUDE.md:37` | check: kcvv/schema-import-alias |
 | R125 | `max-w-[1440px]` is chrome-only: `SiteHeader` and `SiteFooter`. | `apps/web/CLAUDE.md:92` | check: kcvv/no-chrome-width |
-| R126 | A `try/catch` around a read calls `unstable_rethrow` first and never tests for a `NEXT_` digest. | `apps/web/CLAUDE.md:122` | ticket: #3977 |
+| R126 | A `try/catch` around a read calls `unstable_rethrow` first and never tests for a `NEXT_` digest. | `apps/web/CLAUDE.md:122` | check: kcvv/unstable-rethrow-first |
 | R127 | Preview mode is decided in one place: `draftMode()` is read only in `apps/web/src/lib/sanity/fetch-groq.ts` and the root layout (the two preview endpoints toggle it). | `apps/web/CLAUDE.md:123` | ticket: #4006 |
 | R128 | A function expression exists only where the function reads `this` or `arguments`. No list of names. | `apps/web/CLAUDE.md:140` | ticket: #4006 |
 | R129 | A test sets env with `vi.stubEnv` + `vi.unstubAllEnvs`, never by writing `process.env`. | `apps/web/CLAUDE.md:141` | ticket: #4008 |
 | R130 | The search decoders are loaded with `import()`, never statically. | `apps/web/CLAUDE.md:142` | check: kcvv/no-static-search-decoders |
-| R131 | `apps/web/src/lib/env/client.ts` imports no `effect`. | `apps/web/CLAUDE.md:141` | ticket: #3977 |
+| R131 | `apps/web/src/lib/env/client.ts` imports no `effect`. | `apps/web/CLAUDE.md:141` | check: kcvv/no-effect-in-client-env |
 | R132 | JSON-LD renders only through `<JsonLd>`: no `application/ld+json` literal elsewhere. | `apps/web/CLAUDE.md:177`, `apps/web/CLAUDE.md:180` | check: kcvv/no-json-ld-literal |
 | R133 | No story overrides `parameters.a11y`; `color-contrast` is switched off in `apps/web/.storybook/preview.ts` only. | `docs/agents/testing-ops.md:983` | check: kcvv/no-story-a11y-override |
 | R134 | A story never imports `vitest/browser` to set the viewport by hand; it sets `globals.viewport`. | `docs/agents/testing-ops.md:1015` | check: kcvv/no-story-vitest-browser |
 | R135 | `webServer.reuseExistingServer` is `false`. | `docs/agents/testing-ops.md:69` | check: apps/web/test/lint/playwright-config.test.ts::webServer.reuseExistingServer is false |
-| R136 | An Effect service interface has no `Promise`. | `docs/agents/code-patterns.md:7` | ticket: #3977 |
-| R137 | Every PSD call takes a gate token first: a raw `fetch(` in `apps/api` source lives only in a listed file, and the PSD ones sit behind `gate.acquireToken`. | `docs/agents/api-ops.md:211`, `docs/agents/api-ops.md:77` | ticket: #3977 |
-| R138 | No production caller overrides `backgroundTimeoutMs` or `fetchTimeoutMs` on `getOrFetch`; they are for tests. | `docs/agents/api-ops.md:279`, `docs/agents/api-ops.md:282` | ticket: #3977 |
+| R136 | An Effect service interface has no `Promise`. | `docs/agents/code-patterns.md:7` | check: kcvv/no-promise-in-effect-service |
+| R137 | No global `fetch` in `apps/api` source, no list of files (#3944 rule 5): every outgoing call is an Effect that requires `HttpClient`. Every PSD call takes a gate token first; the type system holds that half (a layer that builds a PSD client must provide `PsdGateService`). | `docs/agents/api-ops.md:211`, `docs/agents/api-ops.md:77` | check: kcvv/no-global-fetch |
+| R138 | No production caller overrides `backgroundTimeoutMs` or `fetchTimeoutMs` on `getOrFetch`; they are for tests. | `docs/agents/api-ops.md:279`, `docs/agents/api-ops.md:282` | check: kcvv/no-timeout-override-in-get-or-fetch |
 | R139 | The search-index manifest array has exactly one writer: `writeManifest` is called only from `apps/api/src/search/sanity-index-sync.ts` (never read-modify-write from `apps/api/src/search/vectorize.ts`). | `docs/agents/api-ops.md:33`, `docs/agents/api-ops.md:41` | check: kcvv/no-write-manifest-outside-sweep |
 | R140 | A Sanity read goes through `fetchGroq`, never `sanityClient.fetch` directly. | `.claude/skills/kcvv-stack/SKILL.md:24` | ticket: #4006 |
 | R141 | A test never mocks a module this repo owns; only third-party edges (npm packages, the network) are faked. | `.claude/commands/tdd.md:30` | check: kcvv/no-mock-own-module |
@@ -204,14 +204,14 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R174 | Every schema, validator and preview file is exported by name from the schema barrel, and every schema is in `schemaTypes`. | `packages/sanity-schemas/CLAUDE.md:129`, `packages/sanity-schemas/CLAUDE.md:57`, `packages/sanity-schemas/CLAUDE.md:136` | check: scripts/check-code-rules.test.mjs::every schema, validator and preview file of the package is in the barrel |
 | R175 | A launcher card's `ui.description` is at most 100 characters and its `ui.icon` is a kebab-case name string. | `packages/sanity-studio/CLAUDE.md:59`, `packages/sanity-studio/CLAUDE.md:63` | check: packages/sanity-studio/src/prose-rules.test.ts::every launcher card has a description of at most 100 characters and a kebab-case icon (R175) |
 | R176 | A structure fragment file exports a single named function. | `packages/sanity-studio/CLAUDE.md:85` | check: packages/sanity-studio/src/prose-rules.test.ts::every structure fragment file exports a single named function (R176) |
-| R177 | Every HTTP error class has a runtime assertion of the status `HttpApi.reflect` resolves for it (`{ httpApiStatus }`, never a bare `{ status }`). | `packages/api-contract/CLAUDE.md:48` | ticket: #3977 |
+| R177 | Every HTTP error class has a runtime assertion of the status `HttpApi.reflect` resolves for it (`{ httpApiStatus }`, never a bare `{ status }`). | `packages/api-contract/CLAUDE.md:48` | check: packages/api-contract/src/schemas/http-errors.test.ts::HTTP error classes declare their status for HttpApi |
 | R178 | A commit body line never starts with `#`. | `.claude/CLAUDE.md:32` | ticket: #4009 |
 | R179 | An issue branch is `feat/issue-<N>` (the worktree script makes it). `research/<name>` and `prototype/<name>` are never merged. Bots use their own prefix. | parent `CLAUDE.md:13` | check: scripts/check-pr-rules.test.mjs::R179 an issue branch is feat/issue-N, and a bot uses its own prefix |
 | R180 | Dropped by #3959: blockers are native GitHub dependencies; `docs/agents/issue-tracker.md` loses its two "fall back to a `Blocked by` line" clauses. | parent `CLAUDE.md:29` | dropped: #3959 R180 (blockers are native GitHub dependencies) |
 | R181 | The gate is run as the four task names, never through a composite script (`check-all` stays deleted). | `.claude/CLAUDE.md:33` | check: scripts/check-repo-rules.test.mjs::R181 the gate is run as four task names, never through a composite script |
 | R182 | A design-system story file has title `UI/<Name>`, the `autodocs` tag and one story per variant. A `Playground` is allowed, not required. | `apps/web/CLAUDE.md:28` | dropped: #3959 R182 (a `Playground` story is allowed, not required) |
 | R183 | A design-system component has a `<Name>.test.tsx`. | `apps/web/CLAUDE.md:101` | ticket: #4007 |
-| R184 | A subject read's `.pipe(Effect.orDie)` carries a one-line comment saying why. | `apps/web/CLAUDE.md:122` | ticket: #3977 |
+| R184 | A subject read's `.pipe(Effect.orDie)` carries a one-line comment saying why. | `apps/web/CLAUDE.md:122` | cannot check: whether a `.pipe(Effect.orDie)` reads a subject, and whether its comment says why, is a judgment; a selector sees only that a comment exists, and most of the 34 sites carry their reason in a docblock above the function, not beside the call. |
 | R185 | A segment that awaits `searchParams` exports no `revalidate`. | `apps/web/CLAUDE.md:129` | check: apps/web/src/app/__tests__/route-rules.test.ts::no page that awaits searchParams exports revalidate, nor its layout (R185) |
 | R186 | `apps/web/vercel.json`'s `buildCommand` keeps `--force`. | `apps/web/CLAUDE.md:153` | check: scripts/check-repo-rules.test.mjs::R186 the buildCommand of apps/web/vercel.json keeps --force |
 | R187 | Every `UI/*`, `Foundation/*`, `Layout/*` and `Features/*` story file carries `vr`, unless it is on the exception list with a written reason. `Pages/*` is free. | `docs/agents/testing-ops.md:637`, `docs/plans/2026-04-27-redesign-master-design.md:595` | ticket: #4007 |
@@ -253,3 +253,4 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R223 | Merged into R187 (one rule, #3959). | `docs/prd/archive/2026/visual-regression-testing.md:290` | ticket: #4007 |
 | R224 | The jersey torso path is drawn once: every jersey illustration imports it from the shared paths module. | `docs/design/mockups/phase-3-a-tier-c-figures/jerseyshirt-locked.md:48` | check: apps/web/test/design/design-rules.test.ts::the jersey torso path is drawn once and every jersey imports it (R224) |
 | R225 | No 3-D: no `three` or `@react-three` dependency, and `d3-org-chart` stays retired. | `docs/design/mockups/phase-7-organigram/7o3-explorer-locked.md:22` | check: scripts/check-code-rules.test.mjs::no manifest, workspace file or import of the repo names them |
+| R226 | Every method of an Effect service is `Effect.fn("<Class>.<method>")`; a private helper is `Effect.fnUntraced` or a plain function (#3943 rule 4). | `docs/agents/code-patterns.md:7`, `apps/api/CLAUDE.md` | cannot check: a selector cannot tell a method that returns an `Effect` from a plain member of the service (a constant, a synchronous helper) without type information, and #3941 ruled type-aware ESLint is not a check of its own. |
