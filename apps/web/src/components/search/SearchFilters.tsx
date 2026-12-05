@@ -6,7 +6,7 @@
  */
 
 import { useMemo } from "react";
-import { SearchResultType } from "./SearchInterface";
+import type { SearchResultType } from "@/types/search";
 import {
   FilterTabs,
   type FilterTab,

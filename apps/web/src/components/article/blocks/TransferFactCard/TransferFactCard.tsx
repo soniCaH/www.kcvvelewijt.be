@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { SanityImage } from "@/lib/image/sanity-image";
-import { TOP_HEADING_LEVEL } from "@/components/article/ArticleBody";
+import { TOP_HEADING_LEVEL } from "@/components/article/heading-level";
 import {
   TapedCard,
   seededIndex,
