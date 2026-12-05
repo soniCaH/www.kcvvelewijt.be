@@ -1,7 +1,6 @@
 export {
   ArticleBody,
   hasRenderableBody,
-  TOP_HEADING_LEVEL,
   type ArticleBodyProps,
 } from "./ArticleBody";
 export {
