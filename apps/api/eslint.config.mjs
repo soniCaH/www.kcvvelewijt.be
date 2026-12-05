@@ -321,7 +321,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["src/psd/schemas.ts"],
+    files: ["src/psd/schemas.ts", "src/psd/schemas-player-team.ts"],
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/schema-import-alias": ["error", ...SCHEMA_IMPORT_ALIAS],
