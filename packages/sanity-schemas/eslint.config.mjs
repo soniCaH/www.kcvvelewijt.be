@@ -61,6 +61,7 @@ const BARREL_SELECTORS = [
   'ExportSpecifier[exported.name="default"]',
   'ExportSpecifier[exported.value="default"]',
   'ExportAllDeclaration[exported.name="default"]',
+  'ExportAllDeclaration[exported.value="default"]',
 ].map((selector) => ({ selector, message: BARREL_MESSAGE }));
 
 // R122 (packages/sanity-schemas/CLAUDE.md): guidance is inline `description` and `.error(...)` copy.
@@ -100,9 +101,11 @@ const REACT_IMPORTS = {
 // then letters and digits. Read on `defineField({ name })` and on the inline `fields: [{ name }]`
 // of an object type.
 const NOT_CAMEL_CASE = "/^(?![a-z][a-zA-Z0-9]*$)/";
+// A key is written `name` or `"name"`: both are read.
+const key = (word) => `:matches([key.name="${word}"], [key.value="${word}"])`;
 const FIELD_NAME_SELECTORS = [
-  `CallExpression[callee.name="defineField"] > ObjectExpression > Property[key.name="name"] > Literal[value=${NOT_CAMEL_CASE}]`,
-  `Property[key.name="fields"] > ArrayExpression > ObjectExpression > Property[key.name="name"] > Literal[value=${NOT_CAMEL_CASE}]`,
+  `CallExpression[callee.name="defineField"] > ObjectExpression > Property${key("name")} > Literal[value=${NOT_CAMEL_CASE}]`,
+  `Property${key("fields")} > ArrayExpression > ObjectExpression > Property${key("name")} > Literal[value=${NOT_CAMEL_CASE}]`,
 ].map((selector) => ({
   selector,
   message:

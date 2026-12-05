@@ -10,10 +10,14 @@
 // name: an array whose first element is `...prev` (or `...prev.map(...)`), or an expression such as
 // `prev.filter(...)`. A returned value inside a nested function does not count (it runs elsewhere).
 //
-// shortcut: a conditional, a reference (`actions: myActions`) or a function bound elsewhere is
-// reported, not followed: write the function inline; upgrade to resolving the binding when a studio
-// has a real reason to build its actions list outside `sanity.config.ts`. Only `document.actions` is read: an `actions`
-// property under another key is not.
+// A block body must end in a `return`: a body that can fall through returns `undefined`
+// for the types it does not handle, and Sanity then shows no actions at all.
+//
+// shortcut: the last statement is the test, so an `if`/`else` that returns in both branches is reported
+// too (end it with a final `return`). A conditional, a reference (`actions: myActions`) or a function
+// bound elsewhere is reported, not followed: write the function inline; upgrade to resolving the
+// binding when a studio has a real reason to build its actions list outside `sanity.config.ts`. Only
+// `document.actions` is read: an `actions` property under another key is not.
 const FUNCTIONS = new Set([
   "ArrowFunctionExpression",
   "FunctionExpression",
@@ -68,6 +72,8 @@ export const studioActionsSpreadPrev = {
     messages: {
       notInline:
         "`document.actions` is an inline function `(prev) => [...prev, …]`: a reference or another value cannot be checked and may drop Sanity's own actions (apps/studio/CLAUDE.md). Rule: #3971.",
+      fallsThrough:
+        "`document.actions` ends in a `return`: a body that can fall through returns `undefined` for the types it does not handle, and the Studio shows no actions there (apps/studio/CLAUDE.md). Rule: #3971.",
       notFirst:
         "`document.actions` spreads `prev` first: `(prev) => [...prev, MyAction]`. Without it Publish, Delete and the plugin actions are gone (apps/studio/CLAUDE.md). Rule: #3971.",
     },
@@ -82,6 +88,13 @@ export const studioActionsSpreadPrev = {
       if (!FUNCTIONS.has(fn?.type) || param?.type !== "Identifier") {
         context.report({ node, messageId: "notInline" });
         return;
+      }
+      if (fn.body.type === "BlockStatement") {
+        const last = fn.body.body.at(-1);
+        if (last?.type !== "ReturnStatement") {
+          context.report({ node, messageId: "fallsThrough" });
+          return;
+        }
       }
       const results =
         fn.body.type === "BlockStatement" ? returned(fn.body) : [fn.body];

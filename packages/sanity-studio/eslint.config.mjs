@@ -61,6 +61,7 @@ const BARREL_SELECTORS = [
   'ExportSpecifier[exported.name="default"]',
   'ExportSpecifier[exported.value="default"]',
   'ExportAllDeclaration[exported.name="default"]',
+  'ExportAllDeclaration[exported.value="default"]',
 ].map((selector) => ({ selector, message: BARREL_MESSAGE }));
 
 // R122 (packages/sanity-schemas/CLAUDE.md): guidance is inline `description` and `.error(...)` copy.

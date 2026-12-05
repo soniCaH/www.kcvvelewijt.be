@@ -1,6 +1,7 @@
 import studio from "@sanity/eslint-config-studio";
 import { builtinRules } from "eslint/use-at-your-own-risk";
 import { studioActionsSpreadPrev } from "../../scripts/studio-actions-spread-prev.mjs";
+import { studioPreviewActionOnce } from "../../scripts/studio-preview-action-once.mjs";
 
 // `no-restricted-syntax` registered under its own rule ID (as apps/web does),
 // so a later config block can never replace this rule's options (#3717).
@@ -16,9 +17,7 @@ const kcvvPlugin = {
     ),
     "no-env-dataset": builtinRules.get("no-restricted-syntax"),
     "document-actions-spread-prev": studioActionsSpreadPrev,
-    "preview-action-once-at-module-level": builtinRules.get(
-      "no-restricted-syntax",
-    ),
+    "preview-action-once-at-module-level": studioPreviewActionOnce,
   },
 };
 
@@ -65,21 +64,6 @@ const ENV_SELECTORS = [
   selector,
   message:
     "The dataset is hardcoded, never read from env: no `process.env` or `import.meta.env` in this file, so an untracked `.env.local` cannot rebind the studio (apps/studio/CLAUDE.md). Rule: #3971.",
-}));
-
-// R121 (packages/sanity-studio/CLAUDE.md): `createPreviewAction(...)` builds a component. Called inside
-// the `actions` function it would remount on every call, so it runs once, at module level.
-const PREVIEW_ACTION = 'CallExpression[callee.name="createPreviewAction"]';
-const PREVIEW_ACTION_SELECTORS = [
-  `:function ${PREVIEW_ACTION}`,
-  `:function CallExpression[callee.property.name="createPreviewAction"]`,
-  // A second call at module level: the first statement that holds one is the only one allowed.
-  `Program > :matches(VariableDeclaration, ExpressionStatement, ExportNamedDeclaration, ExportDefaultDeclaration):has(${PREVIEW_ACTION}) ~ :matches(VariableDeclaration, ExpressionStatement, ExportNamedDeclaration, ExportDefaultDeclaration):has(${PREVIEW_ACTION})`,
-  `VariableDeclarator:has(${PREVIEW_ACTION}) ~ VariableDeclarator:has(${PREVIEW_ACTION})`,
-].map((selector) => ({
-  selector,
-  message:
-    "`createPreviewAction(...)` is called once, at module level in `sanity.config.ts`: a call inside a function remounts the action on every render (packages/sanity-studio/CLAUDE.md). Rule: #3971.",
 }));
 
 export default [
@@ -177,10 +161,7 @@ export default [
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/document-actions-spread-prev": "error",
-      "kcvv/preview-action-once-at-module-level": [
-        "error",
-        ...PREVIEW_ACTION_SELECTORS,
-      ],
+      "kcvv/preview-action-once-at-module-level": "error",
     },
   },
 ];

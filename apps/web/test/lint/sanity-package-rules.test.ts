@@ -88,6 +88,7 @@ const validatorCases = (cwd: string): RuleCase[] => [
       "const a = 1;\nexport { a as default };",
       'export { default } from "./a";',
       'export * as default from "./a";',
+      'export * as "default" from "./a";',
       'export { x as "default" } from "./a";',
     ],
     allowed: [
@@ -202,10 +203,15 @@ const cases: RuleCase[] = [
       "const f = defineField({ name: '', type: 'string' });",
       "const t = defineType({ name: 'x', type: 'object', fields: [{ name: 'my_field', type: 'string' }] });",
       "const t = defineField({ name: 'x', type: 'object', fields: [{ name: 'MyField', type: 'string' }] });",
+      // A quoted key is the same key.
+      'const f = defineField({ "name": "bad_name", type: "string" });',
+      "const t = defineType({ name: 'x', type: 'object', \"fields\": [{ name: 'my_field', type: 'string' }] });",
+      "const t = defineType({ name: 'x', type: 'object', fields: [{ \"name\": 'my_field', type: 'string' }] });",
     ],
     allowed: [
       "const f = defineField({ name: 'firstName', type: 'string' });",
       "const f = defineField({ name: 'psdId', type: 'string' });",
+      'const f = defineField({ "name": "firstName", type: "string" });',
       "const f = defineField({ name: 'h2Title', type: 'string' });",
       "const f = defineField({ name: 'url', type: 'url' });",
       "const t = defineType({ name: 'Some_Type', type: 'object', fields: [] });",

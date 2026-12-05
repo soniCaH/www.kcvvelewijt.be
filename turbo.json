@@ -44,6 +44,7 @@
         "$TURBO_ROOT$/apps/api/eslint-suppressions.json",
         "$TURBO_ROOT$/scripts/no-mock-own-module.mjs",
         "$TURBO_ROOT$/scripts/studio-actions-spread-prev.mjs",
+        "$TURBO_ROOT$/scripts/studio-preview-action-once.mjs",
         "$TURBO_ROOT$/packages/*/package.json"
       ]
     },

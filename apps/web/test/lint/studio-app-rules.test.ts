@@ -114,6 +114,12 @@ const appCases = (cwd: string): RuleCase[] => [
       config("actions: (prev) => { return [MyAction, ...prev]; }"),
       config("actions: (prev) => { if (x) return prev; return [MyAction]; }"),
       config("actions: (prev) => { return; }"),
+      // A body that can fall through returns `undefined` for the other types.
+      config(
+        'actions: (prev, ctx) => { if (ctx.schemaType === "article") return [...prev, MyAction]; }',
+      ),
+      config("actions: (prev) => { const a = [...prev, MyAction]; }"),
+      config("actions: (prev) => {}"),
       config("actions: ({ a }) => [MyAction]"),
       config("actions: (prev) => (x ? [...prev] : [MyAction])"),
       // A function nested in the action list runs elsewhere: its `return` is not the list.
@@ -131,6 +137,9 @@ const appCases = (cwd: string): RuleCase[] => [
       config("actions: (prev) => [...prev.filter(keep), MyAction]"),
       config("actions: (prev) => prev.filter(keep)"),
       config("actions: (prev) => prev"),
+      config(
+        'actions: (prev, ctx) => { if (ctx.schemaType === "article") return [...prev, MyAction]; return prev; }',
+      ),
       config("actions: (prev) => { return [...prev, MyAction]; }"),
       config(
         "actions: (prev) => { if (x) return prev; return [...prev, MyAction]; }",
@@ -155,6 +164,11 @@ const appCases = (cwd: string): RuleCase[] => [
       "const a = function () { return createPreviewAction({}); };",
       "const a = () => sdk.createPreviewAction({});",
       "const a = createPreviewAction({});\nconst b = createPreviewAction({});",
+      "const previews = [createPreviewAction(o), createPreviewAction(o)];",
+      "const a = createPreviewAction({}), b = createPreviewAction({});",
+      // No call at all: the studio has no "Voorbeeld" button.
+      'export default defineConfig({ dataset: "x" });',
+      "const a = notcreatePreviewAction({});",
       "const a = createPreviewAction({});\nexport const b = createPreviewAction({});",
       "const a = createPreviewAction({});\nexport default defineConfig({ x: createPreviewAction({}) });",
       "export const a = createPreviewAction({});\nexport default defineConfig({ x: createPreviewAction({}) });",
@@ -165,7 +179,7 @@ const appCases = (cwd: string): RuleCase[] => [
       'const PreviewAction = createPreviewAction({ webOrigin: "x" });',
       'const PreviewAction = createPreviewAction({ webOrigin: "x" });\nexport default defineConfig({ document: { actions: (prev) => [...prev, PreviewAction] } });',
       "const a = createPreviewAction({});\nconst b = somethingElse();",
-      "const a = notcreatePreviewAction({});",
+      "const a = notcreatePreviewAction({});\nconst b = createPreviewAction({});",
       "export default defineConfig({ x: createPreviewAction({}) });",
     ],
     outOfScope: ["structure.ts"],
