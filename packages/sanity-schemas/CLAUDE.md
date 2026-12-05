@@ -28,7 +28,7 @@ One grep of `defineType` across the peers prevents the most common review flags.
 
 ## Field Naming Conventions
 
-- `camelCase` for all field names (`publishedAt`, `articleType`, `firstName`)
+- `camelCase` for all field names (`publishedAt`, `articleType`, `firstName`): lint rule `kcvv/field-name-camel-case` (#3971) fails a `defineField({ name })` or an inline `fields: [{ name }]` entry whose string starts with anything but a lowercase letter or holds anything but letters and digits. It does not see a name built from a variable or template.
 - Titles are sentence-cased (`"Article type"`, `"Published at"`)
 - Boolean fields use affirmative names (`featured`, `archived`, `keeper`) with `initialValue` set where a sensible default exists
 - Date/time fields: use `datetime` for moments, `date` for calendar dates (no time component)
@@ -55,7 +55,7 @@ New schemas must adopt the closest semantic match from this list. Never invent a
 
 - Every required field carries `validation: (r) => r.required()`
 - Complex cross-field rules go in `src/validation/<name>.ts`, exported from `index.ts`, and imported where used
-- Keep validators pure functions — no side effects, no async
+- A validator never changes anything. It may be async only to read the dataset (`context.getClient().fetch(...)`). Lint rule `kcvv/no-mutating-validator` (`eslint.config.mjs`, #3971) fails a write on a client (`.create(`, `.createOrReplace(`, `.createIfNotExists(`, `.patch(`, `.commit(`, `.delete(`, `.transaction(`, `.mutate(` on a `getClient(...)` call or a `client` / `*Client` name) and a raw `fetch(` (also `globalThis.fetch`, `window.fetch`, `self.fetch`). It reads every file of `src/validation/` in both Sanity packages, and the function handed to `.custom(...)` or given as `validation:` anywhere else in `src/` (inline validators in a schema file too). `Object.create(null)` and `set.delete(x)` pass; a client held in a variable with another name is not seen.
 
 ## Preview Blocks
 
@@ -69,7 +69,7 @@ New schemas must adopt the closest semantic match from this list. Never invent a
 
 ## Editor-UX Convention (Editor-UX Rework)
 
-The editor-UX rework (`docs/prd/archive/2026/sanity-studio-editor-ux-rework.md`) gives every reworked document type three schema-side ingredients. The pattern shipped on `responsibility` (#1499/#1500) and `article` (#1501); copy from `responsibility.ts` when reworking a new type. There are **no** `withPlaceholder` / `sectionIntro` / `*-guidance.ts` abstractions — guidance lives entirely in inline `description` + `.error(...)` copy. (The always-visible guide panel is a separate, layered feature — see `packages/sanity-studio` `GuideFormInput` / `guideContent` (#2180, #2196) — not a schema concern.)
+The editor-UX rework (`docs/prd/archive/2026/sanity-studio-editor-ux-rework.md`) gives every reworked document type three schema-side ingredients. The pattern shipped on `responsibility` (#1499/#1500) and `article` (#1501); copy from `responsibility.ts` when reworking a new type. There are **no** `withPlaceholder` / `sectionIntro` / `*-guidance.ts` abstractions — guidance lives entirely in inline `description` + `.error(...)` copy (lint rules `kcvv/no-guidance-abstraction` and `kcvv/no-guidance-file`, #3971, in both Sanity packages). (The always-visible guide panel is a separate, layered feature — see `packages/sanity-studio` `GuideFormInput` / `guideContent` (#2180, #2196) — not a schema concern.)
 
 ### 1. Field groups — one `default: true`
 

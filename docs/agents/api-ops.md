@@ -30,7 +30,7 @@ This deletes the whole manifest, not just the over-cap entries — the next swee
 
 ## The search-index manifest's ADD side is owned by `VectorizeServiceLive`; the array itself stays the sweep's alone (#2855)
 
-The manifest (`index-manifest.ts`) is a single KV array, `search-index:manifest:{dataset}`, of ids the index is believed to hold. It has exactly **one** writer of that array: the nightly sweep (`search/sanity-index-sync.ts`). That was already true before #2855 and remains true after it — this is deliberate, not an oversight, because Workers KV cannot support a second writer safely (see "Why not a read-modify-write" below).
+The manifest (`index-manifest.ts`) is a single KV array, `search-index:manifest:{dataset}`, of ids the index is believed to hold. It has exactly **one** writer of that array: the nightly sweep (`search/sanity-index-sync.ts`). That was already true before #2855 and remains true after it — this is deliberate, not an oversight, because Workers KV cannot support a second writer safely (see "Why not a read-modify-write" below). Lint rule `kcvv/no-write-manifest-outside-sweep` (`apps/api/eslint.config.mjs`, #3971) fails the name `writeManifest` in every non-test file but that one and the file that defines it (`index-manifest.ts`); `import()` of the module is not seen.
 
 What #2855 changed is who is responsible for _getting an id to the sweep_ in the first place:
 

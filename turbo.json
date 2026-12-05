@@ -43,6 +43,8 @@
         "$TURBO_ROOT$/apps/web/eslint-suppressions.json",
         "$TURBO_ROOT$/apps/api/eslint-suppressions.json",
         "$TURBO_ROOT$/scripts/no-mock-own-module.mjs",
+        "$TURBO_ROOT$/scripts/studio-actions-spread-prev.mjs",
+        "$TURBO_ROOT$/scripts/studio-preview-action-once.mjs",
         "$TURBO_ROOT$/packages/*/package.json"
       ]
     },
@@ -141,13 +143,21 @@
       // vr-command-surface.test.ts scans every file), and
       // the root package.json (pre-commit.test.ts reads its lint-staged entry).
       // The glob is scripts/*, not scripts/**: scripts/sanity-ops/ is its own
-      // workspace and must not bust these tests' cache.
+      // workspace, so its sources and tests must not bust these tests' cache.
+      // Only its eslint.config.mjs is listed below, with the other workspaces'
+      // lint configs that the lint fixtures in test/lint load through
+      // ESLint's `cwd` option (#3971): a broken selector there must not serve a
+      // cached green. The sanity-schemas config is hashed through its `^build`.
       "inputs": [
         "$TURBO_DEFAULT$",
         "!test/vr/__snapshots__/**",
         "$TURBO_ROOT$/.husky/**",
         "$TURBO_ROOT$/.claude/**",
         "$TURBO_ROOT$/scripts/*",
+        "$TURBO_ROOT$/scripts/sanity-ops/eslint.config.mjs",
+        "$TURBO_ROOT$/apps/studio/eslint.config.mjs",
+        "$TURBO_ROOT$/apps/studio-staging/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/sanity-studio/eslint.config.mjs",
         "$TURBO_ROOT$/apps/api/wrangler.toml",
         "$TURBO_ROOT$/docs/agents/**",
         "$TURBO_ROOT$/package.json"

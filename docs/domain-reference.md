@@ -727,6 +727,8 @@ Each content type has its own visibility logic. There is no universal "published
 | URL slugs                | `kebab-case`, Dutch | `/wedstrijd/`, `/nieuws/`       |
 | Effect Schema classes    | `PascalCase`        | `Match`, `PlayerStats`          |
 
+A Sanity field name is held by lint rule `kcvv/field-name-camel-case` (`packages/sanity-schemas/eslint.config.mjs`, #3971).
+
 ### Prefixes
 
 | Prefix    | Meaning                                               |

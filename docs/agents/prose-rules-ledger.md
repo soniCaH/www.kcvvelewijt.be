@@ -49,20 +49,20 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R19 | An HTTP error's status is never a bare third argument `{ status }`. | `packages/api-contract/CLAUDE.md:48` | ticket: #3977 |
 | R20 | HttpApi groups live in the contract's `api` folder. | `packages/api-contract/CLAUDE.md:44`, `docs/agents/code-patterns.md:8` | ticket: #3977 |
 | R21 | `apps/web/src/lib/effect/schemas/` holds re-exports only. | `packages/api-contract/CLAUDE.md:43` | ticket: #3989 |
-| R22 | No club-id literal `1235` in `apps/api`. | `docs/agents/code-patterns.md:19` | ticket: #3971 |
+| R22 | No club-id literal `1235` in `apps/api`. | `docs/agents/code-patterns.md:19` | check: kcvv/no-club-id-literal |
 | R23 | Every KV access goes through `KvCacheService`. | `apps/api/CLAUDE.md:270`, `docs/agents/api-ops.md:235` | ticket: #3977 |
 | R24 | Never rate-limit off `Date.now()` inside the `PsdGate` Durable Object. | `apps/api/CLAUDE.md:271` | ticket: #3988 |
-| R25 | No CORS middleware on the worker. | `apps/api/CLAUDE.md:131` | ticket: #3971 |
+| R25 | No CORS middleware on the worker. | `apps/api/CLAUDE.md:131` | check: kcvv/no-cors |
 | R26 | An Effect service has no `throw`: errors are typed in the error channel. | `docs/agents/code-patterns.md:7` | ticket: #3977 |
-| R27 | `defineType` / `defineField` only in `packages/sanity-schemas`. | `apps/studio/CLAUDE.md:16`, `packages/sanity-studio/CLAUDE.md:12`, `apps/studio/README.md:5` | ticket: #3971 |
-| R28 | The schema package stays React-free. | `packages/sanity-studio/CLAUDE.md:12`, `packages/sanity-schemas/README.md:16` | ticket: #3971 |
-| R29 | A studio's dataset is hardcoded, never read from env. | `apps/studio/CLAUDE.md:26`, `apps/studio-staging/CLAUDE.md:21`, `apps/studio/README.md:13` | ticket: #3971 |
-| R30 | The staging studio never points at the production site. | `apps/studio-staging/CLAUDE.md:25`, `apps/studio/CLAUDE.md:25` | ticket: #3971 |
-| R31 | A validator never changes anything. It may be async only to read the dataset. | `packages/sanity-schemas/CLAUDE.md:58`, `packages/sanity-studio/CLAUDE.md:90` | ticket: #3971 |
+| R27 | `defineType` / `defineField` only in `packages/sanity-schemas`. | `apps/studio/CLAUDE.md:16`, `packages/sanity-studio/CLAUDE.md:12`, `apps/studio/README.md:5` | check: kcvv/no-define-schema-outside-schemas |
+| R28 | The schema package stays React-free. | `packages/sanity-studio/CLAUDE.md:12`, `packages/sanity-schemas/README.md:16` | check: kcvv/no-react-import |
+| R29 | A studio's dataset is hardcoded, never read from env. | `apps/studio/CLAUDE.md:26`, `apps/studio-staging/CLAUDE.md:21`, `apps/studio/README.md:13` | check: kcvv/no-env-dataset |
+| R30 | The staging studio never points at the production site. | `apps/studio-staging/CLAUDE.md:25`, `apps/studio/CLAUDE.md:25` | check: kcvv/no-production-site |
+| R31 | A validator never changes anything. It may be async only to read the dataset. | `packages/sanity-schemas/CLAUDE.md:58`, `packages/sanity-studio/CLAUDE.md:90` | check: kcvv/no-mutating-validator |
 | R32 | Every `Rule.required()` carries a teaching `.error(...)`. | `packages/sanity-schemas/CLAUDE.md:92`, `packages/sanity-studio/CLAUDE.md:122` | ticket: #4000 |
 | R33 | An image field name says what the picture is. Never `image`, `mainImage`, `picture`, `img`. | `packages/sanity-schemas/CLAUDE.md:52` | ticket: #4001 |
 | R34 | An inline `prepare` has at most 3 statements. A longer one goes to `src/preview/<schema>-preview.ts`. | `packages/sanity-schemas/CLAUDE.md:62` | ticket: #4000 |
-| R35 | A barrel has no default export. | `packages/sanity-studio/CLAUDE.md:111` | ticket: #3971 |
+| R35 | A barrel has no default export. | `packages/sanity-studio/CLAUDE.md:111` | check: kcvv/no-default-export-in-barrel |
 | R36 | Migrations are never reachable from the Studio package's root barrel. | `packages/sanity-studio/CLAUDE.md:103`, `packages/sanity-studio/CLAUDE.md:112` | check: depcruise/studio-migrations-not-in-root-barrel |
 | R37 | The Studio package does not import a studio app's internals. | `packages/sanity-studio/CLAUDE.md:86` | check: depcruise/package-not-to-app |
 | R38 | Every `UI/` and `Features/` story file sets `tags: ["autodocs"]`. | `apps/web/CLAUDE.md:44`, `apps/web/CLAUDE.md:28` | ticket: #3972 |
@@ -135,21 +135,21 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R105 | A raw `Psd*` shape is a BFF implementation detail and never appears outside `apps/api`. | `docs/domain-reference.md:22`, `docs/domain-reference.md:728` | check: kcvv/no-raw-psd-shape |
 | R106 | The domain word is Match: no `game` in an identifier outside the raw PSD layer. | `docs/domain-reference.md:13`, `GLOSSARY.md:13` | ticket: #4006 |
 | R107 | API contract fields are `camelCase`. | `docs/domain-reference.md:718` | ticket: #4004 |
-| R108 | A Sanity field name is `camelCase`. | `docs/domain-reference.md:720`, `packages/sanity-schemas/CLAUDE.md:31` | ticket: #3971 |
+| R108 | A Sanity field name is `camelCase`. | `docs/domain-reference.md:720`, `packages/sanity-schemas/CLAUDE.md:31` | check: kcvv/field-name-camel-case |
 | R109 | No "Footbalisto" in new code: say PSD or BFF. | `docs/domain-reference.md:659`, `GLOSSARY.md:206`, `GLOSSARY.md:210` | ticket: #4005 |
 | R110 | Youth divisions are Onderbouw/Middenbouw/Bovenbouw: never "scholieren" or "duiveltjes". | `docs/domain-reference.md:254`, `GLOSSARY.md:77`, `docs/plans/2026-04-27-redesign-master-design.md:525` | ticket: #4003 |
 | R111 | The dark held-open frame is the one `HELD_OPEN_FRAME` constant, imported, never hand-copied. | `docs/domain-reference.md:479`, `docs/domain-reference.md:481` | check: kcvv/no-hand-copied-held-open-frame |
 | R112 | A staff function is a "role": "position" is for players only. | `docs/domain-reference.md:317`, `GLOSSARY.md:93`, `GLOSSARY.md:86` | check: kcvv/no-staff-position-field |
-| R113 | In `scripts/sanity-ops`, a Sanity client is built only in `scripts/sanity-ops/src/shared/sanity-client.ts`; no script copies it. | `scripts/sanity-ops/README.md:29` | ticket: #3971 |
+| R113 | In `scripts/sanity-ops`, a Sanity client is built only in `scripts/sanity-ops/src/shared/sanity-client.ts`; no script copies it. | `scripts/sanity-ops/README.md:29` | check: kcvv/no-sanity-client-build |
 | R114 | `apps/api/src/psd/gate-do.ts` is imported only by the worker entry (and the workerd test entry), never by code the Node tests load. | `apps/api/README.md:86` | check: depcruise/api-gate-do-only-from-worker-entry |
 | R115 | `gate.reportOutcome` is called from `apps/api/src/cache/kv-cache.ts` and nowhere else. | `apps/api/CLAUDE.md:265` | ticket: #3977 |
 | R116 | `reportScheduledJobOutcome` is never called inside the sync's own `try`. | `apps/api/CLAUDE.md:265` | ticket: #3977 |
-| R117 | `normaliseClubName()` runs at the emission site in `apps/api/src/psd/transforms.ts`, never at decode time, and no consumer re-cases a club name. | `apps/api/CLAUDE.md:280`, `docs/design/mockups/phase-10-scheurkalender/sk2-poster-layout-locked.md:62` | ticket: #3971 |
+| R117 | `normaliseClubName()` runs at the emission site in `apps/api/src/psd/transforms.ts`, never at decode time, and no consumer re-cases a club name. | `apps/api/CLAUDE.md:280`, `docs/design/mockups/phase-10-scheurkalender/sk2-poster-layout-locked.md:62` | check: kcvv/no-normalise-club-name-outside-transforms |
 | R118 | Never `Effect.orDie` in a handler: a typed error keeps its declared status, a defect is a 500. | `apps/api/CLAUDE.md:262` | ticket: #3977 |
-| R119 | A studio app holds no React component: no .tsx file and no `react` import in `apps/studio` or `apps/studio-staging`. | `apps/studio/CLAUDE.md:17`, `apps/studio-staging/CLAUDE.md:16` | ticket: #3971 |
-| R120 | `document.actions` spreads `prev` first. | `apps/studio/CLAUDE.md:24` | ticket: #3971 |
-| R121 | `createPreviewAction(...)` is called once, at module level, in each studio's sanity.config.ts. | `apps/studio/CLAUDE.md:25`, `packages/sanity-studio/CLAUDE.md:41` | ticket: #3971 |
-| R122 | No `withPlaceholder`, `sectionIntro` or `*-guidance.ts` abstraction: guidance is inline `description` and `.error(...)`. | `packages/sanity-schemas/CLAUDE.md:72` | ticket: #3971 |
+| R119 | A studio app holds no React component: no .tsx file and no `react` import in `apps/studio` or `apps/studio-staging`. | `apps/studio/CLAUDE.md:17`, `apps/studio-staging/CLAUDE.md:16` | check: kcvv/no-react-import |
+| R120 | `document.actions` spreads `prev` first. | `apps/studio/CLAUDE.md:24` | check: kcvv/document-actions-spread-prev |
+| R121 | `createPreviewAction(...)` is called once, at module level, in each studio's sanity.config.ts. | `apps/studio/CLAUDE.md:25`, `packages/sanity-studio/CLAUDE.md:41` | check: kcvv/preview-action-once-at-module-level |
+| R122 | No `withPlaceholder`, `sectionIntro` or `*-guidance.ts` abstraction: guidance is inline `description` and `.error(...)`. | `packages/sanity-schemas/CLAUDE.md:72` | check: kcvv/no-guidance-abstraction |
 | R123 | A required rule's `.error(...)` text starts with `Verplicht.`. | `packages/sanity-schemas/CLAUDE.md:92`, `packages/sanity-studio/CLAUDE.md:122` | ticket: #4000 |
 | R124 | A schema file imports Effect Schema as `import { Schema as S } from "effect"` (no other schema library, no other alias). | `packages/api-contract/CLAUDE.md:37` | ticket: #3977 |
 | R125 | `max-w-[1440px]` is chrome-only: `SiteHeader` and `SiteFooter`. | `apps/web/CLAUDE.md:92` | check: kcvv/no-chrome-width |
@@ -166,7 +166,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R136 | An Effect service interface has no `Promise`. | `docs/agents/code-patterns.md:7` | ticket: #3977 |
 | R137 | Every PSD call takes a gate token first: a raw `fetch(` in `apps/api` source lives only in a listed file, and the PSD ones sit behind `gate.acquireToken`. | `docs/agents/api-ops.md:211`, `docs/agents/api-ops.md:77` | ticket: #3977 |
 | R138 | No production caller overrides `backgroundTimeoutMs` or `fetchTimeoutMs` on `getOrFetch`; they are for tests. | `docs/agents/api-ops.md:279`, `docs/agents/api-ops.md:282` | ticket: #3977 |
-| R139 | The search-index manifest array has exactly one writer: `writeManifest` is called only from `apps/api/src/search/sanity-index-sync.ts` (never read-modify-write from `apps/api/src/search/vectorize.ts`). | `docs/agents/api-ops.md:33`, `docs/agents/api-ops.md:41` | ticket: #3971 |
+| R139 | The search-index manifest array has exactly one writer: `writeManifest` is called only from `apps/api/src/search/sanity-index-sync.ts` (never read-modify-write from `apps/api/src/search/vectorize.ts`). | `docs/agents/api-ops.md:33`, `docs/agents/api-ops.md:41` | check: kcvv/no-write-manifest-outside-sweep |
 | R140 | A Sanity read goes through `fetchGroq`, never `sanityClient.fetch` directly. | `.claude/skills/kcvv-stack/SKILL.md:24` | ticket: #4006 |
 | R141 | A test never mocks a module this repo owns; only third-party edges (npm packages, the network) are faked. | `.claude/commands/tdd.md:30` | check: kcvv/no-mock-own-module |
 | R142 | `apps/api/src/psd/job-alert.ts` never imports `apps/api/src/psd/incident.ts` or `apps/api/src/psd/gate.ts`. | `apps/api/CLAUDE.md:265` | check: depcruise/api-job-alert-not-to-incident-or-gate |

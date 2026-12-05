@@ -9,7 +9,22 @@ const kcvvPlugin = {
     "no-let": builtinRules.get("no-restricted-syntax"),
     "no-mock-own-module": noMockOwnModule,
     "no-default-function": builtinRules.get("no-restricted-syntax"),
+    "no-sanity-client-build": builtinRules.get("no-restricted-imports"),
   },
+};
+
+// R113 (scripts/sanity-ops/README.md): one Sanity client, built in `src/shared/sanity-client.ts`. A
+// script imports `client` from there and never builds its own. A type import (`SanityClient`) is
+// fine: the names below are the functions that build one.
+const CLIENT_MESSAGE =
+  "A Sanity client is built only in `src/shared/sanity-client.ts`: import `client` from `../shared/sanity-client`, never build a second one (scripts/sanity-ops/README.md). Rule: #3971.";
+const CLIENT_BUILDERS = {
+  paths: [
+    { name: "@sanity/client", importNames: ["createClient"] },
+    { name: "sanity", importNames: ["createClient"] },
+    { name: "next-sanity", importNames: ["createClient"] },
+    { name: "sanity/cli", importNames: ["getCliClient"] },
+  ].map((entry) => ({ ...entry, message: CLIENT_MESSAGE })),
 };
 
 export default tseslint.config(
@@ -51,6 +66,14 @@ export default tseslint.config(
             "No `export default function` — write `const Name = () => …;` then `export default Name;`. Rule: #3865.",
         },
       ],
+    },
+  },
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["src/shared/sanity-client.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-sanity-client-build": ["error", CLIENT_BUILDERS],
     },
   },
   {

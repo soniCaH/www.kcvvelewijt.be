@@ -29,7 +29,7 @@ token) or a logged-in `~/.config/sanity/config.json`.
 
 A new script goes in its own folder under `src/` and imports `client` (or,
 with a reason next to the call, `draftAwareClient`) from
-`../shared/sanity-client`. Do not copy the client.
+`../shared/sanity-client`. Do not copy the client: lint rule `kcvv/no-sanity-client-build` (`eslint.config.mjs`, #3971) fails `createClient` (from `@sanity/client`, `sanity` or `next-sanity`) and `getCliClient` (from `sanity/cli`) in every file but `src/shared/sanity-client.ts`; `import()` and `require()` are not seen, and a type import such as `SanityClient` is fine.
 
 ## Sponsor season report
 
