@@ -217,7 +217,7 @@ pnpm turbo run lint type-check test build --filter=@kcvv/web
 git push -u origin feat/feature-name
 ```
 
-**Commit scopes:** `news`, `matches`, `events`, `teams`, `players`, `sponsors`, `calendar`, `ranking`, `search`, `sync`, `analytics`, `studio`, `api`, `ui`, `schema`, `config`, `deps`, `deps-dev` (enforced by `commitlint.config.js`)
+**Commit scopes:** `news`, `matches`, `events`, `teams`, `players`, `sponsors`, `calendar`, `ranking`, `search`, `sync`, `analytics`, `studio`, `api`, `ui`, `schema`, `config`, `deps`, `deps-dev` (enforced by `commitlint.config.js`); `scripts/check-repo-rules.test.mjs` fails a list that differs from `scope-enum`
 
 Pre-commit hooks run automatically: lint-staged, type-check, commitlint.
 

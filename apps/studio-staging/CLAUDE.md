@@ -38,7 +38,7 @@ pnpm --filter @kcvv/studio-staging dev
 pnpm --filter @kcvv/studio-staging run deploy
 ```
 
-`deploy` pushes to the hosted Studio at sanity.io and uploads the schema and manifest. Never use bare `pnpm --filter @kcvv/studio-staging deploy` (pnpm's built-in).
+`deploy` pushes to the hosted Studio at sanity.io and uploads the schema and manifest. Never use bare `pnpm --filter @kcvv/studio-staging deploy` (pnpm's built-in). `scripts/check-repo-rules.test.mjs` fails it anywhere in the repo (R161).
 
 Staging has no CI deploy: run it by hand (it goes to https://kcvv-elewijt-staging.sanity.studio). Deploy reads the schema packages from source, so run it from a checkout that has the merged schema change (for example `main`), not from whatever branch you are on.
 
