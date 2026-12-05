@@ -15,20 +15,41 @@ const kcvvPlugin = {
     "no-guidance-abstraction": builtinRules.get("no-restricted-syntax"),
     "no-guidance-file": builtinRules.get("no-restricted-syntax"),
     "no-react-import": builtinRules.get("no-restricted-imports"),
+    "no-tsx-file": builtinRules.get("no-restricted-syntax"),
     "field-name-camel-case": builtinRules.get("no-restricted-syntax"),
   },
 };
 
 // R31 (packages/sanity-schemas/CLAUDE.md): a validator never changes anything. It may be async only
-// to read the dataset (`context.getClient().fetch(...)`): a write, or a raw `fetch(...)` to
-// somewhere else, runs on every keystroke of every editor and is red here.
+// to read the dataset (`context.getClient().fetch(...)`): a write through a client, or a raw
+// `fetch(...)` to somewhere else, runs on every keystroke of every editor and is red here.
+// A write is a mutating method called on a client chain: a `getClient(...)` call or a `client` /
+// `*Client` name somewhere in the receiver, so `Object.create(null)` and `seen.delete(key)` pass.
+// shortcut: a client held in a variable with another name (`const c = ctx.getClient(); c.delete(id)`)
+// is not seen; widen the name pattern when a validator starts doing that.
 const VALIDATOR_MESSAGE =
-  "A validator never changes anything: no write (`create`, `patch`, `commit`, `delete`, `transaction`) and no raw `fetch(...)`. It may be async only to read the dataset with `getClient().fetch(...)` (packages/sanity-schemas/CLAUDE.md). Rule: #3971.";
-const VALIDATOR_SELECTORS = [
-  "CallExpression[callee.property.name=/^(?:create|createOrReplace|createIfNotExists|patch|commit|delete|transaction|mutate)$/]",
+  "A validator never changes anything: no write through a client (`create`, `patch`, `commit`, `delete`, `transaction`) and no raw `fetch(...)`. It may be async only to read the dataset with `getClient().fetch(...)` (packages/sanity-schemas/CLAUDE.md). Rule: #3971.";
+const CLIENT_WRITE =
+  'CallExpression[callee.property.name=/^(?:create|createOrReplace|createIfNotExists|patch|commit|delete|transaction|mutate)$/] > MemberExpression.callee :matches(CallExpression[callee.property.name="getClient"], CallExpression[callee.name="getClient"], Identifier[name=/^(?:client|\\w+Client)$/])';
+const RAW_FETCH = [
   'CallExpression[callee.name="fetch"]',
   'CallExpression[callee.object.name=/^(?:globalThis|window|self)$/][callee.property.name="fetch"]',
-].map((selector) => ({ selector, message: VALIDATOR_MESSAGE }));
+];
+const VALIDATOR_BODIES = [
+  'CallExpression[callee.property.name="custom"] > :function',
+  'Property[key.name="validation"] > :function',
+];
+// Every file of `src/validation/` is a validator; elsewhere a validator is the function handed to
+// `.custom(...)` or the `validation:` function of a field, wherever the schema file puts it.
+const VALIDATOR_FOLDER_SELECTORS = [CLIENT_WRITE, ...RAW_FETCH].map(
+  (selector) => ({ selector, message: VALIDATOR_MESSAGE }),
+);
+const VALIDATOR_INLINE_SELECTORS = VALIDATOR_BODIES.flatMap((body) =>
+  [CLIENT_WRITE, ...RAW_FETCH].map((selector) => ({
+    selector: `${body} ${selector}`,
+    message: VALIDATOR_MESSAGE,
+  })),
+);
 
 // R35 (packages/sanity-studio/CLAUDE.md): a barrel exports by name. `export { default as X } from`
 // re-exports a default as a name and passes; `export default`, `export { x as default }` and
@@ -167,6 +188,21 @@ export default [
     },
   },
   {
+    // R28: JSX needs no `react` import, so a `.tsx` file is the other way React gets in. ESLint has no
+    // rule on a file name, so such a file is one whose `Program` is red.
+    files: ["**/*.tsx"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-tsx-file": [
+        "error",
+        {
+          selector: "Program",
+          message: REACT_MESSAGE,
+        },
+      ],
+    },
+  },
+  {
     // R108: the schema definitions.
     files: ["src/**/*.ts"],
     plugins: { kcvv: kcvvPlugin },
@@ -175,12 +211,22 @@ export default [
     },
   },
   {
-    // R31: the validators of this package.
+    // R31: a validator written inline in a schema or a Studio file.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: NOT_SOURCE,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-mutating-validator": ["error", ...VALIDATOR_INLINE_SELECTORS],
+    },
+  },
+  {
+    // R31: the validators of `src/validation/`, whole files (this block comes after the inline one,
+    // so its options win there).
     files: ["src/validation/**/*.ts"],
     ignores: NOT_SOURCE,
     plugins: { kcvv: kcvvPlugin },
     rules: {
-      "kcvv/no-mutating-validator": ["error", ...VALIDATOR_SELECTORS],
+      "kcvv/no-mutating-validator": ["error", ...VALIDATOR_FOLDER_SELECTORS],
     },
   },
   {

@@ -55,7 +55,7 @@ New schemas must adopt the closest semantic match from this list. Never invent a
 
 - Every required field carries `validation: (r) => r.required()`
 - Complex cross-field rules go in `src/validation/<name>.ts`, exported from `index.ts`, and imported where used
-- A validator never changes anything. It may be async only to read the dataset (`context.getClient().fetch(...)`). Lint rule `kcvv/no-mutating-validator` (`eslint.config.mjs`, #3971) fails `.create(`, `.createOrReplace(`, `.createIfNotExists(`, `.patch(`, `.commit(`, `.delete(`, `.transaction(`, `.mutate(` and a raw `fetch(` (also `globalThis.fetch`, `window.fetch`, `self.fetch`) in `src/validation/` and in the twin folder of `@kcvv/sanity-studio`; a write through an aliased method name is not seen.
+- A validator never changes anything. It may be async only to read the dataset (`context.getClient().fetch(...)`). Lint rule `kcvv/no-mutating-validator` (`eslint.config.mjs`, #3971) fails a write on a client (`.create(`, `.createOrReplace(`, `.createIfNotExists(`, `.patch(`, `.commit(`, `.delete(`, `.transaction(`, `.mutate(` on a `getClient(...)` call or a `client` / `*Client` name) and a raw `fetch(` (also `globalThis.fetch`, `window.fetch`, `self.fetch`). It reads every file of `src/validation/` in both Sanity packages, and the function handed to `.custom(...)` or given as `validation:` anywhere else in `src/` (inline validators in a schema file too). `Object.create(null)` and `set.delete(x)` pass; a client held in a variable with another name is not seen.
 
 ## Preview Blocks
 

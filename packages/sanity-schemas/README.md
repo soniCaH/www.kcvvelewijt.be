@@ -13,5 +13,5 @@ import { schemaTypes } from "@kcvv/sanity-schemas";
 ```
 
 Source-only package, consumed directly by both Studio configs. All schema files live
-in `src/`. Schemas here stay React-free (lint rule `kcvv/no-react-import`, #3971: no `react`, `react-dom` or `@sanity/ui` import; `@sanity/icons` is fine); presentation grafts (custom input/preview
+in `src/`. Schemas here stay React-free (lint rule `kcvv/no-react-import`, #3971: no `react`, `react-dom` or `@sanity/ui` import and no `.tsx` file (`kcvv/no-tsx-file`); `@sanity/icons` is fine); presentation grafts (custom input/preview
 components, decorator icons) live in [`@kcvv/sanity-studio`](../sanity-studio/).

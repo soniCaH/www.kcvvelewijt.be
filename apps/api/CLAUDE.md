@@ -128,7 +128,7 @@ KV, DO, PSD, Sanity or AI work. The comparison is constant-time
   (`teams` → `teamIds`, `side` kept, other params dropped), because old
   `footbalisto.be/calendar` subscribers' calendar apps hold no BFF key (#3578).
   No service is built for it.
-- **No CORS.** `HttpMiddleware.cors()` is gone on purpose — do not add it back. Lint rule `kcvv/no-cors` (`eslint.config.mjs`, #3971) fails a `cors` member, call or import and an `Access-Control-Allow-*` header literal in non-test source; it does not see a header built from a variable.
+- **No CORS.** `HttpMiddleware.cors()` is gone on purpose — do not add it back. Lint rule `kcvv/no-cors` (`eslint.config.mjs`, #3971) fails a `cors` member (also `["cors"]`), call or import and an `Access-Control-Allow-*` header literal or template in non-test source; it does not see a header built from a variable.
 - **The web side.** `BffService` (every `HttpApiClient` request) and the
   `api/search` / `api/membership` / `api/darts` route handlers send the header from the
   server-only `BFF_SHARED_SECRET` env var — never `NEXT_PUBLIC_`, never in a

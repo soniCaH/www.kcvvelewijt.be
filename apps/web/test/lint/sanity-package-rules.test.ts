@@ -42,11 +42,41 @@ const validatorCases = (cwd: string): RuleCase[] => [
       "const a = create(x);",
       "const a = patch(x);",
       "const a = cache.get(key);",
+      // A mutating name on a receiver that is no client.
+      "const v = (value) => { const seen = new Set(); seen.delete(value); return Object.create(null) ? true : 'x'; };",
+      "const v = (value) => new Set().delete(value);",
+      "const v = (value) => map.set(value, 1).delete(value);",
     ],
     outOfScope: [
       "src/validation/fixture.test.ts",
       cwd === schemas ? "src/article.ts" : "src/actions/fixture.ts",
     ],
+  },
+  {
+    // A validator written inline in a schema file is read too: the function handed to `.custom(...)`
+    // or the `validation:` function of a field.
+    rule: "kcvv/no-mutating-validator",
+    cwd,
+    file: "src/fixture-schema.ts",
+    violations: [
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.custom(async (v, ctx) => { await ctx.getClient({ apiVersion: "x" }).create({ _type: "a" }); return true; }) });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().custom(async (v, ctx) => { await ctx.getClient({ apiVersion: "x" }).patch(id).set({ a: 1 }).commit(); return true; }) });',
+      'const f = defineField({ name: "a", type: "string", validation: async (r, ctx) => { await client.delete(id); return r.required(); } });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.custom(function (v) { return fetch(\'https://example.test/check\'); }) });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.custom((v) => globalThis.fetch(url)) });',
+      // A write hidden in a helper inside the validator still runs there.
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.custom((v, ctx) => { const go = () => ctx.getClient({ apiVersion: "x" }).delete(id); return go(); }) });',
+    ],
+    allowed: [
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.custom(async (v, ctx) => { const hit = await ctx.getClient({ apiVersion: "x" }).fetch(query, params); return hit ? "taken" : true; }) });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.custom((v) => (new Set().delete(v) ? true : "x")) });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.custom((v) => (Object.create(null) ? true : "x")) });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.custom(validateLink) });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required() });',
+      // A write outside a validator is not this rule's business.
+      "const later = () => client.delete(id);",
+    ],
+    outOfScope: ["src/fixture-schema.test.ts"],
   },
   {
     rule: "kcvv/no-default-export-in-barrel",
@@ -150,6 +180,14 @@ const cases: RuleCase[] = [
     file: "src/article.ts",
     violations: REACT_VIOLATIONS,
     allowed: REACT_ALLOWED,
+  },
+  {
+    rule: "kcvv/no-tsx-file",
+    cwd: schemas,
+    file: "src/fixture.tsx",
+    violations: ["export const a = 1;", "export const A = () => <div />;"],
+    allowed: [],
+    outOfScope: ["src/article.ts"],
   },
   {
     rule: "kcvv/field-name-camel-case",

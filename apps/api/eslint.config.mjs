@@ -44,12 +44,14 @@ const CORS_MESSAGE =
   "No CORS on the worker: no browser calls it, and `HttpMiddleware.cors()` was removed on purpose (apps/api/CLAUDE.md). Rule: #3971.";
 const CORS_SELECTORS = [
   "MemberExpression[property.name=/^cors$/i]",
+  "MemberExpression[property.value=/^cors$/i]",
   "CallExpression[callee.name=/^cors$/i]",
   "ImportSpecifier[imported.name=/^cors$/i]",
   "ImportDefaultSpecifier[local.name=/^cors$/i]",
   "ImportNamespaceSpecifier[local.name=/^cors$/i]",
   "ImportDeclaration[source.value=/(?:^|\\x2F)cors$/i]",
   "Literal[value=/^access-control-allow-/i]",
+  "TemplateElement[value.raw=/^access-control-allow-/i]",
 ].map((selector) => ({ selector, message: CORS_MESSAGE }));
 
 // R117 (apps/api/CLAUDE.md): `normaliseClubName()` runs at the emission site in psd/transforms.ts,

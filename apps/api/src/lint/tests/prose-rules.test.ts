@@ -36,6 +36,9 @@ const cases: RuleCase[] = [
     violations: [
       "const m = HttpMiddleware.cors();",
       "const m = HttpMiddleware.CORS({});",
+      'const m = HttpMiddleware["cors"]();',
+      "const h = `Access-Control-Allow-Origin`;",
+      "const h = `access-control-allow-${name}`;",
       'import { cors } from "hono/cors";',
       'import cors from "cors";',
       'import * as corsLib from "cors";',

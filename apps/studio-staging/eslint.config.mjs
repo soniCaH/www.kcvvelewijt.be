@@ -52,13 +52,16 @@ const DEFINE_SCHEMA = {
 
 // R29 (apps/studio/CLAUDE.md): the dataset is a literal in `sanity.config.ts` and `sanity.cli.ts`.
 // An untracked `.env.local` must not be able to bind the studio to the other dataset, so neither
-// file reads `process.env` or `import.meta.env`, however it is spelled.
+// file reads `process.env` or `import.meta.env`, also through `globalThis.process` or a
+// destructured `const { env } = process`. A `process` handed in through a function call is not seen.
 const ENV_SELECTORS = [
   'MemberExpression[object.name="process"][property.name="env"]',
   'MemberExpression[object.name="process"][property.value="env"]',
   'VariableDeclarator[init.name="process"]',
   'MemberExpression[object.type="MetaProperty"][property.name="env"]',
   'MemberExpression[object.type="MetaProperty"][property.value="env"]',
+  // `globalThis.process` (or `global`, `self`, `window`) is `process` by another name.
+  'MemberExpression[object.name=/^(?:globalThis|global|self|window)$/][property.name="process"]',
 ].map((selector) => ({
   selector,
   message:
@@ -72,7 +75,7 @@ const PREVIEW_ACTION_SELECTORS = [
   `:function ${PREVIEW_ACTION}`,
   `:function CallExpression[callee.property.name="createPreviewAction"]`,
   // A second call at module level: the first statement that holds one is the only one allowed.
-  `Program > :matches(VariableDeclaration, ExpressionStatement):has(${PREVIEW_ACTION}) ~ :matches(VariableDeclaration, ExpressionStatement):has(${PREVIEW_ACTION})`,
+  `Program > :matches(VariableDeclaration, ExpressionStatement, ExportNamedDeclaration, ExportDefaultDeclaration):has(${PREVIEW_ACTION}) ~ :matches(VariableDeclaration, ExpressionStatement, ExportNamedDeclaration, ExportDefaultDeclaration):has(${PREVIEW_ACTION})`,
   `VariableDeclarator:has(${PREVIEW_ACTION}) ~ VariableDeclarator:has(${PREVIEW_ACTION})`,
 ].map((selector) => ({
   selector,

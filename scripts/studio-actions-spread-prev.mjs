@@ -11,7 +11,8 @@
 // `prev.filter(...)`. A returned value inside a nested function does not count (it runs elsewhere).
 //
 // shortcut: a conditional, a reference (`actions: myActions`) or a function bound elsewhere is
-// reported, not followed: write the function inline. Only `document.actions` is read: an `actions`
+// reported, not followed: write the function inline; upgrade to resolving the binding when a studio
+// has a real reason to build its actions list outside `sanity.config.ts`. Only `document.actions` is read: an `actions`
 // property under another key is not.
 const FUNCTIONS = new Set([
   "ArrowFunctionExpression",
@@ -77,8 +78,8 @@ export const studioActionsSpreadPrev = {
       const owner = node.parent?.parent;
       if (owner?.type !== "Property" || keyName(owner) !== "document") return;
       const fn = node.value;
-      const [param] = fn.params ?? [];
-      if (!fn || !FUNCTIONS.has(fn.type) || param?.type !== "Identifier") {
+      const [param] = FUNCTIONS.has(fn?.type) ? fn.params : [];
+      if (!FUNCTIONS.has(fn?.type) || param?.type !== "Identifier") {
         context.report({ node, messageId: "notInline" });
         return;
       }
