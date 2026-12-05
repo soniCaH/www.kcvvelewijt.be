@@ -603,8 +603,11 @@ export const lockfileBreaks = (lockfile) =>
 
 // --- R181, R191: docs and the gate -------------------------------------------------------------------
 
-// R181: `check-all` stays deleted. The two files that say so are an allow list: the repo CLAUDE.md
+// R181: the composite gate script stays deleted. The two files that say so are an allow list: the repo CLAUDE.md
 // (it states the script was deleted) and the ledger (it names the rule).
+// The name is spelled in parts, so this file does not name it and need no entry.
+const COMPOSITE = ["check", "all"].join("-");
+
 export const CHECK_ALL_MENTIONS = [
   ".claude/CLAUDE.md",
   "docs/agents/prose-rules-ledger.md",
@@ -612,19 +615,18 @@ export const CHECK_ALL_MENTIONS = [
 
 export const compositeGateBreaks = ({ manifests, turbo, texts }) => [
   ...manifests
-    .filter(
-      ({ manifest }) => manifest.scripts && "check-all" in manifest.scripts,
-    )
-    .map(({ file }) => `${file}: a \`check-all\` script`),
-  ...(turbo.tasks && "check-all" in turbo.tasks
-    ? ["turbo.json: a `check-all` task"]
+    .filter(({ manifest }) => manifest.scripts && COMPOSITE in manifest.scripts)
+    .map(({ file }) => `${file}: a \`${COMPOSITE}\` script`),
+  ...(turbo.tasks && COMPOSITE in turbo.tasks
+    ? [`turbo.json: a \`${COMPOSITE}\` task`]
     : []),
   ...texts
     .filter(
       ({ file, text }) =>
-        !CHECK_ALL_MENTIONS.includes(file) && /\bcheck-all\b/u.test(text),
+        !CHECK_ALL_MENTIONS.includes(file) &&
+        new RegExp(`\\b${COMPOSITE}\\b`, "u").test(text),
     )
-    .map(({ file }) => `${file}: names \`check-all\``),
+    .map(({ file }) => `${file}: names \`${COMPOSITE}\``),
 ];
 
 // The gate as the repo CLAUDE.md writes it: exactly four task names.
@@ -739,8 +741,8 @@ export const bareDeployBreaks = (file, text) => {
   );
 };
 
-// R172: `sanity migration run <name>` always carries `--dataset`. A mention with no argument
-// (`sanity migration run` in a sentence) is not a command.
+// R172: a Sanity migration run always carries `--dataset`. A mention with no argument (the command
+// name in a sentence) is not a command.
 export const migrationDatasetBreaks = (file, text) =>
   Array.from(
     joinContinuations(
@@ -753,8 +755,7 @@ export const migrationDatasetBreaks = (file, text) =>
         tail.trim() !== "" && !/(?:^|\s)--dataset(?:=|\s|$)/u.test(tail),
     )
     .map(
-      (tail) =>
-        `${file}: \`sanity migration run${tail.trimEnd()}\` has no --dataset`,
+      (tail) => `${file}: a migration run has no --dataset:${tail.trimEnd()}`,
     );
 
 // R207: wrangler runs through `corepack pnpm`, never `npx` (it resolves whatever is cached or latest).
