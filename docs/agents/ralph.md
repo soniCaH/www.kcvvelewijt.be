@@ -117,7 +117,7 @@ Separate worktrees isolate the filesystem and nothing else. A wave stays at **4*
 
 ## PR
 
-Title: `<type>(<scope>): <description> (#<N>)`, a conventional commit with a scope from `commitlint.config.js` — the squash merge makes it the commit on `main`. Body: the core's sections only. The pull request job (`.github/workflows/pr-rules.yml`) fails a title that commitlint refuses or has no scope, a body with no `Closes #N`, and a head ref that is not `feat/issue-<N>` (R67, R68, R179).
+Title: `<type>(<scope>): <description> (#<N>)`, a conventional commit with a scope from `commitlint.config.js` — the squash merge makes it the commit on `main`. Body: the core's sections only. The pull request job (`.github/workflows/pr-rules.yml`) fails a title that commitlint refuses or has no scope, a body with neither `Closes #N` nor `Part of #N`, and a head ref that is not `feat/issue-<N>` (R67, R68, R179).
 
 ## Hard rules
 

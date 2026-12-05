@@ -79,8 +79,9 @@ const wranglerFiles = tracked.filter((file) =>
 
 describe("R51 typescript stays installed in every workspace", () => {
   it("lists the workspace folders from the globs, and reports one with no typescript", () => {
+    // `packages:` is not the first line, and a later list is not a workspace list.
     const yaml =
-      'packages:\n  - "apps/*"\n  - "packages/*"\n  - "scripts/ops"\n\ncatalog:\n  x: 1\n';
+      '# one version\nminimumReleaseAge: 4320\n\npackages:\n  - "apps/*"\n  - "packages/*"\n  - "scripts/ops"\n\nignored:\n  - "scripts/other"\n';
     const files = [
       "package.json",
       "apps/a/package.json",
@@ -742,7 +743,7 @@ describe("R181 the gate is run as four task names, never through a composite scr
     assert.equal(gateTaskBreaks("no gate").length, 1);
   });
 
-  it("the two files that say check-all is deleted are an allow list, and each needs its entry", () => {
+  it("the files that name check-all on purpose are an allow list, and each needs its entry", () => {
     CHECK_ALL_MENTIONS.forEach((file) => {
       assert.ok(tracked.includes(file), `${file} is tracked`);
       // Without the entry the file is a break: it does name the script.
@@ -781,34 +782,39 @@ describe("R181 the gate is run as four task names, never through a composite scr
 });
 
 describe("R191 docs never restate the Playwright version number", () => {
-  it("reports a version on a line that names Playwright, and passes the owners and a size", () => {
+  const pinned = manifests.find(({ file }) => file === "apps/web/package.json")
+    .manifest.devDependencies["@playwright/test"];
+  const flagged = (text) =>
+    playwrightVersionInDocsBreaks("a.md", text, "1.64.1").length;
+
+  it("reports the pinned version, or a version written after a Playwright token", () => {
+    assert.equal(flagged("Playwright 1.64.1 is pinned"), 1);
+    assert.equal(flagged("Playwright is on 1.64.1 now"), 1);
+    assert.equal(flagged("image `mcr.microsoft.com/playwright:v1.64.1-noble`"), 1);
+    assert.equal(flagged("image `mcr.microsoft.com/playwright:v1.99.0-noble`"), 1);
+    assert.equal(flagged("`@playwright/test@1.2.3` and `playwright 1.2.3`"), 1);
+  });
+
+  it("passes the owners, a size, and another package's version on a Playwright line", () => {
     assert.equal(
-      playwrightVersionInDocsBreaks("a.md", "Playwright 1.64.1 is pinned")
-        .length,
-      1,
-    );
-    assert.equal(
-      playwrightVersionInDocsBreaks(
-        "a.md",
-        "image `mcr.microsoft.com/playwright:v1.64.1-noble`",
-      ).length,
-      1,
-    );
-    assert.deepEqual(
-      playwrightVersionInDocsBreaks(
-        "a.md",
-        "The tag must match `@playwright/test` in `apps/web/package.json`.\nPlaywright image (~1.3 GB).\nNode 24.1.0 is pinned.",
+      flagged(
+        "The tag must match `@playwright/test` in `apps/web/package.json`.\nPlaywright image (~1.3 GB).",
       ),
-      [],
+      0,
     );
+    assert.equal(flagged("Playwright runs on Node 24.1.0 here."), 0);
+    assert.equal(flagged("Run Playwright against Next 16.4.5."), 0);
+    assert.equal(flagged("Node 1.64.10 is pinned"), 0);
+    assert.equal(flagged("Playwright 1.64.10"), 1);
   });
 
   it("no doc outside the dated ones restates it", () => {
+    assert.match(pinned, /^\d+\.\d+\.\d+$/u);
     const docs = scanned.filter(({ file }) => /\.mdx?$/u.test(file));
     assert.ok(docs.length >= 50, `read ${docs.length} docs`);
     assert.deepEqual(
       docs.flatMap(({ file, text }) =>
-        playwrightVersionInDocsBreaks(file, text),
+        playwrightVersionInDocsBreaks(file, text, pinned),
       ),
       [],
     );
@@ -840,6 +846,29 @@ describe("R161 never bare pnpm --filter deploy, always run deploy", () => {
     // A prose mention with no warning in its paragraph is a use.
     assert.equal(
       bare("a.md", "Deploy with `pnpm --filter @kcvv/api deploy` today."),
+      1,
+    );
+    // "not" or "never" somewhere in the paragraph is no ban of the form itself.
+    assert.equal(
+      bare(
+        "a.md",
+        "Do not forget: the studio is deployed with pnpm --filter @kcvv/api deploy.",
+      ),
+      1,
+    );
+    assert.equal(
+      bare(
+        "a.md",
+        "Use `run deploy`, never the built-in.\nThen run `pnpm --filter @kcvv/api deploy`.",
+      ),
+      1,
+    );
+    // A banning sentence excuses its own command, not a second one.
+    assert.equal(
+      bare(
+        "a.md",
+        "Never bare `pnpm --filter a deploy`; run `pnpm --filter b deploy`.",
+      ),
       1,
     );
     // A warning paragraph does not excuse a fenced command.

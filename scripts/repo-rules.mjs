@@ -18,6 +18,7 @@ export const stripHashComments = (text) =>
     lead === undefined ? match : lead,
   );
 
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 const indentOf = (line) => line.length - line.trimStart().length;
 const unquote = (value) => value.trim().replace(/^(["'])(.*)\1$/u, "$2");
 
@@ -242,15 +243,9 @@ const dependencyVersion = (manifest, name, sections = DEPENDENCY_SECTIONS) =>
 // The workspace directories: the `packages:` globs of `pnpm-workspace.yaml` against the tracked
 // `package.json` files. Only a trailing `/*` glob and a plain directory are read.
 export const workspaceDirs = (workspaceYaml, trackedFiles) => {
-  const globs = Array.from(
-    stripHashComments(workspaceYaml)
-      .split("\n")
-      .slice(1)
-      .join("\n")
-      .split(/^\S/mu)[0]
-      .matchAll(/^\s*-\s*["']?([^"'\s]+)["']?\s*$/gmu),
-    (m) => m[1],
-  );
+  const globs = (yamlBlock(workspaceYaml, "packages")?.lines ?? [])
+    .map((line) => /^\s*-\s*["']?([^"'\s]+)["']?\s*$/u.exec(line)?.[1])
+    .filter(Boolean);
   const dirs = trackedFiles
     .filter((file) => /^[^/].*\/package\.json$/u.test(file))
     .map((file) => file.replace(/\/package\.json$/u, ""));
@@ -394,11 +389,15 @@ export const requiredJobBreaks = (workflows) => {
   ];
 };
 
-// R195: VR is triggered by paths, never by a label.
+// R195: VR is triggered by paths, never by a label. The shapes of a label gate: a `labeled` or
+// `unlabeled` trigger type, the event's `label` or `labels`, and a `contains(...labels...)` test. A
+// step that is merely named after labels is not one.
+const LABEL_GATE =
+  /\b(?:un)?labeled\b|github\.event\.label\b|pull_request\.labels\b|contains\([^)]*\blabels\b/iu;
 export const labelGateBreaks = (text) =>
   stripHashComments(text)
     .split("\n")
-    .filter((line) => /\b(?:un)?label(?:ed|s)?\b/iu.test(line))
+    .filter((line) => LABEL_GATE.test(line))
     .map((line) => `ci.yml gates on a label: \`${line.trim()}\``);
 
 // R70 (the workflow half): the baseline bot never writes a skip marker into its commit.
@@ -603,14 +602,15 @@ export const lockfileBreaks = (lockfile) =>
 
 // --- R181, R191: docs and the gate -------------------------------------------------------------------
 
-// R181: the composite gate script stays deleted. The two files that say so are an allow list: the repo CLAUDE.md
-// (it states the script was deleted) and the ledger (it names the rule).
-// The name is spelled in parts, so this file does not name it and need no entry.
-const COMPOSITE = ["check", "all"].join("-");
+// R181: the composite gate script stays deleted. These files name it on purpose, so they are an allow
+// list: the repo CLAUDE.md says it was deleted, the ledger names the rule, and this file holds the
+// name it searches for. A test proves each entry is needed.
+const COMPOSITE = "check-all";
 
 export const CHECK_ALL_MENTIONS = [
   ".claude/CLAUDE.md",
   "docs/agents/prose-rules-ledger.md",
+  "scripts/repo-rules.mjs",
 ];
 
 export const compositeGateBreaks = ({ manifests, turbo, texts }) => [
@@ -642,15 +642,25 @@ export const gateTaskBreaks = (claudeMd) => {
       ];
 };
 
-// R191: a doc names the files that own the Playwright version, never the number.
-export const playwrightVersionInDocsBreaks = (file, text) =>
-  text
+// R191: a doc names the files that own the Playwright version, never the number. Red: the pinned
+// version on a line that names Playwright, or any version written straight after a Playwright token
+// (`playwright 1.2.3`, `@playwright/test@1.2.3`, an image tag `playwright:v1.2.3`). Another package's
+// version on a Playwright line is not a restatement.
+export const playwrightVersionInDocsBreaks = (file, text, pinned) => {
+  const attached =
+    /playwright(?:\/test)?(?:@|:v?|\s+v?|\s*[=~^]\s*)\d+\.\d+\.\d+/iu;
+  const pin = new RegExp(`(?<![\\d.])${escapeRegExp(pinned)}(?![\\d.])`, "u");
+  return text
     .split("\n")
-    .filter((line) => /playwright/iu.test(line) && /\d+\.\d+\.\d+/u.test(line))
+    .filter(
+      (line) =>
+        /playwright/iu.test(line) && (attached.test(line) || pin.test(line)),
+    )
     .map(
       (line) =>
         `${file}: restates a Playwright version: \`${line.trim().slice(0, 80)}\``,
     );
+};
 
 // --- R161, R167, R172, R207: commands in docs, scripts and workflows --------------------------------
 
@@ -704,24 +714,39 @@ const parsePnpm = (tokens) =>
 
 // Every `pnpm ...` command of a text: the `--filter` value and the first two positional words.
 // shortcut: a quoted `--filter "x y"` value is read as its first word; no repo doc writes one.
-export const pnpmCommands = (text) =>
-  Array.from(
-    joinContinuations(text).matchAll(
-      /(?<![\w@/.:-])pnpm((?:[ \t]+[^\s`|;&()'"<>]+)*)/gu,
+const PNPM_COMMAND = /(?<![\w@/.:-])pnpm((?:[ \t]+[^\s`|;&()'"<>]+)*)/gu;
+export const pnpmMatches = (text) =>
+  Array.from(joinContinuations(text).matchAll(PNPM_COMMAND), (m) => ({
+    index: m.index,
+    // A sentence's closing punctuation is not part of the last word ("... deploy.").
+    cmd: parsePnpm(
+      m[1]
+        .trim()
+        .split(/\s+/u)
+        .map((token) => token.replace(/[.,:;!?]+$/u, ""))
+        .filter(Boolean),
     ),
-    (m) => parsePnpm(m[1].trim().split(/\s+/u).filter(Boolean)),
-  );
+  }));
+export const pnpmCommands = (text) => pnpmMatches(text).map(({ cmd }) => cmd);
 
-// R161: never `pnpm --filter <pkg> deploy` (pnpm's built-in); always `run deploy`. A paragraph of a
-// markdown file that says "bare", "never" or "not" is the warning against it, not a use.
-const WARNING = /\b(?:bare|never|not)\b/iu;
-const bareDeploys = (chunk) =>
-  pnpmCommands(chunk).filter(
-    (cmd) => cmd.filter !== null && cmd.positional[0] === "deploy",
-  );
+// R161: never `pnpm --filter <pkg> deploy` (pnpm's built-in); always `run deploy`. In a markdown
+// paragraph the one allowed mention is a sentence that bans the form itself: the word "bare" right
+// before the command ("never bare `pnpm --filter <pkg> deploy`"). A sentence that only says "not" or
+// "never" somewhere does not excuse a command.
+const isBareDeploy = (cmd) =>
+  cmd.filter !== null && cmd.positional[0] === "deploy";
+const BANS_THE_FORM = /\bbare\W*$/iu;
 
 export const bareDeployBreaks = (file, text) => {
-  const bare = (chunk) => bareDeploys(chunk).length > 0;
+  const bare = (chunk) =>
+    pnpmMatches(chunk).some(({ cmd }) => isBareDeploy(cmd));
+  const unbanned = (paragraph) => {
+    const joined = joinContinuations(paragraph);
+    return pnpmMatches(joined).some(
+      ({ cmd, index }) =>
+        isBareDeploy(cmd) && !BANS_THE_FORM.test(joined.slice(0, index)),
+    );
+  };
   const hits = isMarkdown(file)
     ? [
         ...Array.from(text.matchAll(FENCE), (m) =>
@@ -730,7 +755,7 @@ export const bareDeployBreaks = (file, text) => {
         ...text
           .replace(FENCE, "")
           .split(/\n\s*\n/u)
-          .filter((paragraph) => bare(paragraph) && !WARNING.test(paragraph)),
+          .filter(unbanned),
       ]
     : [/\.(?:ya?ml|sh)$/u.test(file) ? stripHashComments(text) : text].filter(
         bare,

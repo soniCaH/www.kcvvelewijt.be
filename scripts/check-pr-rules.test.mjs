@@ -7,10 +7,13 @@
 //
 // Gaps, one line each: R66 and R70 read the commits of the pull request, not the squash message that
 // GitHub builds from the title and body (the title and body rules hold that one); the real-repo scan of
-// R166 reads the list against the README, since only a pull request has a diff.
+// R166 reads the list against the README, since only a pull request has a diff; R70 on the head commit
+// is the commit-msg hook's (`.husky/skip-ci-guard.sh`, tested below), and a head commit made outside
+// the hooks is the gap.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -22,6 +25,8 @@ import {
   frozenResearchBreaks,
   headRefBreaks,
   isBot,
+  parseCommitlint,
+  parseCommits,
   prBreaks,
   titleBreaks,
 } from "./check-pr-rules.mjs";
@@ -39,29 +44,32 @@ const readme = readFileSync(
 const GOOD = {
   title: "feat(config): repo rules become checks (#3973)",
   body: "Closes #3973\n\n## Changes\n- a check",
+  number: "4047",
   headRef: "feat/issue-3973",
+  baseRef: "main",
   author: "soniCaH",
-  baseSha: "base",
   headSha: "head",
 };
 // What Renovate opens: an emoji before the type, a body with no closing line, its own branch.
 const RENOVATE = {
   title: "⬆️ chore(deps): update storybook to v10.6.9",
   body: "This PR contains the following updates.",
+  number: "4001",
   headRef: "renovate/storybook-monorepo",
+  baseRef: "main",
   author: "kcvv-elewijt-ci-bot[bot]",
-  baseSha: "base",
   headSha: "head",
 };
 
-// A fake `git`: the commits of the range, with their messages and files, and the changed files.
+// A fake `git`: the log of the range (the format `check-pr-rules.mjs` asks for) and the changed files.
+const logOf = (commits) =>
+  commits
+    .map((c) => `\x1e${c.sha}\x1f${c.message}\x1f\n\n${c.files.join("\n")}\n`)
+    .join("");
 const fakeGit =
   ({ commits = [], changed = [] } = {}) =>
   (args) => {
-    if (args[0] === "rev-list") return commits.map((c) => c.sha).join("\n");
-    const commit = commits.find((c) => c.sha === args.at(-1));
-    if (args[0] === "show") return commit.message;
-    if (args[0] === "diff-tree") return commit.files.join("\n");
+    if (args[0] === "log") return logOf(commits);
     if (args[0] === "diff") return changed.join("\n");
     throw new Error(`unexpected git ${args.join(" ")}`);
   };
@@ -71,7 +79,7 @@ describe("R67 a pull request title is a conventional commit with a scope from co
     ["feat: no scope", /no scope/u],
     ["feat(nope): an unknown scope", /scope must be one of/u],
     ["wibble(config): an unknown type", /type must be one of/u],
-    ["feat(config): Ends with a full stop.", /full stop/u],
+    ["feat(config): Sentence case subject", /sentence-case/u],
     ["Update the thing", /./u],
     ["⬆️ chore(deps): update x", /./u],
   ];
@@ -79,7 +87,7 @@ describe("R67 a pull request title is a conventional commit with a scope from co
   // One test per title: a real commitlint run is about a third of a second.
   cases.forEach(([title, pattern]) =>
     it(`reports the title "${title}"`, () => {
-      const breaks = titleBreaks(title);
+      const breaks = titleBreaks(title, "12");
       assert.ok(
         breaks.some((b) => pattern.test(b)),
         `${breaks.join(" / ") || "no break"}`,
@@ -87,31 +95,110 @@ describe("R67 a pull request title is a conventional commit with a scope from co
     }),
   );
 
-  it("passes a title with a type, a scope and a subject, with or without the issue suffix", () => {
-    assert.deepEqual(titleBreaks(GOOD.title), []);
-    assert.deepEqual(titleBreaks("fix(deps-dev): bump a thing"), []);
+  it("passes a title with a type, a scope and a subject", () => {
+    assert.deepEqual(titleBreaks(GOOD.title, "12"), []);
+    assert.deepEqual(titleBreaks("fix(deps-dev): bump a thing", "12"), []);
+  });
+
+  it("lints the title as the squash commit will read it, with the pull request number appended", () => {
+    const asked = [];
+    titleBreaks("feat(config): a thing", "4047", (message) => {
+      asked.push(message);
+      return [];
+    });
+    assert.deepEqual(asked, ["feat(config): a thing (#4047)"]);
+    // A 95-character header fits alone and breaks the 100-character limit on main.
+    const header = `feat(config): ${"a".repeat(81)}`;
+    assert.equal(header.length, 95);
+    assert.ok(
+      titleBreaks(header, "4047").some((b) => /100 characters/u.test(b)),
+    );
+    assert.deepEqual(
+      titleBreaks(`feat(config): ${"a".repeat(70)}`, "4047"),
+      [],
+    );
+  });
+
+  it("gives a missing scope, an empty scope and an unknown scope each their own message", () => {
+    const quiet = () => [];
+    assert.deepEqual(titleBreaks("feat: x", "1", quiet), [
+      "title: no scope: the title is `type(scope): subject`",
+    ]);
+    assert.deepEqual(titleBreaks("feat!: x", "1", quiet).length, 1);
+    assert.deepEqual(titleBreaks("feat(): x", "1", quiet), [
+      "title: empty scope: the title is `type(scope): subject`",
+    ]);
+    // A scope that is there but unknown is commitlint's to report, not a "no scope".
+    assert.deepEqual(titleBreaks("feat(nope): x", "1", quiet), []);
+    assert.ok(
+      !titleBreaks("feat(nope): x", "1", () => [
+        "scope must be one of [news]",
+      ]).some((b) => /no scope/u.test(b)),
+    );
   });
 
   it("reads a crashing commitlint as a break, never as a pass", () => {
-    const crashed = titleBreaks("feat(config): fine", () => [
+    const crashed = titleBreaks("feat(config): fine", "1", () => [
       "commitlint failed: not found",
     ]);
     assert.equal(crashed.length, 1);
+  });
+
+  it("keeps commitlint's problem lines and drops its summary line", () => {
+    const stdout =
+      "⧗   --- input ---\nfeat(nope): x\n✖   scope must be one of [news] [scope-enum]\n✖   subject may not end with full stop [subject-full-stop]\n\n✖   found 2 problems, 0 warnings\nⓘ   Get help\n";
+    assert.deepEqual(parseCommitlint(stdout), [
+      "scope must be one of [news] [scope-enum]",
+      "subject may not end with full stop [subject-full-stop]",
+    ]);
   });
 });
 
 describe("R68 a pull request body closes its issue with Closes #N", () => {
   it("reports a body with no closing line, a bare number and a commented-out line", () => {
     assert.equal(bodyBreaks("").length, 1);
-    assert.equal(bodyBreaks("## Changes\n- a thing\n\nPart of #12").length, 1);
+    assert.equal(bodyBreaks("## Changes\n- a thing\n\nSee #12").length, 1);
     assert.equal(bodyBreaks("Closes 12").length, 1);
     assert.equal(bodyBreaks("<!-- Closes #12 -->").length, 1);
+  });
+
+  it("does not read a keyword that GitHub ignores: in a code fence or an inline code span", () => {
+    assert.equal(bodyBreaks("Text\n\n```text\nCloses #12\n```\n").length, 1);
+    assert.equal(bodyBreaks("~~~\nCloses #12\n~~~").length, 1);
+    assert.equal(bodyBreaks("Write `Closes #12` in the body.").length, 1);
+    // The real line after a fence still counts.
+    assert.deepEqual(bodyBreaks("```\nx\n```\n\nCloses #12"), []);
+  });
+
+  it("reads an issue of another repository as no closing of this one", () => {
+    assert.equal(bodyBreaks("Closes other/repo#12").length, 1);
+    assert.equal(
+      bodyBreaks("Closes https://github.com/other/repo/issues/12").length,
+      1,
+    );
   });
 
   it("passes Closes #N and GitHub's other closing keywords, anywhere in the body", () => {
     assert.deepEqual(bodyBreaks("Closes #12"), []);
     assert.deepEqual(bodyBreaks("## Changes\n- x\n\ncloses #12\n"), []);
     assert.deepEqual(bodyBreaks("Fixes #7"), []);
+  });
+
+  it("passes the forms GitHub reads: owner/repo#N and a full issue URL of this repository", () => {
+    assert.deepEqual(bodyBreaks("Closes soniCaH/www.kcvvelewijt.be#12"), []);
+    assert.deepEqual(
+      bodyBreaks(
+        "Closes https://github.com/soniCaH/www.kcvvelewijt.be/issues/12",
+      ),
+      [],
+    );
+    assert.deepEqual(bodyBreaks("Closes other/repo#12", "other/repo"), []);
+  });
+
+  it("passes Part of #N: one part of a multi-pull-request issue must not close it", () => {
+    assert.deepEqual(bodyBreaks("## Changes\n- x\n\nPart of #12"), []);
+    assert.deepEqual(bodyBreaks("part of soniCaH/www.kcvvelewijt.be#12"), []);
+    assert.equal(bodyBreaks("This is a part of the plan #12").length, 1);
   });
 });
 
@@ -158,10 +245,24 @@ describe("R66 no commit carries a Co-Authored-By or Generated with Claude Code l
       commitBreaks([commit("feat(x): y\n\nGenerated with Claude Code")]).length,
       1,
     );
+    // GitHub's "Commit suggestion" button adds this trailer; the rule bans the line, so it is red too.
+    assert.equal(
+      commitBreaks([commit("fix(x): y\n\nCo-authored-by: Reviewer <r@x.y>")])
+        .length,
+      1,
+    );
   });
 
   it("passes a plain commit and one that only mentions co-authoring in a sentence", () => {
     assert.deepEqual(commitBreaks([commit("feat(x): y\n\nBody text.")]), []);
+    assert.deepEqual(
+      commitBreaks([
+        commit(
+          "feat(x): y\n\nThe hook no longer adds a line saying it was Generated with Claude Code.",
+        ),
+      ]),
+      [],
+    );
     assert.deepEqual(
       commitBreaks([commit("feat(x): drop the Co-Authored-By trailer rule")]),
       [],
@@ -213,6 +314,55 @@ describe("R70 no baseline commit says skip ci", () => {
       commitBreaks([commit("docs(config): a note [skip ci]", ["README.md"])]),
       [],
     );
+  });
+});
+
+describe("R70 the commit-msg hook refuses a skip marker on a commit that changes baselines", () => {
+  const guard = path.join(repoRoot, ".husky/skip-ci-guard.sh");
+  const repo = mkdtempSync(path.join(tmpdir(), "skip-ci-guard-"));
+  execFileSync("git", ["init", "-q"], { cwd: repo });
+  const stage = (file) => {
+    execFileSync("git", ["reset", "-q"], { cwd: repo });
+    execFileSync("mkdir", ["-p", path.dirname(path.join(repo, file))]);
+    writeFileSync(path.join(repo, file), `${file}\n`);
+    execFileSync("git", ["add", file], { cwd: repo });
+  };
+  const run = (message) => {
+    const file = path.join(repo, "MSG");
+    writeFileSync(file, message);
+    return spawnSync("bash", [guard, file], { cwd: repo, encoding: "utf8" });
+  };
+
+  it("refuses every marker form while a baseline is staged", () => {
+    stage("apps/web/test/vr/__snapshots__/a/x.png");
+    [
+      "[skip ci]",
+      "[CI SKIP]",
+      "[no ci]",
+      "[skip actions]",
+      "skip-checks: true",
+    ].forEach((marker) => {
+      const result = run(`chore(vr): update baselines\n\n${marker}\n`);
+      assert.equal(result.status, 1, marker);
+      assert.match(result.stderr, /skips CI/u);
+    });
+  });
+
+  it("passes a message with no marker, and a marker when no baseline is staged", () => {
+    stage("apps/web/test/vr/__snapshots__/a/x.png");
+    assert.equal(run("chore(vr): update baselines\n").status, 0);
+    stage("README.md");
+    assert.equal(run("docs(config): a note [skip ci]\n").status, 0);
+    // A folder that only looks like the baselines.
+    stage("apps/web/test/vr/__snapshots__-notes/a.md");
+    assert.equal(run("docs(config): a note [skip ci]\n").status, 0);
+  });
+
+  it("is called by .husky/commit-msg before commitlint", () => {
+    const hook = readFileSync(path.join(repoRoot, ".husky/commit-msg"), "utf8");
+    assert.ok(hook.indexOf("skip-ci-guard.sh") > 0);
+    assert.ok(hook.indexOf("skip-ci-guard.sh") < hook.indexOf("commitlint"));
+    rmSync(repo, { recursive: true, force: true });
   });
 });
 
@@ -303,34 +453,90 @@ describe("the pull request job fails on a bad pull request and passes on a Renov
     assert.equal(breaks.length, 3);
   });
 
-  it("reads only the commits of the pull request, never the history that is on main", () => {
+  it("reads the commits the head has and the base branch has not, never the stale base.sha of the event", () => {
     const asked = [];
     const git = (args) => {
       asked.push(args.join(" "));
       return fakeGit()(args);
     };
     prBreaks(GOOD, { git, lint: () => [] });
-    assert.ok(asked.includes("rev-list base..head"));
-    assert.ok(asked.some((line) => line.endsWith("base...head")));
+    assert.ok(asked[0].startsWith("log head --not origin/main"), asked[0]);
+    assert.ok(
+      asked.includes("diff --name-only --no-renames origin/main...head"),
+    );
+    assert.equal(asked.filter((line) => line.startsWith("log")).length, 1);
+    assert.equal(asked.length, 2);
   });
 
-  // base == head: an empty range, so only the title, body and branch rules run. Each case is its own
-  // test: a real commitlint run is about half a second.
-  const head = execFileSync("git", ["rev-parse", "HEAD"], {
-    cwd: repoRoot,
-    encoding: "utf8",
-  }).trim();
-  const run = (pr) =>
+  it("reads every commit, its message and its files, from one log", () => {
+    const commits = [
+      {
+        sha: "a".repeat(40),
+        message: "feat(x): y\n\nBody\n",
+        files: ["a.ts", "b/c.ts"],
+      },
+      { sha: "b".repeat(40), message: "fix(x): z\n", files: [] },
+    ];
+    assert.deepEqual(parseCommits(logOf(commits)), [
+      {
+        sha: "a".repeat(40),
+        message: "feat(x): y\n\nBody\n",
+        files: ["a.ts", "b/c.ts"],
+      },
+      { sha: "b".repeat(40), message: "fix(x): z\n", files: [] },
+    ]);
+    assert.deepEqual(parseCommits(""), []);
+    // A baseline commit with a marker, read from that one log, is a break.
+    const breaks = prBreaks(GOOD, {
+      git: fakeGit({
+        commits: [
+          {
+            sha: "c".repeat(40),
+            message: "chore(vr): update baselines [skip ci]\n",
+            files: ["apps/web/test/vr/__snapshots__/x.png"],
+          },
+        ],
+      }),
+      lint: () => [],
+    });
+    assert.deepEqual(breaks, [
+      "commit ccccccccc: a baseline commit says [skip ci] (R70)",
+    ]);
+  });
+
+  // A throwaway repository, so the CLI runs without `origin/main` in the checkout (CI checks out one
+  // commit): `main` is one commit, the head is a second. `GIT_DIR` points the script's git at it.
+  const git = (cwd, ...args) =>
+    execFileSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@x.y", ...args],
+      { cwd, encoding: "utf8" },
+    ).trim();
+  const makeRepo = (message) => {
+    const dir = mkdtempSync(path.join(tmpdir(), "pr-rules-"));
+    git(dir, "init", "-q");
+    git(dir, "commit", "-q", "--allow-empty", "-m", "base");
+    git(dir, "update-ref", "refs/remotes/origin/main", "HEAD");
+    git(dir, "commit", "-q", "--allow-empty", "-m", message);
+    return { dir, head: git(dir, "rev-parse", "HEAD") };
+  };
+  const clean = makeRepo("feat(config): a thing");
+  const coAuthored = makeRepo(
+    "feat(config): a thing\n\nCo-Authored-By: Someone <s@x.y>",
+  );
+  const run = (pr, { dir, head } = clean) =>
     spawnSync("node", [path.join(repoRoot, "scripts/check-pr-rules.mjs")], {
       cwd: repoRoot,
       encoding: "utf8",
       env: {
         PATH: process.env.PATH,
+        GIT_DIR: path.join(dir, ".git"),
         TITLE: pr.title,
+        PR_NUMBER: pr.number,
         BODY: pr.body,
         HEAD_REF: pr.headRef,
+        BASE_REF: pr.baseRef,
         AUTHOR: pr.author,
-        BASE_SHA: head,
         HEAD_SHA: head,
       },
     });
@@ -353,8 +559,17 @@ describe("the pull request job fails on a bad pull request and passes on a Renov
     assert.match(result.stderr, /proto\/x/u);
   });
 
+  it("exits 1 on a commit of the pull request with a Co-Authored-By line, and only that commit", () => {
+    const result = run(GOOD, coAuthored);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /R66/u);
+  });
+
   it("exits 0 on a good pull request and on a Renovate one", () => {
     assert.equal(run(GOOD).status, 0);
     assert.equal(run(RENOVATE).status, 0);
+    [clean, coAuthored].forEach(({ dir }) =>
+      rmSync(dir, { recursive: true, force: true }),
+    );
   });
 });

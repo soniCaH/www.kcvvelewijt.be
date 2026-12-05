@@ -3,20 +3,25 @@
 // takes its commit message from the pull request, not from a commit.
 //
 //   R67  the title is a conventional commit with a scope from `commitlint.config.js`
-//   R68  the body closes its issue (`Closes #N`)
-//   R179 the head ref is `feat/issue-<N>`, or a bot prefix (`renovate/`, `imgbot`)
+//   R68  the body closes its issue (`Closes #N`), or says `Part of #N` when it is one part of an issue
+//   R179 the head ref is `feat/issue-<N>`, or a bot prefix (`renovate/`, `imgbot`, `dependabot/`)
 //   R66  no commit of the pull request has a `Co-Authored-By` or "Generated with Claude Code" line
 //   R70  no baseline commit of the pull request has a `[skip ci]` marker
 //   R166 the pull request touches no frozen research document
 //
 // A bot's pull request is exempt from the title and body rules (Renovate writes an emoji before the
-// type, ImgBot writes no scope). Only the commits of this pull request are read (`base..head`), so
-// the old history is never a break. The workflow passes everything through `env:`, never through
-// `${{ }}` inside `run:`; `.github/workflows/pr-rules.yml` is the only caller, and it is not a
-// required check (`docs/agents/branch-protection.md`).
+// type, ImgBot writes no scope). Only the commits of this pull request are read (the head commit and
+// what it has that `origin/<base>` has not), so the old history is never a break; the base is read by
+// name, not by the `base.sha` of the event, which goes stale when main moves. The workflow passes
+// everything through `env:`, never through `${{ }}` inside `run:`; `.github/workflows/pr-rules.yml` is
+// the only caller, and it is not a required check (`docs/agents/branch-protection.md`).
 //
 // Gaps, one line each: a fork pull request is read like any other; the title check runs commitlint
-// and then asks for a scope itself, because the commit-msg hook allows a scope-less commit.
+// and then asks for a scope itself, because the commit-msg hook allows a scope-less commit; R66 also
+// fails a commit made with GitHub's "Commit suggestion" button (it adds a `Co-authored-by:` trailer),
+// on purpose, since the rule bans the line and this job is not required; R70 here reads older commits
+// only: GitHub skips every workflow when the head commit says `[skip ci]`, so that one is held by
+// `.husky/skip-ci-guard.sh`, and a head commit made outside the hooks stays a gap.
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,7 +36,7 @@ const repoRoot = path.resolve(
 // A named constant, not a read of `docs/research/README.md`: that file names the frozen documents in
 // prose and links, and parsing prose is the check that breaks. The list holds every document the
 // README calls frozen (the nine frozen test-suite documents, the coverage audit, the five old-stack
-// documents, the code audit and the content question). `check-repo-rules.test.mjs` fails when a
+// documents, the code audit and the content question). `check-pr-rules.test.mjs` fails when a
 // document the README links in those sections is missing here. The flake ledger is the one live file
 // and is not on the list; the README is the index, also live. The earlier website corpus (club
 // research, `decision-sheet.md`, `handoff.md`) is not called frozen by the README and is not listed.
@@ -81,6 +86,13 @@ export const headRefBreaks = (headRef) =>
 
 const SCOPED_HEADER = /^[a-z]+\([a-z][a-z-]*\)!?: \S/u;
 
+// What commitlint printed: its `✖` lines, without the summary line ("found 2 problems, 0 warnings").
+export const parseCommitlint = (stdout) =>
+  stdout
+    .split("\n")
+    .filter((line) => /^✖\s+(?!\s|found \d+ problems)/u.test(line))
+    .map((line) => line.replace(/^✖\s+/u, "").trim());
+
 // The real commitlint (the `commit-msg` hook's rules), fed the title on stdin. Returns the problems
 // it printed, or nothing when the title passes.
 export const commitlint = (message) => {
@@ -93,10 +105,7 @@ export const commitlint = (message) => {
     });
     return [];
   } catch (error) {
-    const problems = `${error.stdout ?? ""}`
-      .split("\n")
-      .filter((line) => /^✖\s+(?!found \d+ problems)/u.test(line))
-      .map((line) => line.replace(/^✖\s+/u, "").trim());
+    const problems = parseCommitlint(`${error.stdout ?? ""}`);
     // A crash (no binary, no config) has no ✖ line and must not read as a pass.
     return problems.length > 0
       ? problems
@@ -104,29 +113,53 @@ export const commitlint = (message) => {
   }
 };
 
-export const titleBreaks = (title, lint = commitlint) => {
-  const problems = lint(title);
-  const scope = SCOPED_HEADER.test(title)
-    ? []
-    : ["no scope: the title is `type(scope): subject`"];
+// A squash merge makes the title the commit on main and appends ` (#<number>)`, so the title is
+// linted as that commit will be: a 95-character title passes alone and breaks the 100-character
+// header on main. The scope is asked for here, since the hook allows a commit with none; a scope that
+// is present but unknown or malformed is commitlint's to report.
+export const titleBreaks = (title, number, lint = commitlint) => {
+  const problems = lint(`${title} (#${number})`);
+  const scope = /^[^(:\s]*\(\s*\)/u.test(title)
+    ? ["empty scope: the title is `type(scope): subject`"]
+    : /^[^(:\s]*!?:/u.test(title)
+      ? ["no scope: the title is `type(scope): subject`"]
+      : [];
   return [...problems, ...scope].map((problem) => `title: ${problem}`);
 };
 
 // --- R68: the body --------------------------------------------------------------------------------
 
-// GitHub closes the issue on any of its closing keywords; `Closes #N` is the house form. An HTML
-// comment is not read by GitHub, so it is not read here either.
-const CLOSES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#\d+\b/iu;
+// GitHub closes the issue on any of its closing keywords; `Closes #N` is the house form. It reads
+// the issue as `#N`, `owner/repo#N` or the issue URL, and it ignores a keyword in an HTML comment, a
+// code fence or an inline code span, so this does too. `Part of #N` is the line of a pull request
+// that is one part of an issue (`docs/agents/issue-tracker.md`): it must not close it.
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+const issueRef = (repo) =>
+  `(?:#\\d+|${escapeRegExp(repo)}#\\d+|https://github\\.com/${escapeRegExp(repo)}/issues/\\d+)`;
 
-export const bodyBreaks = (body) =>
-  CLOSES.test(body.replace(/<!--[\s\S]*?-->/gu, ""))
+const FENCE = /^[ \t]*((`|~)\2{2,})[^\n]*\n[\s\S]*?^[ \t]*\1\2*[ \t]*$/gmu;
+
+export const bodyBreaks = (body, repo = "soniCaH/www.kcvvelewijt.be") => {
+  const text = body
+    .replace(/<!--[\s\S]*?-->/gu, "")
+    .replace(FENCE, "")
+    .replace(/`[^`\n]*`/gu, "");
+  const ref = issueRef(repo);
+  const closes = new RegExp(
+    `\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|part of):?\\s+${ref}(?![\\w/])`,
+    "iu",
+  );
+  return closes.test(text)
     ? []
-    : ["body: no `Closes #N` line: a pull request closes its issue"];
+    : [
+        "body: no `Closes #N` line (or `Part of #N` when this is one part of an issue): a pull request names its issue",
+      ];
+};
 
 // --- R66, R70: the commits of the pull request ----------------------------------------------------
 
 const CO_AUTHORED = /^co-authored-by:/imu;
-const GENERATED_WITH = /generated with \[?claude code/iu;
+const GENERATED_WITH = /^[^\w\n]*generated with \[?claude code/imu;
 const SKIP_CI =
   /\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]|^skip-checks:\s*true/imu;
 const BASELINES = "apps/web/test/vr/__snapshots__/";
@@ -157,33 +190,44 @@ export const commitBreaks = (commits) =>
 
 export const isBot = (author) => /\[bot\]$/iu.test(author);
 
-// `git` is injected: it takes the arguments and returns stdout.
+// One `git log` call: each commit is `\x1e<sha>\x1f<message>\x1f`, then its file names. A record
+// separator and a unit separator cannot be in a commit message that git accepted.
+const COMMITS = ["--format=%x1e%H%x1f%B%x1f", "--name-only"];
+
+export const parseCommits = (log) =>
+  log
+    .split("\x1e")
+    .filter((record) => record.trim() !== "")
+    .map((record) => {
+      const [sha, message, files = ""] = record.split("\x1f");
+      return {
+        sha: sha.trim(),
+        message,
+        files: files.split("\n").filter(Boolean),
+      };
+    });
+
+// `git` is injected: it takes the arguments and returns stdout. The range is the head commit and
+// whatever `origin/<baseRef>` does not have, never the `base.sha` of the event.
 export const prBreaks = (
-  { title, body, headRef, author, baseSha, headSha },
+  { title, number, body, repo, headRef, baseRef, author, headSha },
   { git, lint = commitlint },
 ) => {
   const bot = isBot(author);
-  const shas = git(["rev-list", `${baseSha}..${headSha}`])
-    .split("\n")
-    .filter(Boolean);
-  const commits = shas.map((sha) => ({
-    sha,
-    message: git(["show", "-s", "--format=%B", sha]),
-    files: git(["diff-tree", "--no-commit-id", "--name-only", "-r", sha])
-      .split("\n")
-      .filter(Boolean),
-  }));
+  const commits = parseCommits(
+    git(["log", headSha, "--not", `origin/${baseRef}`, ...COMMITS]),
+  );
   const changed = git([
     "diff",
     "--name-only",
     "--no-renames",
-    `${baseSha}...${headSha}`,
+    `origin/${baseRef}...${headSha}`,
   ])
     .split("\n")
     .filter(Boolean);
   return [
-    ...(bot ? [] : titleBreaks(title, lint)),
-    ...(bot ? [] : bodyBreaks(body)),
+    ...(bot ? [] : titleBreaks(title, number, lint)),
+    ...(bot ? [] : bodyBreaks(body, repo)),
     ...headRefBreaks(headRef),
     ...commitBreaks(commits),
     ...frozenResearchBreaks(changed),
@@ -191,10 +235,13 @@ export const prBreaks = (
 };
 
 const main = () => {
-  const { TITLE, BODY, HEAD_REF, AUTHOR, BASE_SHA, HEAD_SHA } = process.env;
-  if ([TITLE, HEAD_REF, AUTHOR, BASE_SHA, HEAD_SHA].some((v) => !v)) {
+  const { TITLE, PR_NUMBER, BODY, HEAD_REF, BASE_REF, AUTHOR, HEAD_SHA } =
+    process.env;
+  if (
+    [TITLE, PR_NUMBER, HEAD_REF, BASE_REF, AUTHOR, HEAD_SHA].some((v) => !v)
+  ) {
     console.error(
-      "TITLE, HEAD_REF, AUTHOR, BASE_SHA and HEAD_SHA must all be set (BODY may be empty).",
+      "TITLE, PR_NUMBER, HEAD_REF, BASE_REF, AUTHOR and HEAD_SHA must all be set (BODY may be empty).",
     );
     process.exit(2);
   }
@@ -203,10 +250,12 @@ const main = () => {
   const breaks = prBreaks(
     {
       title: TITLE,
+      number: PR_NUMBER,
       body: BODY ?? "",
+      repo: process.env.GITHUB_REPOSITORY || undefined,
       headRef: HEAD_REF,
+      baseRef: BASE_REF,
       author: AUTHOR,
-      baseSha: BASE_SHA,
       headSha: HEAD_SHA,
     },
     { git },

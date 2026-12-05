@@ -312,6 +312,28 @@ describe("R195 VR triggering has no label gate", () => {
       labelGateBreaks("# there is no `visual` label\non: {}\n"),
       [],
     );
+    // A step named after labels, or a plain word, is no gate.
+    assert.deepEqual(
+      labelGateBreaks(
+        "steps:\n  - name: Upload labels\n    run: ./upload.sh labels\n  - name: Create the label\n    run: gh label create x\n",
+      ),
+      [],
+    );
+  });
+
+  it("reports the shapes of a label gate, and not a step that is only named after labels", () => {
+    assert.equal(
+      labelGateBreaks("    if: github.event.label.name == 'visual'\n").length,
+      1,
+    );
+    assert.equal(
+      labelGateBreaks("    if: contains(toJSON(github.event.pull_request.labels), 'x')\n").length,
+      1,
+    );
+    assert.equal(
+      labelGateBreaks("    types: [opened, labeled]\n").length,
+      1,
+    );
   });
 
   it("ci.yml, which triggers VR, names no label", () => {

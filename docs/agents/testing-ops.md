@@ -939,7 +939,7 @@ Same-repo PRs only; fork PRs are rejected explicitly.
 ### Anti-patterns
 
 - **No `[skip ci]`** in baseline-update commits. CodeRabbit quota is handled
-  separately; GitHub CI must run to verify the new baselines. The pull request job fails a baseline commit that says it (`scripts/check-pr-rules.mjs`, R70), and `scripts/check-workflow-rules.test.mjs` fails the baseline workflow if it ever writes one.
+  separately; GitHub CI must run to verify the new baselines. The `commit-msg` hook (`.husky/skip-ci-guard.sh`) refuses the marker on a commit that stages baselines, the pull request job (`scripts/check-pr-rules.mjs`) reads the older commits of the pull request, and `scripts/check-workflow-rules.test.mjs` fails the baseline workflow if it ever writes one (R70). The job cannot see the newest commit: GitHub skips every workflow on a head commit that says `[skip ci]`, so a head commit made outside the hooks (`--no-verify`, the web editor) is the one gap.
 - **No native Playwright** outside Docker on macOS for capture or judgement.
   Local font rendering diverges from Linux CI, so a native run can neither
   produce a committable baseline nor tell you whether a diff is real. The one
