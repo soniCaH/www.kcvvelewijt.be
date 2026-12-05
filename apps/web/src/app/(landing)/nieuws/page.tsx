@@ -51,7 +51,7 @@ const NewsPage = async ({ searchParams }: NewsPageProps) => {
   // `ArticleRepository.findTags` carries a typed `SanityReadError` (#2864),
   // so the guard must be `degradeSection` — a plain `Effect.catch` would
   // only catch that channel, not a stray defect elsewhere in the same
-  // `Effect.gen`, where `degradeSection`'s `catchAllCause` covers both — and
+  // `Effect.gen`, where `degradeSection`'s `catchCause` covers both — and
   // it degrades to an empty category list rather than throwing.
   //
   // The article grid's own `.catch()` just below is unrelated: it is a

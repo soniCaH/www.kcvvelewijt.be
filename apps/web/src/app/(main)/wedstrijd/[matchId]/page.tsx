@@ -184,7 +184,7 @@ export const generateMetadata = async ({
  * Wrapped in React `cache()` so `generateMetadata` and the page component
  * share one read: they run in the same render pass with the same `matchId`,
  * and Next's `fetch` memoization cannot collapse them because
- * `@effect/platform` always attaches an `AbortSignal`, which opts the request
+ * Effect's `FetchHttpClient` always attaches an `AbortSignal`, which opts the request
  * out of it (#2441). Per-render only — no TTL, see `BffServiceLive` (#2389).
  *
  * **Deliberately narrow (#2782)**, not converged onto `degradeIfPermanent`'s
@@ -235,7 +235,7 @@ export const fetchMatchOrNotFound = cache(async function fetchMatchOrNotFound(
  * structured `competitionType` (never on string-matching the Dutch label) and
  * a resolved `kcvv_team_id`; anything else triggers no ranking fetch at all.
  *
- * Deliberately no bare `catchAll` on the ranking read (#2778) — see
+ * Deliberately no bare `catch` on the ranking read (#2778) — see
  * `/ploegen/[slug]/page.tsx`'s `fetchBffData` docstring for the full
  * transient-throws / permanent-degrades rationale. This read classifies its
  * own two permanent tags by hand below rather than through the shared

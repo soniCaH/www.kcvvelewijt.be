@@ -227,7 +227,7 @@ describe("BffService", () => {
   it("preserves the error's _tag, with exactly one BFF call", async () => {
     // The typed error reaches the call site un-flattened — guarding the
     // ploegen/[slug]/wedstrijden `catchTag("HttpNotFound") → notFound()` path.
-    // We assert on the specific tag (not catchAll): anything that flattens the
+    // We assert on the specific tag (not catch): anything that flattens the
     // error to an opaque UnknownException would fall through to "flattened".
     // A 503 is a status `getMatches` declares (see
     // packages/api-contract/src/api/matches.ts), so this exercises a real
@@ -299,9 +299,9 @@ describe("BffService", () => {
     // ploegen/[slug]/wedstrijden, share, tegenstander).
     //
     // The wire status is 404, matching `HttpNotFound`'s declared status.
-    // `packages/api-contract/src/schemas/http-errors.ts` attaches it via
-    // `HttpApiSchema.annotations({ status })`, which is the annotation
-    // `@effect/platform` actually reads to both serve and decode the
+    // `packages/api-contract/src/schemas/http-errors.ts` attaches it as
+    // `{ httpApiStatus }`, which is the annotation `effect/http-api`
+    // actually reads to both serve and decode the
     // response — so the client's decode map has a 404 entry and this
     // resolves through the typed `HttpNotFound` branch below rather than
     // falling through to an untyped `HttpClientError`.
@@ -517,12 +517,20 @@ describe("BffService", () => {
       expect(tag).toBe("HttpClientError");
     });
 
-    it("the worker's empty 400 for a request it refused classifies as transient (Effect 4 sends no reasons)", async () => {
-      // Effect 3's worker answered a refused request with a JSON 400 the client
-      // read as `HttpApiDecodeError` (permanent). Effect 4 answers an empty
-      // 400; 400 is a declared error status (the forms' `HttpBadRequest`), so
-      // the guard turns the unreadable body into a transient `HttpClientError`.
+    it("the worker's empty 400 for a request it refused classifies as permanent, as its JSON 400 did", async () => {
+      // The Effect 3 worker answered a refused request with a JSON 400 the
+      // client read as `HttpApiDecodeError` (permanent: retrying the same bad
+      // request cannot help). The worker now answers an empty 400; it must
+      // classify the same way, as the `SchemaError` the decode of it fails with.
       mockFetchWithRawBody("", 400);
+
+      const { tag, permanent } = await runRankingAndClassify();
+      expect(permanent).toBe(true);
+      expect(tag).toBe("SchemaError");
+    });
+
+    it("a 400 whose body is not empty and not the BFF's own (a stale worker, a proxy page) stays transient", async () => {
+      mockFetchWithRawBody("<html><body>400 Bad Request</body></html>", 400);
 
       const { tag, permanent } = await runRankingAndClassify();
 

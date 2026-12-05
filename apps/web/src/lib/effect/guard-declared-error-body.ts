@@ -7,8 +7,7 @@ import { PsdApi } from "@kcvv/api-contract";
  * Every status `PsdApi` declares an error for, mapped to a schema decoding
  * against the *exact same AST* `HttpApiClient` itself would decode against —
  * reflected off the live contract via `HttpApi.reflect`
- * (`@effect/platform`'s own `HttpApiClient.make` builds its per-status decode
- * map the identical way; see its `HttpApiClient.js` `schemaToResponse`).
+ * (`HttpApiClient.make` builds its per-status decode map the identical way).
  *
  * Deliberately **not** a hand-typed `[404, 502, 503, 400]` tied to the four
  * classes in `@kcvv/api-contract`'s `http-errors` module: that was this
@@ -21,7 +20,10 @@ import { PsdApi } from "@kcvv/api-contract";
  * contract changes, nothing here needs editing, and there is no second list
  * to fall out of sync with the first.
  */
-const DECLARED_ERROR_SCHEMAS: ReadonlyMap<number, S.Top> = (() => {
+const DECLARED_ERROR_SCHEMAS: ReadonlyMap<
+  number,
+  S.Codec<unknown, unknown>
+> = (() => {
   const schemasByStatus = new Map<number, Set<S.Top>>();
   HttpApi.reflect(PsdApi, {
     onGroup: () => {},
@@ -47,10 +49,18 @@ const DECLARED_ERROR_SCHEMAS: ReadonlyMap<number, S.Top> = (() => {
     },
   });
   return new Map(
-    Array.from(schemasByStatus, ([status, schemas]) => [
-      status,
-      schemas.size === 1 ? [...schemas][0]! : S.Union([...schemas]),
-    ]),
+    Array.from(schemasByStatus, ([status, schemas]) => {
+      const union =
+        schemas.size === 1 ? [...schemas][0]! : S.Union([...schemas]);
+      // `reflect` types a schema as `S.Top` (services `unknown`); the declared
+      // errors need none, so this is the one cast, once per status. The codec
+      // is the one the client decodes a body with, over the JSON text.
+      const text = S.fromJsonString(S.toCodecJson(union)) as unknown as S.Codec<
+        unknown,
+        unknown
+      >;
+      return [status, text] as const;
+    }),
   );
 })();
 
@@ -72,12 +82,7 @@ const DECLARED_ERROR_SCHEMAS: ReadonlyMap<number, S.Top> = (() => {
 const decodesAsDeclaredError = (status: number, text: string): boolean => {
   const schema = DECLARED_ERROR_SCHEMAS.get(status);
   if (!schema) return false;
-  // `toCodecJson` is the codec the client itself decodes a body with.
-  return Result.isSuccess(
-    S.decodeUnknownResult(S.fromJsonString(S.toCodecJson(schema)) as never)(
-      text,
-    ),
-  );
+  return Result.isSuccess(S.decodeUnknownResult(schema)(text));
 };
 
 /**
@@ -142,6 +147,20 @@ export const guardDeclaredErrorBody = (
                     response.request,
                     new Response(text, { status: response.status }),
                   ),
+                );
+              }
+              // The worker's empty 400 is a refused request, not a stale
+              // worker: `BffService` reads this status code as permanent.
+              if (response.status === 400 && text === "") {
+                return Effect.fail(
+                  new HttpClientError.HttpClientError({
+                    reason: new HttpClientError.StatusCodeError({
+                      request: response.request,
+                      response,
+                      description:
+                        "the BFF refused the request with an empty 400",
+                    }),
+                  }),
                 );
               }
               return Effect.fail(

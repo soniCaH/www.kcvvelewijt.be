@@ -187,7 +187,7 @@ const fetchTeamMatches = async (
         // already resolve the sitemap output to the same `[]` either way, so
         // widening would not change what gets built — but it would delete
         // that diagnostic: a `SchemaError` would then
-        // resolve silently here instead of reaching `catchAll`'s
+        // resolve silently here instead of reaching `catch`'s
         // `console.error`, the only signal this path has for BFF contract
         // drift during sitemap generation.
         Effect.catchTag("HttpNotFound", () => Effect.succeed([] as const)),

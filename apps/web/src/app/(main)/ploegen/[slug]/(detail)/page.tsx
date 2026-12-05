@@ -163,7 +163,7 @@ interface BffData {
 }
 
 /**
- * Deliberately no plain `catch`/`catchAll` on either read (#2540 state 4 /
+ * Deliberately no plain `catch`/`catch` on either read (#2540 state 4 /
  * #2636 AC 4). A caught BFF failure would *succeed* — the empty render it
  * produces gets written into the 15-minute ISR cache like any other, so an
  * upstream blip on a Sunday afternoon would silently delete the league table

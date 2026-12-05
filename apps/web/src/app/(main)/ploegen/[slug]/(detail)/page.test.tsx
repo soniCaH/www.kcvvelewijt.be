@@ -16,7 +16,7 @@
  *   five real youth teams (U11/U12/U13/U16/U19) get `HttpNotFound` from
  *   `/ranking/{id}` every single time, because their table genuinely has no
  *   rows yet, not because anything is broken.
- * - `ParseError`/`HttpApiDecodeError` (a response this deploy cannot decode)
+ * - `SchemaError` (a response this deploy cannot decode)
  *   → `ranking-unavailable` — the failure notice, correctly reserved for a
  *   read that genuinely never resolved to a value.
  *

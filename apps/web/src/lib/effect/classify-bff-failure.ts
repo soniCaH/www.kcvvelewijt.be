@@ -9,15 +9,13 @@ import type { BffError } from "@/lib/effect/services/BffService";
  * decode, empty body) — is a transient blip: retried by the next ISR
  * regeneration, which is exactly what letting it throw is for.
  *
- * Effect 3 had a third tag, `HttpApiDecodeError`: the worker's JSON 400 for a
- * request it could not decode. Effect 4 answers that with an empty 400 and no
- * typed error, and the typed client cannot send such a request (it encodes
- * every id with the contract's own schema), so nothing is left to classify.
+ * A refused request (the worker's empty 400) becomes a `SchemaError` in
+ * `BffService`, so it is permanent here too.
  *
  * **The single source of truth for this split.** `isPermanentBffFailure`
  * below and `degradeIfPermanent` (`lib/effect/degrade-if-permanent.ts`) both
  * build off this list rather than hand-typing their own copy of the same
- * three tags. `/ploegen/[slug]/page.tsx`'s `fetchBffData` relies on both
+ * two tags. `/ploegen/[slug]/page.tsx`'s `fetchBffData` relies on both
  * classifying identically for its two BFF reads — a fourth tag added to only
  * one hand-typed copy would silently disagree between them, with no compiler
  * or test signal (#2778 review finding 1).
@@ -55,13 +53,10 @@ const PERMANENT_TAGS: ReadonlySet<BffError["_tag"]> = new Set(
  * True when a value caught from a rejected `Effect.runPromise` carries one of
  * `PERMANENT_BFF_TAGS`.
  *
- * Effect 4 rejects a `runPromise` with the squashed cause itself (the first
- * typed error, else the first defect), so the rejection is the value to read:
- * there is no `FiberFailure` wrapper to unwrap first. A value that is not a
- * tagged error at all (a plain `TypeError`, a value thrown by non-Effect code)
- * reads as **not** permanent, so it still throws and gets the ISR-fallback
- * treatment rather than silently degrading on a shape this function does not
- * recognise.
+ * A rejected `runPromise` is the failure itself, so its `_tag` is read directly.
+ * A value that is not a tagged error at all (a plain `TypeError`, a value
+ * thrown by non-Effect code) reads as **not** permanent, so it still throws
+ * and gets the ISR-fallback treatment rather than silently degrading.
  *
  * @see https://github.com/soniCaH/www.kcvvelewijt.be/issues/2636 — finding 3
  */

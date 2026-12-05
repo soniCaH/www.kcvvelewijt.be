@@ -204,7 +204,7 @@ const SeasonBand = ({ label, tally }: { label: string; tally: string }) => {
  * Wrapped in React `cache()` so `generateMetadata` and the page component
  * share one read: they run in the same render pass with the same `clubId`,
  * and Next's `fetch` memoization cannot collapse them because
- * `@effect/platform` always attaches an `AbortSignal`, which opts the
+ * Effect's `FetchHttpClient` always attaches an `AbortSignal`, which opts the
  * request out of it — same pattern and reason as `/wedstrijd/[matchId]`'s
  * `fetchMatchOrNotFound` (#2441). Per-render only — no TTL, see
  * `BffServiceLive` (#2389). Getting this wrong doubles the live PSD hops on

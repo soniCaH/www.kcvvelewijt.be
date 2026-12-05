@@ -8,10 +8,10 @@ import { Effect } from "effect";
  * This is the section half — the subject half is a bare read with no handler at
  * all, which is the whole point of not having a `degradePage` next to this.
  *
- * **Why `catchAllCause` and not `catchAll`.** A Sanity read's own failure is
+ * **Why `catchCause` and not `catch`.** A Sanity read's own failure is
  * now a typed `SanityReadError` (`lib/sanity/fetch-groq.ts`, #2864) that
- * `catchAll` would catch — but `catchAllCause` also catches a genuine defect
- * (an unexpected throw elsewhere in the same `Effect.gen`), which `catchAll`
+ * `catch` would catch — but `catchCause` also catches a genuine defect
+ * (an unexpected throw elsewhere in the same `Effect.gen`), which `catch`
  * would let crash the page regardless. One spelling covers both, so it lives
  * here under a name rather than being re-derived per call site.
  *

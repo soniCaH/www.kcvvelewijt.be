@@ -81,12 +81,8 @@ const runtime = ManagedRuntime.make(AppLayer);
  * `next/dist/client/components/http-access-fallback` keys off exactly that
  * property. A route wrapping
  * `Effect.catchTag("HttpNotFound", () => Effect.sync(() => notFound()))`
- * has that call end as a defect. Effect 4's `runPromise` rejects with the
- * squashed cause itself (the first typed error, else the first defect), so the
- * rejection IS the `Error` `notFound()` threw, `.digest` and all. (Effect 3
- * wrapped it in a fresh `FiberFailureImpl` that copied only
- * `message`/`name`/`stack`, which turned a 404 into a 500, and this module had
- * to unwrap it first.) It is handed to Next's own `unstable_rethrow`
+ * has that call end as a defect. `runPromise` rejects with that very `Error`,
+ * `.digest` and all, and it is handed to Next's own `unstable_rethrow`
  * (`next/navigation`), the public API for exactly this — a `try/catch`
  * swallowing one of Next's control-flow sentinels.
  *

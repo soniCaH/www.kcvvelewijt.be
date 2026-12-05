@@ -49,10 +49,10 @@ export const metadata = buildPageMetadata({
  * degrades to an empty list, which `<YouthDirectory>` already renders as no
  * section at all, rather than taking `/jeugd` down (#2864).
  *
- * The outer try/catch is not the dead-catchAll anti-pattern this ticket
+ * The outer try/catch is not the dead-catch anti-pattern this ticket
  * removes elsewhere: it covers `AppLayer` construction failing (e.g. a
  * missing `KCVV_API_URL`), which happens outside the effect
- * `degradeSection`'s `catchAllCause` wraps — an in-effect catch cannot see a
+ * `degradeSection`'s `catchCause` wraps — an in-effect catch cannot see a
  * failure to provide the effect's own context (same mechanism as
  * `app/layout.tsx`'s nav-teams read).
  */

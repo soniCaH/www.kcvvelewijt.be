@@ -68,7 +68,7 @@ export const pickFirstTeamPsdId = (
  * The homepage and the `<MatchStrip>` in its layout both want the A side's
  * feed, and nothing else collapses that into one read: Next's `fetch`
  * memoization opts out whenever the caller passes an `AbortSignal`, which
- * `@effect/platform`'s HTTP client always does — so 100% of BFF traffic
+ * Effect's `FetchHttpClient` always does — so 100% of BFF traffic
  * bypasses it and the dedupe has to be explicit (#2441).
  *
  * This is per-render memoization only. It is not a TTL, and no `unstable_cache`

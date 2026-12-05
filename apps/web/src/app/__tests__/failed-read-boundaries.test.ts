@@ -15,7 +15,7 @@
  * **A Sanity read carries a typed `SanityReadError` (#2864).** A subject read
  * dies via an explicit call-site `Effect.orDie`, and every section degrade
  * goes through `degradeSection` (`lib/effect/degrade.ts`) — the compiler
- * enforces that every call site picks one, so a `catchAllCause` reaching for
+ * enforces that every call site picks one, so a `catchCause` reaching for
  * a subject read now fails `type-check` rather than only this test. The
  * subject cases below are regression cover for the render behaviour, not for
  * the type hole itself.

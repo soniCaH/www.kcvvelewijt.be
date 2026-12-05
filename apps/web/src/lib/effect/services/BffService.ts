@@ -1,9 +1,16 @@
-import { Context, Effect, Layer, type Cause, type Schema } from "effect";
+import {
+  Context,
+  Effect,
+  Layer,
+  Schema,
+  SchemaIssue,
+  type Cause,
+} from "effect";
 import {
   FetchHttpClient,
   HttpClient,
   HttpClientRequest,
-  type HttpClientError,
+  HttpClientError,
 } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 import {
@@ -57,6 +64,22 @@ export class BffService extends Context.Service<
 
 const DEFAULT_TIMEOUT = "30 seconds";
 
+/** The worker's empty 400 means it refused our request: a retry cannot help, so it is permanent. */
+const refusedRequestIsPermanent = <A, R>(
+  self: Effect.Effect<A, BffError, R>,
+): Effect.Effect<A, BffError, R> =>
+  Effect.mapError(self, (error) =>
+    HttpClientError.isHttpClientError(error) &&
+    error.reason._tag === "StatusCodeError" &&
+    error.reason.response.status === 400
+      ? new Schema.SchemaError(
+          new SchemaIssue.InvalidValue({
+            message: "the BFF refused the request with a 400",
+          }),
+        )
+      : error,
+  );
+
 /**
  * One `Effect.all` concurrency for every per-team BFF fan-out (`/kalender`,
  * `/scheurkalender`, `sitemap.ts`, `calendar.ics`). Production Sanity returns
@@ -106,37 +129,39 @@ export const BffServiceLive = Layer.effect(
       getMatches: (teamId: number) =>
         client.matches
           .getMatchesByTeam({ params: { teamId } })
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getNextMatches: () =>
-        client.matches.getNextMatches({}).pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+        client.matches
+          .getNextMatches({})
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getMatchesWindow: () =>
         client.matches
           .getMatchesWindow({})
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getUpcomingMatches: () =>
         client.matches
           .getUpcomingMatches({})
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getMatchDetail: (matchId: number) =>
         client.matches
           .getMatchDetail({ params: { matchId } })
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getRanking: (teamId: number) =>
         client.ranking
           .getRanking({ params: { teamId } })
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getRelated: (id: string, limit?: number) =>
         client.related
           .getRelated({ query: { id, limit } })
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getOpponentHistory: (teamId: number, clubId: number) =>
         client.opponent
           .getOpponentHistory({ params: { teamId, clubId } })
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
       getPlayerStats: (memberId: number) =>
         client.matches
           .getPlayerStats({ params: { memberId } })
-          .pipe(Effect.timeout(DEFAULT_TIMEOUT)),
+          .pipe(Effect.timeout(DEFAULT_TIMEOUT), refusedRequestIsPermanent),
     };
   }),
 ).pipe(Layer.provide(FetchHttpClient.layer));

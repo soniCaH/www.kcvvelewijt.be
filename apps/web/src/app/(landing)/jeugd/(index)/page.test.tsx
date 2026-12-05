@@ -182,7 +182,7 @@ describe("/jeugd page — cream tracer composition", () => {
   // `AppLayer` construction failure (e.g. a missing `KCVV_API_URL`) — both
   // surface identically as a rejected `runPromise`, which is exactly what
   // each fetcher's outer try/catch must survive. `degradeSection`'s
-  // in-effect `catchAllCause` alone cannot see the latter.
+  // in-effect `catchCause` alone cannot see the latter.
   describe("runPromise rejecting mid-fetch degrades instead of throwing", () => {
     it("teams read: falls back to an empty list", async () => {
       vi.mocked(runPromise).mockRejectedValueOnce(

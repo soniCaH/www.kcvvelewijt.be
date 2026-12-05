@@ -11,7 +11,7 @@ import { TeamRepository } from "@/lib/repositories/team.repository";
  * failed read takes the page down with it via `Effect.orDie` (#2864).
  *
  * Wrapped in React `cache()` so every caller in one request's render pass
- * shares a single `findBySlug` — `@effect/platform` always attaches an
+ * shares a single `findBySlug` — Effect's `FetchHttpClient` always attaches an
  * `AbortSignal`, which opts the request out of Next's own `fetch`
  * memoization (same pattern as `/wedstrijd/[matchId]`'s
  * `fetchMatchOrNotFound`, #2441). Only one of the two child segments ever

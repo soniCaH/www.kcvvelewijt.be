@@ -183,9 +183,9 @@ const HomePage = async () => {
       // Banners + the off-season placeholder share one `homePage` document
       // read (#2858 — folded from two independent round-trips). `degradeSection`,
       // not `Effect.catch` — a Sanity read's `SanityReadError` (#2864,
-      // `fetch-groq.ts`) is a typed failure, but `catchAll` only catches
+      // `fetch-groq.ts`) is a typed failure, but `catch` only catches
       // failures in that channel, not a defect elsewhere in the same
-      // `Effect.gen`; `degradeSection`'s `catchAllCause` covers both (review
+      // `Effect.gen`; `degradeSection`'s `catchCause` covers both (review
       // finding 1 on #2505/PR #2852). A failed read now degrades both halves together,
       // where before either could survive the other's failure (two separate
       // fetches, two separate Data Cache entries) — a real trade-off, not a
