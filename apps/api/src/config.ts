@@ -26,9 +26,7 @@ export const workerConfigProvider = (env: object) =>
         ([, value]) => typeof value !== "object" && typeof value !== "function",
       ),
     ),
-    // Effect 4 reads `""` as missing unless told otherwise. Effect 3 read it
-    // as the empty string, and the reads below (`SEARCH_INDEX_NAME`, a blank
-    // var named in a ConfigError) rely on telling the two apart.
+    // `SEARCH_INDEX_NAME=""` must read as `""`, not as unset.
     { preserveEmptyStrings: true },
   );
 

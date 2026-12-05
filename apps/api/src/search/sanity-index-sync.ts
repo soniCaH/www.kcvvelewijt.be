@@ -400,7 +400,7 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
       ).pipe(Effect.map((confirmed) => confirmed.flat()));
 
     // ── Responsibility paths ──────────────────────────────────────────────
-    // No catchAll: a failed fetch here fails the whole run (Effect.gen
+    // No catch: a failed fetch here fails the whole run (Effect.gen
     // aborts before reaching reconciliation), a stronger guarantee than
     // reconciliationSafe gives the other phases.
 

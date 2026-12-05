@@ -1190,7 +1190,7 @@ describe("runSanityIndexSync", () => {
 
       // Sweep 2: the article phase's Sanity fetch fails outright. Even
       // though the article is now absent from articleResult (the phase's
-      // catchAll degrades it to []), that absence must not be read as "this
+      // catch degrades it to []), that absence must not be read as "this
       // article stopped matching the query" — it's unknown, not gone.
       const { deleteCalls, mock: mock2 } = makeVectorizeCapture();
       await Effect.runPromise(

@@ -1,12 +1,4 @@
-/**
- * What Effect 4 does with a request the contract refuses (#3976). Each of these
- * differs from Effect 3, and `apps/api/CLAUDE.md` says so; the tests pin it.
- *
- * - a request that fails to decode gets an EMPTY 400 (Effect 3 sent a JSON body
- *   with the reasons);
- * - a POST that is not JSON gets a 415 (Effect 3 sent a 400);
- * - `null` for an optional field reads as absent (Effect 3 refused it).
- */
+/** What a caller sees of a request the contract refuses; `apps/api/CLAUDE.md` → "Effect 4" says why (#3976). */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildHandler, makeKv } from "../../test-helpers/fake-app";
 import { validMembershipRaw } from "../../test-helpers/membership-request";

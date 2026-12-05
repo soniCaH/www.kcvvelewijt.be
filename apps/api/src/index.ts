@@ -59,11 +59,10 @@ export { PsdGate } from "./psd/gate-do";
 /**
  * Creates an application layer that builds the PsdApi runtime wired with live service implementations and the provided worker environment.
  *
- * In Effect 4 a service a handler body yields is a per-request requirement, so
- * `Layer.provide` on the group layers no longer discharges it: the service
- * layers go to the router with `HttpRouter.provideRequest`. `Layer.provideMerge`
- * of `WorkerEnvLive` keeps the config provider in what that layer outputs, so a
- * config read inside a handler (per call, by design in `config.ts`) sees it.
+ * The service layers go to the router with `HttpRouter.provideRequest` (a
+ * handler's services are per-request requirements), and `Layer.provideMerge` of
+ * `WorkerEnvLive` keeps the config provider in what they output, so a config
+ * read inside a handler sees it.
  *
  * @param env - The Worker environment (bindings such as KV namespaces and secrets) to supply to the runtime
  * @returns A Layer supplying the PsdApi implementation composed with live services (matches, ranking, search, embedding, vectorization, HTTP client, KV cache) and required platform services
@@ -170,6 +169,8 @@ export default {
 
     const { handler, dispose } = HttpRouter.toWebHandler(
       buildAppLayer(env, ctx),
+      // The Worker logs no request line and no decode error of a refused request.
+      { disableLogger: true },
     );
     try {
       return await handler(request);

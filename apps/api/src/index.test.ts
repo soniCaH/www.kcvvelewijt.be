@@ -96,10 +96,49 @@ describe("worker fetch — BFF shared secret", () => {
     expect(kvReads).not.toHaveBeenCalled();
   });
 
-  it("passes a request with the right header to the app unchanged", async () => {
-    const request = get("/no-such-route", { [BFF_KEY_HEADER]: SECRET });
-    const res = await worker.fetch(request, env(), ctx);
+  it("hands a request with the right header to the router: the same method, URL and headers", async () => {
+    // `/search` reads the visitor's IP header and keys its limiter on it, so the
+    // limiter's key proves the router saw this POST, its path and its header.
+    const limit = vi.fn(async () => ({ success: false }));
+    const res = await worker.fetch(
+      new Request("https://kcvv-api.workers.dev/search", {
+        method: "POST",
+        headers: {
+          [BFF_KEY_HEADER]: SECRET,
+          [CLIENT_IP_HEADER]: "203.0.113.9",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ query: "kantine" }),
+      }),
+      env({ SEARCH_IP_LIMITER: { limit } }),
+      ctx,
+    );
+    expect(res.status).toBe(429);
+    expect(limit).toHaveBeenCalledWith({ key: "ip:203.0.113.9" });
+  });
+
+  it("answers an unknown route with the router's 404, not the 401", async () => {
+    const res = await worker.fetch(
+      get("/no-such-route", { [BFF_KEY_HEADER]: SECRET }),
+      env(),
+      ctx,
+    );
     expect(res.status).toBe(404);
+  });
+
+  it("writes no request log line, not even for a refused request", async () => {
+    // Effect 4's router logs every request and the full decode error of a
+    // refused one unless told not to; the Worker has never logged either.
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    for (const path of ["/no-such-route", "/matches/abc", "/ranking/%20"]) {
+      await worker.fetch(get(path, { [BFF_KEY_HEADER]: SECRET }), env(), ctx);
+    }
+    const written = [...logSpy.mock.calls, ...infoSpy.mock.calls]
+      .flat()
+      .join(" ");
+    expect(written).not.toContain("Sent HTTP response");
+    expect(written).not.toContain("SchemaError");
   });
 
   it("refuses every request and logs an error when BFF_SHARED_SECRET is unset", async () => {
@@ -385,4 +424,47 @@ describe("worker fetch — the env's vars reach a read inside a handler", () => 
     );
     vi.unstubAllGlobals();
   });
+});
+
+describe("worker fetch — a request builds the service layers once", () => {
+  // `KvCacheLive` reads `env.PSD_CACHE` when it is built, and every other
+  // service layer sits in the same composed layer, so one build of it is one
+  // build of each. A read of the property is a build, unless it is the config
+  // provider enumerating `env` or a KV call.
+  it.each(["/ranking/1", "/matches/next"])(
+    "%s: one build of KvCacheLive and so of the layers around it",
+    async (path) => {
+      const seen = { propReads: 0, enumerations: 0, kvCalls: 0 };
+      const kvCall = async <T>(value: T) => {
+        seen.kvCalls++;
+        return value;
+      };
+      const counting = {
+        get: () => kvCall(null),
+        put: () => kvCall(undefined),
+        delete: () => kvCall(undefined),
+        list: () => kvCall({ keys: [], list_complete: true }),
+      } as unknown as KVNamespace;
+      const counted = new Proxy(env({ PSD_CACHE: counting }), {
+        get: (target, key, receiver) => {
+          if (key === "PSD_CACHE") seen.propReads++;
+          return Reflect.get(target, key, receiver);
+        },
+        ownKeys: (target) => {
+          seen.enumerations++;
+          return Reflect.ownKeys(target);
+        },
+      });
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response("", { status: 503 })),
+      );
+
+      await worker.fetch(get(path, { [BFF_KEY_HEADER]: SECRET }), counted, ctx);
+      vi.unstubAllGlobals();
+
+      expect(seen.kvCalls).toBeGreaterThan(0);
+      expect(seen.propReads - seen.enumerations - seen.kvCalls).toBe(1);
+    },
+  );
 });

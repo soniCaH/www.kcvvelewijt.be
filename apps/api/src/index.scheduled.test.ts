@@ -298,4 +298,20 @@ describe("every scheduled() path hands its env to the reads inside the job", () 
 
     expect(fetched(slack).map(({ url }) => url)).toEqual([WEBHOOK]);
   });
+
+  it("an unknown cron runs nothing and says so", async () => {
+    const out = logged();
+    const slack = vi.fn();
+    vi.stubGlobal("fetch", slack);
+
+    await worker.scheduled(
+      { cron: "5 4 3 2 1" } as ScheduledEvent,
+      makeTestEnv({ PSD_CACHE: kv }),
+      ctx,
+    );
+
+    expect(out()).toContain("unknown cron expression: 5 4 3 2 1");
+    expect(sanityFetch).not.toHaveBeenCalled();
+    expect(slack).not.toHaveBeenCalled();
+  });
 });

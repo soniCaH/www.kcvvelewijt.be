@@ -1,13 +1,7 @@
 /**
- * Every endpoint answers on a COLD cache (Effect 4 bump, #3976).
- *
- * Effect 4 puts the answer on the wire by encoding it with the contract's own
- * schema, and an `S.Class` schema accepts only an instance. The PSD transforms
- * and the handlers build plain objects, so the first read after a cold start
- * (or a deploy) failed with a 500 on every endpoint, while a warm cache hid it:
- * a value decoded from KV is an instance. These tests run every endpoint of the
- * contract through the real router, the real handlers and the real KV cache
- * over an empty KV, with fakes only for the services behind them.
+ * Every endpoint answers on a COLD cache (#3976): real router, real handlers and
+ * real KV cache over an empty KV, fakes only for the services behind them. A
+ * warm cache hides what `asContractInstance` fixes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Schema as S } from "effect";
@@ -51,7 +45,7 @@ const endpoints: ReadonlyArray<{
   readonly name: string;
   readonly path: string;
   readonly init?: RequestInit;
-  readonly success: S.Top;
+  readonly success: S.Codec<unknown, unknown>;
 }> = [
   { name: "getMatchesByTeam", path: "/matches/1", success: MatchesArray },
   { name: "getNextMatches", path: "/matches/next", success: MatchesArray },
@@ -141,7 +135,7 @@ describe("every endpoint of the contract answers on a cold cache", () => {
       // The client decodes the body with the same contract.
       const body: unknown = await response.json();
       expect(() =>
-        S.decodeUnknownSync(S.toCodecJson(success) as never)(body),
+        S.decodeUnknownSync(S.toCodecJson(success))(body),
       ).not.toThrow();
     } finally {
       await dispose();
