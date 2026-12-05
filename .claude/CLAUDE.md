@@ -4,17 +4,17 @@
 
 Turborepo monorepo (pnpm). TypeScript strict, Effect, Tailwind v4.
 
-| App/Package         | Path                       | Host               | Test layers ([notes](../docs/agents/testing-ops.md#test-layers-per-workspace))               |
-| ------------------- | -------------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
-| Next.js web         | `apps/web/`                | Vercel             | Static, Build, Vitest, Storybook VR (owns accessibility, gates), E2E                         |
-| Sanity Studio       | `apps/studio/`             | sanity.io          | Static, Build                                                                                |
-| Sanity Studio (stg) | `apps/studio-staging/`     | sanity.io          | Static, Build                                                                                |
-| Sanity schemas      | `packages/sanity-schemas/` | (library)          | Static                                                                                       |
-| Sanity Studio UI    | `packages/sanity-studio/`  | (library)          | Static, Vitest                                                                               |
-| API contract        | `packages/api-contract/`   | (library)          | Static, Vitest, Build                                                                        |
-| BFF (CF Workers)    | `apps/api/`                | Cloudflare Workers | Static, Vitest, Contract (real workerd)                                                      |
-| Sanity ops scripts  | `scripts/sanity-ops/`      | (run by hand)      | Static, Vitest                                                                               |
-| Root scripts        | `scripts/*.mjs`            | (run by hand, CI)  | Static, node:test (`pnpm test:doc-paths`: check-doc-paths, check-prose-rules, check-ratchet) |
+| App/Package         | Path                       | Host               | Test layers ([notes](../docs/agents/testing-ops.md#test-layers-per-workspace))                                 |
+| ------------------- | -------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Next.js web         | `apps/web/`                | Vercel             | Static, Build, Vitest, Storybook VR (owns accessibility, gates), E2E                                           |
+| Sanity Studio       | `apps/studio/`             | sanity.io          | Static, Build                                                                                                  |
+| Sanity Studio (stg) | `apps/studio-staging/`     | sanity.io          | Static, Build                                                                                                  |
+| Sanity schemas      | `packages/sanity-schemas/` | (library)          | Static                                                                                                         |
+| Sanity Studio UI    | `packages/sanity-studio/`  | (library)          | Static, Vitest                                                                                                 |
+| API contract        | `packages/api-contract/`   | (library)          | Static, Vitest, Build                                                                                          |
+| BFF (CF Workers)    | `apps/api/`                | Cloudflare Workers | Static, Vitest, Contract (real workerd)                                                                        |
+| Sanity ops scripts  | `scripts/sanity-ops/`      | (run by hand)      | Static, Vitest                                                                                                 |
+| Root scripts        | `scripts/*.mjs`            | (run by hand, CI)  | Static, node:test (`pnpm test:doc-paths`: check-doc-paths, check-prose-rules, check-ratchet, check-code-rules) |
 
 App-specific rules → `apps/web/CLAUDE.md` | api-contract conventions → `packages/api-contract/CLAUDE.md`
 
@@ -51,14 +51,14 @@ Before writing a new JSON-LD builder, `use*Analytics` hook, repository, or any s
 
 Declaring a Sanity field `readOnly: true` with a description like "gesynchroniseerd vanuit PSD" is a claim that something writes it. Verify the claim **before** declaring the field, not after:
 
-- **A sync-owned field needs a named write site** in `apps/api/src/sync/psd-sanity-sync.ts` (or the equivalent sync module) — grep for the field name before adding it to a schema's read-only group, and confirm the upstream source (e.g. `PsdTeam`, `PsdMember`) actually carries the value.
+- **A sync-owned field needs a named write site** in `apps/api/src/sync/psd-sanity-sync.ts` (or the equivalent sync module) — grep for the field name before adding it to a schema's read-only group, and confirm the upstream source (e.g. `PsdTeam`, `PsdMember`) actually carries the value. `scripts/check-code-rules.test.mjs` (R58) fails a `readOnly` field that no writer file of its schema names; the writers are listed there, per schema file.
 - **No write site exists → delete the field, don't declare it "for later."** `team.season` was invented this way during the redesign: `readOnly: true`, "gesynchroniseerd vanuit PSD", and nothing ever wrote it — it went dark on every document and survived a full redesign unnoticed (#2535/#2567).
 
 This is the **declaration-time** half of the Writer Rule. The **render-time** half (never fill a slot from a neighbour or a generic literal) lives in `apps/web/CLAUDE.md`; the concrete before/after lives in `docs/domain-reference.md`.
 
 ### `llms.txt` Is Hand-Maintained
 
-Re-verify `apps/web/public/llms.txt` whenever routes are renamed/removed or club facts change — it hand-lists navigation paths and club facts that silently drift (it shipped `/club/organigram` long after the route was removed). Cross-check its paths against the live route tree and its facts against `apps/web/PRODUCT.md` → **Brand Commitments**, which is the authority. Note the club has **no** founding year on any surface but `/club/geschiedenis`: 1909 is inherited via mergers and is never asserted bare — `jsonld.ts` carries no `foundingDate` and the footer carries no year, so neither is a cross-check source (#2435).
+Re-verify `apps/web/public/llms.txt` whenever routes are renamed/removed or club facts change — it hand-lists navigation paths and club facts that silently drift (it shipped `/club/organigram` long after the route was removed). `apps/web/src/app/__tests__/route-rules.test.ts` fails a path that is not a route (R47); a Studio page under `/club/[slug]` is named in its `CMS_PAGES` list. Cross-check its facts against `apps/web/PRODUCT.md` → **Brand Commitments**, which is the authority. Note the club has **no** founding year on any surface but `/club/geschiedenis`: 1909 is inherited via mergers and is never asserted bare — `jsonld.ts` carries no `foundingDate` and the footer carries no year, so neither is a cross-check source (#2435).
 
 ### A Test May Not Use More Than Half Its Own Timeout
 

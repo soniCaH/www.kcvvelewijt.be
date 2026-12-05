@@ -22,9 +22,9 @@ import {
 const EXECUTE = process.argv.includes("--execute");
 const BATCH = 100;
 
-// Draft-aware on purpose, for both reads: a staff draft still holds the birth
-// date, and a draft that references an asset must keep that asset alive.
 const readSnapshot = async () => {
+  // Draft-aware on purpose, for both reads: a staff draft still holds the birth
+  // date, and a draft that references an asset must keep that asset alive.
   const [staff, assets] = await Promise.all([
     draftAwareClient.fetch<StaffRow[]>(
       `*[_type == "staffMember" && defined(birthDate)]{ _id, _rev, birthDate }`,

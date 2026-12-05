@@ -1,0 +1,757 @@
+/**
+ * Prose rules about Storybook and the VR baselines that a script can hold
+ * (#3972: R38, R39, R44, R45, R148, R150, R188, R189, R202). Each rule is a pure
+ * check over file names and text, tested twice: on an inline bad and good
+ * sample (the bad one is reported, by rule), and on the real tree (zero
+ * breaks, and the scan read at least one file). Stories are read as text by
+ * `story-source.ts`, like `structural-assertions.test.ts` beside it. Gaps, one
+ * line each: R189 and R202 do not follow a value a helper above the meta hands
+ * to the meta or a story (`loaders: [coldLoader]`, `parameters: debugParameters`).
+ */
+import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { globSync, readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import {
+  effectiveTagsAt,
+  metaObject,
+  metaTags,
+  metaTitle,
+  storyTags,
+  storyBlocks,
+  stripComments,
+} from "./story-source";
+import { VR_VIEWPORT_NAMES } from "./viewport-scoping";
+
+const webDir = resolve(__dirname, "../..");
+const srcDir = resolve(webDir, "src");
+const designSystemDir = resolve(srcDir, "components/design-system");
+
+/** Git-tracked files under `dir` (relative to apps/web): a Finder `.DS_Store` on disk is not the tree. */
+const trackedIn = (dir: string): string[] =>
+  execFileSync("git", ["ls-files", "-z", "--", dir], {
+    cwd: webDir,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  })
+    .split("\0")
+    .filter(Boolean)
+    .map((path) => path.slice(dir.length + 1));
+
+/** The groups of the Storybook navigation (apps/web/CLAUDE.md, R08). */
+const STORY_GROUP = /^(?:Foundation|UI|Features|Layout|Pages)\//u;
+
+// ---------------------------------------------------------------------------
+// R38: every `UI/` and `Features/` story file sets `tags: ["autodocs"]` on meta.
+// ---------------------------------------------------------------------------
+
+const autodocsBreak = (path: string, code: string): string | null => {
+  const clean = stripComments(code);
+  const title = metaTitle(clean);
+  if (!title || !/^(?:UI|Features)\//.test(title)) return null;
+  return metaTags(clean).includes("autodocs")
+    ? null
+    : `${path}: "${title}" has no tags: ["autodocs"] on its meta`;
+};
+
+// ---------------------------------------------------------------------------
+// R39: a design-system component folder has a story titled `UI/<Name>` and a
+// line in the barrel.
+// ---------------------------------------------------------------------------
+
+interface DesignSystemFolder {
+  name: string;
+  /** Story file name (`Alert.stories.tsx`) and its meta title. */
+  stories: { file: string; title: string | undefined }[];
+  barrel: string;
+}
+
+/** The component folders among the entries of the design-system folder: not `_internal`, not the module's `tests/`. */
+const componentFolders = (
+  entries: { name: string; isDirectory: () => boolean }[],
+): string[] =>
+  entries
+    .filter(
+      (e) => e.isDirectory() && !e.name.startsWith("_") && e.name !== "tests",
+    )
+    .map((e) => e.name);
+
+const designSystemFolderBreaks = ({
+  name,
+  stories,
+  barrel,
+}: DesignSystemFolder): string[] => {
+  const breaks: string[] = [];
+  if (stories.length === 0) breaks.push(`${name}: no story file`);
+  for (const { file, title } of stories) {
+    // `Alert.stories.tsx` -> `Alert`; `JerseyIllustration.vocabulary.stories.tsx`
+    // -> `JerseyIllustration`, whose title may nest (`UI/JerseyIllustration/Vocabulary`).
+    const stem = file.split(".")[0]!;
+    if (title !== `UI/${stem}` && !title?.startsWith(`UI/${stem}/`)) {
+      breaks.push(`${name}/${file}: title ${title} is not UI/${stem}`);
+    }
+  }
+  // A commented-out export is not an export.
+  const imported = new RegExp(
+    `from\\s*["']\\./${name}(?:/[^"']*)?["']`,
+    "u",
+  ).test(stripComments(barrel));
+  if (!imported) breaks.push(`${name}: not in the design-system barrel`);
+  return breaks;
+};
+
+// ---------------------------------------------------------------------------
+// R44: no pipe table in an `.mdx` file (Storybook 11 has no remark-gfm, so it
+// compiles to a literal paragraph).
+// ---------------------------------------------------------------------------
+
+const TABLE_SEPARATOR = /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?\s*$/u;
+
+/** 1-based line numbers of a pipe table's separator row, outside code fences. */
+const pipeTableLines = (mdx: string): number[] => {
+  const lines = mdx.split("\n");
+  // A line is inside a fence when an odd number of fence lines precede it (a fence line itself is not).
+  const isFence = (line: string) => /^\s*(?:```|~~~)/u.test(line);
+  return lines.flatMap((line, i) => {
+    const fencesBefore = lines.slice(0, i + 1).filter(isFence).length;
+    if (fencesBefore % 2 === 1 || isFence(line)) return [];
+    const header = lines[i - 1] ?? "";
+    return header.includes("|") &&
+      line.includes("|") &&
+      TABLE_SEPARATOR.test(line)
+      ? [i + 1]
+      : [];
+  });
+};
+
+// ---------------------------------------------------------------------------
+// R45: a Foundation page is one `.mdx` with a `<Meta title>`, no story wrapper.
+// ---------------------------------------------------------------------------
+
+const foundationPageBreaks = (path: string, mdx: string): string[] => {
+  return /<Meta\s+title=["']Foundation\/[^"']+["']\s*\/>/u.test(mdx)
+    ? []
+    : [`${path}: no <Meta title="Foundation/..." />`];
+};
+
+const foundationWrapperBreaks = (
+  storyFiles: { path: string; title: string | undefined }[],
+): string[] => {
+  return storyFiles
+    .filter(
+      ({ path, title }) =>
+        title?.startsWith("Foundation/") ||
+        path.includes("stories/foundation/"),
+    )
+    .map(
+      ({ path }) => `${path}: a Foundation page is a .mdx, not a story file`,
+    );
+};
+
+// ---------------------------------------------------------------------------
+// R148: the fixture pool equals its manifest.
+// ---------------------------------------------------------------------------
+
+/** Files of the pool folder that are not pool images. */
+const POOL_NON_IMAGES = ["README.md", "index.ts", "manifest.json"];
+/** The one image the sync does not manage (see the folder's README). */
+const POOL_HAND_PLACED = "jeugdbestuur-group.jpg";
+
+/** The `filename` of every entry of the manifest's `fixtures` list. */
+const manifestFilenames = (manifest: unknown): string[] => {
+  const fixtures =
+    typeof manifest === "object" && manifest !== null && "fixtures" in manifest
+      ? manifest.fixtures
+      : [];
+  return Array.isArray(fixtures)
+    ? fixtures.flatMap((f: unknown) =>
+        typeof f === "object" &&
+        f !== null &&
+        "filename" in f &&
+        typeof f.filename === "string"
+          ? [f.filename]
+          : [],
+      )
+    : [];
+};
+
+const fixturePoolBreaks = (
+  onDisk: string[],
+  manifestFiles: string[],
+): string[] => {
+  const images = onDisk.filter((f) => !POOL_NON_IMAGES.includes(f));
+  const stray = images.filter(
+    (f) => !f.endsWith(".webp") && f !== POOL_HAND_PLACED,
+  );
+  const webp = images.filter((f) => f.endsWith(".webp"));
+  return [
+    ...stray.map((f) => `${f}: not a .webp pool image`),
+    ...webp
+      .filter((f) => !manifestFiles.includes(f))
+      .map((f) => `${f}: on disk, not in the manifest`),
+    ...manifestFiles
+      .filter((f) => !webp.includes(f))
+      .map((f) => `${f}: in the manifest, not on disk`),
+  ];
+};
+
+// ---------------------------------------------------------------------------
+// R150: a committed baseline is `<story-id>--<viewport>.png`, nothing else.
+// ---------------------------------------------------------------------------
+
+const BASELINE_NAME = new RegExp(
+  `^[a-z0-9]+(?:-[a-z0-9]+)*--[a-z0-9]+(?:-[a-z0-9]+)*--(?:${VR_VIEWPORT_NAMES.join("|")})\\.png$`,
+  "u",
+);
+
+// ---------------------------------------------------------------------------
+// R188: no `Pages/*` story carries the `vr` tag.
+// ---------------------------------------------------------------------------
+
+const pagesVrBreaks = (path: string, code: string): string[] => {
+  const clean = stripComments(code);
+  if (!metaTitle(clean)?.startsWith("Pages/")) return [];
+  return [metaTags(clean), ...storyBlocks(clean).map((b) => storyTags(b.code))]
+    .filter((tags) => tags.includes("vr"))
+    .map(() => `${path}: a Pages/ story carries the vr tag`);
+};
+
+// ---------------------------------------------------------------------------
+// R189: a story that uses `armColdLoadHash` carries `tags: ["!autodocs"]`.
+// ---------------------------------------------------------------------------
+
+const coldLoadBreaks = (path: string, code: string): string[] => {
+  const clean = stripComments(code);
+  const breaks: string[] = [];
+  const check = (where: string, region: string, tagIndex: number) => {
+    if (!/\barmColdLoadHash\s*\(/u.test(region)) return;
+    if (!effectiveTagsAt(clean, tagIndex).has("!autodocs")) {
+      breaks.push(`${path}: ${where} uses armColdLoadHash without "!autodocs"`);
+    }
+  };
+  // Meta region: a use there reaches every story, so the meta must carry it.
+  // A loader that a helper above the meta builds is not a use until the meta or a story takes it.
+  check("the meta", metaObject(clean), 0);
+  for (const block of storyBlocks(clean)) {
+    check(block.name, block.code, block.index);
+  }
+  return breaks;
+};
+
+// ---------------------------------------------------------------------------
+// R202: `vr: { disable: true }` goes on one story export, never on the meta.
+// ---------------------------------------------------------------------------
+
+const VR_DISABLE = /\bvr\s*:\s*\{[^}]*\bdisable\s*:\s*true\b/u;
+
+const vrDisableOnMetaBreaks = (path: string, code: string): string[] => {
+  const clean = stripComments(code);
+  // The meta object itself: a helper above it that only a story uses is a per-story opt-out.
+  return VR_DISABLE.test(metaObject(clean))
+    ? [`${path}: vr: { disable: true } on the meta disables every story`]
+    : [];
+};
+
+// ===========================================================================
+
+const BAD_STORY = `
+import type { Meta } from "@storybook/nextjs-vite";
+const meta = { title: "UI/Thing", component: Thing } satisfies Meta<typeof Thing>;
+export default meta;
+export const Default = {};
+`;
+
+describe("Storybook and VR source rules, on known samples", () => {
+  it("R38 reports a UI/ or Features/ story file with no autodocs tag on its meta", () => {
+    expect(autodocsBreak("a.stories.tsx", BAD_STORY)).toContain("autodocs");
+    expect(
+      autodocsBreak(
+        "a.stories.tsx",
+        BAD_STORY.replace("component:", 'tags: ["vr"], component:'),
+      ),
+    ).toContain("autodocs");
+    // A comment that names the tag is not the tag.
+    expect(
+      autodocsBreak(
+        "a.stories.tsx",
+        `// tags: ["autodocs"]\n${BAD_STORY.replace("UI/Thing", "Features/Club/Thing")}`,
+      ),
+    ).toContain("autodocs");
+    // Only on a story, not the meta, is still a break.
+    expect(
+      autodocsBreak(
+        "a.stories.tsx",
+        `${BAD_STORY}export const Other = { tags: ["autodocs"] };`,
+      ),
+    ).toContain("autodocs");
+  });
+
+  it("R38 accepts autodocs on the meta and leaves Layout/ and Pages/ alone", () => {
+    expect(
+      autodocsBreak(
+        "a.stories.tsx",
+        BAD_STORY.replace("component:", 'tags: ["autodocs", "vr"], component:'),
+      ),
+    ).toBeNull();
+    expect(
+      autodocsBreak(
+        "a.stories.tsx",
+        BAD_STORY.replace("UI/Thing", "Layout/Thing"),
+      ),
+    ).toBeNull();
+  });
+
+  it("R38 and R188 read the meta object, not a fixture above or inside it", () => {
+    const fixture = `const items = [{ title: "Ploegen", tags: ["vr", "autodocs"] }];
+const meta = { title: "Features/Club/Thing", component: Thing, args: { tags: ["autodocs"] } };
+export default meta;
+export const Default = {};
+`;
+    // The title is the meta's, so the autodocs rule applies; fixture tags are not the meta's.
+    expect(metaTitle(stripComments(fixture))).toBe("Features/Club/Thing");
+    expect(autodocsBreak("a.stories.tsx", fixture)).toContain("autodocs");
+    const page = fixture
+      .replace("Features/Club/Thing", "Pages/Home")
+      .replace('args: { tags: ["autodocs"] }', 'args: { tags: ["vr"] }');
+    expect(pagesVrBreaks("a.stories.tsx", page)).toEqual([]);
+    expect(
+      pagesVrBreaks(
+        "a.stories.tsx",
+        `${page}export const S = { args: { tags: ["vr"] }, tags: ["vr"] };\n`,
+      ),
+    ).toHaveLength(1);
+    // Braces in a string do not end the object early.
+    expect(
+      metaTitle(
+        'const meta = { description: "a } b", title: "UI/X" };\nexport default meta;',
+      ),
+    ).toBe("UI/X");
+  });
+
+  it("the scanner reads on past a Dutch apostrophe in JSX text", () => {
+    const code = `export const Cold = { render: () => <p>foto's van de club</p> };
+// a comment with tags: ["vr"]
+export const Other = { tags: ["!autodocs"] };
+`;
+    expect(stripComments(code)).not.toContain("a comment");
+    expect(
+      storyBlocks(stripComments(code)).map((b) => storyTags(b.code)),
+    ).toEqual([[], ["!autodocs"]]);
+  });
+
+  it("R39 reports a design-system folder with no story, a wrong title or no barrel line", () => {
+    const barrel = 'export { Thing } from "./Thing";';
+    const ok = {
+      name: "Thing",
+      stories: [{ file: "Thing.stories.tsx", title: "UI/Thing" }],
+      barrel,
+    };
+    expect(designSystemFolderBreaks(ok)).toEqual([]);
+    expect(designSystemFolderBreaks({ ...ok, stories: [] })[0]).toContain(
+      "no story file",
+    );
+    expect(
+      designSystemFolderBreaks({
+        ...ok,
+        stories: [{ file: "Thing.stories.tsx", title: "Features/Thing" }],
+      })[0],
+    ).toContain("is not UI/Thing");
+    expect(designSystemFolderBreaks({ ...ok, barrel: "" })[0]).toContain(
+      "not in the design-system barrel",
+    );
+    // `./ThingElse` is not `./Thing`.
+    expect(
+      designSystemFolderBreaks({
+        ...ok,
+        barrel: 'export * from "./ThingElse";',
+      })[0],
+    ).toContain("not in the design-system barrel");
+    // A nested title and a second story file of the folder are fine.
+    expect(
+      designSystemFolderBreaks({
+        ...ok,
+        stories: [
+          ...ok.stories,
+          {
+            file: "Thing.vocabulary.stories.tsx",
+            title: "UI/Thing/Vocabulary",
+          },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it("R39 reads a commented-out barrel export as none and skips the tests folder", () => {
+    const ok = {
+      name: "Thing",
+      stories: [{ file: "Thing.stories.tsx", title: "UI/Thing" }],
+    };
+    expect(
+      designSystemFolderBreaks({
+        ...ok,
+        barrel: '// export { Thing } from "./Thing";',
+      }),
+    ).toEqual(["Thing: not in the design-system barrel"]);
+    expect(
+      designSystemFolderBreaks({
+        ...ok,
+        barrel: '/* export { Thing } from "./Thing"; */',
+      }),
+    ).toHaveLength(1);
+    const dir = (name: string) => ({ name, isDirectory: () => true });
+    expect(
+      componentFolders([
+        dir("Button"),
+        dir("_internal"),
+        dir("tests"),
+        { name: "index.ts", isDirectory: () => false },
+      ]),
+    ).toEqual(["Button"]);
+  });
+
+  it("R38 and R189 do not read a tags array in a string, or a loader helper above the meta", () => {
+    const described = `const meta = { title: "Features/X/Y", description: 'Example tags: ["autodocs"]' };
+export default meta;
+export const Default = {};
+`;
+    expect(autodocsBreak("a.stories.tsx", described)).toContain("autodocs");
+    const helper = `const coldLoader = armColdLoadHash("#x");
+const meta = { title: "UI/Thing", tags: ["autodocs"] };
+export default meta;
+export const Cold = { tags: ["!autodocs"], loaders: [coldLoader] };
+export const Plain = {};
+`;
+    expect(coldLoadBreaks("a.stories.tsx", helper)).toEqual([]);
+    // A loader called inside the meta still has to carry the tag.
+    expect(
+      coldLoadBreaks(
+        "a.stories.tsx",
+        helper.replace(
+          '{ title: "UI/Thing", tags: ["autodocs"] }',
+          '{ title: "UI/Thing", loaders: [armColdLoadHash("#y")] }',
+        ),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("R202 does not read a helper above the meta that only a story uses", () => {
+    const helper = `const debugParameters = { vr: { disable: true } };
+const meta = { title: "UI/Thing" };
+export default meta;
+export const Debug = { parameters: debugParameters };
+`;
+    expect(vrDisableOnMetaBreaks("a.stories.tsx", helper)).toEqual([]);
+    expect(
+      vrDisableOnMetaBreaks(
+        "a.stories.tsx",
+        helper.replace(
+          '{ title: "UI/Thing" }',
+          '{ title: "UI/Thing", parameters: { vr: { disable: true } } }',
+        ),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("R44 reports a pipe table in MDX, in every shape, and not one inside a code fence", () => {
+    const table = "| a | b |\n| --- | --- |\n| 1 | 2 |";
+    expect(pipeTableLines(`# T\n\n${table}\n`)).toEqual([4]);
+    expect(pipeTableLines("a | b\n--- | ---\n1 | 2")).toEqual([2]);
+    expect(pipeTableLines("| a | b |\n|:---|---:|\n")).toEqual([2]);
+    expect(pipeTableLines(`\`\`\`\n${table}\n\`\`\`\n`)).toEqual([]);
+    expect(
+      pipeTableLines("<table><tr><td>a | b</td></tr></table>\n---\n"),
+    ).toEqual([]);
+    expect(pipeTableLines("Use `a | b` here.\n\n---\n")).toEqual([]);
+  });
+
+  it("R45 reports a Foundation page with no Meta title and a story wrapper on one", () => {
+    expect(
+      foundationPageBreaks("A.mdx", 'import { Meta } from "x";\n\n# A\n')[0],
+    ).toContain("no <Meta");
+    expect(
+      foundationPageBreaks("A.mdx", '<Meta title="Colors" />')[0],
+    ).toContain("no <Meta");
+    expect(
+      foundationPageBreaks("A.mdx", '<Meta title="Foundation/Colors" />'),
+    ).toEqual([]);
+    expect(
+      foundationWrapperBreaks([
+        { path: "src/stories/foundation/Colors.stories.tsx", title: undefined },
+        { path: "src/components/X/X.stories.tsx", title: "Foundation/X" },
+        { path: "src/components/Y/Y.stories.tsx", title: "UI/Y" },
+      ]),
+    ).toHaveLength(2);
+  });
+
+  it("R148 reports a pool image missing from the manifest, a manifest entry with no image and a stray image", () => {
+    const ok = [
+      "README.md",
+      "index.ts",
+      "manifest.json",
+      "a.webp",
+      POOL_HAND_PLACED,
+    ];
+    expect(fixturePoolBreaks(ok, ["a.webp"])).toEqual([]);
+    expect(fixturePoolBreaks([...ok, "b.webp"], ["a.webp"])).toEqual([
+      "b.webp: on disk, not in the manifest",
+    ]);
+    expect(fixturePoolBreaks(ok, ["a.webp", "c.webp"])).toEqual([
+      "c.webp: in the manifest, not on disk",
+    ]);
+    expect(fixturePoolBreaks([...ok, "extra.png"], ["a.webp"])).toEqual([
+      "extra.png: not a .webp pool image",
+    ]);
+    expect(fixturePoolBreaks([...ok, "other.jpg"], ["a.webp"])).toEqual([
+      "other.jpg: not a .webp pool image",
+    ]);
+  });
+
+  it("R150 reports a baseline name that is not story-id--viewport.png", () => {
+    for (const good of [
+      "ui-button--default--mobile.png",
+      "features-home-newsgrid--balanced--desktop.png",
+      "ui-x--all-sizes--tablet.png",
+    ]) {
+      expect(BASELINE_NAME.test(good), good).toBe(true);
+    }
+    for (const bad of [
+      "ui-button--default.png",
+      "ui-button--default--phone.png",
+      "ui-button--default--mobile.PNG",
+      "ui-button--default--mobile.png.bak",
+      "UI-button--default--mobile.png",
+      "ui-button-default--mobile.png",
+      ".DS_Store",
+      "notes.md",
+    ]) {
+      expect(BASELINE_NAME.test(bad), bad).toBe(false);
+    }
+  });
+
+  it("R188 reports a vr tag on a Pages/ story and not a !vr tag or another group", () => {
+    const pages = BAD_STORY.replace("UI/Thing", "Pages/Home");
+    expect(
+      pagesVrBreaks(
+        "a.stories.tsx",
+        pages.replace("component:", 'tags: ["vr"], component:'),
+      ),
+    ).toHaveLength(1);
+    expect(
+      pagesVrBreaks(
+        "a.stories.tsx",
+        `${pages}export const S = { tags: ["vr"] };`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      pagesVrBreaks(
+        "a.stories.tsx",
+        `${pages}export const S = { tags: ["!vr"] };`,
+      ),
+    ).toEqual([]);
+    expect(
+      pagesVrBreaks(
+        "a.stories.tsx",
+        BAD_STORY.replace("component:", 'tags: ["vr"], component:'),
+      ),
+    ).toEqual([]);
+  });
+
+  it('R189 reports a story that uses armColdLoadHash without "!autodocs"', () => {
+    const use = `loaders: [armColdLoadHash("#x")],`;
+    const bad = `${BAD_STORY}export const Cold = { tags: ["!vr"], ${use} };\n`;
+    expect(coldLoadBreaks("a.stories.tsx", bad)).toEqual([
+      'a.stories.tsx: Cold uses armColdLoadHash without "!autodocs"',
+    ]);
+    // "!autodocs" on another story does not cover this one.
+    expect(
+      coldLoadBreaks(
+        "a.stories.tsx",
+        `${bad}export const Other = { tags: ["!autodocs"] };`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      coldLoadBreaks(
+        "a.stories.tsx",
+        `${BAD_STORY}export const Cold = { tags: ["!vr", "!autodocs"], ${use} };`,
+      ),
+    ).toEqual([]);
+    // Used on the meta: the meta carries it.
+    expect(
+      coldLoadBreaks(
+        "a.stories.tsx",
+        BAD_STORY.replace("component:", `${use} component:`),
+      ),
+    ).toHaveLength(1);
+    // The import line and a comment are not a use.
+    expect(
+      coldLoadBreaks(
+        "a.stories.tsx",
+        `import { armColdLoadHash } from "x";\n// armColdLoadHash(\n${BAD_STORY}`,
+      ),
+    ).toEqual([]);
+  });
+
+  it("R202 reports vr disable on the meta and not on a story export", () => {
+    const onMeta = BAD_STORY.replace(
+      "component:",
+      "parameters: { vr: { disable: true } }, component:",
+    );
+    expect(vrDisableOnMetaBreaks("a.stories.tsx", onMeta)).toHaveLength(1);
+    expect(
+      vrDisableOnMetaBreaks(
+        "a.stories.tsx",
+        BAD_STORY.replace(
+          "component:",
+          "parameters: { vr: {\n disable: true } }, component:",
+        ),
+      ),
+    ).toHaveLength(1);
+    expect(
+      vrDisableOnMetaBreaks(
+        "a.stories.tsx",
+        `${BAD_STORY}export const S = { parameters: { vr: { disable: true } } };`,
+      ),
+    ).toEqual([]);
+    expect(
+      vrDisableOnMetaBreaks(
+        "a.stories.tsx",
+        BAD_STORY.replace(
+          "component:",
+          "// vr: { disable: true }\n component:",
+        ),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("Storybook and VR source rules, on the real tree", () => {
+  // Read once, here: the describe body runs at collection time. The story glob is the
+  // one `.storybook/main.ts` registers.
+  const storyFiles = globSync("**/*.stories.{js,jsx,mjs,ts,tsx}", {
+    cwd: srcDir,
+  })
+    .sort()
+    .map((path) => ({
+      path,
+      code: readFileSync(resolve(srcDir, path), "utf8"),
+    }));
+  const mdxFiles = [
+    ...globSync("**/*.mdx", { cwd: srcDir }).map((p) => resolve(srcDir, p)),
+    ...globSync("**/*.mdx", { cwd: resolve(webDir, ".storybook") }).map((p) =>
+      resolve(webDir, ".storybook", p),
+    ),
+  ].map((path) => ({ path, text: readFileSync(path, "utf8") }));
+
+  it("reads the story files and the MDX files (a scan of nothing proves nothing)", () => {
+    expect(storyFiles.length).toBeGreaterThan(100);
+    // Every file yields its own meta title in a known group: a fixture's `title:` would not.
+    expect(
+      storyFiles
+        .filter(
+          (f) => !STORY_GROUP.test(metaTitle(stripComments(f.code)) ?? ""),
+        )
+        .map((f) => f.path),
+    ).toEqual([]);
+    expect(mdxFiles.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("every UI/ and Features/ story file sets tags autodocs on its meta (R38)", () => {
+    const breaks = storyFiles
+      .map(({ path, code }) => autodocsBreak(path, code))
+      .filter((b) => b !== null);
+    expect(breaks).toEqual([]);
+  });
+
+  it("every design-system component folder has a story titled UI/Name and a barrel line (R39)", () => {
+    const folders = componentFolders(
+      readdirSync(designSystemDir, { withFileTypes: true }),
+    );
+    const barrel = readFileSync(resolve(designSystemDir, "index.ts"), "utf8");
+    expect(folders.length).toBeGreaterThan(50);
+    const breaks = folders.flatMap((name) =>
+      designSystemFolderBreaks({
+        name,
+        barrel,
+        stories: readdirSync(resolve(designSystemDir, name))
+          .filter((f) => /\.stories\.[jt]sx?$/u.test(f))
+          .map((file) => ({
+            file,
+            title: metaTitle(
+              stripComments(
+                readFileSync(resolve(designSystemDir, name, file), "utf8"),
+              ),
+            ),
+          })),
+      }),
+    );
+    expect(breaks).toEqual([]);
+  });
+
+  it("no .mdx file holds a pipe table (R44)", () => {
+    const breaks = mdxFiles.flatMap(({ path, text }) =>
+      pipeTableLines(text).map((line) => `${path}:${line}`),
+    );
+    expect(breaks).toEqual([]);
+  });
+
+  it("every Foundation page is one .mdx with a Meta title and no story wrapper (R45)", () => {
+    const pages = mdxFiles.filter((f) =>
+      f.path.includes("/stories/foundation/"),
+    );
+    expect(pages.length).toBeGreaterThanOrEqual(6);
+    expect(
+      pages.flatMap(({ path, text }) => foundationPageBreaks(path, text)),
+    ).toEqual([]);
+    expect(
+      foundationWrapperBreaks(
+        storyFiles.map(({ path, code }) => ({
+          path,
+          title: metaTitle(stripComments(code)),
+        })),
+      ),
+    ).toEqual([]);
+  });
+
+  it("the fixture pool equals its manifest, and holds one other image (R148)", () => {
+    const poolDir = resolve(webDir, "test/fixtures/images");
+    const manifest = manifestFilenames(
+      JSON.parse(readFileSync(resolve(poolDir, "manifest.json"), "utf8")),
+    );
+    const onDisk = trackedIn("test/fixtures/images");
+    expect(manifest.length).toBeGreaterThan(10);
+    expect(onDisk).toContain(POOL_HAND_PLACED);
+    expect(fixturePoolBreaks(onDisk, manifest)).toEqual([]);
+  });
+
+  it("every committed VR baseline is named story-id--viewport.png and nothing else lives there (R150)", () => {
+    const names = trackedIn("test/vr/__snapshots__");
+    expect(names.length).toBeGreaterThan(100);
+    expect(names.filter((n) => !BASELINE_NAME.test(n))).toEqual([]);
+  });
+
+  it("no Pages/ story carries the vr tag (R188)", () => {
+    expect(
+      storyFiles.flatMap(({ path, code }) => pagesVrBreaks(path, code)),
+    ).toEqual([]);
+  });
+
+  it('every story that uses armColdLoadHash carries "!autodocs" (R189)', () => {
+    const users = storyFiles.filter(({ code }) =>
+      /\barmColdLoadHash\s*\(/u.test(stripComments(code)),
+    );
+    expect(users.length).toBeGreaterThan(0);
+    expect(
+      users.flatMap(({ path, code }) => coldLoadBreaks(path, code)),
+    ).toEqual([]);
+  });
+
+  it("vr disable is never on a story file's meta (R202)", () => {
+    const users = storyFiles.filter(({ code }) =>
+      VR_DISABLE.test(stripComments(code)),
+    );
+    expect(users.length).toBeGreaterThan(0);
+    expect(
+      storyFiles.flatMap(({ path, code }) => vrDisableOnMetaBreaks(path, code)),
+    ).toEqual([]);
+  });
+});

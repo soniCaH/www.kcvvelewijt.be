@@ -7,6 +7,9 @@
  * `banner_`/`nav_`/`footer_` and stayed red through #2622's `inhoud_`.
  */
 import { describe, it, expect } from "vitest";
+import { globSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import ts from "typescript";
 import {
   prefixes,
   params,
@@ -125,5 +128,174 @@ describe("analytics-taxonomy", () => {
     expect(registeredParams().sort()).toEqual(
       [...GA4_REGISTERED_PARAMS].sort(),
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// R49 (every event name starts with a taxonomy prefix) and R160 (a param name
+// is snake_case), #3972. Pure checks over text and names, proven on samples,
+// then run over `src/`.
+// ---------------------------------------------------------------------------
+
+const srcDir = resolve(__dirname, "../../src");
+
+/**
+ * What a file sends: the string-literal names of `trackEvent("...")` and of an
+ * `eventName="..."` prop (read by `<PageViewTracker>`, `<TrackInView>` and
+ * `<EditorialHubAnalytics>`), and whether it also passes a name it cannot read:
+ * a `trackEvent` argument or an `eventName` value that is not a plain literal
+ * (a variable, a template with `${}`, `"a".toUpperCase()`). A gap: the names
+ * `useSponsorAnalytics` hands to its own `send(...)` are not read.
+ */
+const eventNamesIn = (code: string): { names: string[]; dynamic: boolean } => {
+  if (!code.includes("trackEvent") && !code.includes("eventName")) {
+    return { names: [], dynamic: false };
+  }
+  const source = ts.createSourceFile(
+    "file.tsx",
+    code,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const names: string[] = [];
+  const dynamic: boolean[] = [];
+  /** A plain literal's text, or `undefined` for any other expression. */
+  const literal = (node: ts.Node | undefined): string | undefined => {
+    const inner = node && ts.isJsxExpression(node) ? node.expression : node;
+    return inner &&
+      (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner))
+      ? inner.text
+      : undefined;
+  };
+  const read = (value: ts.Node | undefined) => {
+    const text = literal(value);
+    if (text === undefined) dynamic.push(true);
+    else names.push(text);
+  };
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.getText() === "trackEvent"
+    ) {
+      read(node.arguments[0]);
+    }
+    if (ts.isJsxAttribute(node) && node.name.getText() === "eventName") {
+      read(node.initializer);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return { names, dynamic: dynamic.length > 0 };
+};
+
+const prefixBreaks = (names: string[], known: readonly string[]): string[] =>
+  names.filter((n) => !known.some((p) => n.startsWith(p)));
+
+/**
+ * Files that call `trackEvent` with a name they received: each one forwards
+ * the `eventName` a caller wrote as a literal, which the scan above reads. A
+ * new file with a dynamic name is red until it is named here, on purpose.
+ */
+const FORWARDERS_OF_EVENT_NAMES = [
+  "components/analytics/PageViewTracker.tsx",
+  "components/analytics/TrackInView.tsx",
+  "components/editorial/EditorialHubAnalytics/EditorialHubAnalytics.tsx",
+  "hooks/useSponsorAnalytics.ts",
+];
+
+const SNAKE_CASE = /^[a-z][a-z0-9_]*$/u;
+
+describe("analytics names, on known samples", () => {
+  it("R49 reads trackEvent and eventName literals, in every quote, and flags a dynamic name", () => {
+    expect(
+      eventNamesIn(
+        `trackEvent("a_x"); trackEvent('b_x', {}); trackEvent(\`c_x\`);\n<PageViewTracker eventName="d_x" />\n<T eventName={"e_x"} />`,
+      ),
+    ).toEqual({ names: ["a_x", "b_x", "c_x", "d_x", "e_x"], dynamic: false });
+    expect(eventNamesIn("trackEvent(name, params);").dynamic).toBe(true);
+    expect(eventNamesIn("trackEvent(`a_${x}`);").dynamic).toBe(true);
+    expect(eventNamesIn("trackEvent(...args);").dynamic).toBe(true);
+    // The literal has to be the whole argument: the call below sends MATCH_CLICK.
+    expect(eventNamesIn('trackEvent("match_click".toUpperCase());')).toEqual({
+      names: [],
+      dynamic: true,
+    });
+    expect(eventNamesIn('trackEvent("match_" + kind);').dynamic).toBe(true);
+    // A caller that hands a variable to `eventName` is as unreadable as a dynamic trackEvent.
+    expect(
+      eventNamesIn('const name = "bad";\n<PageViewTracker eventName={name} />'),
+    ).toEqual({ names: [], dynamic: true });
+    expect(eventNamesIn("<T eventName={`a_${x}`} />").dynamic).toBe(true);
+    expect(eventNamesIn("<T eventName={cond ? 'a_x' : 'b_x'} />").dynamic).toBe(
+      true,
+    );
+    // A comment is not a call.
+    expect(eventNamesIn('// trackEvent("zzz")\n/* trackEvent(x) */')).toEqual({
+      names: [],
+      dynamic: false,
+    });
+  });
+
+  it("R49 reports an event name that does not start with a taxonomy prefix", () => {
+    expect(prefixBreaks(["match_card_click", "nav_x"], prefixes)).toEqual([]);
+    expect(
+      prefixBreaks(
+        ["card_click", "matches_x", "Match_x", "x_match_"],
+        prefixes,
+      ),
+    ).toEqual(["card_click", "matches_x", "Match_x", "x_match_"]);
+  });
+
+  it("R160 reports a parameter name that is not snake_case", () => {
+    for (const good of ["role", "query_text", "a1", "article_id_hashed"]) {
+      expect(SNAKE_CASE.test(good), good).toBe(true);
+    }
+    for (const bad of [
+      "queryText",
+      "Role",
+      "query-text",
+      "_role",
+      "1role",
+      "role_X",
+      "",
+      "role ",
+    ]) {
+      expect(SNAKE_CASE.test(bad), bad).toBe(false);
+    }
+  });
+});
+
+describe("analytics names, on the real source", () => {
+  const files = globSync("**/*.{ts,tsx}", { cwd: srcDir })
+    .filter((p) => !/\.(?:test|stories|mocks)\.[jt]sx?$/u.test(p))
+    .filter((p) => !p.split("/").includes("__tests__"))
+    .sort()
+    .map((path) => ({
+      path,
+      ...eventNamesIn(readFileSync(resolve(srcDir, path), "utf8")),
+    }));
+
+  it("every trackEvent and eventName literal starts with a prefix of the taxonomy (R49)", () => {
+    const names = files.flatMap((f) => f.names);
+    expect(names.length).toBeGreaterThan(80);
+    expect(
+      files.flatMap((f) =>
+        prefixBreaks(f.names, prefixes).map((n) => `${f.path}: ${n}`),
+      ),
+    ).toEqual([]);
+  });
+
+  it("only the forwarders call trackEvent with a name they cannot read (R49)", () => {
+    expect(files.filter((f) => f.dynamic).map((f) => f.path)).toEqual(
+      FORWARDERS_OF_EVENT_NAMES,
+    );
+  });
+
+  it("every parameterName of the taxonomy is snake_case (R160)", () => {
+    expect(params.length).toBeGreaterThan(40);
+    expect(
+      params.map((p) => p.parameterName).filter((n) => !SNAKE_CASE.test(n)),
+    ).toEqual([]);
   });
 });

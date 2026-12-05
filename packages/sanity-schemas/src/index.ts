@@ -7,6 +7,10 @@ export {playerPreviewSelect, preparePlayerPreview} from './preview/player-previe
 export {articlePreviewSelect, prepareArticlePreview} from './preview/article-preview'
 export {organigramNodePreviewSelect, prepareOrganigramNodePreview} from './preview/organigramNode-preview'
 export {responsibilityPreviewSelect, prepareResponsibilityPreview} from './preview/responsibility-preview'
+export {countLabel} from './preview/count-label'
+export {documentCardPreviewSelect, prepareDocumentCardPreview} from './preview/document-card-preview'
+export {documentGroupPreviewSelect, prepareDocumentGroupPreview} from './preview/document-group-preview'
+export {infoBoxPreviewSelect, prepareInfoBoxPreview} from './preview/info-box-preview'
 export {
   qaPairRespondentPreviewSelect,
   prepareQaPairRespondentPreview,

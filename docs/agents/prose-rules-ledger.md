@@ -65,27 +65,27 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R35 | A barrel has no default export. | `packages/sanity-studio/CLAUDE.md:111` | check: kcvv/no-default-export-in-barrel |
 | R36 | Migrations are never reachable from the Studio package's root barrel. | `packages/sanity-studio/CLAUDE.md:103`, `packages/sanity-studio/CLAUDE.md:112` | check: depcruise/studio-migrations-not-in-root-barrel |
 | R37 | The Studio package does not import a studio app's internals. | `packages/sanity-studio/CLAUDE.md:86` | check: depcruise/package-not-to-app |
-| R38 | Every `UI/` and `Features/` story file sets `tags: ["autodocs"]`. | `apps/web/CLAUDE.md:44`, `apps/web/CLAUDE.md:28` | ticket: #3972 |
-| R39 | A design-system component has a story titled `UI/<Name>` and is in the barrel. | `apps/web/CLAUDE.md:28`, `apps/web/CLAUDE.md:100`, `docs/design/mockups/phase-3-b-editorial-hero/announcement-locked.md:137` | ticket: #3972 |
+| R38 | Every `UI/` and `Features/` story file sets `tags: ["autodocs"]`. | `apps/web/CLAUDE.md:44`, `apps/web/CLAUDE.md:28` | check: apps/web/test/vr/story-source-rules.test.ts::every UI/ and Features/ story file sets tags autodocs on its meta (R38) |
+| R39 | A design-system component has a story titled `UI/<Name>` and is in the barrel. | `apps/web/CLAUDE.md:28`, `apps/web/CLAUDE.md:100`, `docs/design/mockups/phase-3-b-editorial-hero/announcement-locked.md:137` | check: apps/web/test/vr/story-source-rules.test.ts::every design-system component folder has a story titled UI/Name and a barrel line (R39) |
 | R40 | Dropped by #3959: the icon grid generates itself from every export of `apps/web/src/lib/icons.redesign.ts`; the `CLAUDE.md` step and the "representative subset" line are deleted. | `apps/web/CLAUDE.md:29`, `apps/web/src/stories/foundation/SpacingAndIcons.mdx:94` | dropped: #3959 R40 (the icon grid generates itself from every export of `icons.redesign.ts`) |
 | R41 | A new colour or type token gets its Foundation MDX entry. | `apps/web/CLAUDE.md:34`, `apps/web/CLAUDE.md:35` | ticket: #4003 |
 | R42 | `vr: { disable: true }` carries the four-line comment (reason, repro, approver, date). | `docs/agents/testing-ops.md:695`, `docs/agents/testing-ops.md:735` | ticket: #4007 |
 | R43 | A `vr-skip` tag has its reason on a comment line. | `docs/agents/testing-ops.md:814` | ticket: #4007 |
-| R44 | No pipe table in an `.mdx` file. | `apps/web/CLAUDE.md:63` | ticket: #3972 |
-| R45 | A Foundation page is one `.mdx` with a `<Meta title>`, no `.stories.tsx` wrapper. | `docs/agents/testing-ops.md:644` | ticket: #3972 |
-| R46 | No `loading.tsx` or `Suspense` in or above the short-link segment. | `apps/web/CLAUDE.md:9` | ticket: #3972 |
-| R47 | Every path in `llms.txt` is a live route. | `.claude/CLAUDE.md:61`, `apps/web/PRODUCT.md:69` | ticket: #3972 |
-| R48 | Every page route exports `metadata` or `generateMetadata`. | `apps/web/CLAUDE.md:175` | ticket: #3972 |
-| R49 | Every `trackEvent` name starts with a prefix in the analytics taxonomy. | `apps/web/CLAUDE.md:160`, `apps/web/CLAUDE.md:158`, `docs/analytics-ga4-setup.md:786` | ticket: #3972 |
+| R44 | No pipe table in an `.mdx` file. | `apps/web/CLAUDE.md:63` | check: apps/web/test/vr/story-source-rules.test.ts::no .mdx file holds a pipe table (R44) |
+| R45 | A Foundation page is one `.mdx` with a `<Meta title>`, no `.stories.tsx` wrapper. | `docs/agents/testing-ops.md:644` | check: apps/web/test/vr/story-source-rules.test.ts::every Foundation page is one .mdx with a Meta title and no story wrapper (R45) |
+| R46 | No `loading.tsx` or `Suspense` in or above the short-link segment. | `apps/web/CLAUDE.md:9` | check: apps/web/src/app/__tests__/route-rules.test.ts::the short-link segment and the root layout have no loading file and no Suspense (R46) |
+| R47 | Every path in `llms.txt` is a live route. | `.claude/CLAUDE.md:61`, `apps/web/PRODUCT.md:69` | check: apps/web/src/app/__tests__/route-rules.test.ts::every path in llms.txt is a live route (R47) |
+| R48 | Every page route exports `metadata` or `generateMetadata`. | `apps/web/CLAUDE.md:175` | check: apps/web/src/app/__tests__/route-rules.test.ts::every page route exports metadata or generateMetadata (R48) |
+| R49 | Every `trackEvent` name starts with a prefix in the analytics taxonomy. | `apps/web/CLAUDE.md:160`, `apps/web/CLAUDE.md:158`, `docs/analytics-ga4-setup.md:786` | check: apps/web/test/scripts/analytics-taxonomy.test.ts::every trackEvent and eventName literal starts with a prefix of the taxonomy (R49) |
 | R50 | A new top-level route gets an E2E smoke test. | `docs/agents/testing-ops.md:250` | ticket: #4008 |
 | R51 | `typescript` stays installed in every workspace. | `.claude/CLAUDE.md:79`, `README.md:77` | ticket: #3973 |
 | R52 | `turbo.json` has a task for every workspace script, and a source-only one has `outputs: []`. | `.claude/CLAUDE.md:44` | ticket: #4009 |
 | R53 | The Playwright version is the same everywhere it is pinned. | `docs/agents/testing-ops.md:225`, `docs/agents/testing-ops.md:275` | ticket: #3973 |
 | R54 | A workflow that owns a required check has no `paths` / `paths-ignore` on its triggers. | `docs/agents/branch-protection.md:5`, `docs/agents/testing-ops.md:230` | ticket: #3973 |
-| R55 | Every migration has a facade in both studio folders, and a facade only re-exports. | `apps/studio/CLAUDE.md:62`, `apps/studio-staging/CLAUDE.md:47`, `packages/sanity-studio/CLAUDE.md:99` | ticket: #3972 |
+| R55 | Every migration has a facade in both studio folders, and a facade only re-exports. | `apps/studio/CLAUDE.md:62`, `apps/studio-staging/CLAUDE.md:47`, `packages/sanity-studio/CLAUDE.md:99` | check: scripts/check-code-rules.test.mjs::every migration has a facade in both studio folders and each facade only re-exports |
 | R56 | Every migration with logic has a test. | `packages/sanity-studio/CLAUDE.md:99` | ticket: #4000 |
 | R57 | Both studios' `structure.ts` are identical and their `sanity.config.ts` stay in step. | `apps/studio-staging/CLAUDE.md:29`, `apps/studio/CLAUDE.md:84`, `packages/sanity-studio/CLAUDE.md:47` | ticket: #4000 |
-| R58 | A `readOnly` field has a named writer. | `.claude/CLAUDE.md:54`, `docs/domain-reference.md:156` | ticket: #3972 |
+| R58 | A `readOnly` field has a named writer. | `.claude/CLAUDE.md:54`, `docs/domain-reference.md:156` | check: scripts/check-code-rules.test.mjs::every read-only field of the schemas is named by a writer |
 | R59 | Every editor-authored document type has a guide entry. | `packages/sanity-studio/CLAUDE.md:127` | ticket: #4000 |
 | R60 | A document type declares groups with exactly one `default: true`. | `packages/sanity-schemas/CLAUDE.md:76`, `packages/sanity-studio/CLAUDE.md:120` | ticket: #4000 |
 | R61 | A glossary term has its section in the domain reference, or links to a parent section. | `docs/agents/domain.md:31`, `GLOSSARY.md:5` | ticket: #4009 |
@@ -170,28 +170,28 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R140 | A Sanity read goes through `fetchGroq`, never `sanityClient.fetch` directly. | `.claude/skills/kcvv-stack/SKILL.md:24` | ticket: #4006 |
 | R141 | A test never mocks a module this repo owns; only third-party edges (npm packages, the network) are faked. | `.claude/commands/tdd.md:30` | check: kcvv/no-mock-own-module |
 | R142 | `apps/api/src/psd/job-alert.ts` never imports `apps/api/src/psd/incident.ts` or `apps/api/src/psd/gate.ts`. | `apps/api/CLAUDE.md:265` | check: depcruise/api-job-alert-not-to-incident-or-gate |
-| R143 | `bg-manila` appears once per page, on an index page only. | `apps/web/DESIGN.md:208`, `apps/web/DESIGN.md:237`, `docs/research/decision-sheet.md:734` | ticket: #3972 |
-| R144 | `<html>` and `<body>` both carry `overflow-x-clip`, never `overflow-x-hidden`. | `apps/web/DESIGN.md:378` | ticket: #3972 |
-| R145 | An artefact never takes an accessible name: `<JerseyShirt>`, `<SubjectAvatar>`, `<SubjectAvatarCluster>` have no `aria-label`/`alt` prop. | `apps/web/DESIGN.md:581`, `apps/web/DESIGN.md:629`, `docs/design/mockups/phase-3-a-tier-c-figures/jerseyshirt-locked.md:59` | ticket: #3972 |
-| R146 | No new typeface: Freight (Typekit) and IBM Plex Mono are the whole set. | `apps/web/DESIGN.md:623`, `apps/web/PRODUCT.md:73` | ticket: #3972 |
-| R147 | A value printed in a Foundation MDX page (hex, shadow offset, degree, px width) equals the token in `apps/web/src/app/globals.css`. | `apps/web/src/stories/foundation/Overview.mdx:14`, `apps/web/src/stories/foundation/Overview.mdx:29`, `apps/web/src/stories/foundation/Colors.mdx:34` | ticket: #3972 |
-| R148 | The fixture pool matches its manifest: every .webp on disk is a manifest entry and the reverse; the only other image is `apps/web/test/fixtures/images/jeugdbestuur-group.jpg`. | `apps/web/test/fixtures/images/README.md:52`, `apps/web/test/fixtures/images/README.md:100` | ticket: #3972 |
+| R143 | `bg-manila` appears once per page, on an index page only. | `apps/web/DESIGN.md:208`, `apps/web/DESIGN.md:237`, `docs/research/decision-sheet.md:734` | check: apps/web/test/design/design-rules.test.ts::bg-manila is used once, on one index page (R143) |
+| R144 | `<html>` and `<body>` both carry `overflow-x-clip`, never `overflow-x-hidden`. | `apps/web/DESIGN.md:378` | check: apps/web/test/design/design-rules.test.ts::html and body both carry overflow-x-clip, never overflow-x-hidden (R144) |
+| R145 | An artefact never takes an accessible name: `<JerseyShirt>`, `<SubjectAvatar>`, `<SubjectAvatarCluster>` have no `aria-label`/`alt` prop. | `apps/web/DESIGN.md:581`, `apps/web/DESIGN.md:629`, `docs/design/mockups/phase-3-a-tier-c-figures/jerseyshirt-locked.md:59` | check: apps/web/test/design/design-rules.test.ts::no artefact takes an accessible name (R145) |
+| R146 | No new typeface: Freight (Typekit) and IBM Plex Mono are the whole set. | `apps/web/DESIGN.md:623`, `apps/web/PRODUCT.md:73` | check: apps/web/test/design/design-rules.test.ts::Freight (Typekit) and IBM Plex Mono are the whole typeface set (R146) |
+| R147 | A value printed in a Foundation MDX page (hex, shadow offset, degree, px width) equals the token in `apps/web/src/app/globals.css`. | `apps/web/src/stories/foundation/Overview.mdx:14`, `apps/web/src/stories/foundation/Overview.mdx:29`, `apps/web/src/stories/foundation/Colors.mdx:34` | check: apps/web/test/design/design-rules.test.ts::a value printed in a Foundation MDX page equals the token in globals.css (R147) |
+| R148 | The fixture pool matches its manifest: every .webp on disk is a manifest entry and the reverse; the only other image is `apps/web/test/fixtures/images/jeugdbestuur-group.jpg`. | `apps/web/test/fixtures/images/README.md:52`, `apps/web/test/fixtures/images/README.md:100` | check: apps/web/test/vr/story-source-rules.test.ts::the fixture pool equals its manifest, and holds one other image (R148) |
 | R149 | In `.design-sync/config.json`, `tsconfig` and `cssEntry` are bare file names (resolved against `.design-sync`), never `.design-sync/...` paths. | `.design-sync/NOTES.md:45`, `.design-sync/NOTES.md:78` | ticket: #3973 |
-| R150 | A committed VR baseline is named `<story-id>--<viewport>.png`, viewport one of mobile/tablet/desktop, and nothing else lives in `__snapshots__/`. | `apps/web/test/vr/README.md:3` | ticket: #3972 |
+| R150 | A committed VR baseline is named `<story-id>--<viewport>.png`, viewport one of mobile/tablet/desktop, and nothing else lives in `__snapshots__/`. | `apps/web/test/vr/README.md:3` | check: apps/web/test/vr/story-source-rules.test.ts::every committed VR baseline is named story-id--viewport.png and nothing else lives there (R150) |
 | R151 | A pull request that touches the fixture pool lists every chosen image (shape, slug, source `_id`) in its body. | `apps/web/test/fixtures/images/README.md:105` | ticket: #4009 |
-| R152 | A route segment is lowercase `kebab-case`. | `docs/domain-reference.md:721` | ticket: #3972 |
-| R153 | `app/[shortLink]` is the only top-level dynamic segment. | `docs/domain-reference.md:451` | ticket: #3972 |
-| R154 | The membership draft never holds the Turnstile token or the honeypot. | `docs/domain-reference.md:495` | ticket: #3972 |
+| R152 | A route segment is lowercase `kebab-case`. | `docs/domain-reference.md:721` | check: apps/web/src/app/__tests__/route-rules.test.ts::every route segment is lowercase kebab-case (R152) |
+| R153 | `app/[shortLink]` is the only top-level dynamic segment. | `docs/domain-reference.md:451` | check: apps/web/src/app/__tests__/route-rules.test.ts::app/[shortLink] is the only top-level dynamic segment (R153) |
+| R154 | The membership draft never holds the Turnstile token or the honeypot. | `docs/domain-reference.md:495` | check: apps/web/test/design/membership-draft.test.ts::the draft type and its empty value hold neither the Turnstile token nor the honeypot (R154) |
 | R155 | The PSD-to-Sanity sync writes PSD-owned fields only, never an editorial field. | `docs/domain-reference.md:665` | ticket: #4009 |
 | R156 | At most 50 taxonomy params are registered GA4 dimensions (every entry without `registered: false` gets minted). | `docs/analytics-ga4-setup.md:121`, `docs/analytics-ga4-setup.md:150` | check: apps/web/test/scripts/analytics-taxonomy.test.ts::registered params plus server-sent dimensions stay within GA4's 50 dimension cap |
 | R157 | Every parameter key a `trackEvent` call pushes is listed in taxonomy `params` (a key that is not listed is dropped by the GTM tag). | `docs/analytics-ga4-setup.md:121`, `docs/analytics-ga4-setup.md:436` | ticket: #4009 |
 | R158 | Every event name and parameter the GA4 guide names exists in the code or the taxonomy, and its dimension label equals the taxonomy `displayName`. | `docs/analytics-ga4-setup.md:155`, `docs/analytics-ga4-setup.md:779` | ticket: #4009 |
 | R159 | A `file.tsx:line` reference in a doc points at the line that holds what it names. | `docs/analytics-ga4-setup.md:422`, `docs/analytics-ga4-setup.md:425` | ticket: #4009 |
-| R160 | A taxonomy `parameterName` is snake_case (`^[a-z][a-z0-9_]*$`). | `docs/analytics-ga4-setup.md:195` | ticket: #3972 |
+| R160 | A taxonomy `parameterName` is snake_case (`^[a-z][a-z0-9_]*$`). | `docs/analytics-ga4-setup.md:195` | check: apps/web/test/scripts/analytics-taxonomy.test.ts::every parameterName of the taxonomy is snake_case (R160) |
 | R161 | Never bare `pnpm --filter <pkg> deploy`; always `run deploy`. | `apps/studio/README.md:24`, `apps/studio-staging/README.md:23`, `apps/api/README.md:30`, `README.md:153` | ticket: #3973 |
-| R162 | Every `draftAwareClient` call has its reason in a comment next to it. | `scripts/sanity-ops/README.md:30` | ticket: #3972 |
-| R163 | An ops script that writes to Sanity is a dry run unless `--execute`, defaults to dataset `staging`, and refuses `production` without its `CONFIRM_PRODUCTION_*=yes`. | `scripts/sanity-ops/README.md:14`, `scripts/sanity-ops/README.md:26` | ticket: #3972 |
-| R164 | A GROQ query never filters straight after a dereference (`[]->[…]`); it returns the whole array. | `apps/api/README.md:158` | ticket: #3972 |
+| R162 | Every `draftAwareClient` call has its reason in a comment next to it. | `scripts/sanity-ops/README.md:30` | check: scripts/sanity-ops/src/ops-rules.test.ts::every draftAwareClient call has its reason in a comment next to it (R162) |
+| R163 | An ops script that writes to Sanity is a dry run unless `--execute`, defaults to dataset `staging`, and refuses `production` without its `CONFIRM_PRODUCTION_*=yes`. | `scripts/sanity-ops/README.md:14`, `scripts/sanity-ops/README.md:26` | check: scripts/sanity-ops/src/ops-rules.test.ts::every script that writes is a dry run unless --execute, defaults to staging and refuses production without CONFIRM_PRODUCTION_*=yes (R163) |
+| R164 | A GROQ query never filters straight after a dereference (`[]->[…]`); it returns the whole array. | `apps/api/README.md:158` | check: scripts/check-code-rules.test.mjs::no GROQ string of the repo filters after a dereference |
 | R165 | `docs/prd/` holds only its README and `archive/`: a new PRD is a GitHub issue. | `docs/prd/README.md:3` | ticket: #3973 |
 | R166 | A research document marked frozen is not revised (the flake ledger is the one live file). | `docs/research/README.md:133`, `docs/research/README.md:142`, `docs/research/README.md:155` | ticket: #3973 |
 | R167 | A README or SECURITY file outside `docs/` names only paths and package scripts that exist. | `README.md:126`, `apps/api/README.md:26` | ticket: #3973 |
@@ -201,9 +201,9 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R171 | The BFF secret env var is never `NEXT_PUBLIC_`. | `apps/api/CLAUDE.md:134` | ticket: #3973 |
 | R172 | `sanity migration run` always gets `--dataset`. | `apps/studio/CLAUDE.md:61`, `apps/studio-staging/CLAUDE.md:49` | ticket: #3973 |
 | R173 | The schema package has one file per document or object type. | `packages/sanity-schemas/CLAUDE.md:13` | ticket: #4000 |
-| R174 | Every schema, validator and preview file is exported by name from the schema barrel, and every schema is in `schemaTypes`. | `packages/sanity-schemas/CLAUDE.md:129`, `packages/sanity-schemas/CLAUDE.md:57`, `packages/sanity-schemas/CLAUDE.md:136` | ticket: #3972 |
-| R175 | A launcher card's `ui.description` is at most 100 characters and its `ui.icon` is a kebab-case name string. | `packages/sanity-studio/CLAUDE.md:59`, `packages/sanity-studio/CLAUDE.md:63` | ticket: #3972 |
-| R176 | A structure fragment file exports a single named function. | `packages/sanity-studio/CLAUDE.md:85` | ticket: #3972 |
+| R174 | Every schema, validator and preview file is exported by name from the schema barrel, and every schema is in `schemaTypes`. | `packages/sanity-schemas/CLAUDE.md:129`, `packages/sanity-schemas/CLAUDE.md:57`, `packages/sanity-schemas/CLAUDE.md:136` | check: scripts/check-code-rules.test.mjs::every schema, validator and preview file of the package is in the barrel |
+| R175 | A launcher card's `ui.description` is at most 100 characters and its `ui.icon` is a kebab-case name string. | `packages/sanity-studio/CLAUDE.md:59`, `packages/sanity-studio/CLAUDE.md:63` | check: packages/sanity-studio/src/prose-rules.test.ts::every launcher card has a description of at most 100 characters and a kebab-case icon (R175) |
+| R176 | A structure fragment file exports a single named function. | `packages/sanity-studio/CLAUDE.md:85` | check: packages/sanity-studio/src/prose-rules.test.ts::every structure fragment file exports a single named function (R176) |
 | R177 | Every HTTP error class has a runtime `HttpApiSchema.getStatusError` assertion. | `packages/api-contract/CLAUDE.md:48` | ticket: #3977 |
 | R178 | A commit body line never starts with `#`. | `.claude/CLAUDE.md:32` | ticket: #4009 |
 | R179 | An issue branch is `feat/issue-<N>` (the worktree script makes it). `research/<name>` and `prototype/<name>` are never merged. Bots use their own prefix. | parent `CLAUDE.md:13` | ticket: #3973 |
@@ -212,11 +212,11 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R182 | A design-system story file has title `UI/<Name>`, the `autodocs` tag and one story per variant. A `Playground` is allowed, not required. | `apps/web/CLAUDE.md:28` | dropped: #3959 R182 (a `Playground` story is allowed, not required) |
 | R183 | A design-system component has a `<Name>.test.tsx`. | `apps/web/CLAUDE.md:101` | ticket: #4007 |
 | R184 | A subject read's `.pipe(Effect.orDie)` carries a one-line comment saying why. | `apps/web/CLAUDE.md:122` | ticket: #3977 |
-| R185 | A segment that awaits `searchParams` exports no `revalidate`. | `apps/web/CLAUDE.md:129` | ticket: #3972 |
+| R185 | A segment that awaits `searchParams` exports no `revalidate`. | `apps/web/CLAUDE.md:129` | check: apps/web/src/app/__tests__/route-rules.test.ts::no page that awaits searchParams exports revalidate, nor its layout (R185) |
 | R186 | `apps/web/vercel.json`'s `buildCommand` keeps `--force`. | `apps/web/CLAUDE.md:150` | ticket: #3973 |
 | R187 | Every `UI/*`, `Foundation/*`, `Layout/*` and `Features/*` story file carries `vr`, unless it is on the exception list with a written reason. `Pages/*` is free. | `docs/agents/testing-ops.md:637`, `docs/plans/2026-04-27-redesign-master-design.md:595` | ticket: #4007 |
-| R188 | No `Pages/*` story carries the `vr` tag. | `apps/web/CLAUDE.md:208`, `docs/agents/testing-ops.md:979`, `docs/prd/archive/2026/visual-regression-testing.md:304` | ticket: #3972 |
-| R189 | A story that uses `armColdLoadHash` carries `tags: ["!autodocs"]`. | `docs/agents/testing-ops.md:1019` | ticket: #3972 |
+| R188 | No `Pages/*` story carries the `vr` tag. | `apps/web/CLAUDE.md:208`, `docs/agents/testing-ops.md:979`, `docs/prd/archive/2026/visual-regression-testing.md:304` | check: apps/web/test/vr/story-source-rules.test.ts::no Pages/ story carries the vr tag (R188) |
+| R189 | A story that uses `armColdLoadHash` carries `tags: ["!autodocs"]`. | `docs/agents/testing-ops.md:1019` | check: apps/web/test/vr/story-source-rules.test.ts::every story that uses armColdLoadHash carries "!autodocs" (R189) |
 | R190 | `apps/web/docker-compose.vr.yml` keeps `platform: linux/amd64` and `NODE_OPTIONS=--max-old-space-size=4096`. | `docs/agents/testing-ops.md:335`, `docs/agents/testing-ops.md:960` | ticket: #3973 |
 | R191 | Docs never restate the Playwright version number. | `docs/agents/testing-ops.md:226` | ticket: #3973 |
 | R192 | `.github/workflows/e2e.yml` triggers on pull requests only and pins `NEXT_PUBLIC_SANITY_DATASET: staging`. | `docs/agents/testing-ops.md:229`, `docs/agents/testing-ops.md:111` | ticket: #3973 |
@@ -228,8 +228,8 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R198 | An entry has an `_Avoid_:` line only when a competing word exists. | `docs/agents/domain.md:31` | dropped: #3959 R198 (an `_Avoid_:` line only when a competing word exists) |
 | R199 | Staging keeps `crons = []`: no scheduled job on the staging worker. | `docs/agents/api-ops.md:100`, `docs/agents/api-ops.md:110`, `apps/api/CLAUDE.md:187` | ticket: #3973 |
 | R200 | `SYNC_MANUAL_RUN` is never set in `apps/api/wrangler.toml` (only through `wrangler dev --var` in `scripts/trigger-psd-sync.sh`). | `docs/agents/api-ops.md:68` | ticket: #3973 |
-| R201 | A page that renders on demand from a PSD id sits under a path the firewall rule matches (`^/(tegenstander\|wedstrijd)/`). | `docs/agents/vercel-firewall.md:3`, `docs/agents/vercel-firewall.md:15` | ticket: #3972 |
-| R202 | `vr: { disable: true }` goes on one story export, never on a story file's meta. | `docs/agents/phase-history.md:221`, `docs/prd/archive/2026/visual-regression-testing.md:526` | ticket: #3972 |
+| R201 | A page that renders on demand from a PSD id sits under a path the firewall rule matches (`^/(tegenstander\|wedstrijd)/`). | `docs/agents/vercel-firewall.md:3`, `docs/agents/vercel-firewall.md:15` | check: apps/web/src/app/__tests__/route-rules.test.ts::every page rendered from a PSD id sits under the firewall rule (R201) |
+| R202 | `vr: { disable: true }` goes on one story export, never on a story file's meta. | `docs/agents/phase-history.md:221`, `docs/prd/archive/2026/visual-regression-testing.md:526` | check: apps/web/test/vr/story-source-rules.test.ts::vr disable is never on a story file's meta (R202) |
 | R203 | `pnpm-lock.yaml` stays at `lockfileVersion: '9.0'` (Homebrew's pnpm 8 rewrites it to v6). | `docs/agents/ralph.md:45`, `docs/agents/ralph.md:37` | ticket: #3973 |
 | R204 | An agent never runs `pkill`, and never kills or reuses a server on port 3000. | `docs/agents/ralph.md:59`, `docs/agents/ralph.md:60` | ticket: #4009 |
 | R205 | An agent never runs a content migration against a dataset; Kevin does. | `docs/agents/ralph.md:81`, `docs/agents/ralph.md:125` | ticket: #4009 |
@@ -249,7 +249,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R219 | The club motto is never "meer dan een club" or a variant of it. | `apps/web/PRODUCT.md:70`, `docs/plans/2026-04-27-redesign-master-design.md:779`, `docs/design/mockups/phase-6-team/enrolment-cta-locked.md:64` | check: kcvv/no-retired-motto |
 | R220 | `✦` belongs to `<QASectionDivider>` and to the `✦ SLIM` postmark of the search answer card. | `docs/design/mockups/phase-3-a-tier-c-figures/qasectiondivider-locked.md:32` | check: kcvv/no-stray-sparkle |
 | R221 | The `/jeugd` page carries no sponsor placement. | `docs/design/mockups/phase-7-jeugd/7j0-data-reality-locked.md:38` | check: kcvv/no-jeugd-sponsor-import |
-| R222 | There is no player index page: players are reached through team pages. | `docs/research/decision-sheet.md:838` | ticket: #3972 |
+| R222 | There is no player index page: players are reached through team pages. | `docs/research/decision-sheet.md:838` | check: apps/web/src/app/__tests__/route-rules.test.ts::there is no player index page (R222) |
 | R223 | Merged into R187 (one rule, #3959). | `docs/prd/archive/2026/visual-regression-testing.md:290` | ticket: #4007 |
-| R224 | The jersey torso path is drawn once: every jersey illustration imports it from the shared paths module. | `docs/design/mockups/phase-3-a-tier-c-figures/jerseyshirt-locked.md:48` | ticket: #3972 |
-| R225 | No 3-D: no `three` or `@react-three` dependency, and `d3-org-chart` stays retired. | `docs/design/mockups/phase-7-organigram/7o3-explorer-locked.md:22` | ticket: #3972 |
+| R224 | The jersey torso path is drawn once: every jersey illustration imports it from the shared paths module. | `docs/design/mockups/phase-3-a-tier-c-figures/jerseyshirt-locked.md:48` | check: apps/web/test/design/design-rules.test.ts::the jersey torso path is drawn once and every jersey imports it (R224) |
+| R225 | No 3-D: no `three` or `@react-three` dependency, and `d3-org-chart` stays retired. | `docs/design/mockups/phase-7-organigram/7o3-explorer-locked.md:22` | check: scripts/check-code-rules.test.mjs::no manifest, workspace file or import of the repo names them |

@@ -70,7 +70,7 @@ Amateur clubs at this level either run a template site or live entirely on Faceb
 - **Motto:** "Er is maar 1 plezante compagnie" — the club's only tagline. Never "meer dan een club" or any invented variant (lint rule `kcvv/no-retired-motto`).
 - **Club colours:** green and white.
 - **Voice:** Dutch, plain, club-insider warmth without corporate polish. Never fabricate club history, honours, quotes, testimonials or magazine/edition chrome.
-- **Typography is fixed:** Freight Sans Pro (body), Freight Display / Freight Big Pro (headings), IBM Plex Mono. No new typefaces.
+- **Typography is fixed:** Freight Sans Pro (body), Freight Display / Freight Big Pro (headings), IBM Plex Mono. No new typefaces (`apps/web/test/design/design-rules.test.ts` holds it, R146).
 - **Icons:** Phosphor Fill, via the single icon source. No emoji in UI.
 - **Sponsor treatment:** three tiers — main, second, regular. Sponsor logos are the only imagery rendered greyscale-to-colour-on-hover; every other photograph stays in colour, except the facts of a past event card, greyscaled by lock (`docs/design/mockups/go-live-art3-event-hero-strip/locked.md`). Exception: on `/sponsors`, where the logos are the content rather than the tail, every logo renders in colour at rest, at every tier — the wall (homepage + team pages) is unaffected (#2511/#2655).
 

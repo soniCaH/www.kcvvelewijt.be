@@ -24,7 +24,7 @@ SANITY_DATASET=staging pnpm --filter @kcvv/sanity-ops board:audit
 SANITY_DATASET=staging pnpm --filter @kcvv/sanity-ops exec tsx src/board-cleanup/query-psd-staff.ts
 ```
 
-`SANITY_DATASET` defaults to `staging`. Auth: `SANITY_API_TOKEN` (write
+`SANITY_DATASET` defaults to `staging`. A script that writes is a dry run unless `--execute` and refuses `production` without its `CONFIRM_PRODUCTION_*=yes`; `src/ops-rules.test.ts` fails a script folder that writes without those guards or without the shared client (R163), and a `draftAwareClient` call with no comment on its line or directly above its statement (R162). Auth: `SANITY_API_TOKEN` (write
 token) or a logged-in `~/.config/sanity/config.json`.
 
 A new script goes in its own folder under `src/` and imports `client` (or,

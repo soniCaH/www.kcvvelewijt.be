@@ -645,7 +645,8 @@ Foundation docs are authored as plain MDX under `src/stories/foundation/<Name>.m
 and register **directly as native Docs pages** via an explicit
 `<Meta title="Foundation/<Name>" />` at the top of each file (import `Meta` from
 `@storybook/addon-docs/blocks`). There are **no `.stories.tsx` wrappers** — to add
-a new Foundation page, add a single `.mdx` with its `<Meta>` block.
+a new Foundation page, add a single `.mdx` with its `<Meta>` block. `apps/web/test/vr/story-source-rules.test.ts` fails a
+Foundation `.mdx` with no `<Meta title>` and a story file that wraps one (R45).
 
 These docs are **not** visual-regression tested: `@storybook/test-runner` skips
 `type === "docs"` entries, and Foundation pages are documentation rather than
@@ -725,12 +726,12 @@ layout reflows, gradient breaks) produce >0.05% diffs and trip the gate reliably
 
 ### Per-story escape hatch
 
-A story can opt out of VR via its meta:
+A story can opt out of VR on its own export. Never on the file's meta: that
+disables every story in the file, and `apps/web/test/vr/story-source-rules.test.ts`
+fails it (R202).
 
 ```typescript
-export default {
-  title: "UI/SomeComponent",
-  component: SomeComponent,
+export const SomeStory: Story = {
   parameters: {
     // vr.disable: <one-line reason this story cannot be made deterministic>
     // Repro: <minimal steps that reproduce the non-determinism>
@@ -976,7 +977,7 @@ The workspace table in `.claude/CLAUDE.md` names each workspace's test layers. W
 
 ### `apps/web`: Storybook visual regression
 
-`test-storybook` (`apps/web/package.json`'s `vr:run`) visits every story now, sharded 3 ways by story-file basename (`.storybook/stable-shard-sequencer.mjs`, #3275 — Jest's default hashed the random per-process temp dir, so each shard took a random third and ~61 of 209 files ran nowhere; `VR — Gate` and the baseline bot now fail unless every story was visited, via `apps/web/scripts/vr-coverage.mjs`) — no `--includeTags`/`--excludeTags` filter decides which stories get VISITED any more (#3188, review round 2). `.storybook/test-runner.ts`'s `postVisit` decides per story whether to screenshot: only when the story's combined tags include `vr` and exclude `vr-skip` (184 of 209 story files carry `vr`). Every other story — the 21 `Pages/*` files (carry no `vr` tag, consistent with `apps/web/CLAUDE.md`'s "not VR-tested" note) and any other component whose story was never tagged `vr` — still gets its accessibility check (see "`apps/web`: accessibility" below), just no screenshot and no baseline. Runtime geometry (`play`) moved to Storybook's own `play` exports, run by `@storybook/addon-vitest` (`pnpm test:storybook`, `apps/web/vitest.storybook.config.ts`) — [#3146](https://github.com/soniCaH/www.kcvvelewijt.be/issues/3146) is done; `scroll-arrows.spec.ts`/`section-nav.spec.ts` no longer exist.
+`test-storybook` (`apps/web/package.json`'s `vr:run`) visits every story now, sharded 3 ways by story-file basename (`.storybook/stable-shard-sequencer.mjs`, #3275 — Jest's default hashed the random per-process temp dir, so each shard took a random third and ~61 of 209 files ran nowhere; `VR — Gate` and the baseline bot now fail unless every story was visited, via `apps/web/scripts/vr-coverage.mjs`) — no `--includeTags`/`--excludeTags` filter decides which stories get VISITED any more (#3188, review round 2). `.storybook/test-runner.ts`'s `postVisit` decides per story whether to screenshot: only when the story's combined tags include `vr` and exclude `vr-skip` (184 of 209 story files carry `vr`). Every other story — the 21 `Pages/*` files (carry no `vr` tag, consistent with `apps/web/CLAUDE.md`'s "not VR-tested" note; `apps/web/test/vr/story-source-rules.test.ts` fails one that does, R188) and any other component whose story was never tagged `vr` — still gets its accessibility check (see "`apps/web`: accessibility" below), just no screenshot and no baseline. Runtime geometry (`play`) moved to Storybook's own `play` exports, run by `@storybook/addon-vitest` (`pnpm test:storybook`, `apps/web/vitest.storybook.config.ts`) — [#3146](https://github.com/soniCaH/www.kcvvelewijt.be/issues/3146) is done; `scroll-arrows.spec.ts`/`section-nav.spec.ts` no longer exist.
 
 ### `apps/web`: accessibility
 
@@ -1042,4 +1043,4 @@ Moved from `apps/web/CLAUDE.md` (#3716). The layer model and the two-runners rul
 - Three story files (`JeugdLanding.loading.stories.tsx`, `TeamsLanding.loading.stories.tsx`, `NewsListingClient.stories.tsx`) used to fail to even **import** under this project — `ReferenceError: __dirname is not defined`, thrown while loading `next/server`'s `userAgent()` transitively via `src/lib/effect/runtime.ts` (each imported a route's `loading.tsx`, which imported data constants straight from its sibling `page.tsx`). #3188 decoupled `loading.tsx` from `page.tsx` (a standalone `copy.ts`) for an unrelated reason (the same crash, but under Storybook's Vite build) and closed this import-time gap too — all three now import and run cleanly, so `vitest.storybook.config.ts` no longer excludes them.
 - addon-vitest's own default `runConfig` runs axe (`@storybook/addon-a11y`) against every story, standalone-CLI or not — there is no public plugin option to turn it off, but Vitest's own `test.provide`/`inject` lets a Node-side config value reach the browser test context under the SAME key the (UI-panel-only) provider would use, which `vitest.storybook.config.ts` uses to force it off for this run without touching `.storybook/preview.ts` or the interactive a11y panel. Measured 2026-09-25: 48.3s → 37.7s for the full run with it off.
 - A synchronous "no arrow" / absence query right after mount can read a fixture before a late webfont-swap or coalesced `ResizeObserver` remeasure has run — `await settle(window)` (`test/storybook/settle.ts`, aliased as `@test-storybook/settle`) waits both out before asserting an absence.
-- A cold-load fixture that needs `window.location.hash` set BEFORE mount cannot assign it inside a decorator's render body — the React Compiler ESLint rule (`react-hooks/immutability`) correctly rejects a component modifying a value outside itself. Use a `loaders` entry instead (`test/storybook/coldLoadHash.ts`'s `armColdLoadHash`, `@test-storybook/coldLoadHash`) — loaders run before mount too, but they are not a component render function. Pair it with `tags: ["!autodocs"]` on the story: the docs page renders every story's `loaders`/decorators on one shared page without ever running `play`, and this mutates the shared `location.hash` as a side effect of merely being displayed — `!autodocs` keeps it out of that page entirely, which is also why `play` (not an unmount effect) is where the reset belongs: with `!autodocs` in place, `play` is the only context this story's loader ever runs in.
+- A cold-load fixture that needs `window.location.hash` set BEFORE mount cannot assign it inside a decorator's render body — the React Compiler ESLint rule (`react-hooks/immutability`) correctly rejects a component modifying a value outside itself. Use a `loaders` entry instead (`test/storybook/coldLoadHash.ts`'s `armColdLoadHash`, `@test-storybook/coldLoadHash`) — loaders run before mount too, but they are not a component render function. Pair it with `tags: ["!autodocs"]` on the story (`apps/web/test/vr/story-source-rules.test.ts` fails a story that calls it without, R189): the docs page renders every story's `loaders`/decorators on one shared page without ever running `play`, and this mutates the shared `location.hash` as a side effect of merely being displayed — `!autodocs` keeps it out of that page entirely, which is also why `play` (not an unmount effect) is where the reset belongs: with `!autodocs` in place, `play` is the only context this story's loader ever runs in.

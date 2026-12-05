@@ -101,6 +101,7 @@ A hand-placed `.jpg` sits outside the synced pool (sync only cleans up
 `.webp`): `jeugdbestuur-group.jpg` is the real Jeugdbestuur group photo
 (asset `image-d259bb23fd369ff6306102c664fe7da675fb9730-5385x3583-jpg`,
 900px) so the `/club` hub story shows the photo that ships.
+`apps/web/test/vr/story-source-rules.test.ts` fails a `.webp` that is not in the manifest, a manifest entry with no file, and any other image (R148).
 
 Each PR that touches the fixture pool must list every chosen image in
 the PR body (shape + slug + source `_id`) so the club owner can sign

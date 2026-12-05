@@ -119,6 +119,8 @@ const main = async () => {
       `*[_id == $draft || (_id in path("versions.**") && string::split(_id, ".")[2] == $id)]._id`,
       { draft: `drafts.${DOWNLOADS_ID}`, id: DOWNLOADS_ID },
     );
+  // Draft-aware on purpose: a draft or a version of the page, or a page that
+  // already holds the slug, would be published over this write.
   const holders = doPage
     ? await draftAwareClient.fetch<string[]>(
         `*[_type == "page" && (_id == $id || _id == $draft || slug.current == $slug || (_id in path("versions.**") && string::split(_id, ".")[2] == $id))]._id`,
@@ -144,6 +146,8 @@ const main = async () => {
   const page = buildPage(
     Object.fromEntries(files.map((f) => [f.doc.key, assetIdFor(f.sha1)])),
   );
+  // `perspective: "raw"` on purpose (`draftAwareClient`): a draft of this page
+  // would be published over the write below, so the decision must see it.
   const existing = await draftAwareClient.fetch<Record<string, unknown> | null>(
     `*[_id == $id][0]{ _id, _type, title, slug, metaDescription, body, closingCta }`,
     { id: PAGE_ID },
