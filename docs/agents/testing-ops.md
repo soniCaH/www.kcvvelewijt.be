@@ -1016,7 +1016,7 @@ The monorepo holds two Vitest majors at once, one per workspace group:
 | **5** (5.1.x, with `@vitest/browser`, `@vitest/browser-playwright`, `@vitest/coverage-v8`, `@vitest/ui`) | `apps/web`, `packages/api-contract`                        | Moved together with Storybook 11 in `apps/web`: Storybook 10.x fails 32 story files on Vitest 5 (#3955).                                                       |
 | **4** (4.1.x)                                                                                            | `apps/api`, `packages/sanity-studio`, `scripts/sanity-ops` | `@cloudflare/vitest-plugin` (the real-workerd pool in `apps/api`) accepts only `vitest ^4.1.0`; the other two stay beside it until they have a reason to move. |
 
-`@effect/vitest` is in neither group yet; it needs Effect 4 (#3977). A new workspace takes the major of the group it joins. Two traps came with Vitest 5:
+`@effect/vitest` is in neither group yet; it needs Effect 4, which is in since #3976, and the Effect brake PR adds it (#3977). A new workspace takes the major of the group it joins. Two traps came with Vitest 5:
 
 - `@vitest/browser` 5 merges its own `toHaveTextContent(text?: string | number)` into every `Assertion`, which hides the `RegExp` form that `@testing-library/jest-dom` types. `apps/web/tests/vitest-matchers.d.ts` adds one overload with all three forms. Do not cast at the call site.
 - Storybook 11's framework alias for `react` is applied after `resolve.alias`, so `vitest.storybook.config.ts` adds the `react/compiler-runtime` alias from a plugin with `enforce: "post"` (see the gotchas below).

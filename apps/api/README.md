@@ -1,8 +1,16 @@
 # @kcvv/api — KCVV BFF (Cloudflare Worker)
 
-Effect-based BFF that proxies ProSoccerData (PSD) API calls with Cloudflare KV caching, implementing `PsdApi` from `@kcvv/api-contract`.
+Effect 4 BFF (`effect`, with `effect/http` and `effect/http-api` in place of `@effect/platform`) that proxies ProSoccerData (PSD) API calls with Cloudflare KV caching, implementing `PsdApi` from `@kcvv/api-contract`.
 
 See [`CLAUDE.md`](./CLAUDE.md) for architecture details, cache key table, and PSD schema rules.
+
+## What a caller sees (Effect 4)
+
+- A request the contract refuses (a path id that is not a whole number, an out-of-range query value, a body that does not decode) gets an **empty 400**. Effect 3 sent a JSON body with the reasons.
+- A POST that is not JSON gets a **415** (Effect 3: 400).
+- `null` for an optional field reads as **absent** (Effect 3 refused it).
+
+`src/handlers/tests/refused-requests.test.ts` pins each. Detail and the rest of the Effect 4 rules: `CLAUDE.md` → "Effect 4 (#3976)".
 
 ## Local development
 

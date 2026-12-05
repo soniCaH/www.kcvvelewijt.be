@@ -37,7 +37,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R07 | No `as unknown as` cast in story args. | `apps/web/CLAUDE.md:43` | ticket: #4007 |
 | R08 | A story title starts with `Foundation/`, `UI/`, `Features/<Domain>/`, `Layout/` or `Pages/`. | `apps/web/CLAUDE.md:49`, `apps/web/CLAUDE.md:59` | check: kcvv/story-title-group |
 | R09 | Never wrap `runPromise` in `try/catch` in a Server Component (two named exceptions). | `apps/web/CLAUDE.md:125` | ticket: #3977 |
-| R10 | Never a bare per-fetch `Effect.catchAll(() => Effect.succeed([]))`. | `apps/web/CLAUDE.md:127`, `docs/agents/code-patterns.md:17` | ticket: #3977 |
+| R10 | Never a bare per-fetch `Effect.catch(() => Effect.succeed([]))`. | `apps/web/CLAUDE.md:127`, `docs/agents/code-patterns.md:17` | ticket: #3977 |
 | R11 | No web-side data cache in front of a BFF read. | `apps/web/CLAUDE.md:128` | check: kcvv/no-unstable-cache |
 | R12 | A PSD id from a URL goes through `parsePsdId`, never `parseInt`. | `apps/web/CLAUDE.md:137` | check: kcvv/no-parse-int |
 | R13 | One function decides `kind`: `matchRowKind()`. Code that holds a raw match calls it; code that holds a view-model reads `.kind`. | `apps/web/CLAUDE.md:134`, `docs/domain-reference.md:65` | check: kcvv/no-match-row-kind-import |

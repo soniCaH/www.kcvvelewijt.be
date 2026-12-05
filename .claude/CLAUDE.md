@@ -2,7 +2,7 @@
 
 ## Project
 
-Turborepo monorepo (pnpm). TypeScript strict, Effect, Tailwind v4.
+Turborepo monorepo (pnpm). TypeScript strict, Effect 4 (one `effect` package; HTTP from `effect/http` and `effect/http-api`, never `@effect/platform`; renames and traps: `.claude/skills/kcvv-stack/SKILL.md`), Tailwind v4.
 
 | App/Package         | Path                       | Host               | Test layers ([notes](../docs/agents/testing-ops.md#test-layers-per-workspace))                                 |
 | ------------------- | -------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
