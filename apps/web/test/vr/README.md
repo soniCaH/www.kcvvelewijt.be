@@ -2,7 +2,7 @@
 
 Baselines for `apps/web` Storybook stories are committed under
 `__snapshots__/` using the linear naming convention
-`<story-id>--<viewport>.png`.
+`<story-id>--<viewport>.png`. `story-source-rules.test.ts` here fails a baseline with another name, and anything else in `__snapshots__/` (R150).
 
 | Path                   | Committed | Purpose                                                |
 | ---------------------- | --------- | ------------------------------------------------------ |

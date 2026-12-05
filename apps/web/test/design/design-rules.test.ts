@@ -1,0 +1,774 @@
+/**
+ * Prose rules of `DESIGN.md` and the locked mock-ups that a script can hold
+ * (#3972: R143, R144, R145, R146, R147, R224). Each rule is a pure check over
+ * source text, tested twice: on an inline bad and good sample (the bad one is
+ * reported), and on the real tree (zero breaks, and the scan read at least one
+ * file). Source is read as text; the JSX tags by `jsx-tags.ts`.
+ *
+ * Gaps, one line each: R143 and R145 do not see a class or tag built from a
+ * variable; R146 does not read a font family set in a style prop; R147 reads
+ * only the printed forms named at `foundationClaims`.
+ */
+import { describe, expect, it } from "vitest";
+import { globSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { stripComments } from "../vr/story-source";
+import { jsxOpeningTags } from "./jsx-tags";
+
+const webDir = resolve(__dirname, "../..");
+const srcDir = resolve(webDir, "src");
+
+// ---------------------------------------------------------------------------
+// R143: `bg-manila` appears once per page, on an index page only.
+// ---------------------------------------------------------------------------
+
+/**
+ * Every source file that may carry the manila tint, with how many times. Each
+ * entry is on purpose: the tint chapters one long index page (DESIGN.md, The
+ * Manila Rule, #2614), so an entry is one index page's one band, and a second
+ * entry is a decision, not a drift.
+ */
+const MANILA_SITES: Record<string, number> = {
+  // `/inhoud`, the site contents: one band, on the one group that takes it.
+  "components/club/SiteContents/SiteContents.tsx": 1,
+};
+
+const MANILA_USE = /(?<![\w-])[a-z]+-manila(?![\w-])|--color-manila\b/gu;
+
+const manilaBreaks = (files: { path: string; code: string }[]): string[] => {
+  const counts = files
+    .map(({ path, code }) => ({
+      path,
+      count: stripComments(code).match(MANILA_USE)?.length ?? 0,
+    }))
+    .filter((f) => f.count > 0);
+  return [
+    ...counts
+      .filter(({ path }) => !(path in MANILA_SITES))
+      .map(({ path }) => `${path}: manila outside the allow list`),
+    ...Object.entries(MANILA_SITES)
+      .filter(
+        ([path, want]) =>
+          (counts.find((c) => c.path === path)?.count ?? 0) !== want,
+      )
+      .map(
+        ([path, want]) => `${path}: manila is not used exactly ${want} time`,
+      ),
+  ];
+};
+
+// ---------------------------------------------------------------------------
+// R144: `<html>` and `<body>` both carry `overflow-x-clip`, never `overflow-x-hidden`.
+// ---------------------------------------------------------------------------
+
+const rootOverflowBreaks = (code: string): string[] => {
+  const tags = jsxOpeningTags(code, ["html", "body"]);
+  return ["html", "body"].flatMap((name) => {
+    const tag = tags.find((t) => t.name === name);
+    if (!tag) return [`<${name}> not found`];
+    const tokens = tag.classNames;
+    return [
+      ...(tokens.includes("overflow-x-clip")
+        ? []
+        : [`<${name}> has no overflow-x-clip`]),
+      ...(tokens.includes("overflow-x-hidden")
+        ? [`<${name}> has overflow-x-hidden`]
+        : []),
+    ];
+  });
+};
+
+// ---------------------------------------------------------------------------
+// R145: an artefact never takes an accessible name.
+// ---------------------------------------------------------------------------
+
+const ARTEFACTS = ["JerseyShirt", "SubjectAvatar", "SubjectAvatarCluster"];
+const NAME_PROP = /^(?:aria-label|aria-labelledby|ariaLabel|alt|title)$/u;
+
+const artefactNameBreaks = (path: string, code: string): string[] => {
+  return jsxOpeningTags(code, ARTEFACTS).flatMap((tag) =>
+    tag.attributes
+      .filter((a) => NAME_PROP.test(a))
+      .map((a) => `${path}: <${tag.name}> takes ${a}`),
+  );
+};
+
+/** A component file that declares a name prop (`aria-label`, `alt`...) in its props. */
+const artefactPropBreaks = (path: string, code: string): string[] => {
+  const clean = stripComments(code);
+  return /["']?\b(?:aria-label|aria-labelledby|ariaLabel|alt)\b["']?\??\s*:/u.test(
+    clean,
+  )
+    ? [`${path}: declares a name prop`]
+    : [];
+};
+
+// ---------------------------------------------------------------------------
+// R146: no new typeface.
+// ---------------------------------------------------------------------------
+
+const FREIGHT_AND_PLEX = [
+  "freight-sans-pro",
+  "freight-display-pro",
+  "freight-big-pro",
+  "freight sans fallback", // metric-matched local() face behind Freight Sans
+  "freight display fallback", // metric-matched local() face behind Freight Display/Big
+  "ibm plex mono",
+];
+
+/**
+ * The system faces a stack falls back to. They are the visitor's own fonts, not
+ * a typeface the site picks, so the list is on purpose and every name is a
+ * stack tail, never first.
+ */
+const SYSTEM_FALLBACKS = [
+  "-apple-system",
+  "system-ui",
+  "segoe ui",
+  "roboto",
+  "helvetica neue",
+  "arial",
+  "georgia",
+  "times new roman",
+  "consolas",
+  "liberation mono",
+  "courier",
+  "ui-monospace",
+  "sfmono-regular",
+  "menlo",
+  "sans-serif",
+  "serif",
+  "monospace",
+];
+
+/** The faces of a `font-family` value; `var(--x, fallback)` reads as its fallback. */
+const familiesOf = (value: string): string[] => {
+  const flat = value.replace(
+    /var\(\s*--[\w-]+\s*(?:,\s*([^)]*))?\)/gu,
+    (_, fb) => fb ?? "",
+  );
+  return flat
+    .split(",")
+    .map((f) =>
+      f
+        .trim()
+        .replace(/^["']|["']$/gu, "")
+        .toLowerCase(),
+    )
+    .filter(Boolean);
+};
+
+const unknownFamilies = (value: string): string[] => {
+  return familiesOf(value).filter(
+    (f) =>
+      !FREIGHT_AND_PLEX.includes(f) &&
+      !SYSTEM_FALLBACKS.includes(f) &&
+      f !== "initial",
+  );
+};
+
+/** Every `font-family` and `--font-*` declaration of a stylesheet. */
+const fontDeclarations = (css: string): string[] => {
+  const clean = css.replace(/\/\*[\s\S]*?\*\//gu, "");
+  return Array.from(
+    clean.matchAll(
+      /(?:font-family|--(?!font-weight|font-size)[\w-]*font[\w*-]*)\s*:\s*([^;{}]+);/gu,
+    ),
+    (m) => m[1]!.trim(),
+  ).filter((v) => !/^var\(--[\w-]+\)$/u.test(v));
+};
+
+const fontLoaderBreaks = (code: string): string[] => {
+  const imports = Array.from(
+    stripComments(code).matchAll(
+      /import\s*\{([^}]*)\}\s*from\s*["']next\/font\/(google|local)["']/gu,
+    ),
+    (m) => ({
+      names: m[1]!
+        .split(",")
+        .map((n) => n.trim())
+        .filter(Boolean),
+      kind: m[2]!,
+    }),
+  );
+  return imports.flatMap(({ names, kind }) =>
+    kind === "local"
+      ? ["next/font/local loads a font file"]
+      : names
+          .filter((n) => n !== "IBM_Plex_Mono")
+          .map((n) => `next/font/google loads ${n}`),
+  );
+};
+
+const FONT_PACKAGE =
+  /^(?:@fontsource(?:-variable)?\/|@next\/font$|typeface-|fontsource-)/u;
+const FONT_HOST =
+  /fonts\.googleapis\.com|fonts\.gstatic\.com|fonts\.bunny\.net|use\.fontawesome\.com/u;
+
+/** The package names of a manifest's `dependencies` and `devDependencies`. */
+const dependencyNames = (manifest: unknown): string[] =>
+  typeof manifest !== "object" || manifest === null
+    ? []
+    : Object.entries(manifest)
+        .filter(([key]) => key === "dependencies" || key === "devDependencies")
+        .flatMap(([, deps]) =>
+          typeof deps === "object" && deps !== null ? Object.keys(deps) : [],
+        );
+
+// ---------------------------------------------------------------------------
+// R147: a value printed in a Foundation MDX page equals the token in `globals.css`.
+// ---------------------------------------------------------------------------
+
+interface Claim {
+  token: string;
+  value: string;
+  /** 1-based line of the printed value. */
+  line: number;
+}
+
+const LITERAL = /^-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em|deg)$|^#[0-9a-f]{3,8}$/iu;
+
+const lineOf = (text: string, index: number): number =>
+  text.slice(0, index).split("\n").length;
+
+/**
+ * The printed forms read, each pairing a token with a literal beside it:
+ * a `variable: '--x', hex: '#...'` swatch; a prose `` `#hex` (name, `--x`) ``;
+ * a table row holding a `<code>--x</code>` cell and a whole-literal cell
+ * (`680px`, `0.12em`); a `rotate(var(--x))` box labelled `-1°`; a
+ * `` `shadow-x` = `4px 4px 0 0 ...` ``; `680px (--x)`; a `<TypeSample token size px>`.
+ */
+const foundationClaims = (mdx: string): Claim[] => {
+  const claims: Claim[] = [];
+  const add = (token: string, value: string, index: number) =>
+    claims.push({ token, value, line: lineOf(mdx, index) });
+
+  for (const m of mdx.matchAll(
+    /variable:\s*'(--[\w-]+)'\s*,\s*hex:\s*'(#[0-9a-fA-F]{3,8})'/gu,
+  )) {
+    add(m[1]!, m[2]!, m.index);
+  }
+  for (const m of mdx.matchAll(
+    /`(#[0-9a-fA-F]{3,8})`\s*\([^)`]*`(--[\w-]+)`\)/gu,
+  )) {
+    add(m[2]!, m[1]!, m.index);
+  }
+  for (const row of mdx.matchAll(/<tr>[\s\S]*?<\/tr>/gu)) {
+    const cells = Array.from(row[0].matchAll(/<td>([\s\S]*?)<\/td>/gu), (c) =>
+      c[1]!.trim(),
+    );
+    const token = cells
+      .map((c) => /^<code>(--[\w-]+)<\/code>$/u.exec(c)?.[1])
+      .find((t) => t !== undefined);
+    if (!token) continue;
+    for (const cell of cells) {
+      if (LITERAL.test(cell)) add(token, cell, row.index);
+    }
+  }
+  for (const m of mdx.matchAll(
+    /^.*var\((--rotate-[\w-]+)\).*>(-?[\d.]+)°<.*$/gmu,
+  )) {
+    add(m[1]!, `${m[2]}deg`, m.index);
+  }
+  for (const m of mdx.matchAll(/`shadow-([\w-]+)`\s*=\s*`([^`]+)`/gu)) {
+    add(`--shadow-${m[1]}`, m[2]!, m.index);
+  }
+  for (const m of mdx.matchAll(/(\d+px)\s*\((--[\w-]+)\)/gu)) {
+    add(m[2]!, m[1]!, m.index);
+  }
+  for (const m of mdx.matchAll(
+    /<TypeSample\s+token="(--[\w-]+)"\s+size="([^"]+)"/gu,
+  )) {
+    if (LITERAL.test(m[2]!)) add(m[1]!, m[2]!, m.index);
+  }
+  return claims;
+};
+
+/** `--x: value;` declarations of the stylesheet, comments stripped; a token may be set twice. */
+const cssTokens = (css: string): Map<string, string[]> => {
+  const tokens = new Map<string, string[]>();
+  const clean = css.replace(/\/\*[\s\S]*?\*\//gu, "");
+  for (const m of clean.matchAll(/^\s*(--[\w-]+)\s*:\s*([^;]+);/gmu)) {
+    tokens.set(m[1]!, [...(tokens.get(m[1]!) ?? []), norm(m[2]!)]);
+  }
+  return tokens;
+};
+
+const norm = (value: string): string =>
+  value.trim().replace(/\s+/gu, " ").toLowerCase();
+
+/** `1.125rem` and `18px` are the same width: compare lengths in px when both are one. */
+const toPx = (value: string): number | null => {
+  const m = /^(-?(?:\d+\.?\d*|\.\d+))(px|rem)$/u.exec(value);
+  return m ? Number(m[1]) * (m[2] === "rem" ? 16 : 1) : null;
+};
+
+const sameValue = (printed: string, token: string): boolean => {
+  const a = toPx(norm(printed));
+  const b = toPx(token);
+  return a !== null && b !== null ? a === b : norm(printed) === token;
+};
+
+const claimBreaks = (
+  path: string,
+  claims: Claim[],
+  tokens: Map<string, string[]>,
+): string[] => {
+  return claims.flatMap(({ token, value, line }) => {
+    const set = tokens.get(token);
+    if (!set)
+      return [`${path}:${line}: ${token} is not a token of globals.css`];
+    return set.some((t) => sameValue(value, t))
+      ? []
+      : [
+          `${path}:${line}: prints ${value} for ${token}, which is ${set.join(" / ")}`,
+        ];
+  });
+};
+
+/** `<TypeSample size="0.625rem" px="10px">`: the printed px is the rem size times 16. */
+const typeSamplePxBreaks = (path: string, mdx: string): string[] => {
+  return Array.from(
+    mdx.matchAll(
+      /<TypeSample\s+token="[^"]+"\s+size="([\d.]+)rem"\s+px="(\d+)px"/gu,
+    ),
+  )
+    .filter((m) => Math.round(Number(m[1]) * 16) !== Number(m[2]))
+    .map((m) => `${path}:${lineOf(mdx, m.index)}: ${m[1]}rem is not ${m[2]}px`);
+};
+
+// ---------------------------------------------------------------------------
+// R224: the jersey torso path is drawn once.
+// ---------------------------------------------------------------------------
+
+const torsoPath = (pathsModule: string): string | null => {
+  const m = /JERSEY_TORSO_OUTLINE_PATH\s*=\s*"([^"]+)"/u.exec(pathsModule);
+  return m ? norm(m[1]!) : null;
+};
+
+const torsoRedrawBreaks = (
+  files: { path: string; code: string }[],
+  fingerprint: string,
+): string[] => {
+  return files
+    .filter(({ code }) => norm(stripComments(code)).includes(fingerprint))
+    .map(({ path }) => `${path}: draws the jersey torso path itself`);
+};
+
+const jerseySvgBreaks = (files: { path: string; code: string }[]): string[] => {
+  return files
+    .filter(({ code }) => /<svg\b/u.test(stripComments(code)))
+    .filter(
+      ({ code }) =>
+        !/from\s*["']\.\.\/_jersey-paths["']/u.test(stripComments(code)),
+    )
+    .map(
+      ({ path }) =>
+        `${path}: draws a jersey but does not import ../_jersey-paths`,
+    );
+};
+
+// ===========================================================================
+
+describe("design rules, on known samples", () => {
+  it("R143 reports manila outside the allow list and a count that is not the entry's", () => {
+    const site = "components/club/SiteContents/SiteContents.tsx";
+    const one = { path: site, code: '<section className="bg-manila">' };
+    expect(manilaBreaks([one])).toEqual([]);
+    expect(manilaBreaks([])).toHaveLength(1);
+    expect(
+      manilaBreaks([
+        one,
+        { path: "app/x/page.tsx", code: '<div className="bg-manila">' },
+      ]),
+    ).toEqual(["app/x/page.tsx: manila outside the allow list"]);
+    expect(
+      manilaBreaks([
+        {
+          path: site,
+          code: '<a className="bg-manila"/><b className="md:bg-manila/50"/>',
+        },
+      ]),
+    ).toHaveLength(1);
+    expect(
+      manilaBreaks([
+        one,
+        { path: "a.tsx", code: "const c = 'var(--color-manila)';" },
+      ]),
+    ).toHaveLength(1);
+    expect(
+      manilaBreaks([
+        one,
+        { path: "a.tsx", code: "// bg-manila\nconst c = 'bg-manilas';" },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("R144 reports html or body without overflow-x-clip or with overflow-x-hidden", () => {
+    const doc = (html: string, body: string) =>
+      `<html lang="nl" // comment with > inside\n className=${html}><head/><body className=${body}>x</body></html>`;
+    expect(
+      rootOverflowBreaks(
+        doc("{`${f.variable} overflow-x-clip`}", '"flex overflow-x-clip"'),
+      ),
+    ).toEqual([]);
+    expect(
+      rootOverflowBreaks(doc("{`${f.variable} overflow-x-clip`}", '"flex"')),
+    ).toEqual(["<body> has no overflow-x-clip"]);
+    expect(
+      rootOverflowBreaks(doc('"overflow-x-hidden"', '"overflow-x-clip"')),
+    ).toEqual([
+      "<html> has no overflow-x-clip",
+      "<html> has overflow-x-hidden",
+    ]);
+    expect(
+      rootOverflowBreaks(
+        doc('"overflow-x-clip"', '{"overflow-x-clip overflow-x-hidden"}'),
+      ),
+    ).toEqual(["<body> has overflow-x-hidden"]);
+    // A token, not a substring.
+    expect(
+      rootOverflowBreaks(doc('"overflow-x-clipped"', '"overflow-x-clip"')),
+    ).toEqual(["<html> has no overflow-x-clip"]);
+    expect(rootOverflowBreaks("<div/>")).toEqual([
+      "<html> not found",
+      "<body> not found",
+    ]);
+  });
+
+  it("R145 reports an accessible name on an artefact, in every attribute shape", () => {
+    expect(
+      artefactNameBreaks("a.tsx", '<JerseyShirt aria-label="x" />'),
+    ).toHaveLength(1);
+    expect(
+      artefactNameBreaks("a.tsx", "<SubjectAvatar alt={name} size={4} />"),
+    ).toHaveLength(1);
+    expect(
+      artefactNameBreaks(
+        "a.tsx",
+        "<SubjectAvatarCluster title='x' onClick={() => a > b} />",
+      ),
+    ).toHaveLength(1);
+    expect(
+      artefactNameBreaks(
+        "a.tsx",
+        '<JerseyShirt\n  letter="A"\n  aria-labelledby="y"\n/>',
+      ),
+    ).toHaveLength(1);
+    expect(
+      artefactNameBreaks(
+        "a.tsx",
+        '<JerseyShirt onClick={() => x > 1} aria-label="x" />',
+      ),
+    ).toHaveLength(1);
+    expect(
+      artefactNameBreaks("a.tsx", '<JerseyShirt letter="A" aria-hidden />'),
+    ).toEqual([]);
+    expect(
+      artefactNameBreaks(
+        "a.tsx",
+        '<SubjectAvatars alt="x" /><JerseyShirtX aria-label="y" />',
+      ),
+    ).toEqual([]);
+    expect(
+      artefactNameBreaks(
+        "a.tsx",
+        '<Button aria-label="x"><JerseyShirt /></Button>',
+      ),
+    ).toEqual([]);
+    expect(
+      artefactPropBreaks("J.tsx", "interface P { alt?: string }"),
+    ).toHaveLength(1);
+    expect(
+      artefactPropBreaks("J.tsx", 'interface P { "aria-label"?: string }'),
+    ).toHaveLength(1);
+    expect(
+      artefactPropBreaks(
+        "J.tsx",
+        "// alt: string\ninterface P { letter: string }",
+      ),
+    ).toEqual([]);
+  });
+
+  it("R146 reports a face outside Freight and IBM Plex Mono, a font loader and a font package", () => {
+    expect(
+      unknownFamilies(
+        '"freight-sans-pro", "Freight Sans Fallback", -apple-system, sans-serif',
+      ),
+    ).toEqual([]);
+    expect(
+      unknownFamilies(
+        'var(--font-ibm-plex-mono, "IBM Plex Mono"), "Consolas", monospace',
+      ),
+    ).toEqual([]);
+    expect(
+      unknownFamilies("var(--font-ibm-plex-mono), ui-monospace, monospace"),
+    ).toEqual([]);
+    expect(unknownFamilies('"Montserrat", sans-serif')).toEqual(["montserrat"]);
+    expect(
+      unknownFamilies('"freight-sans-pro", Inter, "Playfair Display", serif'),
+    ).toEqual(["inter", "playfair display"]);
+    expect(
+      fontDeclarations(
+        "a { font-family: Inter, serif; }\n/* font-family: Zzz; */\n@theme { --font-body: Lato; --font-*: initial; --font-x: var(--y); }",
+      ),
+    ).toEqual(["Inter, serif", "Lato", "initial"]);
+    expect(
+      fontLoaderBreaks('import { IBM_Plex_Mono } from "next/font/google";'),
+    ).toEqual([]);
+    expect(
+      fontLoaderBreaks(
+        'import { IBM_Plex_Mono, Inter } from "next/font/google";',
+      ),
+    ).toEqual(["next/font/google loads Inter"]);
+    expect(
+      fontLoaderBreaks(
+        'import localFont from "next/font/local";\nimport { x } from "next/font/local";',
+      ),
+    ).toEqual(["next/font/local loads a font file"]);
+    expect(FONT_PACKAGE.test("@fontsource/inter")).toBe(true);
+    expect(FONT_PACKAGE.test("@fontsource-variable/inter")).toBe(true);
+    expect(FONT_PACKAGE.test("fontsource-roboto")).toBe(true);
+    expect(FONT_PACKAGE.test("@next/font")).toBe(true);
+    expect(FONT_PACKAGE.test("@next/third-parties")).toBe(false);
+    expect(
+      FONT_HOST.test(
+        '<link href="https://fonts.googleapis.com/css2?family=Inter">',
+      ),
+    ).toBe(true);
+    expect(FONT_HOST.test('<link href="https://use.typekit.net/x.css">')).toBe(
+      false,
+    );
+  });
+
+  it("R147 reports a printed value that differs from its token, in every printed form", () => {
+    const css = `@theme {
+  --color-cream: #f5f1e6;
+  --container-prose: 680px; /* reading */
+  --text-label--letter-spacing: 0.08em;
+  --rotate-lean-a: -1deg;
+  --shadow-paper-sm: 4px 4px 0 0 var(--color-ink);
+  --text-label: 0.6875rem; /* 11px */
+}`;
+    const tokens = cssTokens(css);
+    const printed = {
+      swatchBad:
+        "{ name: 'cream', variable: '--color-cream', hex: '#f5f1e7' },",
+      swatchOk: "{ name: 'cream', variable: '--color-cream', hex: '#F5F1E6' },",
+      proseBad: "- **Text:** `#f5f1e7` (cream, `--color-cream`) on ink",
+      rowBad:
+        "<tr><td><code>--container-prose</code></td><td>700px</td><td>x</td></tr>",
+      rowOk:
+        "<tr><td>Reading</td><td>680px</td><td><code>--container-prose</code></td><td>why</td></tr>",
+      rotateBad:
+        "<div style={{ transform: 'rotate(var(--rotate-lean-a))' }}>-2°</div>",
+      shadowBad: "(`shadow-paper-sm` = `3px 3px 0 0 var(--color-ink)`)",
+      widthBad: "<div>prose · 700px (--container-prose)</div>",
+      sampleBad: '<TypeSample token="--text-label" size="0.7rem" px="11px" />',
+      stale: "<tr><td><code>--text-removed</code></td><td>2px</td></tr>",
+    };
+    const count = (mdx: string) =>
+      claimBreaks("x.mdx", foundationClaims(mdx), tokens).length;
+    for (const [name, mdx] of Object.entries(printed)) {
+      expect(count(mdx), name).toBe(name.endsWith("Ok") ? 0 : 1);
+    }
+    expect(foundationClaims(printed.rotateBad)).toEqual([
+      { token: "--rotate-lean-a", value: "-2deg", line: 1 },
+    ]);
+    // A cell with prose around the number is not a literal: it is not compared.
+    expect(
+      count(
+        "<tr><td><code>--container-prose</code></td><td>about 700px</td></tr>",
+      ),
+    ).toBe(0);
+    expect(
+      typeSamplePxBreaks(
+        "x.mdx",
+        '<TypeSample token="--a" size="0.625rem" px="12px" />',
+      ),
+    ).toHaveLength(1);
+    expect(
+      typeSamplePxBreaks(
+        "x.mdx",
+        '<TypeSample token="--a" size="0.625rem" px="10px" />',
+      ),
+    ).toEqual([]);
+  });
+
+  it("R224 reports a redrawn torso path and a jersey that does not import the shared module", () => {
+    const fingerprint = torsoPath(
+      'export const JERSEY_TORSO_OUTLINE_PATH =\n  "M 30 300  L 40 168 Q 60 138 110 130";',
+    )!;
+    expect(fingerprint).toBe("m 30 300 l 40 168 q 60 138 110 130");
+    expect(torsoPath("export const X = 1;")).toBeNull();
+    expect(
+      torsoRedrawBreaks(
+        [
+          {
+            path: "J.tsx",
+            code: '<path d="M 30 300 L 40 168 Q 60 138 110 130" />',
+          },
+        ],
+        fingerprint,
+      ),
+    ).toHaveLength(1);
+    expect(
+      torsoRedrawBreaks(
+        [
+          {
+            path: "J.tsx",
+            code: "// M 30 300 L 40 168 Q 60 138 110 130\nconst a = 1;",
+          },
+        ],
+        fingerprint,
+      ),
+    ).toEqual([]);
+    expect(
+      jerseySvgBreaks([{ path: "J.tsx", code: "<svg><path d={a} /></svg>" }]),
+    ).toHaveLength(1);
+    expect(
+      jerseySvgBreaks([
+        {
+          path: "J.tsx",
+          code: 'import { A } from "../_jersey-paths";\n<svg/>',
+        },
+      ]),
+    ).toEqual([]);
+  });
+});
+
+describe("design rules, on the real tree", () => {
+  const read = (rel: string) => readFileSync(resolve(webDir, rel), "utf8");
+  // Read once, here: the describe body runs at collection time.
+  const sources = globSync("**/*.{ts,tsx}", { cwd: srcDir })
+    .filter(
+      (p) =>
+        !p.split("/").includes("__tests__") &&
+        !/\.(?:test|stories)\.[jt]sx?$/u.test(p),
+    )
+    .sort()
+    .map((path) => ({
+      path,
+      code: readFileSync(resolve(srcDir, path), "utf8"),
+    }));
+
+  it("reads the source tree (a scan of nothing proves nothing)", () => {
+    expect(sources.length).toBeGreaterThan(500);
+  });
+
+  it("bg-manila is used once, on one index page (R143)", () => {
+    expect(manilaBreaks(sources)).toEqual([]);
+  });
+
+  it("html and body both carry overflow-x-clip, never overflow-x-hidden (R144)", () => {
+    expect(rootOverflowBreaks(read("src/app/root-document.tsx"))).toEqual([]);
+  });
+
+  it("no artefact takes an accessible name (R145)", () => {
+    const users = globSync("**/*.tsx", { cwd: srcDir })
+      .filter(
+        (p) => !/\.test\.tsx$/u.test(p) && !p.split("/").includes("__tests__"),
+      )
+      .map((path) => ({
+        path,
+        code: readFileSync(resolve(srcDir, path), "utf8"),
+      }));
+    expect(
+      users.filter((f) => /<(?:JerseyShirt|SubjectAvatar)/u.test(f.code))
+        .length,
+    ).toBeGreaterThan(20);
+    expect(users.flatMap((f) => artefactNameBreaks(f.path, f.code))).toEqual(
+      [],
+    );
+    const components = [
+      "components/design-system/JerseyShirt/JerseyShirt.tsx",
+      "components/design-system/SubjectAvatar/SubjectAvatar.tsx",
+      "components/design-system/SubjectAvatar/SubjectAvatarCluster.tsx",
+    ];
+    expect(
+      components.flatMap((p) => artefactPropBreaks(p, read(`src/${p}`))),
+    ).toEqual([]);
+  });
+
+  it("Freight (Typekit) and IBM Plex Mono are the whole typeface set (R146)", () => {
+    const stylesheets = [
+      "src/app/globals.css",
+      ...globSync(".storybook/fonts/**/*.css", { cwd: webDir }),
+    ];
+    const declarations = stylesheets.flatMap((p) => fontDeclarations(read(p)));
+    expect(declarations.length).toBeGreaterThan(8);
+    expect(declarations.flatMap(unknownFamilies)).toEqual([]);
+    // The share cards' stacks are string constants, not CSS.
+    const share = read("src/components/share/constants.ts");
+    const stacks = Array.from(
+      share.matchAll(/_FONT[^=]*=\s*(["'])(.*?)\1/gu),
+      (m) => m[2]!,
+    );
+    expect(stacks).toHaveLength(3);
+    expect(stacks.flatMap(unknownFamilies)).toEqual([]);
+
+    expect(sources.flatMap((f) => fontLoaderBreaks(f.code))).toEqual([]);
+    expect(sources.some((f) => /next\/font\/google/u.test(f.code))).toBe(true);
+
+    const dependencies = dependencyNames(JSON.parse(read("package.json")));
+    expect(dependencies.length).toBeGreaterThan(20);
+    expect(dependencies.filter((d) => FONT_PACKAGE.test(d))).toEqual([]);
+    const hosts = [
+      "src/app/root-document.tsx",
+      "src/app/globals.css",
+      ".storybook/preview-head.html",
+    ];
+    expect(hosts.filter((p) => FONT_HOST.test(read(p)))).toEqual([]);
+  });
+
+  it("a value printed in a Foundation MDX page equals the token in globals.css (R147)", () => {
+    const tokens = cssTokens(read("src/app/globals.css"));
+    const pages = globSync("src/stories/foundation/*.mdx", {
+      cwd: webDir,
+    }).sort();
+    expect(pages.length).toBeGreaterThanOrEqual(6);
+    const claims = pages.map((p) => ({
+      path: p,
+      claims: foundationClaims(read(p)),
+    }));
+    // Every printed form is read at least once, so a form that stopped matching shows here.
+    const total = claims.flatMap((c) => c.claims);
+    expect(total.length).toBeGreaterThan(40);
+    for (const form of [
+      /^--color-/u,
+      /^--container-/u,
+      /^--rotate-/u,
+      /^--shadow-/u,
+      /letter-spacing$/u,
+      /^--text-label$/u,
+    ]) {
+      expect(
+        total.some((c) => form.test(c.token)),
+        String(form),
+      ).toBe(true);
+    }
+    expect(
+      claims.flatMap((c) => claimBreaks(c.path, c.claims, tokens)),
+    ).toEqual([]);
+    expect(pages.flatMap((p) => typeSamplePxBreaks(p, read(p)))).toEqual([]);
+  });
+
+  it("the jersey torso path is drawn once and every jersey imports it (R224)", () => {
+    const pathsFile = "components/design-system/_jersey-paths.ts";
+    const fingerprint = torsoPath(read(`src/${pathsFile}`));
+    expect(fingerprint).not.toBeNull();
+    expect(
+      torsoRedrawBreaks(
+        sources.filter((f) => f.path !== pathsFile),
+        fingerprint!,
+      ),
+    ).toEqual([]);
+    const jerseys = sources.filter((f) =>
+      /^components\/design-system\/(?:JerseyShirt|JerseyIllustration)\//u.test(
+        f.path,
+      ),
+    );
+    expect(jerseys.filter((f) => /<svg\b/u.test(f.code)).length).toBe(2);
+    expect(jerseySvgBreaks(jerseys)).toEqual([]);
+  });
+});

@@ -1,0 +1,591 @@
+/**
+ * Prose rules about the route tree that a script can hold (#3972: R46, R47,
+ * R48, R152, R153, R185, R201, R222). Each rule is a pure check over file
+ * paths and source text, tested twice: on an inline bad and good sample (the
+ * bad one is reported), and on the real `src/app` tree (zero breaks, and the
+ * scan read at least one file). Like `isr-route-config.test.ts` beside it, it
+ * reads the tree as text.
+ *
+ * Gaps, one line each: R46 reads the files of the segment and the root layout
+ * and document, not the components they render; R201 sees a PSD id only when
+ * the segment's own param (`[clubId]`) is handed to `parsePsdId` under its own
+ * name; R47 cannot see which Studio pages exist (see `CMS_PAGES`).
+ */
+import { describe, expect, it } from "vitest";
+import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const appDir = resolve(__dirname, "..");
+const webDir = resolve(appDir, "../..");
+const repoRoot = resolve(webDir, "../..");
+
+// ---------------------------------------------------------------------------
+// Shared: the route tree as text.
+// ---------------------------------------------------------------------------
+
+const COMMENT_OR_STRING =
+  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+
+/** Source without comments; string literals stay (a banned word in a comment is not a use). */
+const stripComments = (code: string): string =>
+  code.replace(COMMENT_OR_STRING, (token) =>
+    token.startsWith("/") ? "" : token,
+  );
+
+const isRouteGroup = (segment: string): boolean => /^\(.+\)$/u.test(segment);
+const isDynamic = (segment: string): boolean => /^\[.+\]$/u.test(segment);
+
+/** `(main)/ploegen/[slug]/(detail)/page.tsx` -> `/ploegen/[slug]`. */
+const routeOf = (relPath: string): string => {
+  const segments = relPath
+    .split("/")
+    .slice(0, -1)
+    .filter((s) => !isRouteGroup(s));
+  return `/${segments.join("/")}`;
+};
+
+/** Directory segments of `relPath`, route groups kept. */
+const dirSegments = (relPath: string): string[] =>
+  relPath.split("/").slice(0, -1);
+
+// ---------------------------------------------------------------------------
+// R46: no `loading.tsx` or `Suspense` in or above the short-link segment.
+// ---------------------------------------------------------------------------
+
+const noLoadingNorSuspenseBreaks = (
+  files: { path: string; code: string }[],
+): string[] => {
+  return files.flatMap(({ path, code }) => {
+    if (/(?:^|\/)loading\.[jt]sx?$/u.test(path)) {
+      return [`${path}: a loading file streams a 200 for notFound()`];
+    }
+    return /\bSuspense\b/u.test(stripComments(code))
+      ? [`${path}: a Suspense boundary streams a 200 for notFound()`]
+      : [];
+  });
+};
+
+// ---------------------------------------------------------------------------
+// R47: every path in `llms.txt` is a live route.
+// ---------------------------------------------------------------------------
+
+/**
+ * Sanity `page` documents under `/club/[slug]` that `llms.txt` names. The route
+ * tree holds only the `[slug]` route, so a name here is a claim about the
+ * dataset that no script can check: the entry is on purpose, one per page the
+ * file names, and a page that is gone is removed from `llms.txt` and from here.
+ */
+const CMS_PAGES = [
+  "/club/reglementen",
+  "/club/praktische-informatie",
+  "/club/vrijwilliger",
+];
+
+const llmsPaths = (text: string): string[] => {
+  return Array.from(
+    text.matchAll(/(?<![\w/:.-])(\/[a-z0-9{][A-Za-z0-9{}/-]*)/gu),
+    (m) => m[1]!.replace(/\/$/u, ""),
+  );
+};
+
+const isLiveRoute = (
+  path: string,
+  routes: string[],
+  cmsPages: string[],
+): boolean => {
+  const parts = path.split("/");
+  return routes.some((route) => {
+    const routeParts = route.split("/");
+    if (routeParts.length !== parts.length) return false;
+    return routeParts.every((segment, i) => {
+      if (!isDynamic(segment)) return segment === parts[i];
+      // A `{placeholder}` stands for the dynamic segment; a real name only
+      // does when it is a Studio page the tree cannot show.
+      return /^\{[^}]+\}$/u.test(parts[i]!) || cmsPages.includes(path);
+    });
+  });
+};
+
+// ---------------------------------------------------------------------------
+// R48: every page route exports `metadata` or `generateMetadata`.
+// ---------------------------------------------------------------------------
+
+/**
+ * Redirect-only pages: they answer with a redirect or a 404 and never render,
+ * so there is no document to describe. Each entry is on purpose.
+ */
+const NO_METADATA_PAGES = [
+  "[shortLink]/page.tsx", // 307 to the target the board set, or the 404
+  "player/[slug]/page.tsx", // legacy URL, 308 to /spelers/<psdId>
+  "players/[slug]/page.tsx", // legacy URL, same redirect as /player/
+  "staff/[slug]/page.tsx", // legacy URL, 308 to /staf/<psdId>
+];
+
+const DECLARES_METADATA =
+  /^export\s+(?:const|async\s+function|function)\s+(?:metadata|generateMetadata)\b/mu;
+
+/** Names a `export { a, b as c }` list makes visible. */
+const exportedNames = (code: string): string[] =>
+  Array.from(code.matchAll(/^export\s*\{([^}]*)\}/gmu), (m) =>
+    m[1]!.split(",").map((item) => item.trim().split(/\s+/u).at(-1)!),
+  ).flat();
+
+const exportsMetadata = (code: string): boolean => {
+  const clean = stripComments(code);
+  return (
+    DECLARES_METADATA.test(clean) ||
+    exportedNames(clean).some(
+      (n) => n === "metadata" || n === "generateMetadata",
+    )
+  );
+};
+
+// ---------------------------------------------------------------------------
+// R152 / R153: route segment names.
+// ---------------------------------------------------------------------------
+
+/** Folders under `src/app` that are not a lowercase kebab-case segment, on purpose. */
+const NON_KEBAB_SEGMENTS = [
+  "api/calendar.ics", // the `.ics` file extension is the URL the calendar apps subscribe to
+];
+
+const segmentBreak = (
+  dirPath: string,
+  allowed: string[] = NON_KEBAB_SEGMENTS,
+): string | null => {
+  if (allowed.includes(dirPath)) return null;
+  const name = dirPath.split("/").at(-1)!;
+  const kebab = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+  // A dynamic segment names a param, so it is a camelCase identifier.
+  const param = /^\[(?:\.{3})?[a-z][a-zA-Z0-9]*\]$/u;
+  const inner = isRouteGroup(name) ? name.slice(1, -1) : name;
+  const ok = isDynamic(name) ? param.test(name) : kebab.test(inner);
+  return ok ? null : `${dirPath}: not a lowercase kebab-case segment`;
+};
+
+/** Dynamic segments directly under `app/`, route groups looked through. */
+const topLevelDynamicSegments = (dirPaths: string[]): string[] => {
+  return dirPaths
+    .filter((dir) => {
+      const segments = dir.split("/");
+      const firstReal = segments.findIndex((s) => !isRouteGroup(s));
+      return (
+        firstReal !== -1 &&
+        isDynamic(segments[firstReal]!) &&
+        segments.slice(0, firstReal).every(isRouteGroup) &&
+        segments.length === firstReal + 1
+      );
+    })
+    .sort();
+};
+
+// ---------------------------------------------------------------------------
+// R185: a segment that awaits `searchParams` exports no `revalidate`.
+// ---------------------------------------------------------------------------
+
+const searchParamsRevalidateBreak = (
+  path: string,
+  code: string,
+): string | null => {
+  const clean = stripComments(code);
+  const readsSearchParams = /\bsearchParams\b/u.test(clean);
+  const exportsRevalidate =
+    /^export\s+const\s+revalidate\b/mu.test(clean) ||
+    /^export\s*\{[^}]*\brevalidate\b[^}]*\}/mu.test(clean);
+  return readsSearchParams && exportsRevalidate
+    ? `${path}: awaits searchParams and exports revalidate (inert config)`
+    : null;
+};
+
+// ---------------------------------------------------------------------------
+// R201: a page rendered on demand from a PSD id sits under the firewall rule.
+// ---------------------------------------------------------------------------
+
+const firewallRegex = (doc: string): RegExp | null => {
+  const source = /matches regex\s*→\s*`([^`]+)`/u.exec(doc)?.[1];
+  // Inside a Markdown table cell a pipe is written `\|`.
+  return source ? new RegExp(source.replace(/\\\|/gu, "|"), "u") : null;
+};
+
+/** Files whose own route param goes through `parsePsdId` (`[clubId]` -> `clubIdStr`). */
+const psdSegmentBreaks = (
+  files: { path: string; code: string }[],
+  rule: RegExp,
+): string[] => {
+  return files.flatMap(({ path, code }) => {
+    const params = dirSegments(path)
+      .filter(isDynamic)
+      .map((s) => s.slice(1, -1));
+    const usesPsdParam = params.some((param) =>
+      new RegExp(`\\bparsePsdId\\(\\s*${param}\\w*\\s*\\)`, "u").test(
+        stripComments(code),
+      ),
+    );
+    if (!usesPsdParam) return [];
+    const url = `${routeOf(path)}/`;
+    return rule.test(url)
+      ? []
+      : [
+          `${path}: renders from a PSD id, but ${url} is outside the firewall rule`,
+        ];
+  });
+};
+
+// ---------------------------------------------------------------------------
+// R222: there is no player index page.
+// ---------------------------------------------------------------------------
+
+const PLAYER_INDEX_ROUTES = ["/spelers", "/speler", "/players", "/player"];
+
+const playerIndexBreaks = (routes: string[]): string[] =>
+  routes
+    .filter((route) => PLAYER_INDEX_ROUTES.includes(route))
+    .map(
+      (route) =>
+        `${route}: a player index page (players are reached through team pages)`,
+    );
+
+// ===========================================================================
+
+describe("route rules, on known samples", () => {
+  it("R46 reports a loading file and a Suspense boundary in the segment, not a comment about one", () => {
+    expect(
+      noLoadingNorSuspenseBreaks([
+        { path: "[shortLink]/loading.tsx", code: "" },
+      ]),
+    ).toHaveLength(1);
+    expect(
+      noLoadingNorSuspenseBreaks([{ path: "loading.tsx", code: "" }]),
+    ).toHaveLength(1);
+    expect(
+      noLoadingNorSuspenseBreaks([
+        { path: "layout.tsx", code: 'import { Suspense } from "react";' },
+      ]),
+    ).toHaveLength(1);
+    expect(
+      noLoadingNorSuspenseBreaks([
+        { path: "layout.tsx", code: "const a = <Suspense fallback={null} />;" },
+      ]),
+    ).toHaveLength(1);
+    expect(
+      noLoadingNorSuspenseBreaks([
+        {
+          path: "layout.tsx",
+          code: "// no Suspense here\n/* Suspense */ const a = 1;",
+        },
+        { path: "[shortLink]/page.tsx", code: "export const x = 1;" },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("R47 reports a path that is not a route, a CMS page that is not allow-listed and a stale placeholder", () => {
+    const routes = ["/club", "/club/[slug]", "/ploegen/[slug]", "/nieuws"];
+    expect(
+      llmsPaths("- /club/geschiedenis — Clubgeschiedenis\nhttps://x.be/zoeken"),
+    ).toEqual(["/club/geschiedenis"]);
+    expect(llmsPaths("- /ploegen/{slug} — a\n- /club/{slug} — b")).toEqual([
+      "/ploegen/{slug}",
+      "/club/{slug}",
+    ]);
+    expect(isLiveRoute("/nieuws", routes, [])).toBe(true);
+    expect(isLiveRoute("/ploegen/{slug}", routes, [])).toBe(true);
+    // The removed route that shipped for months: `[slug]` would swallow it.
+    expect(isLiveRoute("/club/organigram", routes, [])).toBe(false);
+    expect(isLiveRoute("/club/organigram", routes, CMS_PAGES)).toBe(false);
+    expect(isLiveRoute("/club/reglementen", routes, [])).toBe(false);
+    expect(isLiveRoute("/club/reglementen", routes, CMS_PAGES)).toBe(true);
+    expect(isLiveRoute("/kalender", routes, [])).toBe(false);
+    expect(isLiveRoute("/nieuws/{slug}", routes, [])).toBe(false);
+  });
+
+  it("R48 reports a page with no metadata export, in every export shape that counts", () => {
+    expect(exportsMetadata("export default Page;")).toBe(false);
+    expect(
+      exportsMetadata("// export const metadata = {}\nexport default P;"),
+    ).toBe(false);
+    expect(exportsMetadata("const metadata = {};\nexport default P;")).toBe(
+      false,
+    );
+    expect(exportsMetadata("export const metadata: Metadata = {};")).toBe(true);
+    expect(
+      exportsMetadata("export const generateMetadata = async () => ({});"),
+    ).toBe(true);
+    expect(exportsMetadata("export async function generateMetadata() {}")).toBe(
+      true,
+    );
+    expect(exportsMetadata('export { generateMetadata } from "./x";')).toBe(
+      true,
+    );
+    expect(
+      exportsMetadata("const m = {};\nexport { m as metadata, other };"),
+    ).toBe(true);
+    expect(
+      exportsMetadata("const metadata = {};\nexport { metadata as meta };"),
+    ).toBe(false);
+  });
+
+  it("R152 reports a route segment that is not lowercase kebab-case", () => {
+    for (const bad of [
+      "Club",
+      "club_info",
+      "clubInfo",
+      "club/Word-Lid",
+      "(Main)",
+      "[Slug]",
+      "[slug_id]",
+      "club/.hidden",
+    ]) {
+      expect(segmentBreak(bad), bad).not.toBeNull();
+    }
+    for (const good of [
+      "club",
+      "word-lid",
+      "(main)",
+      "(index)",
+      "[slug]",
+      "[matchId]",
+      "club/[slug]",
+      "api/calendar.ics",
+    ]) {
+      expect(segmentBreak(good), good).toBeNull();
+    }
+    // The `.ics` exception is the allow list's, not a pattern.
+    expect(segmentBreak("api/other.ics")).not.toBeNull();
+  });
+
+  it("R153 reports a second top-level dynamic segment and none", () => {
+    expect(
+      topLevelDynamicSegments([
+        "[shortLink]",
+        "club",
+        "club/[slug]",
+        "(main)/club",
+      ]),
+    ).toEqual(["[shortLink]"]);
+    expect(topLevelDynamicSegments(["[shortLink]", "[other]"])).toEqual([
+      "[other]",
+      "[shortLink]",
+    ]);
+    expect(topLevelDynamicSegments(["(main)/[other]", "[shortLink]"])).toEqual([
+      "(main)/[other]",
+      "[shortLink]",
+    ]);
+    expect(topLevelDynamicSegments(["club", "(main)/club/[slug]"])).toEqual([]);
+  });
+
+  it("R185 reports a page that reads searchParams and exports revalidate, in both export shapes", () => {
+    const base = "const P = async ({ searchParams }) => null;\n";
+    expect(
+      searchParamsRevalidateBreak(
+        "p.tsx",
+        `${base}export const revalidate = 900;`,
+      ),
+    ).toContain("searchParams");
+    expect(
+      searchParamsRevalidateBreak(
+        "p.tsx",
+        `${base}const revalidate = 1;\nexport { revalidate };`,
+      ),
+    ).toContain("searchParams");
+    expect(searchParamsRevalidateBreak("p.tsx", base)).toBeNull();
+    expect(
+      searchParamsRevalidateBreak("p.tsx", "export const revalidate = 900;"),
+    ).toBeNull();
+    // Only a comment names it.
+    expect(
+      searchParamsRevalidateBreak(
+        "p.tsx",
+        "// searchParams\nexport const revalidate = 900;",
+      ),
+    ).toBeNull();
+  });
+
+  it("R201 reports a PSD-id page outside the path the firewall rule matches", () => {
+    const rule = firewallRegex(
+      "| If | Request Path → matches regex → `^/(tegenstander\\|wedstrijd)/` |",
+    )!;
+    expect(rule.test("/wedstrijd/")).toBe(true);
+    expect(rule.test("/spelers/")).toBe(false);
+    const code = "const id = parsePsdId(clubIdStr);";
+    expect(
+      psdSegmentBreaks(
+        [{ path: "(main)/tegenstander/[clubId]/page.tsx", code }],
+        rule,
+      ),
+    ).toEqual([]);
+    expect(
+      psdSegmentBreaks(
+        [
+          {
+            path: "(main)/wedstrijd/[matchId]/layout.tsx",
+            code: "parsePsdId(matchId)",
+          },
+        ],
+        rule,
+      ),
+    ).toEqual([]);
+    expect(
+      psdSegmentBreaks(
+        [{ path: "(main)/ploegen/[clubId]/page.tsx", code }],
+        rule,
+      ),
+    ).toHaveLength(1);
+    expect(
+      psdSegmentBreaks(
+        [
+          {
+            path: "(main)/nieuws/[matchId]/page.tsx",
+            code: "parsePsdId(matchId)",
+          },
+        ],
+        rule,
+      ),
+    ).toHaveLength(1);
+    // A team's stored id, not the URL's, is not an on-demand render.
+    expect(
+      psdSegmentBreaks(
+        [
+          {
+            path: "(main)/ploegen/[slug]/page.tsx",
+            code: "parsePsdId(team.psdId)",
+          },
+        ],
+        rule,
+      ),
+    ).toEqual([]);
+    expect(firewallRegex("no rule here")).toBeNull();
+  });
+
+  it("R222 reports a player index route", () => {
+    expect(playerIndexBreaks(["/spelers/[slug]", "/ploegen"])).toEqual([]);
+    expect(playerIndexBreaks(["/spelers"])).toHaveLength(1);
+    expect(playerIndexBreaks(["/players", "/player"])).toHaveLength(2);
+  });
+});
+
+describe("route rules, on the real route tree", () => {
+  const read = (rel: string): string =>
+    readFileSync(resolve(appDir, rel), "utf8");
+  // Read once, here: the describe body runs at collection time.
+  const notTest = (p: string) => !p.split("/").includes("__tests__");
+  const pages = globSync("**/page.{ts,tsx}", { cwd: appDir })
+    .filter(notTest)
+    .sort();
+  const routeFiles = globSync("**/{page,route}.{ts,tsx}", { cwd: appDir })
+    .filter(notTest)
+    .sort();
+  const dirs = [
+    ...new Set(
+      globSync("**/*", { cwd: appDir })
+        .filter(notTest)
+        .flatMap((p) => {
+          const segments = p.split("/");
+          return segments
+            .slice(0, -1)
+            .map((_, i) => segments.slice(0, i + 1).join("/"));
+        }),
+    ),
+  ].sort();
+
+  it("reads the route tree (a scan of nothing proves nothing)", () => {
+    expect(pages.length).toBeGreaterThan(30);
+    expect(routeFiles.length).toBeGreaterThan(pages.length);
+    expect(dirs).toContain("[shortLink]");
+  });
+
+  it("the short-link segment and the root layout have no loading file and no Suspense (R46)", () => {
+    const files = [
+      ...globSync("{layout,root-document,loading}.{ts,tsx}", { cwd: appDir }),
+      ...readdirSync(resolve(appDir, "[shortLink]"))
+        .filter((f) => /\.tsx?$/u.test(f))
+        .map((f) => `[shortLink]/${f}`),
+    ]
+      .filter((p) => !/\.test\.[jt]sx?$/u.test(p))
+      .map((path) => ({ path, code: read(path) }));
+    expect(files.map((f) => f.path)).toEqual(
+      expect.arrayContaining([
+        "layout.tsx",
+        "root-document.tsx",
+        "[shortLink]/page.tsx",
+      ]),
+    );
+    expect(noLoadingNorSuspenseBreaks(files)).toEqual([]);
+  });
+
+  it("every path in llms.txt is a live route (R47)", () => {
+    const paths = llmsPaths(
+      readFileSync(resolve(webDir, "public/llms.txt"), "utf8"),
+    );
+    const routes = routeFiles.map(routeOf);
+    expect(paths.length).toBeGreaterThan(20);
+    expect(paths.filter((p) => !isLiveRoute(p, routes, CMS_PAGES))).toEqual([]);
+    // Each allow-list entry is needed: without it the path is not a route.
+    for (const entry of CMS_PAGES) {
+      expect(paths, entry).toContain(entry);
+      expect(isLiveRoute(entry, routes, []), entry).toBe(false);
+    }
+  });
+
+  it("every page route exports metadata or generateMetadata (R48)", () => {
+    const missing = pages.filter((p) => !exportsMetadata(read(p)));
+    expect(missing).toEqual([...NO_METADATA_PAGES].sort());
+  });
+
+  it("every route segment is lowercase kebab-case (R152)", () => {
+    expect(dirs.map((d) => segmentBreak(d)).filter((b) => b !== null)).toEqual(
+      [],
+    );
+    // The allow-list entry is needed: without it the folder is a break.
+    for (const entry of NON_KEBAB_SEGMENTS) {
+      expect(dirs).toContain(entry);
+      expect(segmentBreak(entry, [])).not.toBeNull();
+    }
+  });
+
+  it("app/[shortLink] is the only top-level dynamic segment (R153)", () => {
+    expect(topLevelDynamicSegments(dirs)).toEqual(["[shortLink]"]);
+  });
+
+  it("no page that awaits searchParams exports revalidate (R185)", () => {
+    const readers = pages.filter((p) =>
+      /\bsearchParams\b/u.test(stripComments(read(p))),
+    );
+    expect(readers.length).toBeGreaterThan(0);
+    expect(
+      readers
+        .map((p) => searchParamsRevalidateBreak(p, read(p)))
+        .filter((b) => b !== null),
+    ).toEqual([]);
+  });
+
+  it("every page rendered from a PSD id sits under the firewall rule (R201)", () => {
+    const doc = readFileSync(
+      resolve(repoRoot, "docs/agents/vercel-firewall.md"),
+      "utf8",
+    );
+    const rule = firewallRegex(doc);
+    expect(rule).not.toBeNull();
+    const files = globSync("**/*.{ts,tsx}", { cwd: appDir })
+      .filter(
+        (p) =>
+          !p.split("/").includes("__tests__") && !/\.test\.[jt]sx?$/u.test(p),
+      )
+      .map((path) => ({ path, code: read(path) }));
+    // The scan finds the two segments the doc names, so a pass is not an empty scan.
+    const found = files.filter(
+      ({ path, code }) => psdSegmentBreaks([{ path, code }], /^$/u).length > 0,
+    );
+    expect([...new Set(found.map((f) => routeOf(f.path)))].sort()).toEqual([
+      "/tegenstander/[clubId]",
+      "/wedstrijd/[matchId]",
+    ]);
+    expect(psdSegmentBreaks(files, rule!)).toEqual([]);
+  });
+
+  it("there is no player index page (R222)", () => {
+    expect(playerIndexBreaks(routeFiles.map(routeOf))).toEqual([]);
+    expect(existsSync(resolve(appDir, "(main)/spelers/[slug]/page.tsx"))).toBe(
+      true,
+    );
+  });
+});

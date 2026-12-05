@@ -7,6 +7,8 @@
  * `banner_`/`nav_`/`footer_` and stayed red through #2622's `inhoud_`.
  */
 import { describe, it, expect } from "vitest";
+import { globSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   prefixes,
   params,
@@ -125,5 +127,135 @@ describe("analytics-taxonomy", () => {
     expect(registeredParams().sort()).toEqual(
       [...GA4_REGISTERED_PARAMS].sort(),
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// R49 (every event name starts with a taxonomy prefix) and R160 (a param name
+// is snake_case), #3972. Pure checks over text and names, proven on samples,
+// then run over `src/`.
+// ---------------------------------------------------------------------------
+
+const srcDir = resolve(__dirname, "../../src");
+
+const COMMENT_OR_STRING =
+  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+
+/** Source without comments (a name in a comment is not an event); strings stay. */
+const stripComments = (code: string): string =>
+  code.replace(COMMENT_OR_STRING, (token) =>
+    token.startsWith("/") ? "" : token,
+  );
+
+/**
+ * What a file sends: the string-literal names of `trackEvent("...")` and of an
+ * `eventName="..."` prop (read by `<PageViewTracker>`, `<TrackInView>` and
+ * `<EditorialHubAnalytics>`), and whether it also calls `trackEvent` with a
+ * name it cannot read (a variable or a template with `${}`). A gap: the names
+ * `useSponsorAnalytics` hands to its own `send(...)` are not read.
+ */
+const eventNamesIn = (code: string): { names: string[]; dynamic: boolean } => {
+  const clean = stripComments(code);
+  const literal =
+    /(?:\btrackEvent\(\s*|\beventName\s*=\s*\{?\s*)(["'`])([^"'`$]*)\1/gu;
+  const names = Array.from(clean.matchAll(literal), (m) => m[2]!);
+  const dynamic = /\btrackEvent\(\s*(?!["'`][^"'`$]*["'`])[^\s)]/u.test(clean);
+  return { names, dynamic };
+};
+
+const prefixBreaks = (names: string[], known: readonly string[]): string[] =>
+  names.filter((n) => !known.some((p) => n.startsWith(p)));
+
+/**
+ * Files that call `trackEvent` with a name they received: each one forwards
+ * the `eventName` a caller wrote as a literal, which the scan above reads. A
+ * new file with a dynamic name is red until it is named here, on purpose.
+ */
+const FORWARDERS_OF_EVENT_NAMES = [
+  "components/analytics/PageViewTracker.tsx",
+  "components/analytics/TrackInView.tsx",
+  "components/editorial/EditorialHubAnalytics/EditorialHubAnalytics.tsx",
+  "hooks/useSponsorAnalytics.ts",
+];
+
+const SNAKE_CASE = /^[a-z][a-z0-9_]*$/u;
+
+describe("analytics names, on known samples", () => {
+  it("R49 reads trackEvent and eventName literals, in every quote, and flags a dynamic name", () => {
+    expect(
+      eventNamesIn(
+        `trackEvent("a_x"); trackEvent('b_x', {}); trackEvent(\`c_x\`);\n<PageViewTracker eventName="d_x" />\n<T eventName={"e_x"} />`,
+      ),
+    ).toEqual({ names: ["a_x", "b_x", "c_x", "d_x", "e_x"], dynamic: false });
+    expect(eventNamesIn("trackEvent(name, params);").dynamic).toBe(true);
+    expect(eventNamesIn("trackEvent(`a_${x}`);").dynamic).toBe(true);
+    expect(eventNamesIn("trackEvent(...args);").dynamic).toBe(true);
+    // A comment is not a call.
+    expect(eventNamesIn('// trackEvent("zzz")\n/* trackEvent(x) */')).toEqual({
+      names: [],
+      dynamic: false,
+    });
+  });
+
+  it("R49 reports an event name that does not start with a taxonomy prefix", () => {
+    expect(prefixBreaks(["match_card_click", "nav_x"], prefixes)).toEqual([]);
+    expect(
+      prefixBreaks(
+        ["card_click", "matches_x", "Match_x", "x_match_"],
+        prefixes,
+      ),
+    ).toEqual(["card_click", "matches_x", "Match_x", "x_match_"]);
+  });
+
+  it("R160 reports a parameter name that is not snake_case", () => {
+    for (const good of ["role", "query_text", "a1", "article_id_hashed"]) {
+      expect(SNAKE_CASE.test(good), good).toBe(true);
+    }
+    for (const bad of [
+      "queryText",
+      "Role",
+      "query-text",
+      "_role",
+      "1role",
+      "role_X",
+      "",
+      "role ",
+    ]) {
+      expect(SNAKE_CASE.test(bad), bad).toBe(false);
+    }
+  });
+});
+
+describe("analytics names, on the real source", () => {
+  const files = globSync("**/*.{ts,tsx}", { cwd: srcDir })
+    .filter((p) => !/\.(?:test|stories|mocks)\.[jt]sx?$/u.test(p))
+    .filter((p) => !p.split("/").includes("__tests__"))
+    .sort()
+    .map((path) => ({
+      path,
+      ...eventNamesIn(readFileSync(resolve(srcDir, path), "utf8")),
+    }));
+
+  it("every trackEvent and eventName literal starts with a prefix of the taxonomy (R49)", () => {
+    const names = files.flatMap((f) => f.names);
+    expect(names.length).toBeGreaterThan(80);
+    expect(
+      files.flatMap((f) =>
+        prefixBreaks(f.names, prefixes).map((n) => `${f.path}: ${n}`),
+      ),
+    ).toEqual([]);
+  });
+
+  it("only the forwarders call trackEvent with a name they cannot read (R49)", () => {
+    expect(files.filter((f) => f.dynamic).map((f) => f.path)).toEqual(
+      FORWARDERS_OF_EVENT_NAMES,
+    );
+  });
+
+  it("every parameterName of the taxonomy is snake_case (R160)", () => {
+    expect(params.length).toBeGreaterThan(40);
+    expect(
+      params.map((p) => p.parameterName).filter((n) => !SNAKE_CASE.test(n)),
+    ).toEqual([]);
   });
 });

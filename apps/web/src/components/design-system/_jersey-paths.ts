@@ -29,6 +29,8 @@
  * `<JerseyIllustration>` uses the full viewBox.
  *
  * Do not edit the base geometry below independently of the locked spec.
+ * `apps/web/test/design/design-rules.test.ts` fails a second copy of the torso path
+ * and a jersey drawing that does not import this module.
  */
 
 export const JERSEY_TORSO_FILL_PATH =
