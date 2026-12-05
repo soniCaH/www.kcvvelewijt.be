@@ -48,7 +48,8 @@ What compiles and then bites (each has a test):
 - **`Effect.partition` returns `[passes, fails]`**, the reverse of Effect 3.
 - **`ConfigProvider.fromUnknown` reads `""` as missing** unless `preserveEmptyStrings` is set (`workerConfigProvider` sets it).
 - **A rejected `runPromise` carries the failure itself**, not a `FiberFailure`: read its `_tag` directly (`isPermanentBffFailure`).
-- **A refused request gets an empty 400**, a POST that is not JSON a 415, and `null` for an optional field reads as absent (`apps/api/CLAUDE.md`).
+- **A refused request gets an empty 400**, a POST that is not JSON a 415, and `null` for an optional field reads as absent (`apps/api/CLAUDE.md`). The web reads the empty 400 as permanent (`refusedRequestIsPermanent` in `BffService.ts`), as it read the old JSON 400.
+- **`HttpRouter.toWebHandler` logs every request unless `{ disableLogger: true }`** (`apps/api/src/index.ts`).
 
 ## Sanity Reads
 
