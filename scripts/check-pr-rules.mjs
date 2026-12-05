@@ -151,10 +151,17 @@ const issueRef = (repo) =>
 
 const FENCE = /^[ \t]*((`|~)\2{2,})[^\n]*\n[\s\S]*?^[ \t]*\1\2*[ \t]*$/gmu;
 
-// A string with a comment removed can join into a new one (`<!<!-- x -->--`), so strip until stable.
+// What a reader of the body sees outside HTML comments. A scan with `indexOf`, not a replace: the
+// first `<!--` opens a comment, the first `-->` after it closes it (a second `<!--` inside does not),
+// and an unclosed one hides the rest of the body, as on GitHub. The text is scanned again after a
+// comment is cut out, since the pieces around it can join into a new one (`<!<!-- a -->-- x -->`).
 const stripHtmlComments = (text) => {
-  const next = text.replace(/<!--[\s\S]*?-->/gu, "");
-  return next === text ? text : stripHtmlComments(next);
+  const start = text.indexOf("<!--");
+  if (start < 0) return text;
+  const end = text.indexOf("-->", start + 4);
+  return stripHtmlComments(
+    end < 0 ? text.slice(0, start) : text.slice(0, start) + text.slice(end + 3),
+  );
 };
 
 // A code span is a backtick run closed by a run of the same length.

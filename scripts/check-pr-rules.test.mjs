@@ -183,6 +183,15 @@ describe("R68 a pull request body closes its issue with Closes #N", () => {
   it("reads a comment that only appears once another is removed, and a multi-backtick code span", () => {
     // Removing the inner comment joins `<!` and `-- ...-->` into a new one: strip until stable.
     assert.equal(bodyBreaks("<!<!-- a -->-- Closes #12 -->").length, 1);
+    // An unclosed comment hides the rest of the body on GitHub, so a line after it does not count.
+    assert.equal(bodyBreaks("<!-- Closes #12").length, 1);
+    assert.equal(bodyBreaks("Text\n<!-- note\nCloses #12").length, 1);
+    // A second opening inside a comment does not end it; the first closing does.
+    assert.equal(bodyBreaks("<!-- a <!-- Closes #12 -->").length, 1);
+    assert.deepEqual(bodyBreaks("<!-- a <!-- b -->\nCloses #12"), []);
+    // A real line after a closed comment, or between two, counts.
+    assert.deepEqual(bodyBreaks("<!-- note -->\nCloses #12"), []);
+    assert.deepEqual(bodyBreaks("<!-- a -->\nCloses #12\n<!-- b -->"), []);
     assert.equal(bodyBreaks("``Closes #12``").length, 1);
     assert.equal(bodyBreaks("``` Closes #12 ```").length, 1);
     assert.equal(bodyBreaks("`` a ` b Closes #12 ``").length, 1);
