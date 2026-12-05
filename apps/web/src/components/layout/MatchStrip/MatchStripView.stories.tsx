@@ -6,7 +6,7 @@ import type {
   ScheduleMatch,
   ScheduleReducedMatch,
   ScheduleReservation,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 import { KCVV_CLUB_ID } from "@/lib/constants";
 
 const meta = {

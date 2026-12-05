@@ -12,10 +12,10 @@
  * Direction A) — no bespoke card shapes to drift. Kept free of React so it can
  * be unit-tested in isolation.
  *
- * Despite living under `components/home/`, this is not homepage-private:
- * `lib/server/match-data.ts` imports `pickLastResult` / `pickNextFixture` for
- * the landing-page `<MatchStrip>` (#2387), so both surfaces always name the
- * same match "the last one". Changing what a slot admits changes the strip too
+ * Not homepage-private: `lib/server/match-data.ts` imports `pickLastResult` /
+ * `pickNextFixture` for the landing-page `<MatchStrip>` (#2387), so both
+ * surfaces always name the same match "the last one". It lives in `lib` for
+ * that reason: `lib` never imports `components` (#3998). Changing what a slot admits changes the strip too
  * — #2390's scoreless result is why `<MatchStripView>`'s `Score` and
  * `<TeamAgendaRow>` both gained a waiting state (`RESULT_PENDING_GLYPH` /
  * `RESULT_PENDING_WORD`, #2587) for it.
@@ -25,9 +25,9 @@
  * as is #2390. It is on the issue's out-of-scope sibling list; do not treat it
  * as the reference implementation.
  */
-import type { Match } from "@/lib/effect/schemas";
-import type { ScheduleRow } from "@/components/match/types";
-import { transformMatchToSchedule } from "@/components/match/transform";
+import type { Match } from "@kcvv/api-contract";
+import type { ScheduleRow } from "@/lib/utils/match-schedule.types";
+import { transformMatchToSchedule } from "@/lib/utils/match-schedule";
 import { kickoffMs } from "@/lib/utils/dates";
 import {
   hasScore,

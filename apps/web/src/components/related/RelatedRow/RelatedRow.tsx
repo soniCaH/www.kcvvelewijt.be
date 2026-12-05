@@ -5,7 +5,7 @@ import { SectionHeader } from "@/components/design-system/SectionHeader";
 import { HorizontalSlider } from "@/components/design-system/HorizontalSlider";
 import { NewsCard, type NewsCardBg } from "@/components/article/NewsCard";
 import { articleTypeCardLabel } from "@/lib/utils/article-type-label";
-import { getCardSubjectArtefact } from "@/lib/utils/card-subject-artefact";
+import { getCardSubjectArtefact } from "@/components/design-system/card-subject-artefact";
 import { trackEvent } from "@/lib/analytics/track-event";
 import { useArticleAnalytics } from "@/hooks/useArticleAnalytics";
 import { useDelegatedClick } from "@/hooks/useDelegatedClick";
@@ -14,7 +14,7 @@ import type {
   RelatedContentSource,
   RelatedPageType,
   RelatedRowItem,
-} from "@/components/related/types";
+} from "@/lib/utils/related-content.types";
 import { cn } from "@/lib/utils/cn";
 
 /**

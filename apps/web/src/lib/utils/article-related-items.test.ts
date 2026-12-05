@@ -17,7 +17,7 @@ import type {
   RelatedPlayerItem,
   RelatedTeamItem,
   RelatedStaffItem,
-} from "@/components/related/types";
+} from "@/lib/utils/related-content.types";
 import type { ArticleVM } from "@/lib/repositories/article.repository";
 import type { EventVM } from "@/lib/repositories/event.repository";
 import { formatArticleDate } from "@/lib/utils/dates";

@@ -49,7 +49,7 @@ export interface NewsCardProps {
    * What the image region renders when `imageUrl` is absent, instead of the
    * default hatch — #2462's "a card without a photo shows its own subject's
    * artefact". Build one with `getCardSubjectArtefact`
-   * (`@/lib/utils/card-subject-artefact`), which returns a self-positioning
+   * (`@/components/design-system/card-subject-artefact`), which returns a self-positioning
    * node — nothing further to size or position here. Omit (or pass
    * `undefined` — which `getCardSubjectArtefact` returns for a `"document"`
    * subject) to keep the hatch, which stays the default so every existing

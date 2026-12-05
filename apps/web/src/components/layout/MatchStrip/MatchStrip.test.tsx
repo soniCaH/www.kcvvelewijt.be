@@ -13,7 +13,7 @@ import type {
   ScheduleMatch,
   ScheduleReducedMatch,
   ScheduleReservation,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 
 const mocked = vi.mocked(getFirstTeamStripData);
 

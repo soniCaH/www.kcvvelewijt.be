@@ -21,7 +21,7 @@ import { EditorialHeading, StripedSeam } from "@/components/design-system";
 import { assertNever } from "@/lib/utils/assert-never";
 import type { MatchesSliderPlaceholderVM } from "@/lib/repositories/homepage.repository";
 import { FirstTeamAgendaRow } from "./FirstTeamAgendaRow";
-import type { FirstTeamVM } from "./first-teams";
+import type { FirstTeamVM } from "@/lib/utils/first-teams";
 import {
   formatDaysUntil,
   resolvePlaceholderState,

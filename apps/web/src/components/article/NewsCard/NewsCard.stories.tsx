@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { NewsCard } from "./NewsCard";
 import { fixtureImage } from "@test-fixtures/images";
-import { getCardSubjectArtefact } from "@/lib/utils/card-subject-artefact";
+import { getCardSubjectArtefact } from "@/components/design-system/card-subject-artefact";
 
 const meta = {
   title: "Features/Articles/NewsCard",

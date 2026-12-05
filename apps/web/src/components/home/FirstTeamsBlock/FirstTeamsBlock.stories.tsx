@@ -1,11 +1,11 @@
 // apps/web/src/components/home/FirstTeamsBlock/FirstTeamsBlock.stories.tsx
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { FirstTeamsBlock } from "./FirstTeamsBlock";
-import type { FirstTeamVM } from "./first-teams";
+import type { FirstTeamVM } from "@/lib/utils/first-teams";
 import type {
   ScheduleMatch,
   ScheduleReservation,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 import { fixtureImage } from "@test-fixtures/images";
 
 const meta = {

@@ -31,7 +31,7 @@ import { MatchEventsSection } from "@/components/match/MatchEventsSection";
 import type { MatchEvent } from "@/components/match/MatchEvents/MatchEvents";
 import { MatchStandingsSection } from "@/components/match/MatchStandingsSection";
 import { RelatedRow } from "@/components/related/RelatedRow";
-import type { RelatedRowItem } from "@/components/related/types";
+import type { RelatedRowItem } from "@/lib/utils/related-content.types";
 import {
   EditorialLink,
   PageContainer,

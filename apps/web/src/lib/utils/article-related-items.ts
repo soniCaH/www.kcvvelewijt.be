@@ -9,7 +9,7 @@ import type {
   RelatedGalleryItem,
   RelatedContentItem,
   RelatedRowItem,
-} from "@/components/related/types";
+} from "@/lib/utils/related-content.types";
 import { formatArticleDate } from "@/lib/utils/dates";
 import type {
   ArticleDetailVM,

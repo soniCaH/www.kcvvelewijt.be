@@ -25,7 +25,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { buildBreadcrumbJsonLd, buildPersonJsonLd } from "@/lib/seo/jsonld";
 import { RelatedRow } from "@/components/related/RelatedRow";
 import { mergeRelatedRow } from "@/components/related/mergeRelatedRow";
-import type { RelatedRowItem } from "@/components/related/types";
+import type { RelatedRowItem } from "@/lib/utils/related-content.types";
 import { articleVMsToRelatedRowItems } from "@/lib/utils/article-related-items";
 import { BioBlock, QuotesBlock } from "@/components/player";
 import { hasRenderableBioContent } from "@/lib/portable-text/findPullquoteText";

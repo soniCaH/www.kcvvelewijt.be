@@ -3,7 +3,7 @@ import type {
   UpcomingReducedMatch,
   UpcomingReservation,
   UpcomingRow,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 
 const KCVV_LOGO =
   "https://dfaozfi7c7f3s.cloudfront.net/logos/extra_groot/1235.png?v=1";

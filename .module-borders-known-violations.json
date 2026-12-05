@@ -1234,15 +1234,6 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/components/home/FirstTeamsBlock/first-teams.test.ts",
-    "to": "apps/web/src/components/home/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-components-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/components/home/FirstTeamsBlock/placeholder-rule.test.ts",
     "to": "apps/web/src/components/home/tests/",
     "rule": {
@@ -1676,15 +1667,6 @@
   {
     "type": "module",
     "from": "apps/web/src/components/match/MatchdaySponsor/MatchdaySponsor.test.tsx",
-    "to": "apps/web/src/components/match/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-components-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/components/match/transform.test.ts",
     "to": "apps/web/src/components/match/tests/",
     "rule": {
       "severity": "error",
@@ -2575,15 +2557,6 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/lib/brand-token-mirrors.test.ts",
-    "to": "apps/web/src/lib/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/lib/effect/classify-bff-failure.test.ts",
     "to": "apps/web/src/lib/effect/tests/",
     "rule": {
@@ -2945,15 +2918,6 @@
   {
     "type": "module",
     "from": "apps/web/src/lib/utils/article-type-label.test.ts",
-    "to": "apps/web/src/lib/utils/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/utils/card-subject-artefact.test.tsx",
     "to": "apps/web/src/lib/utils/tests/",
     "rule": {
       "severity": "error",

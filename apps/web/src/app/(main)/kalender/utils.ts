@@ -13,7 +13,7 @@ import type {
   CompetitionType,
   MatchStatus,
   ScheduleRow,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 import {
   getScoreDisplay,
   matchRowKind,
@@ -126,7 +126,7 @@ export interface CalendarTeamInfo {
  * `kind` is resolved once via the shared `matchRowKind()` and switched over
  * explicitly (#2802 review) rather than three cascading `if`s ending in a
  * bare fallthrough `return` — see `transformMatchToSchedule`'s docblock in
- * `@/components/match/transform` for why the unreachable
+ * `@/lib/utils/match-schedule` for why the unreachable
  * `default: assertNever(kind)` is load-bearing.
  */
 export const transformMatchToCalendar = (match: Match): CalendarMatch => {

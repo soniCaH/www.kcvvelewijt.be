@@ -4,7 +4,7 @@ import type {
   ScheduleMatch,
   ScheduleReducedMatch,
   ScheduleReservation,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 
 const KCVV = { id: 1235, name: "KCVV Elewijt" };
 const OPP = { id: 42, name: "KSV Schoonbeek-Beverst A" };

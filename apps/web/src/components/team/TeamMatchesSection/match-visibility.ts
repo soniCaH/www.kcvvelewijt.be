@@ -1,4 +1,4 @@
-import type { ScheduleRow } from "@/components/match/types";
+import type { ScheduleRow } from "@/lib/utils/match-schedule.types";
 import { kickoffMs } from "@/lib/utils/dates";
 
 /**

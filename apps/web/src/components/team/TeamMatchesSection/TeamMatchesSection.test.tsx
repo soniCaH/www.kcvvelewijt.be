@@ -18,7 +18,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { TeamMatchesSection } from "./TeamMatchesSection";
-import type { ScheduleMatch } from "@/components/match/types";
+import type { ScheduleMatch } from "@/lib/utils/match-schedule.types";
 import { trackEvent } from "@/lib/analytics/track-event";
 
 vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));

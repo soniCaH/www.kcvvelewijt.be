@@ -70,7 +70,10 @@ import {
   type MatchRowKind,
 } from "@/lib/utils/match-display";
 import { House, Bus } from "@/lib/icons.redesign";
-import type { ScheduleMatch, ScheduleRow } from "@/components/match/types";
+import type {
+  ScheduleMatch,
+  ScheduleRow,
+} from "@/lib/utils/match-schedule.types";
 
 export interface TeamAgendaRowProps {
   match: ScheduleRow;
