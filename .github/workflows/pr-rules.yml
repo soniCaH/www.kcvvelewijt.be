@@ -1,0 +1,65 @@
+name: Pull request rules
+
+# What the `commit-msg` hook cannot see (#3973): a squash merge takes its commit message from the
+# pull request title and body, so the title, the body and the head ref are checked here, together
+# with the commits of the pull request and the frozen research documents. The logic is in
+# `scripts/check-pr-rules.mjs` (tested in `scripts/check-pr-rules.test.mjs`); this file only calls it.
+#
+# NOT a required check, and it must stay one: `docs/agents/branch-protection.md` lists the three
+# required checks, and a required job behind an `edited` trigger would hold every merge on a title.
+# This workflow has no `paths` filter either; it runs on every pull request. A draft runs nothing,
+# like every other workflow here; `ready_for_review` runs it when the draft is marked ready.
+#
+# The pull request title, body and head ref reach the script through `env:`, never through
+# `${{ }}` inside `run:`: a title is free text, and an expression in a shell line is script injection.
+on:
+  pull_request:
+    branches: [main]
+    # `edited` re-runs the job when the title or body changes, which is the whole point of it.
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pr-rules:
+    name: Pull request rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event.pull_request.draft == false
+    steps:
+      # Full history: the script reads `base..head`, the commits of this pull request only.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ".nvmrc"
+          cache: "pnpm"
+
+      # The root package only (commitlint lives there): the title is piped to it.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter kcvv
+
+      - name: Check the pull request
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-pr-rules.mjs
