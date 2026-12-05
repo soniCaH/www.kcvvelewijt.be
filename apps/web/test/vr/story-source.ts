@@ -22,6 +22,9 @@ export const stripComments = (code: string): string =>
     token.startsWith("/") ? "" : token,
   );
 
+const STRING_LITERAL =
+  /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`/g;
+
 export interface TagsArrayMatch {
   /** Offset of the match within the (comment-stripped) source it was found in. */
   index: number;
@@ -32,16 +35,22 @@ export interface TagsArrayMatch {
  * expected — `\b` keeps this from matching a differently-named field that
  * merely ends in "tags" (e.g. a hypothetical `storyTags:`). */
 export const findTagsArrays = (code: string): TagsArrayMatch[] => {
-  const arrays: TagsArrayMatch[] = [];
-  const re = /\btags\s*:\s*\[([^\]]*)\]/g;
-  for (const match of code.matchAll(re)) {
-    const tags = Array.from(
-      match[1]!.matchAll(/["']([^"']+)["']/g),
+  // String contents blanked, quotes kept: a `tags: [...]` inside a string value (a
+  // description that quotes an example) is not a key.
+  const masked = code.replace(
+    STRING_LITERAL,
+    (t) => t[0]! + "_".repeat(t.length - 2) + t.at(-1)!,
+  );
+  return Array.from(masked.matchAll(/\btags\s*:\s*\[([^\]]*)\]/g), (match) => ({
+    index: match.index,
+    // The tag names come from the same span of the original, with its strings intact.
+    tags: Array.from(
+      code
+        .slice(match.index, match.index + match[0].length)
+        .matchAll(/["']([^"']+)["']/g),
       (m) => m[1]!,
-    );
-    arrays.push({ index: match.index, tags });
-  }
-  return arrays;
+    ),
+  }));
 };
 
 /**
@@ -149,11 +158,14 @@ const topLevel = (object: string): string => {
   return joined.text + object.slice(joined.pos);
 };
 
-/** The meta object (`const meta = {...}` or `export default {...}`), top level only; "" when there is none. */
-const metaTop = (code: string): string => {
+/** The whole meta object literal (`const meta = {...}` or `export default {...}`); "" when there is none. */
+export const metaObject = (code: string): string => {
   const m = /(?:\bconst\s+meta\b[^=]*=|\bexport\s+default)\s*\{/.exec(code);
-  return m ? topLevel(objectAt(code, m.index + m[0].length - 1)) : "";
+  return m ? objectAt(code, m.index + m[0].length - 1) : "";
 };
+
+/** The meta object, top level only: nested objects emptied. */
+const metaTop = (code: string): string => topLevel(metaObject(code));
 
 const tagsOf = (top: string): string[] =>
   findTagsArrays(top).flatMap((a) => a.tags);

@@ -7,6 +7,7 @@
  */
 import {readdirSync, readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
+import ts from 'typescript'
 import {describe, expect, it} from 'vitest'
 import {launcherTemplates} from './templates'
 
@@ -40,38 +41,43 @@ const launcherCardBreaks = (cards: CardLike[]): string[] => {
 // R176
 // ---------------------------------------------------------------------------
 
-const COMMENT_OR_STRING =
-  /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g
-
-/** Source without comments; strings stay. */
-const stripComments = (code: string): string =>
-  code.replace(COMMENT_OR_STRING, (token) => (token.startsWith('/') ? '' : token))
-
-/** A structure fragment holds one `export`, and it is a named function (arrow or declaration). */
+/**
+ * A structure fragment holds one exported value, and it is a named function (arrow or
+ * declaration). Read with the TypeScript compiler: a wrapped signature, a second binding
+ * in one `export const a = ..., b = ...` and an `export {x}` are all seen.
+ */
 const structureFileBreaks = (path: string, code: string): string[] => {
-  const clean = stripComments(code)
-  // `export type {X}` and `export interface` are types, not exports of a value.
-  const exports = Array.from(
-    clean.matchAll(/^export\s+(?!type\b|interface\b)([^\n]*)/gmu),
-    (m) => m[1]!,
+  const source = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  const exported = (node: ts.Node): boolean =>
+    ts.canHaveModifiers(node) &&
+    (ts.getModifiers(node) ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+  const isDefault = (node: ts.Node): boolean =>
+    ts.canHaveModifiers(node) &&
+    (ts.getModifiers(node) ?? []).some((m) => m.kind === ts.SyntaxKind.DefaultKeyword)
+  const values = source.statements.flatMap((node) => {
+    if (ts.isVariableStatement(node) && exported(node)) {
+      return node.declarationList.declarations.map(
+        (d) =>
+          !!d.initializer &&
+          (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer)),
+      )
+    }
+    if (ts.isFunctionDeclaration(node) && exported(node)) return [!isDefault(node)]
+    if (ts.isExportAssignment(node)) return [false]
+    if (ts.isExportDeclaration(node) && !node.isTypeOnly) return [false]
+    return []
+  })
+  const types = source.statements.some(
+    (node) =>
+      (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) && exported(node),
   )
-  const types = /^export\s+(?:type|interface)\b/mu.test(clean)
-  const breaks: string[] = []
-  if (exports.length !== 1) {
-    breaks.push(`${path}: ${exports.length} value exports, want exactly one`)
-  }
-  const [only] = exports
-  const named =
-    only !== undefined &&
-    (/^const\s+[a-zA-Z_$][\w$]*\s*(?::[^=]+)?=\s*(?:async\s*)?(?:\([^)]*\)|[a-zA-Z_$][\w$]*)\s*(?::[^=]+)?=>/u.test(
-      only,
-    ) ||
-      /^(?:async\s+)?function\s+[a-zA-Z_$][\w$]*\s*\(/u.test(only))
-  if (exports.length === 1 && !named) {
-    breaks.push(`${path}: the one export is not a named function`)
-  }
-  if (types) breaks.push(`${path}: exports a type beside the function`)
-  return breaks
+  return [
+    ...(values.length === 1 ? [] : [`${path}: ${values.length} value exports, want exactly one`]),
+    ...(values.length === 1 && !values[0]
+      ? [`${path}: the one export is not a named function`]
+      : []),
+    ...(types ? [`${path}: exports a type beside the function`] : []),
+  ]
 }
 
 // ===========================================================================
@@ -113,6 +119,20 @@ describe('structure fragments, on known samples', () => {
       'a.ts: exports a type beside the function',
     ])
     expect(structureFileBreaks('a.ts', `// export const x = 1\n${fn}`)).toEqual([])
+    // A second binding in one statement is a second export.
+    expect(
+      structureFileBreaks('a.ts', 'export const staffStructure = (S: S) => S.list(), extra = 1\n'),
+    ).toEqual(['a.ts: 2 value exports, want exactly one'])
+    // A wrapped signature is still one named function.
+    expect(
+      structureFileBreaks(
+        'a.ts',
+        'export const staffStructure = (\n  S: StructureBuilder,\n  other?: string,\n): X =>\n  S.list()\n',
+      ),
+    ).toEqual([])
+    expect(
+      structureFileBreaks('a.ts', 'export default function staffStructure(S: S) {}\n'),
+    ).toHaveLength(1)
   })
 })
 

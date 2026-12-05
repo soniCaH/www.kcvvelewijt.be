@@ -8,21 +8,44 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import ts from "typescript";
 
 /** A draft field named after the token or the honeypot (`company` is the honeypot's wire name). */
 const FORBIDDEN_FIELD = /turnstile|token|honeypot|captcha|^company$/iu;
 
-/** Field names of `export interface MembershipDraft { ... }`. */
-const draftFields = (source: string): string[] => {
-  const body = /export interface MembershipDraft \{([^}]*)\}/u.exec(
-    source,
-  )?.[1];
-  if (body === undefined) return [];
-  return Array.from(
-    body.matchAll(/^\s*([A-Za-z_$][\w$]*)\??\s*:/gmu),
-    (m) => m[1]!,
+const parse = (source: string) =>
+  ts.createSourceFile("file.ts", source, ts.ScriptTarget.Latest, true);
+
+/** The name of a property or member (identifier, string or computed-string key). */
+const keyName = (name: ts.PropertyName): string =>
+  ts.isIdentifier(name) || ts.isStringLiteralLike(name)
+    ? name.text
+    : name.getText();
+
+/** Field names of `export interface MembershipDraft { ... }`, nested objects not entered. */
+const draftFields = (source: string): string[] =>
+  parse(source).statements.flatMap((node) =>
+    ts.isInterfaceDeclaration(node) && node.name.text === "MembershipDraft"
+      ? node.members.flatMap((m) => (m.name ? [keyName(m.name)] : []))
+      : [],
   );
-};
+
+/** Keys of `export const EMPTY_DRAFT = { ... }`, nested objects not entered. */
+const emptyDraftKeys = (source: string): string[] =>
+  parse(source).statements.flatMap((node) =>
+    ts.isVariableStatement(node)
+      ? node.declarationList.declarations.flatMap((d) =>
+          ts.isIdentifier(d.name) &&
+          d.name.text === "EMPTY_DRAFT" &&
+          d.initializer &&
+          ts.isObjectLiteralExpression(d.initializer)
+            ? d.initializer.properties.flatMap((p) =>
+                p.name ? [keyName(p.name)] : [],
+              )
+            : [],
+        )
+      : [],
+  );
 
 const forbiddenFields = (names: string[]): string[] =>
   names.filter((n) => FORBIDDEN_FIELD.test(n));
@@ -53,6 +76,26 @@ describe("membership draft fields", () => {
     expect(draftFields("export interface Other { a: string }")).toEqual([]);
   });
 
+  it("R154 reads past a nested object in the draft type and in its empty value", () => {
+    const nested = `export interface MembershipDraft {
+  email: string;
+  preferences: { newsletter: boolean };
+  company: string;
+}
+export const EMPTY_DRAFT: MembershipDraft = {
+  email: "",
+  preferences: { newsletter: false },
+  company: "",
+};`;
+    expect(draftFields(nested)).toEqual(["email", "preferences", "company"]);
+    expect(forbiddenFields(draftFields(nested))).toEqual(["company"]);
+    expect(emptyDraftKeys(nested)).toEqual(["email", "preferences", "company"]);
+    // Key order is not the contract; the set of keys is.
+    expect(
+      [...emptyDraftKeys("export const EMPTY_DRAFT = { b: 1, a: 2 };")].sort(),
+    ).toEqual(["a", "b"]);
+  });
+
   it("the draft type and its empty value hold neither the Turnstile token nor the honeypot (R154)", () => {
     const source = readFileSync(
       resolve(
@@ -64,12 +107,8 @@ describe("membership draft fields", () => {
     const declared = draftFields(source);
     expect(declared.length).toBeGreaterThan(10);
     expect(forbiddenFields(declared)).toEqual([]);
-    const empty =
-      /export const EMPTY_DRAFT[^=]*=\s*\{([^}]*)\}/u.exec(source)?.[1] ?? "";
-    const emptyKeys = Array.from(
-      empty.matchAll(/^\s*([A-Za-z_$][\w$]*)\s*:/gmu),
-      (m) => m[1]!,
-    );
-    expect(emptyKeys).toEqual(declared);
+    const emptyKeys = emptyDraftKeys(source);
+    // The same keys, in any order.
+    expect(emptyKeys.slice().sort()).toEqual(declared.slice().sort());
   });
 });

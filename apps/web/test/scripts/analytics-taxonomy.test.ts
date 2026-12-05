@@ -9,7 +9,7 @@
 import { describe, it, expect } from "vitest";
 import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { stripComments } from "../vr/story-source";
+import ts from "typescript";
 import {
   prefixes,
   params,
@@ -142,17 +142,51 @@ const srcDir = resolve(__dirname, "../../src");
 /**
  * What a file sends: the string-literal names of `trackEvent("...")` and of an
  * `eventName="..."` prop (read by `<PageViewTracker>`, `<TrackInView>` and
- * `<EditorialHubAnalytics>`), and whether it also calls `trackEvent` with a
- * name it cannot read (a variable or a template with `${}`). A gap: the names
+ * `<EditorialHubAnalytics>`), and whether it also passes a name it cannot read:
+ * a `trackEvent` argument or an `eventName` value that is not a plain literal
+ * (a variable, a template with `${}`, `"a".toUpperCase()`). A gap: the names
  * `useSponsorAnalytics` hands to its own `send(...)` are not read.
  */
 const eventNamesIn = (code: string): { names: string[]; dynamic: boolean } => {
-  const clean = stripComments(code);
-  const literal =
-    /(?:\btrackEvent\(\s*|\beventName\s*=\s*\{?\s*)(["'`])([^"'`$]*)\1/gu;
-  const names = Array.from(clean.matchAll(literal), (m) => m[2]!);
-  const dynamic = /\btrackEvent\(\s*(?!["'`][^"'`$]*["'`])[^\s)]/u.test(clean);
-  return { names, dynamic };
+  if (!code.includes("trackEvent") && !code.includes("eventName")) {
+    return { names: [], dynamic: false };
+  }
+  const source = ts.createSourceFile(
+    "file.tsx",
+    code,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const names: string[] = [];
+  const dynamic: boolean[] = [];
+  /** A plain literal's text, or `undefined` for any other expression. */
+  const literal = (node: ts.Node | undefined): string | undefined => {
+    const inner = node && ts.isJsxExpression(node) ? node.expression : node;
+    return inner &&
+      (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner))
+      ? inner.text
+      : undefined;
+  };
+  const read = (value: ts.Node | undefined) => {
+    const text = literal(value);
+    if (text === undefined) dynamic.push(true);
+    else names.push(text);
+  };
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.getText() === "trackEvent"
+    ) {
+      read(node.arguments[0]);
+    }
+    if (ts.isJsxAttribute(node) && node.name.getText() === "eventName") {
+      read(node.initializer);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return { names, dynamic: dynamic.length > 0 };
 };
 
 const prefixBreaks = (names: string[], known: readonly string[]): string[] =>
@@ -182,6 +216,20 @@ describe("analytics names, on known samples", () => {
     expect(eventNamesIn("trackEvent(name, params);").dynamic).toBe(true);
     expect(eventNamesIn("trackEvent(`a_${x}`);").dynamic).toBe(true);
     expect(eventNamesIn("trackEvent(...args);").dynamic).toBe(true);
+    // The literal has to be the whole argument: the call below sends MATCH_CLICK.
+    expect(eventNamesIn('trackEvent("match_click".toUpperCase());')).toEqual({
+      names: [],
+      dynamic: true,
+    });
+    expect(eventNamesIn('trackEvent("match_" + kind);').dynamic).toBe(true);
+    // A caller that hands a variable to `eventName` is as unreadable as a dynamic trackEvent.
+    expect(
+      eventNamesIn('const name = "bad";\n<PageViewTracker eventName={name} />'),
+    ).toEqual({ names: [], dynamic: true });
+    expect(eventNamesIn("<T eventName={`a_${x}`} />").dynamic).toBe(true);
+    expect(eventNamesIn("<T eventName={cond ? 'a_x' : 'b_x'} />").dynamic).toBe(
+      true,
+    );
     // A comment is not a call.
     expect(eventNamesIn('// trackEvent("zzz")\n/* trackEvent(x) */')).toEqual({
       names: [],

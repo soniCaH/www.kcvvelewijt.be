@@ -7,13 +7,14 @@
  * reads the tree as text.
  *
  * Gaps, one line each: R46 reads the files of the segment and the root layout
- * and document, not the components they render; R201 sees a PSD id only when
- * the segment's own param (`[clubId]`) is handed to `parsePsdId` under its own
- * name; R47 cannot see which Studio pages exist (see `CMS_PAGES`).
+ * and document, not the components they render; R201 sees a PSD id when the segment's own param (`[clubId]`) reaches
+ * `parsePsdId` through a `params` destructure, aliased or not, or a direct
+ * property read, not through a helper that takes `params`; R47 cannot see which Studio pages exist (see `CMS_PAGES`).
  */
 import { describe, expect, it } from "vitest";
 import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import ts from "typescript";
 import { stripComments } from "../../../test/vr/story-source";
 
 const appDir = resolve(__dirname, "..");
@@ -75,8 +76,9 @@ const CMS_PAGES = [
 
 const llmsPaths = (text: string): string[] => {
   return Array.from(
-    text.matchAll(/(?<![\w/:.-])(\/[a-z0-9{][A-Za-z0-9{}/-]*)/gu),
-    (m) => m[1]!.replace(/\/$/u, ""),
+    text.matchAll(/(?<![\w/:.-])(\/[a-z0-9{][A-Za-z0-9{}/.-]*)/gu),
+    // A sentence's closing dot or a trailing slash is not part of the path; a file extension is.
+    (m) => m[1]!.replace(/[/.]+$/u, ""),
   );
 };
 
@@ -213,7 +215,55 @@ const firewallRegex = (doc: string): RegExp | null => {
   return source ? new RegExp(source.replace(/\\\|/gu, "|"), "u") : null;
 };
 
-/** Files whose own route param goes through `parsePsdId` (`[clubId]` -> `clubIdStr`). */
+/**
+ * Whether `parsePsdId` is handed the segment's own param `param`: a destructure of
+ * `params` (`const { clubId } = await params`, or aliased `{ clubId: clubIdStr }`), or
+ * the property read directly (`(await params).clubId`).
+ */
+const parsesParam = (code: string, param: string): boolean => {
+  if (!code.includes("parsePsdId")) return false;
+  const source = ts.createSourceFile(
+    "file.tsx",
+    code,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const aliases = new Set<string>();
+  const args: ts.Expression[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isBindingElement(node) && ts.isIdentifier(node.name)) {
+      const key = node.propertyName?.getText() ?? node.name.text;
+      const declaration = node.parent.parent;
+      if (
+        key === param &&
+        ts.isVariableDeclaration(declaration) &&
+        /\bparams\b/u.test(declaration.initializer?.getText() ?? "")
+      ) {
+        aliases.add(node.name.text);
+      }
+    }
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.getText() === "parsePsdId" &&
+      node.arguments[0]
+    ) {
+      args.push(node.arguments[0]);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return args.some(
+    (arg) =>
+      (ts.isIdentifier(arg) && aliases.has(arg.text)) ||
+      (ts.isPropertyAccessExpression(arg) && arg.name.text === param) ||
+      (ts.isElementAccessExpression(arg) &&
+        ts.isStringLiteralLike(arg.argumentExpression) &&
+        arg.argumentExpression.text === param),
+  );
+};
+
+/** Files whose own route param goes through `parsePsdId` must sit under the firewall rule. */
 const psdSegmentBreaks = (
   files: { path: string; code: string }[],
   rule: RegExp,
@@ -222,12 +272,7 @@ const psdSegmentBreaks = (
     const params = dirSegments(path)
       .filter(isDynamic)
       .map((s) => s.slice(1, -1));
-    const usesPsdParam = params.some((param) =>
-      new RegExp(`\\bparsePsdId\\(\\s*${param}\\w*\\s*\\)`, "u").test(
-        stripComments(code),
-      ),
-    );
-    if (!usesPsdParam) return [];
+    if (!params.some((param) => parsesParam(code, param))) return [];
     const url = `${routeOf(path)}/`;
     return rule.test(url)
       ? []
@@ -289,6 +334,15 @@ describe("route rules, on known samples", () => {
     expect(
       llmsPaths("- /club/geschiedenis — Clubgeschiedenis\nhttps://x.be/zoeken"),
     ).toEqual(["/club/geschiedenis"]);
+    // The whole pathname, extension included: `/api/calendar.ics` is not `/api/calendar`.
+    expect(llmsPaths("subscribe at /api/calendar.ics, or see /club.")).toEqual([
+      "/api/calendar.ics",
+      "/club",
+    ]);
+    expect(isLiveRoute("/privacy.html", ["/privacy"], [])).toBe(false);
+    expect(isLiveRoute("/api/calendar.ics", ["/api/calendar.ics"], [])).toBe(
+      true,
+    );
     expect(llmsPaths("- /ploegen/{slug} — a\n- /club/{slug} — b")).toEqual([
       "/ploegen/{slug}",
       "/club/{slug}",
@@ -432,53 +486,58 @@ describe("route rules, on known samples", () => {
     )!;
     expect(rule.test("/wedstrijd/")).toBe(true);
     expect(rule.test("/spelers/")).toBe(false);
-    const code = "const id = parsePsdId(clubIdStr);";
-    expect(
-      psdSegmentBreaks(
-        [{ path: "(main)/tegenstander/[clubId]/page.tsx", code }],
-        rule,
-      ),
-    ).toEqual([]);
-    expect(
-      psdSegmentBreaks(
-        [
-          {
-            path: "(main)/wedstrijd/[matchId]/layout.tsx",
-            code: "parsePsdId(matchId)",
-          },
-        ],
-        rule,
-      ),
-    ).toEqual([]);
-    expect(
-      psdSegmentBreaks(
-        [{ path: "(main)/ploegen/[clubId]/page.tsx", code }],
-        rule,
-      ),
-    ).toHaveLength(1);
+    const forms = [
+      "const { clubId: clubIdStr } = await params;\nconst id = parsePsdId(clubIdStr);",
+      "const { clubId } = await params;\nconst id = parsePsdId(clubId);",
+      "const { clubId: other } = await params;\nconst id = parsePsdId(other);",
+      "const id = parsePsdId((await params).clubId);",
+      "const id = parsePsdId(params.clubId);",
+      'const id = parsePsdId((await params)["clubId"]);',
+    ];
+    // Every way the segment's param reaches `parsePsdId` is seen: outside the firewall path it is a break,
+    // under it it is fine.
+    for (const code of forms) {
+      expect(
+        psdSegmentBreaks(
+          [{ path: "(main)/ploegen/[clubId]/page.tsx", code }],
+          rule,
+        ),
+        code,
+      ).toHaveLength(1);
+      expect(
+        psdSegmentBreaks(
+          [{ path: "(main)/tegenstander/[clubId]/page.tsx", code }],
+          rule,
+        ),
+        code,
+      ).toEqual([]);
+    }
     expect(
       psdSegmentBreaks(
         [
           {
             path: "(main)/nieuws/[matchId]/page.tsx",
-            code: "parsePsdId(matchId)",
+            code: "const { matchId } = await params;\nparsePsdId(matchId);",
           },
         ],
         rule,
       ),
     ).toHaveLength(1);
-    // A team's stored id, not the URL's, is not an on-demand render.
-    expect(
-      psdSegmentBreaks(
-        [
-          {
-            path: "(main)/ploegen/[slug]/page.tsx",
-            code: "parsePsdId(team.psdId)",
-          },
-        ],
-        rule,
-      ),
-    ).toEqual([]);
+    // A team's stored id, a local of the same name that is not the param, or a name read from elsewhere, is not an on-demand render.
+    for (const code of [
+      "parsePsdId(team.psdId)",
+      "const { clubId } = team;\nparsePsdId(clubId);",
+      "parsePsdId(clubIdStr)",
+      "// parsePsdId(params.clubId)\nconst a = 1;",
+    ]) {
+      expect(
+        psdSegmentBreaks(
+          [{ path: "(main)/ploegen/[clubId]/page.tsx", code }],
+          rule,
+        ),
+        code,
+      ).toEqual([]);
+    }
     expect(firewallRegex("no rule here")).toBeNull();
   });
 

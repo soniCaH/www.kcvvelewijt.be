@@ -3,7 +3,8 @@
  * with the TypeScript compiler the repo already installs, so a comment, a `=>`
  * or a `>` inside a string or an expression cannot end a tag early. It reads
  * text, not types: a tag built by a helper or a `React.createElement` call is
- * not seen.
+ * not seen. A gap: a `className` built from a conditional or a concatenation is read by its
+ * literal parts only (a class a hole may add or drop is not seen).
  */
 import ts from "typescript";
 
@@ -35,9 +36,22 @@ const readTag = (
   const props = element.attributes.properties;
   return {
     name: element.tagName.getText(),
-    attributes: props.map((p) =>
-      ts.isJsxAttribute(p) ? p.name.getText() : "...",
-    ),
+    attributes: props.flatMap((p) => {
+      if (ts.isJsxAttribute(p)) return [p.name.getText()];
+      // `{...{ "aria-label": x }}` names its keys; a spread of a variable stays "...".
+      if (ts.isObjectLiteralExpression(p.expression)) {
+        return p.expression.properties.flatMap((prop) =>
+          prop.name
+            ? [
+                ts.isStringLiteralLike(prop.name)
+                  ? prop.name.text
+                  : prop.name.getText(),
+              ]
+            : ["..."],
+        );
+      }
+      return ["..."];
+    }),
     classNames: props
       .filter(ts.isJsxAttribute)
       .filter((p) => p.name.getText() === "className" && p.initializer)

@@ -7,7 +7,9 @@
  *
  * Gaps, one line each: R143 and R145 do not see a class or tag built from a
  * variable; R146 does not read a font family set in a style prop, nor a `require()` or `import()` of `next/font`; R147 reads
- * only the printed forms named at `foundationClaims`.
+ * only the printed forms named at `foundationClaims`; R144 reads a `className` by its
+ * literal parts, so a class a template hole or a conditional adds or drops is not seen;
+ * R224 checks the torso fill's binding, not the outline or the collar.
  */
 import { describe, expect, it } from "vitest";
 import { globSync, readFileSync } from "node:fs";
@@ -61,20 +63,24 @@ const manilaBreaks = (files: { path: string; code: string }[]): string[] => {
 // R144: `<html>` and `<body>` both carry `overflow-x-clip`, never `overflow-x-hidden`.
 // ---------------------------------------------------------------------------
 
+/** The utility a class token names, variant prefixes (`md:`, `hover:`) dropped. */
+const utilityOf = (token: string): string => token.split(":").at(-1)!;
+
 const rootOverflowBreaks = (code: string): string[] => {
   const tags = jsxOpeningTags(code, ["html", "body"]);
   return ["html", "body"].flatMap((name) => {
-    const tag = tags.find((t) => t.name === name);
-    if (!tag) return [`<${name}> not found`];
-    const tokens = tag.classNames;
-    return [
-      ...(tokens.includes("overflow-x-clip")
+    // Every branch of the document: a second `return` with its own <body> is read too.
+    const own = tags.filter((t) => t.name === name);
+    if (own.length === 0) return [`<${name}> not found`];
+    return own.flatMap((tag) => [
+      // The clip has to hold at every width, so only the bare utility counts.
+      ...(tag.classNames.includes("overflow-x-clip")
         ? []
         : [`<${name}> has no overflow-x-clip`]),
-      ...(tokens.includes("overflow-x-hidden")
+      ...(tag.classNames.some((t) => utilityOf(t) === "overflow-x-hidden")
         ? [`<${name}> has overflow-x-hidden`]
         : []),
-    ];
+    ]);
   });
 };
 
@@ -145,12 +151,14 @@ const SYSTEM_FALLBACKS = [
   "monospace",
 ];
 
+const GENERIC_FAMILIES = ["sans-serif", "serif", "monospace"];
+
 /** The faces of a `font-family` value; `var(--x, fallback)` reads as its fallback. */
 const familiesOf = (value: string): string[] => {
-  const flat = value.replace(
-    /var\(\s*--[\w-]+\s*(?:,\s*([^)]*))?\)/gu,
-    (_, fb) => fb ?? "",
-  );
+  // The face `next/font` puts on <html> is IBM Plex Mono, with or without a fallback.
+  const flat = value
+    .replace(/var\(\s*--font-ibm-plex-mono\s*(?:,[^)]*)?\)/gu, "IBM Plex Mono")
+    .replace(/var\(\s*--[\w-]+\s*(?:,\s*([^)]*))?\)/gu, (_, fb) => fb ?? "");
   return flat
     .split(",")
     .map((f) =>
@@ -162,23 +170,43 @@ const familiesOf = (value: string): string[] => {
     .filter(Boolean);
 };
 
+/** Faces that are not Freight or IBM Plex Mono, or a system face picked as the first one. */
 const unknownFamilies = (value: string): string[] => {
-  return familiesOf(value).filter(
-    (f) =>
-      !FREIGHT_AND_PLEX.includes(f) &&
-      !SYSTEM_FALLBACKS.includes(f) &&
-      f !== "initial",
-  );
+  const families = familiesOf(value);
+  if (
+    families.length === 1 &&
+    ["initial", "inherit", "unset"].includes(families[0]!)
+  ) {
+    return [];
+  }
+  return [
+    ...families.filter(
+      (f) => !FREIGHT_AND_PLEX.includes(f) && !SYSTEM_FALLBACKS.includes(f),
+    ),
+    // A named system face is a fallback, never the face a stack selects (a generic keyword is no face).
+    ...families
+      .slice(0, 1)
+      .filter(
+        (f) => SYSTEM_FALLBACKS.includes(f) && !GENERIC_FAMILIES.includes(f),
+      )
+      .map((f) => `${f} (first)`),
+  ];
 };
 
-/** Every `font-family` and `--font-*` declaration of a stylesheet. */
+/** The family list of a `font:` shorthand (`font: 1rem/1.5 "Face", serif`): what follows the size. */
+const shorthandFamilies = (value: string): string =>
+  /^(?:.*?\s)?(?:-?[\d.]+(?:px|r?em|pt|%|vw|vh)|(?:xx?-)?(?:small|large)|medium|smaller|larger)(?:\/\S+)?\s+(.+)$/u.exec(
+    value,
+  )?.[1] ?? value;
+
+/** Every `font-family`, `font:` and `--font-*` declaration of a stylesheet, as its family list. */
 const fontDeclarations = (css: string): string[] => {
   const clean = css.replace(/\/\*[\s\S]*?\*\//gu, "");
   return Array.from(
     clean.matchAll(
-      /(?:font-family|--font-(?!weight|size|feature|variation)[\w*-]*|--[\w-]+-font-family)\s*:\s*([^;{}]+);/gu,
+      /(?<![\w-])(font-family|font|--font-(?!weight|size|feature|variation)[\w*-]*|--[\w-]+-font-family)\s*:\s*([^;{}]+?)\s*(?:;|(?=\}))/gu,
     ),
-    (m) => m[1]!.trim(),
+    (m) => (m[1] === "font" ? shorthandFamilies(m[2]!) : m[2]!),
   ).filter((v) => !/^var\(--[\w-]+\)$/u.test(v));
 };
 
@@ -261,9 +289,10 @@ const foundationClaims = (mdx: string): Claim[] => {
   )) {
     add(m[2]!, m[1]!, m.index);
   }
-  for (const row of mdx.matchAll(/<tr>[\s\S]*?<\/tr>/gu)) {
-    const cells = Array.from(row[0].matchAll(/<td>([\s\S]*?)<\/td>/gu), (c) =>
-      c[1]!.trim(),
+  for (const row of mdx.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/gu)) {
+    const cells = Array.from(
+      row[0].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gu),
+      (c) => c[1]!.trim(),
     );
     const token = cells
       .map((c) => /^<code>(--[\w-]+)<\/code>$/u.exec(c)?.[1])
@@ -284,20 +313,18 @@ const foundationClaims = (mdx: string): Claim[] => {
   for (const m of mdx.matchAll(/(\d+px)\s*\((--[\w-]+)\)/gu)) {
     add(m[2]!, m[1]!, m.index);
   }
-  for (const m of mdx.matchAll(
-    /<TypeSample\s+token="(--[\w-]+)"\s+size="([^"]+)"/gu,
-  )) {
-    if (LITERAL.test(m[2]!)) add(m[1]!, m[2]!, m.index);
+  for (const tag of typeSampleTags(mdx)) {
+    if (tag.token && tag.size) add(tag.token, tag.size, tag.index);
   }
   return claims;
 };
 
-/** `--x: value;` declarations of the stylesheet, comments stripped; a token may be set twice. */
+/** `--x: value;` declarations of the stylesheet, comments stripped: the last one of a token wins. */
 const cssTokens = (css: string): Map<string, string[]> => {
   const tokens = new Map<string, string[]>();
   const clean = css.replace(/\/\*[\s\S]*?\*\//gu, "");
   for (const m of clean.matchAll(/^\s*(--[\w-]+)\s*:\s*([^;]+);/gmu)) {
-    tokens.set(m[1]!, [...(tokens.get(m[1]!) ?? []), norm(m[2]!)]);
+    tokens.set(m[1]!, [norm(m[2]!)]);
   }
   return tokens;
 };
@@ -334,15 +361,31 @@ const claimBreaks = (
   });
 };
 
+/** `<TypeSample token size px>` tags, their attributes read by name, in any order. */
+const typeSampleTags = (
+  mdx: string,
+): { token?: string; size?: string; px?: string; index: number }[] =>
+  Array.from(mdx.matchAll(/<TypeSample\b([^>]*?)\/?>/gu), (m) => {
+    const attributes = Object.fromEntries(
+      Array.from(m[1]!.matchAll(/([\w-]+)="([^"]*)"/gu), (a) => [a[1]!, a[2]!]),
+    );
+    return {
+      token: attributes.token,
+      size: attributes.size,
+      px: attributes.px,
+      index: m.index,
+    };
+  });
+
 /** `<TypeSample size="0.625rem" px="10px">`: the printed px is the rem size times 16. */
 const typeSamplePxBreaks = (path: string, mdx: string): string[] => {
-  return Array.from(
-    mdx.matchAll(
-      /<TypeSample\s+token="[^"]+"\s+size="([\d.]+)rem"\s+px="(\d+)px"/gu,
-    ),
-  )
-    .filter((m) => Math.round(Number(m[1]) * 16) !== Number(m[2]))
-    .map((m) => `${path}:${lineOf(mdx, m.index)}: ${m[1]}rem is not ${m[2]}px`);
+  return typeSampleTags(mdx).flatMap((tag) => {
+    const size = /^([\d.]+)rem$/u.exec(tag.size ?? "")?.[1];
+    const px = /^(\d+)px$/u.exec(tag.px ?? "")?.[1];
+    return size && px && Math.round(Number(size) * 16) !== Number(px)
+      ? [`${path}:${lineOf(mdx, tag.index)}: ${size}rem is not ${px}px`]
+      : [];
+  });
 };
 
 // ---------------------------------------------------------------------------
@@ -366,14 +409,39 @@ const torsoRedrawBreaks = (
 const jerseySvgBreaks = (files: { path: string; code: string }[]): string[] => {
   return files
     .filter(({ code }) => /<svg\b/u.test(stripComments(code)))
-    .filter(
-      ({ code }) =>
-        !/from\s*["']\.\.\/_jersey-paths["']/u.test(stripComments(code)),
-    )
-    .map(
-      ({ path }) =>
-        `${path}: draws a jersey but does not import ../_jersey-paths`,
+    .flatMap(({ path, code }) => {
+      const clean = stripComments(code);
+      return [
+        ...(/from\s*["']\.\.\/_jersey-paths["']/u.test(clean)
+          ? []
+          : [`${path}: draws a jersey but does not import ../_jersey-paths`]),
+        // The torso `<path>` takes the shared constant; a local path beside an unused import is a redraw.
+        ...(/\bd=\{\s*JERSEY_TORSO_FILL_PATH\s*\}/u.test(clean)
+          ? []
+          : [`${path}: no <path d={JERSEY_TORSO_FILL_PATH}>`]),
+      ];
+    });
+};
+
+/** `<SiteContents>` is rendered once, by the `/inhoud` page; the manila band inside it renders as often. */
+const MANILA_PAGE = "app/(main)/inhoud/page.tsx";
+
+const manilaRenderBreaks = (
+  files: { path: string; code: string }[],
+): string[] => {
+  const uses = files
+    .filter(({ path }) => !path.startsWith("components/club/SiteContents/"))
+    .flatMap(({ path, code }) =>
+      Array.from(
+        stripComments(code).matchAll(/<SiteContents(?![\w])/gu),
+        () => path,
+      ),
     );
+  return uses.length === 1 && uses[0] === MANILA_PAGE
+    ? []
+    : [
+        `<SiteContents> is rendered ${uses.length} times (${uses.join(", ")}), want once on ${MANILA_PAGE}`,
+      ];
 };
 
 // ===========================================================================
@@ -662,15 +730,212 @@ describe("design rules, on known samples", () => {
     ).toEqual([]);
     expect(
       jerseySvgBreaks([{ path: "J.tsx", code: "<svg><path d={a} /></svg>" }]),
-    ).toHaveLength(1);
+    ).toEqual([
+      "J.tsx: draws a jersey but does not import ../_jersey-paths",
+      "J.tsx: no <path d={JERSEY_TORSO_FILL_PATH}>",
+    ]);
     expect(
       jerseySvgBreaks([
         {
           path: "J.tsx",
-          code: 'import { A } from "../_jersey-paths";\n<svg/>',
+          code: 'import { JERSEY_TORSO_FILL_PATH } from "../_jersey-paths";\n<svg><path d={JERSEY_TORSO_FILL_PATH} /></svg>',
         },
       ]),
     ).toEqual([]);
+  });
+  it("R143 reports <SiteContents> rendered twice or on another page", () => {
+    const page = (code: string) => ({ path: MANILA_PAGE, code });
+    expect(manilaRenderBreaks([page("<SiteContents groups={g} />")])).toEqual(
+      [],
+    );
+    expect(
+      manilaRenderBreaks([
+        page("<SiteContents groups={a} /><SiteContents groups={b} />"),
+      ]),
+    ).toHaveLength(1);
+    expect(
+      manilaRenderBreaks([
+        page("<SiteContents groups={a} />"),
+        {
+          path: "app/(main)/other/page.tsx",
+          code: "<SiteContents groups={a} />",
+        },
+      ]),
+    ).toHaveLength(1);
+    expect(manilaRenderBreaks([])).toHaveLength(1);
+    // The analytics shell has its own name; the component's own folder is not a call site.
+    expect(
+      manilaRenderBreaks([
+        page(
+          "<SiteContentsAnalytics><SiteContents groups={g} /></SiteContentsAnalytics>",
+        ),
+        {
+          path: "components/club/SiteContents/SiteContents.tsx",
+          code: "<SiteContents />",
+        },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("R144 reads every document branch and a responsive overflow-x-hidden", () => {
+    const branch = (html: string, body: string) =>
+      `<html className="${html}"><body className="${body}">x</body></html>`;
+    const two = (second: string) =>
+      `const A = () => ${branch("overflow-x-clip", "overflow-x-clip")};\nconst B = () => ${second};`;
+    expect(
+      rootOverflowBreaks(two(branch("overflow-x-clip", "overflow-x-clip"))),
+    ).toEqual([]);
+    expect(
+      rootOverflowBreaks(two(branch("overflow-x-clip", "overflow-x-hidden"))),
+    ).toEqual([
+      "<body> has no overflow-x-clip",
+      "<body> has overflow-x-hidden",
+    ]);
+    expect(
+      rootOverflowBreaks(
+        branch("overflow-x-clip md:overflow-x-hidden", "overflow-x-clip"),
+      ),
+    ).toEqual(["<html> has overflow-x-hidden"]);
+    // A clip that only starts at a breakpoint is not the bare utility.
+    expect(
+      rootOverflowBreaks(branch("md:overflow-x-clip", "overflow-x-clip")),
+    ).toEqual(["<html> has no overflow-x-clip"]);
+  });
+
+  it("R146 reads a stylesheet's last declaration, a font shorthand and a system face picked first", () => {
+    // `}` closes the last declaration: the `;` is optional.
+    expect(fontDeclarations("article { font-family: Inter }")).toEqual([
+      "Inter",
+    ]);
+    expect(fontDeclarations("a { font-family: Inter; color: red }")).toEqual([
+      "Inter",
+    ]);
+    // The shorthand carries a family list after the size.
+    expect(
+      fontDeclarations('a { font: 1rem "Comic Sans MS", sans-serif; }'),
+    ).toEqual(['"Comic Sans MS", sans-serif']);
+    expect(
+      fontDeclarations("a { font: italic 700 1rem/1.5 Inter, serif }"),
+    ).toEqual(["Inter, serif"]);
+    expect(
+      fontDeclarations("a { font: 12px sans-serif }").flatMap(unknownFamilies),
+    ).toEqual([]);
+    expect(
+      fontDeclarations('a { font: 1rem "Comic Sans MS", sans-serif }').flatMap(
+        unknownFamilies,
+      ),
+    ).toEqual(["comic sans ms"]);
+    expect(
+      fontDeclarations(
+        "a { font-weight: 700; font-size: 1rem; font-display: swap }",
+      ),
+    ).toEqual([]);
+    // A system face is a fallback; as the first face it is the one selected.
+    expect(unknownFamilies("Georgia, serif")).toEqual(["georgia (first)"]);
+    expect(unknownFamilies('"freight-display-pro", georgia, serif')).toEqual(
+      [],
+    );
+    expect(
+      unknownFamilies("var(--font-ibm-plex-mono), ui-monospace, monospace"),
+    ).toEqual([]);
+    expect(unknownFamilies("inherit")).toEqual([]);
+  });
+
+  it("R147 reads rows with attributes, TypeSample in any attribute order, clamp sizes and the winning declaration", () => {
+    const css = `@theme {
+  --container-prose: 680px;
+  --container-prose: 700px;
+  --text-display-sm: clamp(1.25rem, 1rem + 1vw, 1.5rem);
+  --text-label: 0.6875rem;
+}`;
+    const tokens = cssTokens(css);
+    const count = (mdx: string) =>
+      claimBreaks("x.mdx", foundationClaims(mdx), tokens).length;
+    // The older declaration of a token does not win.
+    expect(
+      count("<tr><td><code>--container-prose</code></td><td>680px</td></tr>"),
+    ).toBe(1);
+    expect(
+      count("<tr><td><code>--container-prose</code></td><td>700px</td></tr>"),
+    ).toBe(0);
+    // A row with attributes is read too.
+    expect(
+      count(
+        '<tr className="x"><td className="y"><code>--container-prose</code></td><td>680px</td></tr>',
+      ),
+    ).toBe(1);
+    expect(
+      count(
+        '<tr className="x"><td><code>--container-prose</code></td><td className="y">700px</td></tr>',
+      ),
+    ).toBe(0);
+    // Attributes by name: the order does not hide the wrong px.
+    const sample =
+      '<TypeSample px="12px" size="0.625rem" token="--text-label" />';
+    expect(typeSampleTags(sample)).toEqual([
+      { token: "--text-label", size: "0.625rem", px: "12px", index: 0 },
+    ]);
+    expect(typeSamplePxBreaks("x.mdx", sample)).toHaveLength(1);
+    expect(
+      count('<TypeSample px="11px" size="0.7rem" token="--text-label" />'),
+    ).toBe(1);
+    expect(
+      count('<TypeSample px="11px" size="0.6875rem" token="--text-label" />'),
+    ).toBe(0);
+    // A responsive size is compared as text.
+    expect(
+      count(
+        '<TypeSample token="--text-display-sm" size="clamp(1.25rem, 1rem + 1vw, 1.5rem)" px="20-24px" />',
+      ),
+    ).toBe(0);
+    expect(
+      count(
+        '<TypeSample token="--text-display-sm" size="clamp(1.25rem, 1rem + 1vw, 1.75rem)" px="20-24px" />',
+      ),
+    ).toBe(1);
+  });
+
+  it("R145 reads an object spread's keys", () => {
+    expect(
+      artefactNameBreaks(
+        "a.tsx",
+        '<JerseyShirt letter="A" {...{ "aria-label": "Home" }} />',
+      ),
+    ).toEqual(["a.tsx: <JerseyShirt> takes aria-label"]);
+    expect(
+      artefactNameBreaks(
+        "a.tsx",
+        "<SubjectAvatar {...{ alt: name, size: 4 }} />",
+      ),
+    ).toEqual(["a.tsx: <SubjectAvatar> takes alt"]);
+    expect(
+      artefactNameBreaks(
+        "a.tsx",
+        "<JerseyShirt {...{ letter: 'A' }} {...props} />",
+      ),
+    ).toEqual([]);
+  });
+
+  it("R224 reports a torso <path> that does not take the shared constant", () => {
+    const shared =
+      'import { JERSEY_TORSO_FILL_PATH } from "../_jersey-paths";\n';
+    expect(
+      jerseySvgBreaks([
+        {
+          path: "J.tsx",
+          code: `${shared}<svg><path d={JERSEY_TORSO_FILL_PATH} /></svg>`,
+        },
+      ]),
+    ).toEqual([]);
+    // The import stays, the torso is drawn by hand with other coordinates.
+    expect(
+      jerseySvgBreaks([
+        {
+          path: "J.tsx",
+          code: `${shared}<svg><path d="M 30 300 L 44 168" /></svg>`,
+        },
+      ]),
+    ).toEqual(["J.tsx: no <path d={JERSEY_TORSO_FILL_PATH}>"]);
   });
 });
 
@@ -695,6 +960,7 @@ describe("design rules, on the real tree", () => {
 
   it("bg-manila is used once, on one index page (R143)", () => {
     expect(manilaBreaks(sources)).toEqual([]);
+    expect(manilaRenderBreaks(sources)).toEqual([]);
   });
 
   it("html and body both carry overflow-x-clip, never overflow-x-hidden (R144)", () => {

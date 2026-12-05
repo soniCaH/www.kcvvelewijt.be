@@ -4,7 +4,9 @@
  * check over file names and text, tested twice: on an inline bad and good
  * sample (the bad one is reported, by rule), and on the real tree (zero
  * breaks, and the scan read at least one file). Stories are read as text by
- * `story-source.ts`, like `structural-assertions.test.ts` beside it.
+ * `story-source.ts`, like `structural-assertions.test.ts` beside it. Gaps, one
+ * line each: R189 and R202 do not follow a value a helper above the meta hands
+ * to the meta or a story (`loaders: [coldLoader]`, `parameters: debugParameters`).
  */
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
@@ -12,7 +14,7 @@ import { globSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   effectiveTagsAt,
-  metaRegionEnd,
+  metaObject,
   metaTags,
   metaTitle,
   storyTags,
@@ -64,6 +66,16 @@ interface DesignSystemFolder {
   barrel: string;
 }
 
+/** The component folders among the entries of the design-system folder: not `_internal`, not the module's `tests/`. */
+const componentFolders = (
+  entries: { name: string; isDirectory: () => boolean }[],
+): string[] =>
+  entries
+    .filter(
+      (e) => e.isDirectory() && !e.name.startsWith("_") && e.name !== "tests",
+    )
+    .map((e) => e.name);
+
 const designSystemFolderBreaks = ({
   name,
   stories,
@@ -79,10 +91,11 @@ const designSystemFolderBreaks = ({
       breaks.push(`${name}/${file}: title ${title} is not UI/${stem}`);
     }
   }
+  // A commented-out export is not an export.
   const imported = new RegExp(
     `from\\s*["']\\./${name}(?:/[^"']*)?["']`,
     "u",
-  ).test(barrel);
+  ).test(stripComments(barrel));
   if (!imported) breaks.push(`${name}: not in the design-system barrel`);
   return breaks;
 };
@@ -217,7 +230,8 @@ const coldLoadBreaks = (path: string, code: string): string[] => {
     }
   };
   // Meta region: a use there reaches every story, so the meta must carry it.
-  check("the meta", clean.slice(0, metaRegionEnd(clean)), 0);
+  // A loader that a helper above the meta builds is not a use until the meta or a story takes it.
+  check("the meta", metaObject(clean), 0);
   for (const block of storyBlocks(clean)) {
     check(block.name, block.code, block.index);
   }
@@ -232,7 +246,8 @@ const VR_DISABLE = /\bvr\s*:\s*\{[^}]*\bdisable\s*:\s*true\b/u;
 
 const vrDisableOnMetaBreaks = (path: string, code: string): string[] => {
   const clean = stripComments(code);
-  return VR_DISABLE.test(clean.slice(0, metaRegionEnd(clean)))
+  // The meta object itself: a helper above it that only a story uses is a per-story opt-out.
+  return VR_DISABLE.test(metaObject(clean))
     ? [`${path}: vr: { disable: true } on the meta disables every story`]
     : [];
 };
@@ -364,6 +379,77 @@ export const Other = { tags: ["!autodocs"] };
         ],
       }),
     ).toEqual([]);
+  });
+
+  it("R39 reads a commented-out barrel export as none and skips the tests folder", () => {
+    const ok = {
+      name: "Thing",
+      stories: [{ file: "Thing.stories.tsx", title: "UI/Thing" }],
+    };
+    expect(
+      designSystemFolderBreaks({
+        ...ok,
+        barrel: '// export { Thing } from "./Thing";',
+      }),
+    ).toEqual(["Thing: not in the design-system barrel"]);
+    expect(
+      designSystemFolderBreaks({
+        ...ok,
+        barrel: '/* export { Thing } from "./Thing"; */',
+      }),
+    ).toHaveLength(1);
+    const dir = (name: string) => ({ name, isDirectory: () => true });
+    expect(
+      componentFolders([
+        dir("Button"),
+        dir("_internal"),
+        dir("tests"),
+        { name: "index.ts", isDirectory: () => false },
+      ]),
+    ).toEqual(["Button"]);
+  });
+
+  it("R38 and R189 do not read a tags array in a string, or a loader helper above the meta", () => {
+    const described = `const meta = { title: "Features/X/Y", description: 'Example tags: ["autodocs"]' };
+export default meta;
+export const Default = {};
+`;
+    expect(autodocsBreak("a.stories.tsx", described)).toContain("autodocs");
+    const helper = `const coldLoader = armColdLoadHash("#x");
+const meta = { title: "UI/Thing", tags: ["autodocs"] };
+export default meta;
+export const Cold = { tags: ["!autodocs"], loaders: [coldLoader] };
+export const Plain = {};
+`;
+    expect(coldLoadBreaks("a.stories.tsx", helper)).toEqual([]);
+    // A loader called inside the meta still has to carry the tag.
+    expect(
+      coldLoadBreaks(
+        "a.stories.tsx",
+        helper.replace(
+          '{ title: "UI/Thing", tags: ["autodocs"] }',
+          '{ title: "UI/Thing", loaders: [armColdLoadHash("#y")] }',
+        ),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("R202 does not read a helper above the meta that only a story uses", () => {
+    const helper = `const debugParameters = { vr: { disable: true } };
+const meta = { title: "UI/Thing" };
+export default meta;
+export const Debug = { parameters: debugParameters };
+`;
+    expect(vrDisableOnMetaBreaks("a.stories.tsx", helper)).toEqual([]);
+    expect(
+      vrDisableOnMetaBreaks(
+        "a.stories.tsx",
+        helper.replace(
+          '{ title: "UI/Thing" }',
+          '{ title: "UI/Thing", parameters: { vr: { disable: true } } }',
+        ),
+      ),
+    ).toHaveLength(1);
   });
 
   it("R44 reports a pipe table in MDX, in every shape, and not one inside a code fence", () => {
@@ -577,9 +663,9 @@ describe("Storybook and VR source rules, on the real tree", () => {
   });
 
   it("every design-system component folder has a story titled UI/Name and a barrel line (R39)", () => {
-    const folders = readdirSync(designSystemDir, { withFileTypes: true })
-      .filter((e) => e.isDirectory() && !e.name.startsWith("_"))
-      .map((e) => e.name);
+    const folders = componentFolders(
+      readdirSync(designSystemDir, { withFileTypes: true }),
+    );
     const barrel = readFileSync(resolve(designSystemDir, "index.ts"), "utf8");
     expect(folders.length).toBeGreaterThan(50);
     const breaks = folders.flatMap((name) =>

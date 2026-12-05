@@ -55,35 +55,36 @@ const migrationNames = (files) =>
     .sort();
 
 // A facade holds a docblock, one import from the package's migrations barrel and one
-// `export default` of that import: nothing else.
+// `export default` of that import: nothing else. The import may wrap over several lines.
+const FACADE =
+  /^import\s*\{\s*([A-Za-z_$][\w$]*)\s*,?\s*\}\s*from\s*['"]@kcvv\/sanity-studio\/migrations['"]\s*;?\s*export\s+default\s+([A-Za-z_$][\w$]*)\s*;?$/u;
+
+const facadeMatch = (code) => FACADE.exec(stripComments(code).trim());
+
 const facadeCodeBreaks = (code) => {
-  const statements = stripComments(code)
-    .split(/;|\n/u)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  const imported =
-    /^import\s*\{\s*([A-Za-z_$][\w$]*)\s*\}\s*from\s*['"]@kcvv\/sanity-studio\/migrations['"]$/u.exec(
-      statements[0] ?? "",
-    );
-  const exported = /^export\s+default\s+([A-Za-z_$][\w$]*)$/u.exec(
-    statements[1] ?? "",
-  );
-  const problems = [];
-  if (!imported)
-    problems.push(
-      "first statement is not the one import from the migrations barrel",
-    );
-  if (!exported)
-    problems.push("second statement is not `export default <the import>`");
-  if (imported && exported && imported[1] !== exported[1]) {
-    problems.push("the default export is not the imported name");
+  const match = facadeMatch(code);
+  if (!match) {
+    return [
+      "not exactly one import from the migrations barrel and one `export default` of it",
+    ];
   }
-  if (statements.length !== 2)
-    problems.push(`${statements.length} statements, want 2`);
-  return problems;
+  return match[1] === match[2]
+    ? []
+    : ["the default export is not the imported name"];
 };
 
-const facadeBreaks = ({ migrations, facades }) =>
+// The barrel names each migration (`default as xMigration` from './x'): name -> module.
+const barrelMigrations = (barrel) =>
+  new Map(
+    Array.from(
+      stripComments(barrel).matchAll(
+        /default\s+as\s+([A-Za-z_$][\w$]*)[^}]*\}\s*from\s*'\.\/([^']+)'/gu,
+      ),
+      (m) => [m[1], m[2]],
+    ),
+  );
+
+const facadeBreaks = ({ migrations, facades, barrel }) =>
   Object.entries(facades).flatMap(([folder, entries]) => [
     ...migrations
       .filter((name) => !(name in entries))
@@ -91,11 +92,21 @@ const facadeBreaks = ({ migrations, facades }) =>
     ...Object.keys(entries)
       .filter((name) => !migrations.includes(name))
       .map((name) => `${folder}/${name}: a facade of no migration`),
-    ...Object.entries(entries).flatMap(([name, code]) =>
-      code === null
-        ? [`${folder}/${name}: no index.ts`]
-        : facadeCodeBreaks(code).map((p) => `${folder}/${name}: ${p}`),
-    ),
+    ...Object.entries(entries).flatMap(([name, code]) => {
+      if (code === null) return [`${folder}/${name}: no index.ts`];
+      const shape = facadeCodeBreaks(code).map(
+        (p) => `${folder}/${name}: ${p}`,
+      );
+      // The two folders differ only in the docblock: each facade re-exports its own migration.
+      const imported = facadeMatch(code)?.[1];
+      const wrong =
+        imported !== undefined && barrel.get(imported) !== name
+          ? [
+              `${folder}/${name}: re-exports ${imported}, which is the migration ${barrel.get(imported) ?? "(none)"}`,
+            ]
+          : [];
+      return [...shape, ...wrong];
+    }),
   ]);
 
 // --- R58: a readOnly field has a named writer ----------------------------------------------------
@@ -170,7 +181,7 @@ const readOnlyFields = (code) => {
             text.slice(close - start),
           clean.slice(start, end),
         );
-      return /\bname:\s*'([^']+)'/u.exec(own)?.[1] ?? "?";
+      return /\bname:\s*['"]([^'"]+)['"]/u.exec(own)?.[1] ?? "?";
     },
   );
 };
@@ -229,7 +240,8 @@ const SCHEMAS = "packages/sanity-schemas/src";
 // `export {a, b} from './x'` and `export type {T} from './x'`: module path -> exported names.
 const barrelExports = (barrel) => {
   const byModule = new Map();
-  for (const m of barrel.matchAll(
+  // A commented-out export is not an export.
+  for (const m of stripComments(barrel).matchAll(
     /export\s+(?:type\s+)?\{([^}]*)\}\s*from\s*'\.\/([^']+)'/gu,
   )) {
     const names = m[1]
@@ -237,6 +249,7 @@ const barrelExports = (barrel) => {
       .map((item) =>
         item
           .trim()
+          .replace(/^type\s+/u, "")
           .split(/\s+as\s+/u)
           .at(-1),
       )
@@ -248,7 +261,9 @@ const barrelExports = (barrel) => {
 
 const schemaTypeNames = (barrel) => {
   const body =
-    /export const schemaTypes\s*=\s*\[([\s\S]*?)\n\]/u.exec(barrel)?.[1] ?? "";
+    /export const schemaTypes\s*=\s*\[([\s\S]*?)\n\]/u.exec(
+      stripComments(barrel),
+    )?.[1] ?? "";
   return body
     .split(",")
     .map((item) => item.trim())
@@ -271,7 +286,7 @@ const barrelBreaks = ({ barrel, schemaFiles, helperFiles }) => {
   for (const [file, code] of Object.entries(schemaFiles)) {
     const module = file.replace(/\.ts$/u, "");
     for (const m of stripComments(code).matchAll(
-      /^export const ([A-Za-z_$][\w$]*)\s*=\s*defineType\(/gmu,
+      /^export const ([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*defineType\(/gmu,
     )) {
       if (!exports.get(module)?.includes(m[1]))
         breaks.push(`${m[1]}: not exported by name from the barrel`);
@@ -313,7 +328,7 @@ const bannedYamlKeys = (yaml) =>
 const bannedImports = (code) =>
   Array.from(
     stripComments(code).matchAll(
-      /(?:from\s*|import\s*\(\s*|require\s*\(\s*)["']([^"']+)["']/gu,
+      /(?:from\s*|import\s*\(?\s*|require\s*\(\s*)["']([^"']+)["']/gu,
     ),
     (m) =>
       m[1]
@@ -326,10 +341,18 @@ const bannedImports = (code) =>
 
 describe("R55 a migration has a facade in both studio folders, and a facade only re-exports", () => {
   const good = `/** doc */\nimport {fooMigration} from '@kcvv/sanity-studio/migrations'\n\nexport default fooMigration\n`;
+  const facade = (name) => good.replaceAll("fooMigration", name);
 
   it("accepts the facade shape and reports every other shape", () => {
     assert.deepEqual(facadeCodeBreaks(good), []);
     assert.deepEqual(facadeCodeBreaks(good.replace(/\n$/u, ";\n")), []);
+    // A wrapped import is one statement.
+    assert.deepEqual(
+      facadeCodeBreaks(
+        "import {\n  fooMigration,\n} from '@kcvv/sanity-studio/migrations'\nexport default fooMigration\n",
+      ),
+      [],
+    );
     // Logic in a facade.
     assert.ok(facadeCodeBreaks(`${good}const x = 1\n`).length > 0);
     assert.ok(
@@ -364,29 +387,59 @@ describe("R55 a migration has a facade in both studio folders, and a facade only
     );
   });
 
-  it("reports a missing facade, a facade of no migration and a folder with no index.ts", () => {
-    const folders = { a: { m1: good, m2: good }, b: { m1: good, m2: good } };
-    assert.deepEqual(
-      facadeBreaks({ migrations: ["m1", "m2"], facades: folders }),
-      [],
+  it("reports a missing facade, a facade of no migration, a folder with no index.ts and a facade of another migration", () => {
+    const barrel = barrelMigrations(
+      "export {\n  default as m1Migration,\n  migrateM1,\n} from './m1'\n// export {default as m3Migration} from './m3'\nexport {default as m2Migration} from './m2'",
     );
     assert.deepEqual(
-      facadeBreaks({
-        migrations: ["m1", "m2"],
-        facades: { ...folders, b: { m1: good } },
-      }),
+      [...barrel],
+      [
+        ["m1Migration", "m1"],
+        ["m2Migration", "m2"],
+      ],
+    );
+    const both = { m1: facade("m1Migration"), m2: facade("m2Migration") };
+    const folders = { a: both, b: both };
+    const base = { migrations: ["m1", "m2"], barrel };
+    assert.deepEqual(facadeBreaks({ ...base, facades: folders }), []);
+    assert.deepEqual(
+      facadeBreaks({ ...base, facades: { ...folders, b: { m1: both.m1 } } }),
       ["b/m2: no facade"],
     );
     assert.deepEqual(
       facadeBreaks({
         migrations: ["m1"],
-        facades: { ...folders, a: { m1: good, gone: good }, b: { m1: good } },
+        barrel,
+        facades: { a: { m1: both.m1, gone: both.m2 }, b: { m1: both.m1 } },
       }),
-      ["a/gone: a facade of no migration"],
+      [
+        "a/gone: a facade of no migration",
+        "a/gone: re-exports m2Migration, which is the migration m2",
+      ],
     );
     assert.deepEqual(
-      facadeBreaks({ migrations: ["m1"], facades: { a: { m1: null } } }),
+      facadeBreaks({
+        migrations: ["m1"],
+        barrel,
+        facades: { a: { m1: null } },
+      }),
       ["a/m1: no index.ts"],
+    );
+    // The staging folder re-exports another migration under the same name.
+    assert.deepEqual(
+      facadeBreaks({
+        ...base,
+        facades: { a: both, b: { m1: both.m1, m2: both.m1 } },
+      }),
+      ["b/m2: re-exports m1Migration, which is the migration m1"],
+    );
+    // A facade of a name the barrel does not know.
+    assert.equal(
+      facadeBreaks({
+        ...base,
+        facades: { a: { m1: facade("zzz"), m2: both.m2 } },
+      }).length,
+      1,
     );
   });
 
@@ -408,6 +461,11 @@ describe("R55 a migration has a facade in both studio folders, and a facade only
       .map((name) => ({ path: name, code: read(`${MIGRATIONS}/${name}`) }));
     const migrations = migrationNames(files);
     assert.ok(migrations.length > 10, `read ${migrations.length} migrations`);
+    const barrel = barrelMigrations(read(`${MIGRATIONS}/index.ts`));
+    assert.ok(
+      barrel.size >= migrations.length,
+      `read ${barrel.size} barrel names`,
+    );
     const facades = Object.fromEntries(
       FACADE_FOLDERS.map((folder) => [
         folder,
@@ -422,7 +480,7 @@ describe("R55 a migration has a facade in both studio folders, and a facade only
         ),
       ]),
     );
-    assert.deepEqual(facadeBreaks({ migrations, facades }), []);
+    assert.deepEqual(facadeBreaks({ migrations, facades, barrel }), []);
   });
 });
 
@@ -445,6 +503,11 @@ describe("R58 a readOnly field has a named writer", () => {
         "defineField({name: 'psdId'}),\ndefineField({readOnly: true, name: 'season'}),",
       ),
       ["season"],
+    );
+    // A double-quoted name reads like a single-quoted one.
+    assert.deepEqual(
+      readOnlyFields('defineField({name: "psdId", readOnly: true})'),
+      ["psdId"],
     );
     // A nested object's `name` is not the field's; a `}` in a string does not close the object.
     assert.deepEqual(
@@ -661,28 +724,69 @@ describe("R174 every schema, validator and preview file is exported by name from
     );
   });
 
-  it("every schema, validator and preview file of the package is in the barrel", () => {
-    const folder = (dir) =>
-      readdirSync(path.join(repoRoot, SCHEMAS, dir))
-        .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
-        .map((name) => [`${dir}/${name}`, read(`${SCHEMAS}/${dir}/${name}`)]);
-    const schemaFiles = Object.fromEntries(
-      [
-        ...readdirSync(path.join(repoRoot, SCHEMAS))
-          .filter(
-            (name) =>
-              name.endsWith(".ts") &&
-              !name.endsWith(".test.ts") &&
-              name !== "index.ts",
-          )
-          .map((name) => [name, read(`${SCHEMAS}/${name}`)]),
-        ...folder("blocks"),
-      ].filter(([, code]) => /\bdefineType\(/u.test(code)),
+  it("reads a commented-out export as no export, and a typed schema declaration as a schema", () => {
+    assert.deepEqual(
+      barrelBreaks({
+        barrel: barrel.replace(
+          "export {thing} from './thing'",
+          "// export {thing} from './thing'",
+        ),
+        schemaFiles,
+        helperFiles,
+      }),
+      ["thing: not exported by name from the barrel"],
     );
-    const helperFiles = Object.fromEntries([
-      ...folder("validation"),
-      ...folder("preview"),
-    ]);
+    assert.deepEqual(
+      barrelBreaks({
+        barrel: barrel.replace(
+          "export {validateThing, type ThingContext} from './validation/thing'",
+          "/* export {validateThing} from './validation/thing' */",
+        ),
+        schemaFiles,
+        helperFiles,
+      }),
+      ["validation/thing: no name of it is exported from the barrel"],
+    );
+    assert.deepEqual(
+      barrelBreaks({
+        barrel,
+        schemaFiles: {
+          "typed.ts":
+            "export const typed: SchemaTypeDefinition = defineType({})",
+        },
+        helperFiles,
+      }),
+      [
+        "typed: not exported by name from the barrel",
+        "typed: not in schemaTypes",
+      ],
+    );
+  });
+
+  it("every schema, validator and preview file of the package is in the barrel", () => {
+    // Every `.ts` under the package source, in any sub-folder, tests and the barrel left out.
+    const walk = (dir) =>
+      readdirSync(path.join(repoRoot, SCHEMAS, dir), {
+        withFileTypes: true,
+      }).flatMap((entry) =>
+        entry.isDirectory()
+          ? walk(path.posix.join(dir, entry.name))
+          : [path.posix.join(dir, entry.name)],
+      );
+    const files = walk("")
+      .filter(
+        (name) =>
+          name.endsWith(".ts") &&
+          !name.endsWith(".test.ts") &&
+          name !== "index.ts",
+      )
+      .map((name) => [name, read(`${SCHEMAS}/${name}`)]);
+    const schemaFiles = Object.fromEntries(
+      files.filter(([, code]) => /\bdefineType\(/u.test(code)),
+    );
+    const helperFiles = Object.fromEntries(
+      files.filter(([name]) => /^(?:validation|preview)\//u.test(name)),
+    );
     assert.ok(
       Object.keys(schemaFiles).length > 25,
       `read ${Object.keys(schemaFiles).length} schema files`,
@@ -733,6 +837,12 @@ describe("R225 no three, no @react-three, and d3-org-chart stays retired", () =>
       ["three", "@react-three/drei", "d3-org-chart", "three"],
     );
     assert.deepEqual(bannedYamlKeys('catalog:\n  "three-stdlib": 1\n'), []);
+    // A side-effect import loads the package too; the package root is read, so three-stdlib stays fine.
+    assert.deepEqual(
+      bannedImports('import "three";\nimport"@react-three/fiber/native"'),
+      ["three", "@react-three/fiber"],
+    );
+    assert.deepEqual(bannedImports('import "three-stdlib";'), []);
     assert.deepEqual(
       bannedImports(
         'import * as T from "three";\nimport {a} from "@react-three/fiber/native";\nconst x = await import("d3-org-chart");\nconst y = require("three")',
@@ -770,6 +880,41 @@ describe("R225 no three, no @react-three, and d3-org-chart stays retired", () =>
       sources.flatMap((file) =>
         bannedImports(read(file)).map((name) => `${file}: ${name}`),
       ),
+      [],
+    );
+  });
+});
+
+// --- R201, the part that runs on a docs-only change -------------------------------------------------
+// `apps/web/src/app/__tests__/route-rules.test.ts` checks every page rendered from a PSD id against the
+// firewall regex of `docs/agents/vercel-firewall.md`, but CI skips the web tests for a change of
+// Markdown only. This test runs always: the documented regex still covers the two PSD segments the
+// doc names ("Why these two paths").
+
+const firewallRegex = (doc) => {
+  const source = /matches regex\s*→\s*`([^`]+)`/u.exec(doc)?.[1];
+  // Inside a Markdown table cell a pipe is written `\|`.
+  return source ? new RegExp(source.replace(/\\\|/gu, "|"), "u") : null;
+};
+const PSD_SEGMENT_URLS = ["/tegenstander/1/", "/wedstrijd/1/"];
+
+describe("R201 the documented firewall regex still covers the PSD segments", () => {
+  it("reports a regex that drops a PSD segment and a doc with no regex", () => {
+    const cell = (inner) =>
+      `| If | Request Path → matches regex → \`${inner}\` |`;
+    const covers = (doc) =>
+      PSD_SEGMENT_URLS.every((url) => firewallRegex(doc)?.test(url));
+    assert.equal(covers(cell("^/(tegenstander\\|wedstrijd)/")), true);
+    assert.equal(covers(cell("^/(wedstrijd)/")), false);
+    assert.equal(covers(cell("^/(tegenstander\\|ploegen)/")), false);
+    assert.equal(covers("no rule here"), false);
+  });
+
+  it("the regex of the firewall doc matches /tegenstander/ and /wedstrijd/", () => {
+    const rule = firewallRegex(read("docs/agents/vercel-firewall.md"));
+    assert.ok(rule, "the doc names no regex");
+    assert.deepEqual(
+      PSD_SEGMENT_URLS.filter((url) => !rule.test(url)),
       [],
     );
   });

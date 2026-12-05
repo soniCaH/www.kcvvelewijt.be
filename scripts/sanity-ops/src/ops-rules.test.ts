@@ -36,6 +36,13 @@ const maskComments = (code: string): string =>
     token.startsWith("/") ? token.replace(/[^\n]/gu, " ") : token,
   );
 
+/** Same-length blanks for each string literal; line breaks stay. */
+const maskStrings = (code: string): string =>
+  code.replace(
+    /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`/gu,
+    (token) => token.replace(/[^\n]/gu, " "),
+  );
+
 /**
  * The reason is a comment on the call's own line, or the comment lines directly
  * above the statement that holds the call (the other lines of that statement may
@@ -51,6 +58,8 @@ const draftAwareCallBreaks = (path: string, code: string): string[] => {
     )
     .split("\n");
   const masked = maskComments(lines.join("\n")).split("\n");
+  // The name counts only in code: a string that says it ("draftAwareClient") is no call.
+  const named = maskStrings(masked.join("\n")).split("\n");
   const commentOnly = (i: number) =>
     lines[i]!.trim() !== "" && masked[i]!.trim() === "";
   const trailingComment = (i: number) =>
@@ -63,7 +72,10 @@ const draftAwareCallBreaks = (path: string, code: string): string[] => {
   return masked.flatMap((line, i) => {
     // Only code names a call: a name inside a comment is not one, nor is a
     // binding (`= await import(...)`).
-    if (!/\bdraftAwareClient\b/u.test(line) || /await import\(/u.test(line)) {
+    if (
+      !/\bdraftAwareClient\b/u.test(named[i]!) ||
+      /await import\(/u.test(line)
+    ) {
       return [];
     }
     return trailingComment(i) || reasonAbove(i - 1)
@@ -218,6 +230,19 @@ describe("sanity-ops rules, on known samples", () => {
         'const { client, draftAwareClient } = await import("../shared/sanity-client");\n',
       ),
     ).toEqual([]);
+    // A string that names it is not a call; an uncommented fetch beside it still is.
+    expect(
+      draftAwareCallBreaks("a.ts", 'console.log("draftAwareClient");\n'),
+    ).toEqual([]);
+    expect(
+      draftAwareCallBreaks("a.ts", "const n = `draftAwareClient`;\n"),
+    ).toEqual([]);
+    expect(
+      draftAwareCallBreaks(
+        "a.ts",
+        'console.log("draftAwareClient");\nawait draftAwareClient.fetch(q);\n',
+      ),
+    ).toHaveLength(1);
     // A call that only a comment names is not a call.
     expect(
       draftAwareCallBreaks("a.ts", "// draftAwareClient.fetch(q)\n"),
