@@ -212,7 +212,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R182 | A design-system story file has title `UI/<Name>`, the `autodocs` tag and one story per variant. A `Playground` is allowed, not required. | `apps/web/CLAUDE.md:28` | dropped: #3959 R182 (a `Playground` story is allowed, not required) |
 | R183 | A design-system component has a `<Name>.test.tsx`. | `apps/web/CLAUDE.md:101` | ticket: #4007 |
 | R184 | A subject read's `.pipe(Effect.orDie)` carries a one-line comment saying why. | `apps/web/CLAUDE.md:122` | ticket: #3977 |
-| R185 | A segment that awaits `searchParams` exports no `revalidate`. | `apps/web/CLAUDE.md:129` | check: apps/web/src/app/__tests__/route-rules.test.ts::no page that awaits searchParams exports revalidate (R185) |
+| R185 | A segment that awaits `searchParams` exports no `revalidate`. | `apps/web/CLAUDE.md:129` | check: apps/web/src/app/__tests__/route-rules.test.ts::no page that awaits searchParams exports revalidate, nor its layout (R185) |
 | R186 | `apps/web/vercel.json`'s `buildCommand` keeps `--force`. | `apps/web/CLAUDE.md:150` | ticket: #3973 |
 | R187 | Every `UI/*`, `Foundation/*`, `Layout/*` and `Features/*` story file carries `vr`, unless it is on the exception list with a written reason. `Pages/*` is free. | `docs/agents/testing-ops.md:637`, `docs/plans/2026-04-27-redesign-master-design.md:595` | ticket: #4007 |
 | R188 | No `Pages/*` story carries the `vr` tag. | `apps/web/CLAUDE.md:208`, `docs/agents/testing-ops.md:979`, `docs/prd/archive/2026/visual-regression-testing.md:304` | check: apps/web/test/vr/story-source-rules.test.ts::no Pages/ story carries the vr tag (R188) |

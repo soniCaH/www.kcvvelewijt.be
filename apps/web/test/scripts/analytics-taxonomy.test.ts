@@ -9,6 +9,7 @@
 import { describe, it, expect } from "vitest";
 import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { stripComments } from "../vr/story-source";
 import {
   prefixes,
   params,
@@ -137,15 +138,6 @@ describe("analytics-taxonomy", () => {
 // ---------------------------------------------------------------------------
 
 const srcDir = resolve(__dirname, "../../src");
-
-const COMMENT_OR_STRING =
-  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
-
-/** Source without comments (a name in a comment is not an event); strings stay. */
-const stripComments = (code: string): string =>
-  code.replace(COMMENT_OR_STRING, (token) =>
-    token.startsWith("/") ? "" : token,
-  );
 
 /**
  * What a file sends: the string-literal names of `trackEvent("...")` and of an

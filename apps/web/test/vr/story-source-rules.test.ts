@@ -7,13 +7,15 @@
  * `story-source.ts`, like `structural-assertions.test.ts` beside it.
  */
 import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
 import { globSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   effectiveTagsAt,
-  findTagsArrays,
   metaRegionEnd,
+  metaTags,
   metaTitle,
+  storyTags,
   storyBlocks,
   stripComments,
 } from "./story-source";
@@ -23,6 +25,20 @@ const webDir = resolve(__dirname, "../..");
 const srcDir = resolve(webDir, "src");
 const designSystemDir = resolve(srcDir, "components/design-system");
 
+/** Git-tracked files under `dir` (relative to apps/web): a Finder `.DS_Store` on disk is not the tree. */
+const trackedIn = (dir: string): string[] =>
+  execFileSync("git", ["ls-files", "-z", "--", dir], {
+    cwd: webDir,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  })
+    .split("\0")
+    .filter(Boolean)
+    .map((path) => path.slice(dir.length + 1));
+
+/** The groups of the Storybook navigation (apps/web/CLAUDE.md, R08). */
+const STORY_GROUP = /^(?:Foundation|UI|Features|Layout|Pages)\//u;
+
 // ---------------------------------------------------------------------------
 // R38: every `UI/` and `Features/` story file sets `tags: ["autodocs"]` on meta.
 // ---------------------------------------------------------------------------
@@ -31,10 +47,7 @@ const autodocsBreak = (path: string, code: string): string | null => {
   const clean = stripComments(code);
   const title = metaTitle(clean);
   if (!title || !/^(?:UI|Features)\//.test(title)) return null;
-  const metaTags = findTagsArrays(clean.slice(0, metaRegionEnd(clean))).flatMap(
-    (a) => a.tags,
-  );
-  return metaTags.includes("autodocs")
+  return metaTags(clean).includes("autodocs")
     ? null
     : `${path}: "${title}" has no tags: ["autodocs"] on its meta`;
 };
@@ -185,8 +198,8 @@ const BASELINE_NAME = new RegExp(
 const pagesVrBreaks = (path: string, code: string): string[] => {
   const clean = stripComments(code);
   if (!metaTitle(clean)?.startsWith("Pages/")) return [];
-  return findTagsArrays(clean)
-    .filter((a) => a.tags.includes("vr"))
+  return [metaTags(clean), ...storyBlocks(clean).map((b) => storyTags(b.code))]
+    .filter((tags) => tags.includes("vr"))
     .map(() => `${path}: a Pages/ story carries the vr tag`);
 };
 
@@ -271,6 +284,44 @@ describe("Storybook and VR source rules, on known samples", () => {
         BAD_STORY.replace("UI/Thing", "Layout/Thing"),
       ),
     ).toBeNull();
+  });
+
+  it("R38 and R188 read the meta object, not a fixture above or inside it", () => {
+    const fixture = `const items = [{ title: "Ploegen", tags: ["vr", "autodocs"] }];
+const meta = { title: "Features/Club/Thing", component: Thing, args: { tags: ["autodocs"] } };
+export default meta;
+export const Default = {};
+`;
+    // The title is the meta's, so the autodocs rule applies; fixture tags are not the meta's.
+    expect(metaTitle(stripComments(fixture))).toBe("Features/Club/Thing");
+    expect(autodocsBreak("a.stories.tsx", fixture)).toContain("autodocs");
+    const page = fixture
+      .replace("Features/Club/Thing", "Pages/Home")
+      .replace('args: { tags: ["autodocs"] }', 'args: { tags: ["vr"] }');
+    expect(pagesVrBreaks("a.stories.tsx", page)).toEqual([]);
+    expect(
+      pagesVrBreaks(
+        "a.stories.tsx",
+        `${page}export const S = { args: { tags: ["vr"] }, tags: ["vr"] };\n`,
+      ),
+    ).toHaveLength(1);
+    // Braces in a string do not end the object early.
+    expect(
+      metaTitle(
+        'const meta = { description: "a } b", title: "UI/X" };\nexport default meta;',
+      ),
+    ).toBe("UI/X");
+  });
+
+  it("the scanner reads on past a Dutch apostrophe in JSX text", () => {
+    const code = `export const Cold = { render: () => <p>foto's van de club</p> };
+// a comment with tags: ["vr"]
+export const Other = { tags: ["!autodocs"] };
+`;
+    expect(stripComments(code)).not.toContain("a comment");
+    expect(
+      storyBlocks(stripComments(code)).map((b) => storyTags(b.code)),
+    ).toEqual([[], ["!autodocs"]]);
   });
 
   it("R39 reports a design-system folder with no story, a wrong title or no barrel line", () => {
@@ -507,9 +558,14 @@ describe("Storybook and VR source rules, on the real tree", () => {
 
   it("reads the story files and the MDX files (a scan of nothing proves nothing)", () => {
     expect(storyFiles.length).toBeGreaterThan(100);
+    // Every file yields its own meta title in a known group: a fixture's `title:` would not.
     expect(
-      storyFiles.filter((f) => metaTitle(stripComments(f.code))),
-    ).toHaveLength(storyFiles.length);
+      storyFiles
+        .filter(
+          (f) => !STORY_GROUP.test(metaTitle(stripComments(f.code)) ?? ""),
+        )
+        .map((f) => f.path),
+    ).toEqual([]);
     expect(mdxFiles.length).toBeGreaterThanOrEqual(6);
   });
 
@@ -575,14 +631,14 @@ describe("Storybook and VR source rules, on the real tree", () => {
     const manifest = manifestFilenames(
       JSON.parse(readFileSync(resolve(poolDir, "manifest.json"), "utf8")),
     );
-    const onDisk = readdirSync(poolDir);
+    const onDisk = trackedIn("test/fixtures/images");
     expect(manifest.length).toBeGreaterThan(10);
     expect(onDisk).toContain(POOL_HAND_PLACED);
     expect(fixturePoolBreaks(onDisk, manifest)).toEqual([]);
   });
 
   it("every committed VR baseline is named story-id--viewport.png and nothing else lives there (R150)", () => {
-    const names = readdirSync(resolve(webDir, "test/vr/__snapshots__"));
+    const names = trackedIn("test/vr/__snapshots__");
     expect(names.length).toBeGreaterThan(100);
     expect(names.filter((n) => !BASELINE_NAME.test(n))).toEqual([]);
   });

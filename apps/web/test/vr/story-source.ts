@@ -13,13 +13,14 @@
  * (where a real `tags: [...]` entry lives) untouched.
  */
 export const COMMENT_OR_STRING =
-  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+  /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 
-export const stripComments = (code: string): string => {
-  return code.replace(COMMENT_OR_STRING, (token) =>
+// A quote string ends on its own line, as in JS: a Dutch apostrophe in JSX text
+// (`foto's`) opens nothing, so it cannot swallow the code that follows it.
+export const stripComments = (code: string): string =>
+  code.replace(COMMENT_OR_STRING, (token) =>
     token.startsWith("/") ? "" : token,
   );
-};
 
 export interface TagsArrayMatch {
   /** Offset of the match within the (comment-stripped) source it was found in. */
@@ -51,47 +52,20 @@ export const findTagsArrays = (code: string): TagsArrayMatch[] => {
  * top-level `export const <Name>` story exports, never nested (every
  * `*.stories.tsx` file in the tree follows this shape).
  *
- * Splits the file at the first top-level `export const` into a "meta
- * region" (everything before — where `const meta = {...}` or an inline
- * `export default { ... } satisfies Meta<...>` lives) and a "stories
- * region", further split at each subsequent `export const` boundary so
- * every story owns only the tags array(s) inside its own block. Returns
- * the union of the meta region's tags with whichever block contains
- * `tagIndex` — the same union `combineTags` performs at runtime.
+ * Only the top level of the meta object and of the story object count: a
+ * fixture's own `tags: [...]` (an article's tags in `args`) is data, not a
+ * Storybook tag. Returns the union of the meta's tags with those of the
+ * story block that contains `tagIndex` — the same union `combineTags`
+ * performs at runtime.
  */
 export const effectiveTagsAt = (
   code: string,
   tagIndex: number,
 ): Set<string> => {
-  const firstExportConst = code.search(/^export const /m);
-  const metaRegionEnd =
-    firstExportConst === -1 ? code.length : firstExportConst;
-  const metaTags = findTagsArrays(code.slice(0, metaRegionEnd)).flatMap(
-    (a) => a.tags,
-  );
-
-  if (tagIndex < metaRegionEnd) {
-    // Declared on the meta object itself — every story in the file inherits it.
-    return new Set(metaTags);
-  }
-
-  const storiesRegion = code.slice(metaRegionEnd);
-  const relativeIndex = tagIndex - metaRegionEnd;
-  const boundaries = Array.from(
-    storiesRegion.matchAll(/^export const /gm),
-    (m) => m.index!,
-  );
-  const owner = boundaries.findLastIndex((b) => b <= relativeIndex);
-  const blockStart = owner === -1 ? 0 : boundaries[owner]!;
-  const blockEnd =
-    owner === -1
-      ? storiesRegion.length
-      : (boundaries[owner + 1] ?? storiesRegion.length);
-  const ownTags = findTagsArrays(
-    storiesRegion.slice(blockStart, blockEnd),
-  ).flatMap((a) => a.tags);
-
-  return new Set([...metaTags, ...ownTags]);
+  const meta = metaTags(code);
+  if (tagIndex < metaRegionEnd(code)) return new Set(meta);
+  const owner = storyBlocks(code).findLast((b) => b.index <= tagIndex);
+  return new Set([...meta, ...(owner ? storyTags(owner.code) : [])]);
 };
 
 /** Offset of the first story export: everything before it is the "meta region". */
@@ -122,9 +96,79 @@ export const storyBlocks = (code: string): StoryBlock[] => {
   }));
 };
 
-/** The meta object's `title`, read from the meta region only. */
-export const metaTitle = (code: string): string | undefined => {
-  return /\btitle\s*:\s*(["'`])([^"'`]+)\1/.exec(
-    code.slice(0, metaRegionEnd(code)),
-  )?.[2];
+const TOKEN =
+  /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|[{}]/g;
+
+/** The `{...}` object literal that opens at `open`, braces in strings skipped. */
+const objectAt = (code: string, open: number): string => {
+  const rest = code.slice(open);
+  const end = Array.from(rest.matchAll(TOKEN)).reduce<{
+    depth: number;
+    end: number | null;
+  }>(
+    (acc, m) => {
+      if (acc.end !== null || m[0].length > 1) return acc;
+      const depth = acc.depth + (m[0] === "{" ? 1 : -1);
+      return depth === 0 ? { depth, end: m.index + 1 } : { ...acc, depth };
+    },
+    { depth: 0, end: null },
+  ).end;
+  return rest.slice(0, end ?? rest.length);
 };
+
+/** An object literal with every nested `{...}` emptied: only its own keys remain. */
+const topLevel = (object: string): string => {
+  const cuts = Array.from(object.matchAll(TOKEN)).reduce<{
+    depth: number;
+    start: number;
+    cuts: [number, number][];
+  }>(
+    (acc, m) => {
+      if (m[0].length > 1) return acc;
+      if (m[0] === "{") {
+        return {
+          ...acc,
+          depth: acc.depth + 1,
+          start: acc.depth === 1 ? m.index : acc.start,
+        };
+      }
+      const depth = acc.depth - 1;
+      return depth === 1
+        ? { ...acc, depth, cuts: [...acc.cuts, [acc.start, m.index + 1]] }
+        : { ...acc, depth };
+    },
+    { depth: 0, start: 0, cuts: [] },
+  ).cuts;
+  const joined = cuts.reduce(
+    (acc, [start, end]) => ({
+      text: `${acc.text}${object.slice(acc.pos, start)}{}`,
+      pos: end,
+    }),
+    { text: "", pos: 0 },
+  );
+  return joined.text + object.slice(joined.pos);
+};
+
+/** The meta object (`const meta = {...}` or `export default {...}`), top level only; "" when there is none. */
+const metaTop = (code: string): string => {
+  const m = /(?:\bconst\s+meta\b[^=]*=|\bexport\s+default)\s*\{/.exec(code);
+  return m ? topLevel(objectAt(code, m.index + m[0].length - 1)) : "";
+};
+
+const tagsOf = (top: string): string[] =>
+  findTagsArrays(top).flatMap((a) => a.tags);
+
+/** The tags the meta object sets on itself. */
+export const metaTags = (code: string): string[] => tagsOf(metaTop(code));
+
+/** The tags a story block sets on its own object (not its `args`). */
+export const storyTags = (blockCode: string): string[] => {
+  const m = /=\s*(?:\(\s*)?\{/.exec(blockCode);
+  return m
+    ? tagsOf(topLevel(objectAt(blockCode, m.index + m[0].length - 1)))
+    : [];
+};
+
+/** The meta object's own `title`; a fixture's `title:` above or inside it never counts. */
+export const metaTitle = (code: string): string | undefined =>
+  /\btitle\s*:\s*(["'`])([^"'`]+)\1/.exec(metaTop(code))?.[2];

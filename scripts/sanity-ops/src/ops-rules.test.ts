@@ -18,7 +18,7 @@ import { join, resolve } from "node:path";
 const srcDir = resolve(__dirname);
 
 const COMMENT_OR_STRING =
-  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+  /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 
 /** Source without comments; strings stay (`"--execute"` is a string). */
 const stripComments = (code: string): string =>
@@ -30,9 +30,18 @@ const stripComments = (code: string): string =>
 // R162: a `draftAwareClient` call has its reason in a comment next to it.
 // ---------------------------------------------------------------------------
 
-/** How many lines above a call (or on its own line) a comment counts as "next to it". */
-const COMMENT_REACH = 15;
+/** Same-length blanks for each comment: the lines keep their numbers and their code. */
+const maskComments = (code: string): string =>
+  code.replace(COMMENT_OR_STRING, (token) =>
+    token.startsWith("/") ? token.replace(/[^\n]/gu, " ") : token,
+  );
 
+/**
+ * The reason is a comment on the call's own line, or the comment lines directly
+ * above the statement that holds the call (the other lines of that statement may
+ * sit between: three reads in one `Promise.all([...])` share the comment above it).
+ * A blank line, or a line that ends a statement or opens a block, ends the search.
+ */
 const draftAwareCallBreaks = (path: string, code: string): string[] => {
   // An import is not a call: blank it out, keeping the line count.
   const lines = code
@@ -41,15 +50,23 @@ const draftAwareCallBreaks = (path: string, code: string): string[] => {
       (m) => m.replace(/[^\n]/gu, ""),
     )
     .split("\n");
-  const isComment = (line: string) => /^\s*(?:\/\/|\/\*|\*)/u.test(line);
-  return lines.flatMap((line, i) => {
-    // A binding (`import`, or `= await import(...)`) is not a call either.
-    if (!/\bdraftAwareClient\b/u.test(line) || isComment(line)) return [];
-    if (/await import\(/u.test(line)) return [];
-    const reason =
-      /\/\/|\/\*/u.test(line) ||
-      lines.slice(Math.max(0, i - COMMENT_REACH), i).some(isComment);
-    return reason
+  const masked = maskComments(lines.join("\n")).split("\n");
+  const commentOnly = (i: number) =>
+    lines[i]!.trim() !== "" && masked[i]!.trim() === "";
+  const trailingComment = (i: number) =>
+    masked[i]!.trim() !== "" && lines[i]!.trimEnd() !== masked[i]!.trimEnd();
+  const reasonAbove = (j: number): boolean => {
+    if (j < 0 || (masked[j]!.trim() === "" && !commentOnly(j))) return false;
+    if (commentOnly(j)) return true;
+    return /[;{}]\s*$/u.test(masked[j]!) ? false : reasonAbove(j - 1);
+  };
+  return masked.flatMap((line, i) => {
+    // Only code names a call: a name inside a comment is not one, nor is a
+    // binding (`= await import(...)`).
+    if (!/\bdraftAwareClient\b/u.test(line) || /await import\(/u.test(line)) {
+      return [];
+    }
+    return trailingComment(i) || reasonAbove(i - 1)
       ? []
       : [`${path}:${i + 1}: draftAwareClient with no reason in a comment`];
   });
@@ -153,9 +170,47 @@ describe("sanity-ops rules, on known samples", () => {
         "await draftAwareClient.fetch(q); // draft twin\n",
       ),
     ).toEqual([]);
-    // A comment too far above is not next to it.
-    const far = `// reason\n${"const x = 1;\n".repeat(COMMENT_REACH)}${bare}`;
-    expect(draftAwareCallBreaks("a.ts", far)).toHaveLength(1);
+    // A comment with a finished statement between it and the call, or a blank line, is not next to it.
+    expect(
+      draftAwareCallBreaks("a.ts", `// reason\nconst x = 1;\n${bare}`),
+    ).toHaveLength(1);
+    expect(
+      draftAwareCallBreaks(
+        "a.ts",
+        `// reason\nconst f = async () => {\n${bare}`,
+      ),
+    ).toHaveLength(1);
+    // Several reads of one statement share the comment above it.
+    expect(
+      draftAwareCallBreaks(
+        "a.ts",
+        "// reason\nconst [a, b] = await Promise.all([\n  draftAwareClient.fetch(q1),\n  draftAwareClient.fetch(q2),\n]);\n",
+      ),
+    ).toEqual([]);
+    expect(
+      draftAwareCallBreaks(
+        "a.ts",
+        "const [a, b] = await Promise.all([\n  draftAwareClient.fetch(q1),\n]);\n",
+      ),
+    ).toHaveLength(1);
+    expect(draftAwareCallBreaks("a.ts", `// reason\n\n${bare}`)).toHaveLength(
+      1,
+    );
+    // A GROQ line starting with `*` is code, not a comment block.
+    expect(
+      draftAwareCallBreaks(
+        "a.ts",
+        'const q = `\n*[_type == "x"]\n`;\nconst rows = await draftAwareClient.fetch(q);\n',
+      ),
+    ).toHaveLength(1);
+    // A multi-line block comment directly above counts.
+    expect(
+      draftAwareCallBreaks("a.ts", `/**\n * reason\n */\n${bare}`),
+    ).toEqual([]);
+    // A Dutch apostrophe in text above does not hide the call.
+    expect(
+      draftAwareCallBreaks("a.ts", `const t = <p>foto's</p>;\n${bare}`),
+    ).toHaveLength(1);
     // A late binding of the name is not a call.
     expect(
       draftAwareCallBreaks(

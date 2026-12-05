@@ -14,6 +14,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { stripComments } from "../../../test/vr/story-source";
 
 const appDir = resolve(__dirname, "..");
 const webDir = resolve(appDir, "../..");
@@ -22,15 +23,6 @@ const repoRoot = resolve(webDir, "../..");
 // ---------------------------------------------------------------------------
 // Shared: the route tree as text.
 // ---------------------------------------------------------------------------
-
-const COMMENT_OR_STRING =
-  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
-
-/** Source without comments; string literals stay (a banned word in a comment is not a use). */
-const stripComments = (code: string): string =>
-  code.replace(COMMENT_OR_STRING, (token) =>
-    token.startsWith("/") ? "" : token,
-  );
 
 const isRouteGroup = (segment: string): boolean => /^\(.+\)$/u.test(segment);
 const isDynamic = (segment: string): boolean => /^\[.+\]$/u.test(segment);
@@ -183,18 +175,32 @@ const topLevelDynamicSegments = (dirPaths: string[]): string[] => {
 // R185: a segment that awaits `searchParams` exports no `revalidate`.
 // ---------------------------------------------------------------------------
 
-const searchParamsRevalidateBreak = (
-  path: string,
-  code: string,
-): string | null => {
-  const clean = stripComments(code);
-  const readsSearchParams = /\bsearchParams\b/u.test(clean);
-  const exportsRevalidate =
-    /^export\s+const\s+revalidate\b/mu.test(clean) ||
-    /^export\s*\{[^}]*\brevalidate\b[^}]*\}/mu.test(clean);
-  return readsSearchParams && exportsRevalidate
-    ? `${path}: awaits searchParams and exports revalidate (inert config)`
-    : null;
+const exportsRevalidate = (code: string): boolean =>
+  /^export\s+const\s+revalidate\b/mu.test(code) ||
+  /^export\s*\{[^}]*\brevalidate\b[^}]*\}/mu.test(code);
+
+/** A segment whose page reads `searchParams` is dynamic: its page and its layout export no `revalidate`. */
+const searchParamsRevalidateBreaks = (
+  files: { path: string; code: string }[],
+): string[] => {
+  const dirOf = (path: string) => path.split("/").slice(0, -1).join("/");
+  const isPage = (path: string) => /(?:^|\/)page\.[jt]sx?$/u.test(path);
+  const dynamicDirs = files
+    .filter(
+      ({ path, code }) =>
+        isPage(path) && /\bsearchParams\b/u.test(stripComments(code)),
+    )
+    .map(({ path }) => dirOf(path));
+  return files
+    .filter(
+      ({ path, code }) =>
+        dynamicDirs.includes(dirOf(path)) &&
+        exportsRevalidate(stripComments(code)),
+    )
+    .map(
+      ({ path }) =>
+        `${path}: its segment awaits searchParams, and this file exports revalidate (inert config)`,
+    );
 };
 
 // ---------------------------------------------------------------------------
@@ -373,31 +379,51 @@ describe("route rules, on known samples", () => {
     expect(topLevelDynamicSegments(["club", "(main)/club/[slug]"])).toEqual([]);
   });
 
-  it("R185 reports a page that reads searchParams and exports revalidate, in both export shapes", () => {
-    const base = "const P = async ({ searchParams }) => null;\n";
+  it("R185 reports a page or layout of a searchParams segment that exports revalidate, in both export shapes", () => {
+    const page = (code: string) => ({
+      path: "(main)/x/page.tsx",
+      code: `const P = async ({ searchParams }) => null;\n${code}`,
+    });
     expect(
-      searchParamsRevalidateBreak(
-        "p.tsx",
-        `${base}export const revalidate = 900;`,
-      ),
-    ).toContain("searchParams");
+      searchParamsRevalidateBreaks([page("export const revalidate = 900;")]),
+    ).toHaveLength(1);
     expect(
-      searchParamsRevalidateBreak(
-        "p.tsx",
-        `${base}const revalidate = 1;\nexport { revalidate };`,
-      ),
-    ).toContain("searchParams");
-    expect(searchParamsRevalidateBreak("p.tsx", base)).toBeNull();
+      searchParamsRevalidateBreaks([
+        page("const revalidate = 1;\nexport { revalidate };"),
+      ]),
+    ).toHaveLength(1);
+    expect(searchParamsRevalidateBreaks([page("")])).toEqual([]);
+    // The layout of the same segment is just as inert.
+    const layout = (dir: string) => ({
+      path: `${dir}/layout.tsx`,
+      code: "export const revalidate = 900;",
+    });
     expect(
-      searchParamsRevalidateBreak("p.tsx", "export const revalidate = 900;"),
-    ).toBeNull();
+      searchParamsRevalidateBreaks([page(""), layout("(main)/x")]),
+    ).toEqual([
+      "(main)/x/layout.tsx: its segment awaits searchParams, and this file exports revalidate (inert config)",
+    ]);
+    // Another segment's layout, and a page that does not read searchParams, are fine.
+    expect(
+      searchParamsRevalidateBreaks([page(""), layout("(main)/y")]),
+    ).toEqual([]);
+    expect(
+      searchParamsRevalidateBreaks([
+        {
+          path: "(main)/x/page.tsx",
+          code: "export const revalidate = 900;",
+        },
+      ]),
+    ).toEqual([]);
     // Only a comment names it.
     expect(
-      searchParamsRevalidateBreak(
-        "p.tsx",
-        "// searchParams\nexport const revalidate = 900;",
-      ),
-    ).toBeNull();
+      searchParamsRevalidateBreaks([
+        {
+          path: "(main)/x/page.tsx",
+          code: "// searchParams\nexport const revalidate = 900;",
+        },
+      ]),
+    ).toEqual([]);
   });
 
   it("R201 reports a PSD-id page outside the path the firewall rule matches", () => {
@@ -546,16 +572,17 @@ describe("route rules, on the real route tree", () => {
     expect(topLevelDynamicSegments(dirs)).toEqual(["[shortLink]"]);
   });
 
-  it("no page that awaits searchParams exports revalidate (R185)", () => {
-    const readers = pages.filter((p) =>
-      /\bsearchParams\b/u.test(stripComments(read(p))),
+  it("no page that awaits searchParams exports revalidate, nor its layout (R185)", () => {
+    const files = globSync("**/{page,layout}.{ts,tsx}", { cwd: appDir })
+      .filter(notTest)
+      .map((path) => ({ path, code: read(path) }));
+    const readers = files.filter(
+      (f) =>
+        /^page\.|\/page\./u.test(f.path) &&
+        /\bsearchParams\b/u.test(stripComments(f.code)),
     );
     expect(readers.length).toBeGreaterThan(0);
-    expect(
-      readers
-        .map((p) => searchParamsRevalidateBreak(p, read(p)))
-        .filter((b) => b !== null),
-    ).toEqual([]);
+    expect(searchParamsRevalidateBreaks(files)).toEqual([]);
   });
 
   it("every page rendered from a PSD id sits under the firewall rule (R201)", () => {

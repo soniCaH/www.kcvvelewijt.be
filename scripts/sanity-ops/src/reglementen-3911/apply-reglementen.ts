@@ -119,6 +119,8 @@ const main = async () => {
       `*[_id == $draft || (_id in path("versions.**") && string::split(_id, ".")[2] == $id)]._id`,
       { draft: `drafts.${DOWNLOADS_ID}`, id: DOWNLOADS_ID },
     );
+  // Draft-aware on purpose: a draft or a version of the page, or a page that
+  // already holds the slug, would be published over this write.
   const holders = doPage
     ? await draftAwareClient.fetch<string[]>(
         `*[_type == "page" && (_id == $id || _id == $draft || slug.current == $slug || (_id in path("versions.**") && string::split(_id, ".")[2] == $id))]._id`,

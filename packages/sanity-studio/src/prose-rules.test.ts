@@ -41,7 +41,7 @@ const launcherCardBreaks = (cards: CardLike[]): string[] => {
 // ---------------------------------------------------------------------------
 
 const COMMENT_OR_STRING =
-  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g
+  /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g
 
 /** Source without comments; strings stay. */
 const stripComments = (code: string): string =>

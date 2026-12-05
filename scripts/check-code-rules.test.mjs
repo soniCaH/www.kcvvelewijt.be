@@ -26,7 +26,7 @@ const read = (relPath) => readFileSync(path.join(repoRoot, relPath), "utf8");
 
 // Comments out, strings kept: a banned word in a comment is not a use.
 const COMMENT_OR_STRING =
-  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+  /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
 const stripComments = (code) =>
   code.replace(COMMENT_OR_STRING, (token) =>
     token.startsWith("/") ? "" : token,
@@ -129,16 +129,48 @@ const WRITERS = {
   ],
 };
 
-// The field names a schema file makes read-only: the nearest `name: '...'` before each `readOnly`.
+// Every `{...}` object literal of the code as [open, close) offsets, braces in strings skipped.
+const objectRanges = (code) =>
+  Array.from(
+    code.matchAll(
+      /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|[{}]/gu,
+    ),
+  ).reduce(
+    (acc, m) => {
+      if (m[0] === "{") return { ...acc, open: [...acc.open, m.index] };
+      if (m[0] !== "}") return acc;
+      const open = acc.open.slice(0, -1);
+      return {
+        open,
+        ranges: [...acc.ranges, [acc.open.at(-1), m.index + 1]],
+      };
+    },
+    { open: [], ranges: [] },
+  ).ranges;
+
+// The field names a schema file makes read-only: the `name` of the object literal that holds each
+// `readOnly`, not the nearest `name:` before it (a `readOnly` that comes first would be credited to
+// the field above, which is how `team.season` went unnoticed, #2567).
 const readOnlyFields = (code) => {
   const clean = stripComments(code);
+  const ranges = objectRanges(clean);
   return Array.from(
     clean.matchAll(/\breadOnly\s*:(?!\s*false\b)/gu),
     (match) => {
-      const names = [
-        ...clean.slice(0, match.index).matchAll(/\bname:\s*'([^']+)'/gu),
-      ];
-      return names.at(-1)?.[1] ?? "?";
+      // The smallest object that holds the key, with its nested objects blanked out.
+      const [start, end] = ranges
+        .filter(([open, close]) => open < match.index && match.index < close)
+        .sort((a, b) => a[1] - a[0] - (b[1] - b[0]))[0] ?? [0, 0];
+      const own = ranges
+        .filter(([open, close]) => start < open && close <= end)
+        .reduce(
+          (text, [open, close]) =>
+            text.slice(0, open - start) +
+            " ".repeat(close - open) +
+            text.slice(close - start),
+          clean.slice(start, end),
+        );
+      return /\bname:\s*'([^']+)'/u.exec(own)?.[1] ?? "?";
     },
   );
 };
@@ -401,6 +433,26 @@ describe("R58 a readOnly field has a named writer", () => {
 
   it("reports a read-only field no writer names, an unlisted schema and a missing writer file", () => {
     assert.deepEqual(readOnlyFields(schema), ["psdId", "season"]);
+    // `readOnly` before `name`: the name is the field's own, not the one above it.
+    assert.deepEqual(
+      readOnlyFields(
+        "defineField({name: 'psdId', readOnly: true}),\ndefineField({readOnly: true, name: 'season', type: 'string'}),",
+      ),
+      ["psdId", "season"],
+    );
+    assert.deepEqual(
+      readOnlyFields(
+        "defineField({name: 'psdId'}),\ndefineField({readOnly: true, name: 'season'}),",
+      ),
+      ["season"],
+    );
+    // A nested object's `name` is not the field's; a `}` in a string does not close the object.
+    assert.deepEqual(
+      readOnlyFields(
+        "defineField({readOnly: true, options: {name: 'inner'}, description: 'a } b', name: 'outer'})",
+      ),
+      ["outer"],
+    );
     assert.deepEqual(
       readOnlyFields(
         "defineField({name: 'a', readOnly: ({document}) => !document})",

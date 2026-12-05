@@ -6,7 +6,7 @@
  * file). Source is read as text; the JSX tags by `jsx-tags.ts`.
  *
  * Gaps, one line each: R143 and R145 do not see a class or tag built from a
- * variable; R146 does not read a font family set in a style prop; R147 reads
+ * variable; R146 does not read a font family set in a style prop, nor a `require()` or `import()` of `next/font`; R147 reads
  * only the printed forms named at `foundationClaims`.
  */
 import { describe, expect, it } from "vitest";
@@ -83,7 +83,13 @@ const rootOverflowBreaks = (code: string): string[] => {
 // ---------------------------------------------------------------------------
 
 const ARTEFACTS = ["JerseyShirt", "SubjectAvatar", "SubjectAvatarCluster"];
-const NAME_PROP = /^(?:aria-label|aria-labelledby|ariaLabel|alt|title)$/u;
+/** The props that give an element an accessible name; both halves of R145 read the same list. */
+const NAME_WORDS = "aria-label|aria-labelledby|ariaLabel|alt|title";
+const NAME_PROP = new RegExp(`^(?:${NAME_WORDS})$`, "u");
+const NAME_PROP_DECLARATION = new RegExp(
+  `["']?\\b(?:${NAME_WORDS})\\b["']?\\??\\s*:`,
+  "u",
+);
 
 const artefactNameBreaks = (path: string, code: string): string[] => {
   return jsxOpeningTags(code, ARTEFACTS).flatMap((tag) =>
@@ -96,9 +102,7 @@ const artefactNameBreaks = (path: string, code: string): string[] => {
 /** A component file that declares a name prop (`aria-label`, `alt`...) in its props. */
 const artefactPropBreaks = (path: string, code: string): string[] => {
   const clean = stripComments(code);
-  return /["']?\b(?:aria-label|aria-labelledby|ariaLabel|alt)\b["']?\??\s*:/u.test(
-    clean,
-  )
+  return NAME_PROP_DECLARATION.test(clean)
     ? [`${path}: declares a name prop`]
     : [];
 };
@@ -172,7 +176,7 @@ const fontDeclarations = (css: string): string[] => {
   const clean = css.replace(/\/\*[\s\S]*?\*\//gu, "");
   return Array.from(
     clean.matchAll(
-      /(?:font-family|--(?!font-weight|font-size)[\w-]*font[\w*-]*)\s*:\s*([^;{}]+);/gu,
+      /(?:font-family|--font-(?!weight|size|feature|variation)[\w*-]*|--[\w-]+-font-family)\s*:\s*([^;{}]+);/gu,
     ),
     (m) => m[1]!.trim(),
   ).filter((v) => !/^var\(--[\w-]+\)$/u.test(v));
@@ -181,23 +185,27 @@ const fontDeclarations = (css: string): string[] => {
 const fontLoaderBreaks = (code: string): string[] => {
   const imports = Array.from(
     stripComments(code).matchAll(
-      /import\s*\{([^}]*)\}\s*from\s*["']next\/font\/(google|local)["']/gu,
+      /\bimport\s+(?:type\s+)?([^;"']*?)\s*from\s*["']next\/font\/(google|local)["']/gu,
     ),
-    (m) => ({
-      names: m[1]!
-        .split(",")
-        .map((n) => n.trim())
-        .filter(Boolean),
-      kind: m[2]!,
-    }),
+    (m) => ({ clause: m[1]!, kind: m[2]! }),
   );
-  return imports.flatMap(({ names, kind }) =>
-    kind === "local"
-      ? ["next/font/local loads a font file"]
-      : names
-          .filter((n) => n !== "IBM_Plex_Mono")
-          .map((n) => `next/font/google loads ${n}`),
-  );
+  return imports.flatMap(({ clause, kind }) => {
+    // Any form of `next/font/local` loads a font file of the repo's own.
+    if (kind === "local") return ["next/font/local loads a font file"];
+    const named = /\{([^}]*)\}/u.exec(clause)?.[1] ?? "";
+    const loaded = named
+      .split(",")
+      .map((n) => n.trim().split(/\s+as\s+/u)[0]!)
+      .filter(Boolean);
+    // What is left of the clause is a default or a namespace import.
+    const whole = clause.replace(/\{[^}]*\}/u, "").replace(/[,\s]/gu, "");
+    return [
+      ...(whole ? [`next/font/google imports ${whole} whole`] : []),
+      ...loaded
+        .filter((n) => n !== "IBM_Plex_Mono")
+        .map((n) => `next/font/google loads ${n}`),
+    ];
+  });
 };
 
 const FONT_PACKAGE =
@@ -483,6 +491,12 @@ describe("design rules, on known samples", () => {
       artefactPropBreaks("J.tsx", 'interface P { "aria-label"?: string }'),
     ).toHaveLength(1);
     expect(
+      artefactPropBreaks("J.tsx", "interface P { title?: string }"),
+    ).toHaveLength(1);
+    expect(
+      artefactPropBreaks("J.tsx", "interface P { titleCase?: string }"),
+    ).toEqual([]);
+    expect(
       artefactPropBreaks(
         "J.tsx",
         "// alt: string\ninterface P { letter: string }",
@@ -510,9 +524,15 @@ describe("design rules, on known samples", () => {
     ).toEqual(["inter", "playfair display"]);
     expect(
       fontDeclarations(
-        "a { font-family: Inter, serif; }\n/* font-family: Zzz; */\n@theme { --font-body: Lato; --font-*: initial; --font-x: var(--y); }",
+        "a { font-family: Inter, serif; }\n/* font-family: Zzz; */\n@theme { --font-body: Lato; --font-*: initial; --font-x: var(--y); --cc-font-family: Lato; }",
       ),
-    ).toEqual(["Inter, serif", "Lato", "initial"]);
+    ).toEqual(["Inter, serif", "Lato", "initial", "Lato"]);
+    // A weight, size or feature token is not a typeface.
+    expect(
+      fontDeclarations(
+        "@theme { --text-label--font-weight: 600; --font-weight-bold: 700; --font-size-x: 1rem; --font-feature-settings-x: 'a'; --text-x--font-variation-settings: 'wght' 3; }",
+      ),
+    ).toEqual([]);
     expect(
       fontLoaderBreaks('import { IBM_Plex_Mono } from "next/font/google";'),
     ).toEqual([]);
@@ -523,9 +543,26 @@ describe("design rules, on known samples", () => {
     ).toEqual(["next/font/google loads Inter"]);
     expect(
       fontLoaderBreaks(
-        'import localFont from "next/font/local";\nimport { x } from "next/font/local";',
+        'import localFont from "next/font/local";\nimport { x } from "next/font/local";\nimport * as l from "next/font/local";',
       ),
-    ).toEqual(["next/font/local loads a font file"]);
+    ).toEqual(Array(3).fill("next/font/local loads a font file"));
+    expect(fontLoaderBreaks('import google from "next/font/google";')).toEqual([
+      "next/font/google imports google whole",
+    ]);
+    expect(
+      fontLoaderBreaks('import * as fonts from "next/font/google";'),
+    ).toEqual(["next/font/google imports *asfonts whole"]);
+    expect(
+      fontLoaderBreaks(
+        'import Def, { IBM_Plex_Mono as Plex } from "next/font/google";',
+      ),
+    ).toEqual(["next/font/google imports Def whole"]);
+    expect(
+      fontLoaderBreaks(
+        'import {\n  IBM_Plex_Mono,\n  Inter as I,\n} from "next/font/google";',
+      ),
+    ).toEqual(["next/font/google loads Inter"]);
+    expect(fontLoaderBreaks('// import x from "next/font/local"')).toEqual([]);
     expect(FONT_PACKAGE.test("@fontsource/inter")).toBe(true);
     expect(FONT_PACKAGE.test("@fontsource-variable/inter")).toBe(true);
     expect(FONT_PACKAGE.test("fontsource-roboto")).toBe(true);
