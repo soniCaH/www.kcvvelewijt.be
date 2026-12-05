@@ -1,5 +1,18 @@
 import { builtinRules } from "eslint/use-at-your-own-risk";
 import tseslint from "typescript-eslint";
+import {
+  NO_DIRECT_TIME,
+  NO_LIVE_LAYER_NAME,
+  NO_OR_DIE_IN_HANDLER,
+  NO_OWN_ERROR_CLASS,
+  NO_SCHEMA_UNKNOWN,
+  SCHEMA_IMPORT_ALIAS,
+  effectServiceShape,
+  noGlobalFetch,
+  noPromiseInEffectService,
+  noServiceYieldOutsideGroup,
+  noThrowInEffectService,
+} from "../../scripts/effect-rules.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
 
 // `no-restricted-syntax` registered under its own rule ID (as apps/web does),
@@ -18,6 +31,25 @@ const kcvvPlugin = {
       "no-restricted-syntax",
     ),
     "no-write-manifest-outside-sweep": builtinRules.get("no-restricted-syntax"),
+    // The Effect shape bans (#3977): the shared rules are in `scripts/effect-rules.mjs`, the old sites
+    // are on `eslint-suppressions.json`.
+    "effect-service-shape": effectServiceShape,
+    "no-throw-in-effect-service": noThrowInEffectService,
+    "no-promise-in-effect-service": noPromiseInEffectService,
+    "no-service-yield-outside-group": noServiceYieldOutsideGroup,
+    "no-global-fetch": noGlobalFetch,
+    "no-live-layer-name": builtinRules.get("no-restricted-syntax"),
+    "no-own-error-class": builtinRules.get("no-restricted-syntax"),
+    "no-direct-time": builtinRules.get("no-restricted-syntax"),
+    "no-or-die-in-handler": builtinRules.get("no-restricted-syntax"),
+    "no-raw-kv-access": builtinRules.get("no-restricted-syntax"),
+    "report-outcome-in-kv-cache-only": builtinRules.get("no-restricted-syntax"),
+    "no-job-outcome-in-sync-try": builtinRules.get("no-restricted-syntax"),
+    "no-timeout-override-in-get-or-fetch": builtinRules.get(
+      "no-restricted-syntax",
+    ),
+    "schema-import-alias": builtinRules.get("no-restricted-syntax"),
+    "no-schema-unknown": builtinRules.get("no-restricted-syntax"),
   },
 };
 
@@ -74,6 +106,56 @@ const WRITE_MANIFEST_SELECTORS = ['Identifier[name="writeManifest"]'].map(
       "`writeManifest` is called from `apps/api/src/search/sanity-index-sync.ts` only: the manifest array has one writer (docs/agents/api-ops.md). Rule: #3971.",
   }),
 );
+
+// The Effect shape bans (#3977) cover the BFF's own source: a test fakes services and may read the clock,
+// and `src/test-helpers/` and `src/lint/` are test code.
+const EFFECT_NOT_SOURCE = [
+  ...API_NOT_SOURCE,
+  "src/test-helpers/**",
+  "src/lint/**",
+];
+const GATE_DO = "src/psd/gate-do.ts";
+
+const rule = (selector, message) => ({ selector, message });
+
+// R23 (apps/api/CLAUDE.md): every KV access goes through `KvCacheService`; `kv-cache.ts` is the one file
+// that reaches the `PSD_CACHE` binding.
+const RAW_KV_SELECTORS = [
+  rule(
+    "MemberExpression[property.name='PSD_CACHE']",
+    "Never reach `env.PSD_CACHE` directly: every KV access goes through `KvCacheService` (`src/cache/kv-cache.ts` is the one file that touches the binding). Rule: #3977, ledger row R23.",
+  ),
+  rule(
+    "ObjectPattern > Property[key.name='PSD_CACHE']",
+    "Never destructure the `PSD_CACHE` binding: every KV access goes through `KvCacheService` (`src/cache/kv-cache.ts`). Rule: #3977, ledger row R23.",
+  ),
+];
+
+// R115 (apps/api/CLAUDE.md): `gate.reportOutcome` is called from `cache/kv-cache.ts`; `psd/gate.ts` is the
+// service that forwards it to the Durable Object. A scheduled job reports through `psd/job-alert.ts`.
+const REPORT_OUTCOME_SELECTORS = [
+  rule(
+    "CallExpression[callee.property.name='reportOutcome']",
+    "`gate.reportOutcome` is called from `src/cache/kv-cache.ts` and nowhere else: a scheduled job's failure must not open a PSD incident (apps/api/CLAUDE.md). Rule: #3977, ledger row R115.",
+  ),
+];
+
+// R116 (apps/api/CLAUDE.md): `reportScheduledJobOutcome` runs after the job, never inside the job's own `try`:
+// a throw from the report would then be read as the job failing.
+const JOB_OUTCOME_SELECTORS = [
+  rule(
+    "TryStatement > BlockStatement.block CallExpression:matches([callee.name='reportScheduledJobOutcome'], [callee.property.name='reportScheduledJobOutcome'])",
+    "`reportScheduledJobOutcome` is never called inside the sync's own `try`: a failing report would count as the job failing (apps/api/CLAUDE.md). Rule: #3977, ledger row R116.",
+  ),
+];
+
+// R138 (docs/agents/api-ops.md): the two timeouts of `getOrFetch` are for tests.
+const GET_OR_FETCH_TIMEOUT_SELECTORS = [
+  rule(
+    "CallExpression[callee.property.name='getOrFetch'] Property[key.name=/^(backgroundTimeoutMs|fetchTimeoutMs)$/]",
+    "No production caller overrides `backgroundTimeoutMs` or `fetchTimeoutMs` on `getOrFetch`: they are for tests (docs/agents/api-ops.md). Rule: #3977, ledger row R138.",
+  ),
+];
 
 // A cast on parsed JSON asserts a shape nobody checked: `JSON.parse(x) as T`,
 // `<T>JSON.parse(x)`, `(await r.json()) as T`, `await r.json<T>()`. A bare
@@ -183,6 +265,67 @@ export default tseslint.config(
         "error",
         ...WRITE_MANIFEST_SELECTORS,
       ],
+    },
+  },
+  {
+    files: API_SOURCE,
+    ignores: EFFECT_NOT_SOURCE,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/effect-service-shape": ["error", { workspace: "api" }],
+      "kcvv/no-throw-in-effect-service": "error",
+      "kcvv/no-promise-in-effect-service": "error",
+      "kcvv/no-global-fetch": "error",
+      "kcvv/no-live-layer-name": ["error", ...NO_LIVE_LAYER_NAME],
+      "kcvv/no-own-error-class": ["error", ...NO_OWN_ERROR_CLASS],
+      "kcvv/no-timeout-override-in-get-or-fetch": [
+        "error",
+        ...GET_OR_FETCH_TIMEOUT_SELECTORS,
+      ],
+      "kcvv/no-job-outcome-in-sync-try": ["error", ...JOB_OUTCOME_SELECTORS],
+    },
+  },
+  {
+    // #3944 rule 4: one file reads the clock directly, the Durable Object that builds the gate.
+    files: API_SOURCE,
+    ignores: [...EFFECT_NOT_SOURCE, GATE_DO],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-direct-time": ["error", ...NO_DIRECT_TIME] },
+  },
+  {
+    files: API_SOURCE,
+    ignores: [...EFFECT_NOT_SOURCE, "src/cache/kv-cache.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-raw-kv-access": ["error", ...RAW_KV_SELECTORS] },
+  },
+  {
+    files: API_SOURCE,
+    ignores: [...EFFECT_NOT_SOURCE, "src/cache/kv-cache.ts", "src/psd/gate.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/report-outcome-in-kv-cache-only": [
+        "error",
+        ...REPORT_OUTCOME_SELECTORS,
+      ],
+    },
+  },
+  {
+    // The handler groups (#3956, R118): services are read once in the group's build function, and an
+    // error stays typed.
+    files: ["src/handlers/**/*.ts"],
+    ignores: EFFECT_NOT_SOURCE,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-service-yield-outside-group": "error",
+      "kcvv/no-or-die-in-handler": ["error", ...NO_OR_DIE_IN_HANDLER],
+    },
+  },
+  {
+    files: ["src/psd/schemas.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/schema-import-alias": ["error", ...SCHEMA_IMPORT_ALIAS],
+      "kcvv/no-schema-unknown": ["error", ...NO_SCHEMA_UNKNOWN],
     },
   },
   {
