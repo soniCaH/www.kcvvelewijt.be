@@ -12,7 +12,6 @@ import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 
 describe("UpLink", () => {
   beforeEach(() => {
-    window.dataLayer = [];
     mockPathname.mockReturnValue("/nieuws/een-artikel");
   });
 

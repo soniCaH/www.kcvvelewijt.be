@@ -16,7 +16,7 @@ import type {
 } from "@/app/(main)/kalender/utils";
 import { buildCalendarFeed } from "@/app/(main)/kalender/utils";
 import type { EventListItemVM } from "@/lib/repositories/event.repository";
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { getScoreDisplay } from "@/lib/utils/match-display";
 import { DateTime } from "luxon";
 
@@ -60,8 +60,6 @@ vi.mock("next/navigation", () => ({
 const setUrl = (search = "") => {
   window.history.replaceState({}, "", `/kalender${search}`);
 };
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 // ── Fixtures ───────────────────────────────────────────────────────────────
 
@@ -208,7 +206,8 @@ describe("CalendarWidget", () => {
       const user = userEvent.setup();
       render(<CalendarWidget {...defaultProps} />);
       await user.click(screen.getByRole("button", { name: "Agenda" }));
-      expect(trackEvent).toHaveBeenCalledWith("kalender_view_toggle", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_view_toggle",
         view: "agenda",
       });
     });
@@ -220,7 +219,7 @@ describe("CalendarWidget", () => {
       // Default view is month — clicking Maand again is a no-op.
       await user.click(screen.getByRole("button", { name: "Maand" }));
       expect(pushStateSpy).not.toHaveBeenCalled();
-      expect(trackEvent).not.toHaveBeenCalled();
+      expect(dataLayerEvents()).toEqual([]);
     });
   });
 
@@ -300,12 +299,13 @@ describe("CalendarWidget", () => {
       render(<CalendarWidget {...defaultProps} />);
       const btn = screen.getByRole("button", { name: /Abonneer/ });
       await user.click(btn); // open
-      expect(trackEvent).toHaveBeenCalledWith("kalender_subscribe_open", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_subscribe_open",
         source: "kalender",
       });
-      vi.mocked(trackEvent).mockClear();
+      window.dataLayer = [];
       await user.click(btn); // collapse — no event
-      expect(trackEvent).not.toHaveBeenCalled();
+      expect(dataLayerEvents()).toEqual([]);
     });
   });
 
@@ -347,8 +347,9 @@ describe("CalendarWidget", () => {
         <CalendarWidget {...defaultProps} initialAbonneer="102" />,
       );
       rerender(<CalendarWidget {...defaultProps} initialAbonneer="102" />);
-      expect(trackEvent).toHaveBeenCalledTimes(1);
-      expect(trackEvent).toHaveBeenCalledWith("kalender_subscribe_open", {
+      expect(dataLayerEvents()).toHaveLength(1);
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_subscribe_open",
         source: "team_link",
       });
     });
@@ -372,9 +373,9 @@ describe("CalendarWidget", () => {
         <CalendarWidget {...defaultProps} initialAbonneer="102" />,
       );
       first.unmount();
-      vi.mocked(trackEvent).mockClear();
+      window.dataLayer = [];
       render(<CalendarWidget {...defaultProps} initialAbonneer="102" />);
-      expect(trackEvent).not.toHaveBeenCalled();
+      expect(dataLayerEvents()).toEqual([]);
     });
 
     it.each([["abc"], ["999999"], ["0102"], [undefined]])(
@@ -384,7 +385,7 @@ describe("CalendarWidget", () => {
         render(<CalendarWidget {...defaultProps} initialAbonneer={raw} />);
         expect(panel()).toHaveAttribute("hidden");
         expect(chips()).toHaveLength(2);
-        expect(trackEvent).not.toHaveBeenCalled();
+        expect(dataLayerEvents()).toEqual([]);
         expect(scrollIntoView).not.toHaveBeenCalled();
       },
     );
@@ -593,7 +594,8 @@ describe("CalendarWidget", () => {
       render(<CalendarWidget {...defaultProps} />);
       await user.click(screen.getByRole("button", { name: "Wedstrijden" }));
       expect(window.location.search).toBe("?type=Wedstrijden");
-      expect(trackEvent).toHaveBeenCalledWith("kalender_filter", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_filter",
         kalender_type: "Wedstrijden",
       });
     });
@@ -605,7 +607,7 @@ describe("CalendarWidget", () => {
       render(<CalendarWidget {...defaultProps} />);
       await user.click(screen.getByRole("button", { name: "Wedstrijden" }));
       expect(pushStateSpy).not.toHaveBeenCalled();
-      expect(trackEvent).not.toHaveBeenCalled();
+      expect(dataLayerEvents()).toEqual([]);
     });
 
     it("renders the filtered-to-zero state + reset when a type has no items", () => {
@@ -645,7 +647,8 @@ describe("CalendarWidget", () => {
       await user.click(undo);
       // The undo's own setType("all") still fires its ordinary
       // kalender_filter — that payload must not regress.
-      expect(trackEvent).toHaveBeenCalledWith("kalender_filter", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_filter",
         kalender_type: "all",
       });
     });

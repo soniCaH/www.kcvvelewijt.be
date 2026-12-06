@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { cleanup } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 
 // Mock next/font/google — font loaders are build-time only, not available in Vitest
 vi.mock("next/font/google", () => ({
@@ -14,6 +14,13 @@ vi.mock("next/font/google", () => ({
 vi.mock("next/headers", () => ({
   draftMode: async () => ({ isEnabled: false }),
 }));
+
+// `trackEvent` pushes only onto an existing `window.dataLayer`. Every test gets
+// a fresh one, so a test reads what the real `trackEvent` pushed through
+// `dataLayerEvents()` (#3944 rule 1) and an event never leaks to the next test.
+beforeEach(() => {
+  if (typeof window !== "undefined") window.dataLayer = [];
+});
 
 // Cleanup after each test
 afterEach(() => {

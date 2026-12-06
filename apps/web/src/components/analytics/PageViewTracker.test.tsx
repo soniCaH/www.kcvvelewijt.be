@@ -1,18 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
+import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import { PageViewTracker } from "./PageViewTracker";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
-
 describe("<PageViewTracker>", () => {
-  beforeEach(() => {
-    vi.mocked(trackEvent).mockClear();
-  });
-
   it("fires trackEvent on mount with the supplied params", () => {
     render(
       <PageViewTracker
@@ -20,8 +11,9 @@ describe("<PageViewTracker>", () => {
         params={{ slug: "x" }}
       />,
     );
-    expect(trackEvent).toHaveBeenCalledTimes(1);
-    expect(trackEvent).toHaveBeenCalledWith("player_profile_view", {
+    expect(dataLayerEvents()).toHaveLength(1);
+    expect(dataLayerEvents()).toContainEqual({
+      event: "player_profile_view",
       slug: "x",
     });
   });
@@ -44,7 +36,7 @@ describe("<PageViewTracker>", () => {
         params={{ slug: "b" }}
       />,
     );
-    expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(dataLayerEvents()).toHaveLength(1);
   });
 
   it("re-fires when eventName changes (different page)", () => {
@@ -57,6 +49,6 @@ describe("<PageViewTracker>", () => {
     rerender(
       <PageViewTracker eventName="team_profile_view" params={{ slug: "a" }} />,
     );
-    expect(trackEvent).toHaveBeenCalledTimes(2);
+    expect(dataLayerEvents()).toHaveLength(2);
   });
 });

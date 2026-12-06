@@ -1,14 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import {
+  dataLayerEvents,
+  dataLayerEventsNamed,
+} from "@/lib/analytics/data-layer-events.mocks";
 import { VideoBlock, type VideoBlockValue } from "./VideoBlock";
-
-const mockTrackEvent = vi.mocked(trackEvent);
 
 const withAsset = (
   overrides: Partial<NonNullable<VideoBlockValue["videoAsset"]>> = {},
@@ -360,13 +357,14 @@ describe("VideoBlock — analytics (#1366 Phase 4)", () => {
     clickPlayPill();
     const video = screen.getByTestId("video-block-video");
     fireEvent.play(video);
-    expect(mockTrackEvent).toHaveBeenCalledWith("article_video_play", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "article_video_play",
       article_slug: "kcvv-vs-boechout",
       video_source: "upload",
       video_provider: "native",
       video_position: 1,
     });
-    expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+    expect(dataLayerEvents()).toHaveLength(1);
   });
 
   it("upload path: dedups multiple `play` events to a single `article_video_play`", () => {
@@ -382,9 +380,7 @@ describe("VideoBlock — analytics (#1366 Phase 4)", () => {
     fireEvent.play(video);
     fireEvent.play(video);
     fireEvent.play(video);
-    const playCalls = mockTrackEvent.mock.calls.filter(
-      ([name]) => name === "article_video_play",
-    );
+    const playCalls = dataLayerEventsNamed("article_video_play");
     expect(playCalls).toHaveLength(1);
   });
 
@@ -399,7 +395,8 @@ describe("VideoBlock — analytics (#1366 Phase 4)", () => {
     clickPlayPill();
     const video = screen.getByTestId("video-block-video");
     fireEvent.ended(video);
-    expect(mockTrackEvent).toHaveBeenCalledWith("article_video_complete", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "article_video_complete",
       article_slug: "highlights",
       video_source: "upload",
       video_provider: "native",
@@ -420,12 +417,11 @@ describe("VideoBlock — analytics (#1366 Phase 4)", () => {
     fireEvent.ended(video);
     fireEvent.ended(video);
     fireEvent.ended(video);
-    const completeCalls = mockTrackEvent.mock.calls.filter(
-      ([name]) => name === "article_video_complete",
-    );
+    const completeCalls = dataLayerEventsNamed("article_video_complete");
     expect(completeCalls).toHaveLength(3);
     for (const call of completeCalls) {
-      expect(call[1]).toEqual({
+      expect(call).toEqual({
+        event: "article_video_complete",
         article_slug: "highlights",
         video_source: "upload",
         video_provider: "native",
@@ -440,7 +436,7 @@ describe("VideoBlock — analytics (#1366 Phase 4)", () => {
     const video = screen.getByTestId("video-block-video");
     fireEvent.play(video);
     fireEvent.ended(video);
-    expect(mockTrackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 
   it("does NOT fire any analytics when videoPosition is missing", () => {
@@ -449,7 +445,7 @@ describe("VideoBlock — analytics (#1366 Phase 4)", () => {
     const video = screen.getByTestId("video-block-video");
     fireEvent.play(video);
     fireEvent.ended(video);
-    expect(mockTrackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 
   it("embed path (YouTube): fires `article_video_play` once when the iframe receives focus", async () => {
@@ -468,13 +464,14 @@ describe("VideoBlock — analytics (#1366 Phase 4)", () => {
     await act(async () => {
       window.dispatchEvent(new Event("blur"));
     });
-    expect(mockTrackEvent).toHaveBeenCalledWith("article_video_play", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "article_video_play",
       article_slug: "trainer-interview",
       video_source: "embed",
       video_provider: "youtube",
       video_position: 3,
     });
-    expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+    expect(dataLayerEvents()).toHaveLength(1);
   });
 
   it("embed path: dedups multiple iframe-focus + blur cycles to one `article_video_play`", async () => {
@@ -501,9 +498,7 @@ describe("VideoBlock — analytics (#1366 Phase 4)", () => {
     await act(async () => {
       window.dispatchEvent(new Event("blur"));
     });
-    const playCalls = mockTrackEvent.mock.calls.filter(
-      ([name]) => name === "article_video_play",
-    );
+    const playCalls = dataLayerEventsNamed("article_video_play");
     expect(playCalls).toHaveLength(1);
   });
 
@@ -521,6 +516,6 @@ describe("VideoBlock — analytics (#1366 Phase 4)", () => {
     await act(async () => {
       window.dispatchEvent(new Event("blur"));
     });
-    expect(mockTrackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 });

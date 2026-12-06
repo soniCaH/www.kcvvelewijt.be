@@ -8,13 +8,11 @@
  *  - Click → fires team_enrolment_cta_click with the team_slug param
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { TeamEnrolmentCta } from "./TeamEnrolmentCta";
-import { trackEvent } from "@/lib/analytics/track-event";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 
 // next/link's click navigates via the App Router, which has no provider in the
 // unit-test env. Swap it for a plain anchor so we can assert the click handler
@@ -37,10 +35,6 @@ vi.mock("next/link", async () => {
 });
 
 describe("TeamEnrolmentCta", () => {
-  beforeEach(() => {
-    vi.mocked(trackEvent).mockClear();
-  });
-
   it("renders the youth CTA linking to the static /club/word-lid route", () => {
     render(
       <TeamEnrolmentCta
@@ -80,8 +74,9 @@ describe("TeamEnrolmentCta", () => {
       />,
     );
     fireEvent.click(screen.getByRole("link", { name: "Word lid" }));
-    expect(trackEvent).toHaveBeenCalledTimes(1);
-    expect(trackEvent).toHaveBeenCalledWith("team_enrolment_cta_click", {
+    expect(dataLayerEvents()).toHaveLength(1);
+    expect(dataLayerEvents()).toContainEqual({
+      event: "team_enrolment_cta_click",
       team_slug: "kcvv-elewijt-u13",
     });
   });

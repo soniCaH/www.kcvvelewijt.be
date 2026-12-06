@@ -14,14 +14,12 @@ import type {
   CalendarEvent,
 } from "@/app/(main)/kalender/utils";
 import { getScoreDisplay } from "@/lib/utils/match-display";
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import {
   reservationMatch,
   tournamentMatch,
   tournamentOpponent,
 } from "../calendar-mocks";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
@@ -638,7 +636,8 @@ describe("CalendarAgenda", () => {
         />,
       );
       await user.click(screen.getByTestId("agenda-match-row"));
-      expect(trackEvent).toHaveBeenCalledWith("kalender_item_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_item_click",
         source: "match",
       });
     });
@@ -653,7 +652,8 @@ describe("CalendarAgenda", () => {
         />,
       );
       await user.click(screen.getByTestId("agenda-event-row"));
-      expect(trackEvent).toHaveBeenCalledWith("kalender_item_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_item_click",
         source: "article",
       });
     });

@@ -1,14 +1,10 @@
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EventDetailCtas } from "./EventDetailCtas";
 import { buildEventUid } from "@/lib/utils/event-uid";
-
-const trackEventMock = vi.fn();
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: (...args: unknown[]) => trackEventMock(...args),
-}));
 
 const baseProps = {
   eventSlug: "mosselfeest",
@@ -35,7 +31,6 @@ describe("EventDetailCtas", () => {
   };
 
   beforeEach(() => {
-    trackEventMock.mockReset();
     ctx.lastIcsBlob = undefined;
     document.addEventListener("click", suppressNavigation, true);
     // Stub blob-URL APIs (absent / navigation-triggering in the test DOM).
@@ -110,7 +105,8 @@ describe("EventDetailCtas", () => {
       />,
     );
     await user.click(screen.getByRole("link", { name: /Reserveer/i }));
-    expect(trackEventMock).toHaveBeenCalledWith("event_detail_cta_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "event_detail_cta_click",
       event_slug: "mosselfeest",
       cta: "reserveer",
     });
@@ -124,7 +120,8 @@ describe("EventDetailCtas", () => {
     expect(globalThis.URL.createObjectURL).toHaveBeenCalledTimes(1);
     expect(ctx.clickSpy).toHaveBeenCalledTimes(1);
     expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith("blob:mock");
-    expect(trackEventMock).toHaveBeenCalledWith("event_detail_cta_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "event_detail_cta_click",
       event_slug: "mosselfeest",
       cta: "agenda",
     });

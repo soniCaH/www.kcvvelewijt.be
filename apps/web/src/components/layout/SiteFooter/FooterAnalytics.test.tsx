@@ -1,21 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { FooterAnalytics } from "./FooterAnalytics";
 
-const mockTrackEvent = vi.mocked(trackEvent);
-
 describe("FooterAnalytics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("fires footer_link_click with the destination and column", async () => {
     render(
       <FooterAnalytics>
@@ -27,7 +17,8 @@ describe("FooterAnalytics", () => {
 
     await userEvent.click(screen.getByRole("link", { name: "Hulp" }));
 
-    expect(mockTrackEvent).toHaveBeenCalledWith("footer_link_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "footer_link_click",
       destination: "/hulp",
       category: "Bij de club",
     });
@@ -44,7 +35,8 @@ describe("FooterAnalytics", () => {
 
     await userEvent.click(screen.getByText("Nieuws"));
 
-    expect(mockTrackEvent).toHaveBeenCalledWith("footer_link_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "footer_link_click",
       destination: "/test-route",
       category: "Ontdek",
     });
@@ -59,7 +51,7 @@ describe("FooterAnalytics", () => {
 
     await userEvent.click(screen.getByRole("link", { name: "Privacy" }));
 
-    expect(mockTrackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 
   it("ignores a marked link whose column is empty", async () => {
@@ -73,7 +65,7 @@ describe("FooterAnalytics", () => {
 
     await userEvent.click(screen.getByRole("link", { name: "Half-marked" }));
 
-    expect(mockTrackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 
   it("applies className to the delegating element so it can be the grid", () => {

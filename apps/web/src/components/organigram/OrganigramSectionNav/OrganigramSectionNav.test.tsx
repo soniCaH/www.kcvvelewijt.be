@@ -7,8 +7,6 @@ import {
   HUB_SEARCH_PATHS,
 } from "../HubSearch/hub-search.fixture";
 
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
-
 // `FakeIntersectionObserver.latest()` is safe only because no single test
 // here needs both observers at once: the hero-reveal one exists when
 // `#hub-hero` is in the DOM, the scroll-spy one when `appendSectionTargets()`

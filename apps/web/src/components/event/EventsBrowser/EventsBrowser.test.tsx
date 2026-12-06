@@ -3,11 +3,8 @@ import { render, screen, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import type { EventListItemVM } from "@/lib/repositories/event.repository";
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { EventsBrowser } from "./EventsBrowser";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
-const mockTrackEvent = vi.mocked(trackEvent);
 
 const ev = (
   overrides: Partial<EventListItemVM> & { id: string },
@@ -168,7 +165,8 @@ describe("<EventsBrowser>", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Clubevent" }));
 
-    expect(mockTrackEvent).toHaveBeenCalledWith("event_filter", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "event_filter",
       event_type: "Clubevent",
     });
   });
@@ -188,7 +186,8 @@ describe("<EventsBrowser>", () => {
     await userEvent.click(undo);
     // The undo's own handleSelect("all") still fires its ordinary
     // event_filter — that payload must not regress.
-    expect(mockTrackEvent).toHaveBeenCalledWith("event_filter", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "event_filter",
       event_type: "all",
     });
   });
@@ -200,7 +199,7 @@ describe("<EventsBrowser>", () => {
     const allesChip = screen.getByRole("button", { name: "Alles" });
     // "Alles" is already selected → no-op, no analytics.
     await userEvent.click(allesChip);
-    expect(mockTrackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
     expect(pushStateSpy).not.toHaveBeenCalled();
   });
 

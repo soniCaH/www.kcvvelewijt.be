@@ -1,17 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { UltrasAnalytics } from "./UltrasAnalytics";
 import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 
 describe("UltrasAnalytics", () => {
-  beforeEach(() => {
-    window.dataLayer = [];
-  });
-
-  afterEach(() => {
-    delete window.dataLayer;
-  });
-
   const events = () =>
     dataLayerEvents().map((e) => (e as Record<string, unknown>).event);
 

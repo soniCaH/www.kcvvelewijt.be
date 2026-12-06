@@ -1,3 +1,4 @@
+import { dataLayerEventsNamed } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -28,11 +29,7 @@ globalThis.fetch = vi.fn().mockResolvedValue({
   blob: () => Promise.resolve(mockBlob),
 } as unknown as Response);
 
-// The analytics seam (#3539): the payload is asserted, nothing is sent.
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
-
 import { SharePage } from "./SharePage";
-import { trackEvent } from "@/lib/analytics/track-event";
 
 type User = ReturnType<typeof userEvent.setup>;
 type Tab = "Inhoud" | "Stijl" | "Tekst" | "Schik";
@@ -2206,11 +2203,8 @@ describe("SharePage", () => {
       location: "Kantine Driesstraat",
       cover: null,
     };
-    const saved = () =>
-      vi
-        .mocked(trackEvent)
-        .mock.calls.filter(([name]) => name === "share_image_saved");
-    const payload = () => saved()[0]![1] as Record<string, unknown>;
+    const saved = () => dataLayerEventsNamed("share_image_saved");
+    const payload = () => saved()[0]!;
     /** The privacy rule: no ids, slugs, names or titles leave the tool. */
     const expectNoIdentity = (...secrets: string[]) => {
       const sent = JSON.stringify(saved());
@@ -2248,6 +2242,7 @@ describe("SharePage", () => {
 
       expect(saved()).toHaveLength(1);
       expect(payload()).toEqual({
+        event: "share_image_saved",
         content_type: "match",
         template: "goal_kcvv",
         look: "kaart",
@@ -2279,6 +2274,7 @@ describe("SharePage", () => {
         await save(user);
 
         expect(payload()).toEqual({
+          event: "share_image_saved",
           content_type: "article",
           article_type: "interview",
           look: "affiche",
@@ -2309,6 +2305,7 @@ describe("SharePage", () => {
       await save(user);
 
       expect(payload()).toEqual({
+        event: "share_image_saved",
         content_type: "event",
         event_type: "Supportersactiviteit",
         look: "kaart",
@@ -2351,6 +2348,7 @@ describe("SharePage", () => {
       await save(user);
 
       expect(payload()).toEqual({
+        event: "share_image_saved",
         content_type: "match",
         template: "goal_kcvv",
         look: "wedstrijd",

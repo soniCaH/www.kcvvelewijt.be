@@ -1,16 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { EditorialHubAnalytics } from "./EditorialHubAnalytics";
 
-const trackEvent = vi.fn();
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: (name: string, params?: Record<string, unknown>) =>
-    trackEvent(name, params),
-}));
-
 describe("EditorialHubAnalytics", () => {
-  beforeEach(() => trackEvent.mockClear());
-
   it("fires the event with card_type + tag + article_id_hashed for a news card", () => {
     render(
       <EditorialHubAnalytics eventName="jeugd_card_click">
@@ -27,7 +20,8 @@ describe("EditorialHubAnalytics", () => {
 
     screen.getByText("News card").click();
 
-    expect(trackEvent).toHaveBeenCalledWith("jeugd_card_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "jeugd_card_click",
       card_type: "news",
       tag: "Jeugd",
       article_id_hashed: "abc123",
@@ -45,7 +39,8 @@ describe("EditorialHubAnalytics", () => {
 
     screen.getByText("Nav card").click();
 
-    expect(trackEvent).toHaveBeenCalledWith("jeugd_card_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "jeugd_card_click",
       card_type: "nav",
       tag: "Visie",
     });
@@ -62,7 +57,8 @@ describe("EditorialHubAnalytics", () => {
 
     screen.getByText("Club card").click();
 
-    expect(trackEvent).toHaveBeenCalledWith("club_card_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "club_card_click",
       card_type: "nav",
       tag: "",
     });
@@ -76,6 +72,6 @@ describe("EditorialHubAnalytics", () => {
     );
 
     screen.getByText("not a card").click();
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 });

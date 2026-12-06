@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { LightboxProps } from "yet-another-react-lightbox";
 import { GalleryLightbox } from "./GalleryLightbox";
 import { galleryImageAlt } from "./galleryImageAlt";
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 // Warm the lazy chunk during collect, so the click-time import is a cache hit.
 import "./GalleryViewer";
 
@@ -19,8 +19,6 @@ vi.mock("yet-another-react-lightbox", () => ({
     return null;
   },
 }));
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 /**
  * Rule 5 of #2548: a gallery photo is the site's one genuinely alone image, so
@@ -130,7 +128,8 @@ describe("GalleryLightbox analytics", () => {
 
     on?.view?.({ index: 1 });
 
-    expect(trackEvent).toHaveBeenCalledWith("gallery_image_view", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "gallery_image_view",
       gallery_slug: "zemst-derby",
       image_index: 1,
     });

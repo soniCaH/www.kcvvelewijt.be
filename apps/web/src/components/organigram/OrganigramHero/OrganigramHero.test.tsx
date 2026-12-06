@@ -1,12 +1,10 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { OrganigramHero } from "./OrganigramHero";
 import {
   HUB_SEARCH_MEMBERS,
   HUB_SEARCH_PATHS,
 } from "../HubSearch/hub-search.fixture";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 const renderHero = () => {
   return render(

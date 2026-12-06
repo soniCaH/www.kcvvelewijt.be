@@ -1,20 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { useOrganigramAnalytics, hashMemberId } from "./useOrganigramAnalytics";
 
-const mockTrackEvent = vi.mocked(trackEvent);
-
 describe("useOrganigramAnalytics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("organigram_view_changed", () => {
     it("fires with view and source when tab is clicked", () => {
       const { result } = renderHook(() => useOrganigramAnalytics());
@@ -23,7 +13,8 @@ describe("useOrganigramAnalytics", () => {
         result.current.trackViewChanged("chart", "tab");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("organigram_view_changed", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "organigram_view_changed",
         view: "chart",
         source: "tab",
       });
@@ -36,7 +27,8 @@ describe("useOrganigramAnalytics", () => {
         result.current.trackViewChanged("cards", "swipe");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("organigram_view_changed", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "organigram_view_changed",
         view: "cards",
         source: "swipe",
       });
@@ -49,7 +41,8 @@ describe("useOrganigramAnalytics", () => {
         result.current.trackViewChanged("responsibilities", "keyboard");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("organigram_view_changed", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "organigram_view_changed",
         view: "responsibilities",
         source: "keyboard",
       });
@@ -70,7 +63,8 @@ describe("useOrganigramAnalytics", () => {
         result.current.trackMemberClicked(singleNode, "chart");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("organigram_member_clicked", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "organigram_member_clicked",
         member_id: hashMemberId("staffMember-jan"),
         view: "chart",
       });
@@ -89,7 +83,8 @@ describe("useOrganigramAnalytics", () => {
         result.current.trackMemberClicked(vacantNode, "cards");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("organigram_member_clicked", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "organigram_member_clicked",
         view: "cards",
       });
     });
@@ -113,7 +108,8 @@ describe("useOrganigramAnalytics", () => {
         result.current.trackMemberClicked(sharedNode, "chart");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("organigram_member_clicked", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "organigram_member_clicked",
         member_id: hashMemberId("staffMember-piet"),
         view: "chart",
       });
@@ -132,8 +128,7 @@ describe("useOrganigramAnalytics", () => {
         result.current.trackMemberClicked(node, "cards");
       });
 
-      const call = mockTrackEvent.mock.calls[0];
-      const params = call[1] as Record<string, unknown>;
+      const params = dataLayerEvents()[0] as Record<string, unknown>;
       // The hashed member_id must NOT be the hash of the node ID
       expect(params.member_id).not.toBe(hashMemberId("organigramNode-xyz"));
       // It must be the hash of the staffMember ID
@@ -149,10 +144,10 @@ describe("useOrganigramAnalytics", () => {
         result.current.trackDepartmentFiltered("jeugdbestuur");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith(
-        "organigram_department_filtered",
-        { department: "jeugdbestuur" },
-      );
+      expect(dataLayerEvents()).toContainEqual({
+        event: "organigram_department_filtered",
+        department: "jeugdbestuur",
+      });
     });
 
     it("fires with 'all' when all departments selected", () => {
@@ -162,10 +157,10 @@ describe("useOrganigramAnalytics", () => {
         result.current.trackDepartmentFiltered("all");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith(
-        "organigram_department_filtered",
-        { department: "all" },
-      );
+      expect(dataLayerEvents()).toContainEqual({
+        event: "organigram_department_filtered",
+        department: "all",
+      });
     });
   });
 
@@ -177,10 +172,9 @@ describe("useOrganigramAnalytics", () => {
         result.current.trackExportPng();
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith(
-        "organigram_export_png",
-        undefined,
-      );
+      expect(dataLayerEvents()).toContainEqual({
+        event: "organigram_export_png",
+      });
     });
   });
 });

@@ -14,7 +14,6 @@ const chunk = vi.hoisted(() => {
   return { promise, reject };
 });
 vi.mock("./TeamPhotoViewer", async () => chunk.promise);
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 describe("TeamPhotoLightbox when the viewer chunk is slow, then fails (#3480)", () => {
   it("shows a waiting overlay after the tap, then keeps the photo button clickable", async () => {
