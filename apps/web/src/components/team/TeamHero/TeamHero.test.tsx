@@ -12,6 +12,7 @@
  *    fallback has nothing to open.
  */
 
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,9 +28,6 @@ vi.mock("yet-another-react-lightbox", () => ({
     return null;
   },
 }));
-
-const { trackEvent } = vi.hoisted(() => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent }));
 
 const BASE_SENIOR = {
   displayName: "A-ploeg",
@@ -178,7 +176,6 @@ describe("TeamHero", () => {
 
     beforeEach(() => {
       lightboxProps.current = null;
-      trackEvent.mockClear();
     });
 
     it("makes the photo a button named after the team", () => {
@@ -227,7 +224,7 @@ describe("TeamHero", () => {
 
       await userEvent.click(screen.getByRole("button"));
       expect(viewer().open).toBe(true);
-      expect(trackEvent).toHaveBeenCalledTimes(2);
+      expect(dataLayerEvents()).toHaveLength(2);
     });
 
     it("fires team_photo_open once per open, even on a double-click", async () => {
@@ -235,8 +232,9 @@ describe("TeamHero", () => {
 
       await userEvent.dblClick(screen.getByRole("button"));
 
-      expect(trackEvent).toHaveBeenCalledTimes(1);
-      expect(trackEvent).toHaveBeenCalledWith("team_photo_open", {
+      expect(dataLayerEvents()).toHaveLength(1);
+      expect(dataLayerEvents()).toContainEqual({
+        event: "team_photo_open",
         team_slug: "a-ploeg",
       });
     });

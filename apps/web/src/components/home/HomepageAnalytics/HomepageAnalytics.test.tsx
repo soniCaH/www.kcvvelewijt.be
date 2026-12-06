@@ -1,21 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { HomepageAnalytics } from "./HomepageAnalytics";
 
-const mockTrackEvent = vi.mocked(trackEvent);
-
 describe("HomepageAnalytics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("fires banner_click with the slot position and destination", async () => {
     render(
       <HomepageAnalytics>
@@ -27,7 +17,8 @@ describe("HomepageAnalytics", () => {
 
     await userEvent.click(screen.getByRole("link", { name: "Banner" }));
 
-    expect(mockTrackEvent).toHaveBeenCalledWith("banner_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "banner_click",
       position: "b",
       destination: "https://campaign.example",
     });
@@ -44,7 +35,8 @@ describe("HomepageAnalytics", () => {
 
     await userEvent.click(screen.getByAltText("Campagne"));
 
-    expect(mockTrackEvent).toHaveBeenCalledWith("banner_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "banner_click",
       position: "c",
       destination: "https://campaign.example",
     });
@@ -63,7 +55,8 @@ describe("HomepageAnalytics", () => {
 
       await userEvent.click(screen.getByRole("link", { name: "Knop" }));
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("identity_band_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "identity_band_click",
         cta,
       });
     },
@@ -78,6 +71,6 @@ describe("HomepageAnalytics", () => {
 
     await userEvent.click(screen.getByRole("link", { name: "Nieuws" }));
 
-    expect(mockTrackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 });

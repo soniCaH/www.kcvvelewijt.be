@@ -12,11 +12,9 @@ import userEvent from "@testing-library/user-event";
 import type { OrgChartNode } from "@/types/organigram";
 import type { ResponsibilityPath } from "@/types/responsibility";
 import { hashMemberId } from "@/lib/analytics/hash-member-id";
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { ClubBook } from "./ClubBook";
 import { openStructureRow } from "./open-row";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 const secretaris: OrgChartNode = {
   id: "sec",
@@ -94,7 +92,6 @@ const row = (title: string) =>
   screen.getByText(title, { selector: "summary *" }).closest("details");
 
 beforeEach(() => {
-  vi.mocked(trackEvent).mockClear();
   vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
 });
 
@@ -240,15 +237,17 @@ describe("<ClubBook>", () => {
     render(<ClubBook nodes={nodes} responsibilityPaths={paths} />);
 
     await userEvent.click(screen.getByText("GDPR", { selector: "summary *" }));
-    await waitFor(() => expect(trackEvent).toHaveBeenCalledTimes(1));
-    expect(trackEvent).toHaveBeenLastCalledWith("organigram_member_clicked", {
+    await waitFor(() => expect(dataLayerEvents()).toHaveLength(1));
+    expect(dataLayerEvents().at(-1)).toEqual({
+      event: "organigram_member_clicked",
       member_id: hashMemberId("shauni"),
       view: "cards",
     });
 
     openStructureRow("kan");
-    await waitFor(() => expect(trackEvent).toHaveBeenCalledTimes(2));
-    expect(trackEvent).toHaveBeenLastCalledWith("organigram_member_clicked", {
+    await waitFor(() => expect(dataLayerEvents()).toHaveLength(2));
+    expect(dataLayerEvents().at(-1)).toEqual({
+      event: "organigram_member_clicked",
       member_id: hashMemberId("shauni"),
       view: "cards",
     });
@@ -256,7 +255,7 @@ describe("<ClubBook>", () => {
     // Closing a row is not an event.
     await userEvent.click(screen.getByText("GDPR", { selector: "summary *" }));
     await waitFor(() => expect(row("GDPR")).toHaveProperty("open", false));
-    expect(trackEvent).toHaveBeenCalledTimes(2);
+    expect(dataLayerEvents()).toHaveLength(2);
   });
 
   it("focuses the key-figure card for a board box that has no ledger row", () => {
@@ -271,8 +270,9 @@ describe("<ClubBook>", () => {
 
     openStructureRow("sec");
 
-    expect(trackEvent).toHaveBeenCalledTimes(1);
-    expect(trackEvent).toHaveBeenLastCalledWith("organigram_member_clicked", {
+    expect(dataLayerEvents()).toHaveLength(1);
+    expect(dataLayerEvents().at(-1)).toEqual({
+      event: "organigram_member_clicked",
       member_id: hashMemberId("kevin"),
       view: "cards",
     });
@@ -283,16 +283,18 @@ describe("<ClubBook>", () => {
 
     openStructureRow("gdpr", "chart");
 
-    await waitFor(() => expect(trackEvent).toHaveBeenCalledTimes(1));
-    expect(trackEvent).toHaveBeenLastCalledWith("organigram_member_clicked", {
+    await waitFor(() => expect(dataLayerEvents()).toHaveLength(1));
+    expect(dataLayerEvents().at(-1)).toEqual({
+      event: "organigram_member_clicked",
       member_id: hashMemberId("shauni"),
       view: "chart",
     });
     // The hint does not outlive that open: a later click is a "cards" open.
     await userEvent.click(screen.getByText("GDPR", { selector: "summary *" }));
     await userEvent.click(screen.getByText("GDPR", { selector: "summary *" }));
-    await waitFor(() => expect(trackEvent).toHaveBeenCalledTimes(2));
-    expect(trackEvent).toHaveBeenLastCalledWith("organigram_member_clicked", {
+    await waitFor(() => expect(dataLayerEvents()).toHaveLength(2));
+    expect(dataLayerEvents().at(-1)).toEqual({
+      event: "organigram_member_clicked",
       member_id: hashMemberId("shauni"),
       view: "cards",
     });
@@ -328,8 +330,9 @@ describe("<ClubBook>", () => {
     render(<ClubBook nodes={nodes} responsibilityPaths={paths} />);
 
     await waitFor(() => expect(row("GDPR")).toHaveProperty("open", true));
-    await waitFor(() => expect(trackEvent).toHaveBeenCalledTimes(1));
-    expect(trackEvent).toHaveBeenLastCalledWith("organigram_member_clicked", {
+    await waitFor(() => expect(dataLayerEvents()).toHaveLength(1));
+    expect(dataLayerEvents().at(-1)).toEqual({
+      event: "organigram_member_clicked",
       member_id: hashMemberId("shauni"),
       view: "cards",
     });
@@ -342,7 +345,7 @@ describe("<ClubBook>", () => {
     await Promise.resolve();
 
     expect(document.querySelectorAll("details[open]")).toHaveLength(0);
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 
   describe("small branches a visitor can see", () => {

@@ -10,9 +10,6 @@ import {
 import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import { HulpFinder } from "./HulpFinder";
 import { FINDER_FIXTURE_PATHS } from "./__fixtures__/paths.fixture";
-import { trackEvent } from "@/lib/analytics/track-event";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 // Both facets live in the URL and are written with `history.pushState` /
 // `replaceState`, so the tests drive the real `window.history` and spy on it
@@ -55,7 +52,6 @@ const spies = {} as {
 beforeEach(() => {
   Element.prototype.scrollIntoView = scrollIntoView;
   scrollIntoView.mockClear();
-  vi.mocked(trackEvent).mockClear();
   trackView.mockClear();
   trackContactClicked.mockClear();
   trackOrganigramLink.mockClear();

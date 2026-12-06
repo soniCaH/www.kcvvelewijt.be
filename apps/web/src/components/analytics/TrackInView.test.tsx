@@ -1,3 +1,4 @@
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, act } from "@testing-library/react";
 import { FakeIntersectionObserver } from "@/../tests/helpers/fake-observers.helpers";
@@ -6,12 +7,6 @@ import { TrackInView } from "./TrackInView";
 
 const setViewport = (size: { width: number; height: number }) =>
   (window as unknown as HappyDomWindow).happyDOM.setViewport(size);
-
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
 
 const rect = (height: number) => ({ height }) as DOMRectReadOnly;
 
@@ -30,7 +25,6 @@ const entry = (
 describe("<TrackInView>", () => {
   beforeEach(() => {
     FakeIntersectionObserver.reset();
-    vi.mocked(trackEvent).mockClear();
     vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
   });
 
@@ -69,8 +63,11 @@ describe("<TrackInView>", () => {
     act(() => {
       FakeIntersectionObserver.latest()!.trigger([entry(1)]);
     });
-    expect(trackEvent).toHaveBeenCalledTimes(1);
-    expect(trackEvent).toHaveBeenCalledWith("x_in_view", { slug: "foo" });
+    expect(dataLayerEvents()).toHaveLength(1);
+    expect(dataLayerEvents()).toContainEqual({
+      event: "x_in_view",
+      slug: "foo",
+    });
   });
 
   it("does not re-fire if the section becomes visible again", () => {
@@ -85,7 +82,7 @@ describe("<TrackInView>", () => {
       observer.trigger([entry(1)]);
       observer.trigger([entry(1)]);
     });
-    expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(dataLayerEvents()).toHaveLength(1);
   });
 
   it("does not fire when intersecting below the threshold", () => {
@@ -97,7 +94,7 @@ describe("<TrackInView>", () => {
     act(() => {
       FakeIntersectionObserver.latest()!.trigger([entry(0.01)]);
     });
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 
   it("fires exactly once at the threshold after an earlier below-threshold entry", () => {
@@ -112,7 +109,7 @@ describe("<TrackInView>", () => {
       observer.trigger([entry(0.4)]);
       observer.trigger([entry(0.9)]);
     });
-    expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(dataLayerEvents()).toHaveLength(1);
   });
 
   it("fires on any intersecting entry when the threshold is 0", () => {
@@ -124,7 +121,7 @@ describe("<TrackInView>", () => {
     act(() => {
       FakeIntersectionObserver.latest()!.trigger([entry(0)]);
     });
-    expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(dataLayerEvents()).toHaveLength(1);
   });
 
   it("fires a block taller than the viewport once its visible part fills the threshold of the viewport", () => {
@@ -137,7 +134,7 @@ describe("<TrackInView>", () => {
       // 0.4 x 667 = 266.8 px
       FakeIntersectionObserver.latest()!.trigger([entry(0.17, 300)]);
     });
-    expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(dataLayerEvents()).toHaveLength(1);
   });
 
   it("does not fire a tall block whose visible part is below the viewport threshold", () => {
@@ -149,7 +146,7 @@ describe("<TrackInView>", () => {
     act(() => {
       FakeIntersectionObserver.latest()!.trigger([entry(0.17, 200)]);
     });
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 
   it("falls back to window.innerHeight when rootBounds is null", () => {
@@ -162,10 +159,10 @@ describe("<TrackInView>", () => {
     act(() => {
       const observer = FakeIntersectionObserver.latest()!;
       observer.trigger([entry(0.1, 199, null)]);
-      expect(trackEvent).not.toHaveBeenCalled();
+      expect(dataLayerEvents()).toEqual([]);
       observer.trigger([entry(0.1, 200, null)]);
     });
-    expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(dataLayerEvents()).toHaveLength(1);
   });
 
   it("observes a list of thresholds below the threshold so tall blocks keep getting callbacks", () => {
@@ -194,12 +191,12 @@ describe("<TrackInView>", () => {
       // 0.06 x 3880 = 232.8 px, below 0.4 x 667 = 266.8 px
       observer.trigger([entry(0.06, 232.8)]);
     });
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
     act(() => {
       // 0.07 x 3880 = 271.6 px
       observer.trigger([entry(0.07, 271.6)]);
     });
-    expect(trackEvent).toHaveBeenCalledTimes(1);
+    expect(dataLayerEvents()).toHaveLength(1);
   });
 
   it("never fires a block taller than the viewport at threshold 1 (0.01-step limit)", () => {
@@ -216,7 +213,7 @@ describe("<TrackInView>", () => {
     act(() => {
       observer.trigger([entry(0.66, 660)]);
     });
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 
   it("observes [0] for threshold 0", () => {
@@ -237,7 +234,7 @@ describe("<TrackInView>", () => {
     act(() => {
       FakeIntersectionObserver.latest()!.trigger([{ isIntersecting: false }]);
     });
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 
   it("disconnects the observer after firing", () => {

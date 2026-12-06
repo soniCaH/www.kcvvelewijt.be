@@ -2,18 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { hashMemberId } from "@/hooks/useOrganigramAnalytics";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { useResponsibilityAnalytics } from "./useResponsibilityAnalytics";
-
-const mockTrackEvent = vi.mocked(trackEvent);
 
 describe("useResponsibilityAnalytics", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.useFakeTimers();
   });
 
@@ -29,10 +22,10 @@ describe("useResponsibilityAnalytics", () => {
         result.current.trackRoleSelected("speler");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith(
-        "responsibility_role_selected",
-        { role: "speler" },
-      );
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_role_selected",
+        role: "speler",
+      });
     });
   });
 
@@ -44,7 +37,8 @@ describe("useResponsibilityAnalytics", () => {
         result.current.trackSearch("blessure", "speler", 3);
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("responsibility_search", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_search",
         query_length: 8,
         role: "speler",
         results_count: 3,
@@ -60,7 +54,8 @@ describe("useResponsibilityAnalytics", () => {
         result.current.trackNoResults(3, "ouder");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("responsibility_no_results", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_no_results",
         query_length: 3,
         role: "ouder",
       });
@@ -75,10 +70,12 @@ describe("useResponsibilityAnalytics", () => {
         result.current.trackSuggestionClicked("herstel-blessure", "medisch", 0);
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith(
-        "responsibility_suggestion_clicked",
-        { path_id: "herstel-blessure", category: "medisch", position: 1 },
-      );
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_suggestion_clicked",
+        path_id: "herstel-blessure",
+        category: "medisch",
+        position: 1,
+      });
     });
   });
 
@@ -90,10 +87,11 @@ describe("useResponsibilityAnalytics", () => {
         result.current.trackContactClicked("herstel-blessure", "email");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith(
-        "responsibility_contact_clicked",
-        { path_id: "herstel-blessure", contact_type: "email" },
-      );
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_contact_clicked",
+        path_id: "herstel-blessure",
+        contact_type: "email",
+      });
     });
 
     it("fires with path_id and contact_type for phone", () => {
@@ -103,10 +101,11 @@ describe("useResponsibilityAnalytics", () => {
         result.current.trackContactClicked("herstel-blessure", "phone");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith(
-        "responsibility_contact_clicked",
-        { path_id: "herstel-blessure", contact_type: "phone" },
-      );
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_contact_clicked",
+        path_id: "herstel-blessure",
+        contact_type: "phone",
+      });
     });
   });
 
@@ -118,7 +117,8 @@ describe("useResponsibilityAnalytics", () => {
         result.current.trackView("herstel-blessure");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("responsibility_view", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_view",
         path_id: "herstel-blessure",
       });
     });
@@ -132,10 +132,11 @@ describe("useResponsibilityAnalytics", () => {
         result.current.trackOrganigramLink("herstel-blessure", "node-kine");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith(
-        "responsibility_organigram_link",
-        { path_id: "herstel-blessure", node_id: hashMemberId("node-kine") },
-      );
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_organigram_link",
+        path_id: "herstel-blessure",
+        node_id: hashMemberId("node-kine"),
+      });
     });
   });
 
@@ -147,10 +148,11 @@ describe("useResponsibilityAnalytics", () => {
         result.current.trackStepLinkClicked("herstel-blessure", 2);
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith(
-        "responsibility_step_link_clicked",
-        { path_id: "herstel-blessure", step_index: 2 },
-      );
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_step_link_clicked",
+        path_id: "herstel-blessure",
+        step_index: 2,
+      });
     });
   });
 
@@ -165,7 +167,8 @@ describe("useResponsibilityAnalytics", () => {
       act(() => {
         vi.advanceTimersByTime(5000);
       });
-      expect(mockTrackEvent).toHaveBeenCalledWith("responsibility_dwell", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_dwell",
         path_id: "herstel-blessure",
         dwell_seconds: 5,
         category: "medisch",
@@ -174,7 +177,8 @@ describe("useResponsibilityAnalytics", () => {
       act(() => {
         vi.advanceTimersByTime(10000);
       });
-      expect(mockTrackEvent).toHaveBeenCalledWith("responsibility_dwell", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_dwell",
         path_id: "herstel-blessure",
         dwell_seconds: 15,
         category: "medisch",
@@ -183,13 +187,14 @@ describe("useResponsibilityAnalytics", () => {
       act(() => {
         vi.advanceTimersByTime(15000);
       });
-      expect(mockTrackEvent).toHaveBeenCalledWith("responsibility_dwell", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_dwell",
         path_id: "herstel-blessure",
         dwell_seconds: 30,
         category: "medisch",
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledTimes(3);
+      expect(dataLayerEvents()).toHaveLength(3);
     });
 
     it("cleans up timers on stopDwell", () => {
@@ -202,7 +207,7 @@ describe("useResponsibilityAnalytics", () => {
       act(() => {
         vi.advanceTimersByTime(5000);
       });
-      expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+      expect(dataLayerEvents()).toHaveLength(1);
 
       act(() => {
         result.current.stopDwell();
@@ -212,7 +217,7 @@ describe("useResponsibilityAnalytics", () => {
         vi.advanceTimersByTime(25000);
       });
       // No more events after stop
-      expect(mockTrackEvent).toHaveBeenCalledTimes(1);
+      expect(dataLayerEvents()).toHaveLength(1);
     });
   });
 
@@ -228,11 +233,12 @@ describe("useResponsibilityAnalytics", () => {
         result.current.trackSearch("blessure", "speler", 3);
       });
 
-      mockTrackEvent.mockClear();
+      window.dataLayer = [];
 
       unmount();
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("responsibility_abandon", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "responsibility_abandon",
         role: "speler",
         query_length: 8,
         had_results: true,
@@ -250,24 +256,23 @@ describe("useResponsibilityAnalytics", () => {
         result.current.trackContactClicked("herstel-blessure", "email");
       });
 
-      mockTrackEvent.mockClear();
+      window.dataLayer = [];
 
       unmount();
 
-      expect(mockTrackEvent).not.toHaveBeenCalledWith(
-        "responsibility_abandon",
-        expect.anything(),
+      expect(dataLayerEvents()).not.toContainEqual(
+        expect.objectContaining({ event: "responsibility_abandon" }),
       );
     });
 
     it("does not fire when no role was selected", () => {
       const { unmount } = renderHook(() => useResponsibilityAnalytics());
 
-      mockTrackEvent.mockClear();
+      window.dataLayer = [];
 
       unmount();
 
-      expect(mockTrackEvent).not.toHaveBeenCalled();
+      expect(dataLayerEvents()).toEqual([]);
     });
   });
 });

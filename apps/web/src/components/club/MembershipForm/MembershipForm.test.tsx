@@ -1,3 +1,4 @@
+import { dataLayerEventsNamed } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   render,
@@ -12,9 +13,6 @@ import { hydrateRoot } from "react-dom/client";
 import { useEffect } from "react";
 import { MembershipForm } from "./MembershipForm";
 import { DRAFT_STORAGE_KEY, EMPTY_DRAFT } from "./membership-draft";
-import { trackEvent } from "@/lib/analytics/track-event";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 // The widget's latest callbacks, so a test decides when a token arrives or the
 // widget fails. With `autoToken` off, no token comes by itself.
@@ -64,9 +62,6 @@ const fillRequiredFields = () => {
 const submitForm = () =>
   fireEvent.submit(screen.getByText(/Verstuur aanvraag/).closest("form")!);
 
-const callsOf = (eventName: string) =>
-  vi.mocked(trackEvent).mock.calls.filter(([name]) => name === eventName);
-
 // Gives a pending passive effect (the `report` effect fires the events) a
 // chance to run. It does not prove that none is pending.
 const flushEffects = () => act(async () => {});
@@ -83,11 +78,9 @@ describe("MembershipForm", () => {
   });
 
   describe("membership_form_start (#3636)", () => {
-    beforeEach(() => vi.mocked(trackEvent).mockClear());
-
     it("does not fire on mount", () => {
       render(<MembershipForm />);
-      expect(callsOf("membership_form_start")).toHaveLength(0);
+      expect(dataLayerEventsNamed("membership_form_start")).toHaveLength(0);
     });
 
     it("fires once for two field changes, with no form values", () => {
@@ -98,8 +91,8 @@ describe("MembershipForm", () => {
       fireEvent.change(screen.getByLabelText(/Achternaam/), {
         target: { value: "Peeters" },
       });
-      expect(callsOf("membership_form_start")).toEqual([
-        ["membership_form_start", { restored_draft: false }],
+      expect(dataLayerEventsNamed("membership_form_start")).toEqual([
+        { event: "membership_form_start", restored_draft: false },
       ]);
     });
 
@@ -108,8 +101,12 @@ describe("MembershipForm", () => {
       fireEvent.change(screen.getByLabelText(/interesse als/i), {
         target: { value: "trainer" },
       });
-      expect(callsOf("membership_form_start")).toEqual([
-        ["membership_form_start", { role: "trainer", restored_draft: false }],
+      expect(dataLayerEventsNamed("membership_form_start")).toEqual([
+        {
+          event: "membership_form_start",
+          role: "trainer",
+          restored_draft: false,
+        },
       ]);
     });
 
@@ -120,13 +117,17 @@ describe("MembershipForm", () => {
       fireEvent.change(screen.getByLabelText(/interesse als/i), {
         target: { value: "speler" },
       });
-      expect(callsOf("membership_form_start")).toHaveLength(0);
+      expect(dataLayerEventsNamed("membership_form_start")).toHaveLength(0);
 
       fireEvent.change(screen.getByLabelText(/Voornaam/), {
         target: { value: "Jan" },
       });
-      expect(callsOf("membership_form_start")).toEqual([
-        ["membership_form_start", { role: "speler", restored_draft: false }],
+      expect(dataLayerEventsNamed("membership_form_start")).toEqual([
+        {
+          event: "membership_form_start",
+          role: "speler",
+          restored_draft: false,
+        },
       ]);
     });
 
@@ -135,8 +136,12 @@ describe("MembershipForm", () => {
       fireEvent.change(screen.getByLabelText(/Voornaam/), {
         target: { value: "Jan" },
       });
-      expect(callsOf("membership_form_start")).toEqual([
-        ["membership_form_start", { role: "speler", restored_draft: false }],
+      expect(dataLayerEventsNamed("membership_form_start")).toEqual([
+        {
+          event: "membership_form_start",
+          role: "speler",
+          restored_draft: false,
+        },
       ]);
     });
 
@@ -156,16 +161,17 @@ describe("MembershipForm", () => {
         hydrateRoot(container, <MembershipForm />),
       );
       // The remount alone is no field change.
-      expect(callsOf("membership_form_start")).toHaveLength(0);
+      expect(dataLayerEventsNamed("membership_form_start")).toHaveLength(0);
 
       const first = container.querySelector("input[name=firstName]")!;
       fireEvent.change(first, { target: { value: "Jan" } });
       fireEvent.change(first, { target: { value: "Jann" } });
-      expect(callsOf("membership_form_start")).toEqual([
-        [
-          "membership_form_start",
-          { role: "vrijwilliger", restored_draft: true },
-        ],
+      expect(dataLayerEventsNamed("membership_form_start")).toEqual([
+        {
+          event: "membership_form_start",
+          role: "vrijwilliger",
+          restored_draft: true,
+        },
       ]);
       await act(async () => root.unmount());
       container.remove();
@@ -185,8 +191,6 @@ describe("MembershipForm", () => {
         ),
       );
 
-    beforeEach(() => vi.mocked(trackEvent).mockClear());
-
     it("fires for a blocked client submit, with the field names and the role, no values", () => {
       vi.stubGlobal("fetch", vi.fn());
       render(<MembershipForm defaultRole="vrijwilliger" />);
@@ -194,27 +198,25 @@ describe("MembershipForm", () => {
         target: { value: "Jan" },
       });
       submitForm();
-      expect(callsOf("membership_form_error")).toEqual([
-        [
-          "membership_form_error",
-          {
-            fields: "birthDate,email,lastName,privacyAccepted",
-            source: "client",
-            role: "vrijwilliger",
-          },
-        ],
+      expect(dataLayerEventsNamed("membership_form_error")).toEqual([
+        {
+          event: "membership_form_error",
+          fields: "birthDate,email,lastName,privacyAccepted",
+          source: "client",
+          role: "vrijwilliger",
+        },
       ]);
-      expect(JSON.stringify(callsOf("membership_form_error"))).not.toContain(
-        "Jan",
-      );
+      expect(
+        JSON.stringify(dataLayerEventsNamed("membership_form_error")),
+      ).not.toContain("Jan");
     });
 
     it("omits the role until one is chosen", () => {
       vi.stubGlobal("fetch", vi.fn());
       render(<MembershipForm />);
       submitForm();
-      expect(callsOf("membership_form_error")).toHaveLength(1);
-      const [, params] = callsOf("membership_form_error")[0];
+      expect(dataLayerEventsNamed("membership_form_error")).toHaveLength(1);
+      const params = dataLayerEventsNamed("membership_form_error")[0];
       expect(params).toMatchObject({ source: "client" });
       expect(params).not.toHaveProperty("role");
       expect(params?.fields).toContain("role");
@@ -230,24 +232,22 @@ describe("MembershipForm", () => {
       submitForm();
       await screen.findByText("Controleer de gemarkeerde velden.");
       const expectOneServerError = () =>
-        expect(callsOf("membership_form_error")).toEqual([
-          [
-            "membership_form_error",
-            {
-              fields: "birthDate,parentEmail",
-              source: "server",
-              role: "vrijwilliger",
-            },
-          ],
+        expect(dataLayerEventsNamed("membership_form_error")).toEqual([
+          {
+            event: "membership_form_error",
+            fields: "birthDate,parentEmail",
+            source: "server",
+            role: "vrijwilliger",
+          },
         ]);
       // The event fires from an effect that can run after the notice renders;
       // flush, then assert again so a second event would fail.
       await waitFor(expectOneServerError);
       await flushEffects();
       expectOneServerError();
-      expect(JSON.stringify(callsOf("membership_form_error"))).not.toContain(
-        "jan@example.com",
-      );
+      expect(
+        JSON.stringify(dataLayerEventsNamed("membership_form_error")),
+      ).not.toContain("jan@example.com");
     });
 
     it.each([
@@ -278,7 +278,7 @@ describe("MembershipForm", () => {
       submitForm();
       await screen.findByText(body.error);
       await flushEffects();
-      expect(callsOf("membership_form_error")).toHaveLength(0);
+      expect(dataLayerEventsNamed("membership_form_error")).toHaveLength(0);
     });
 
     it("fires nothing for a transport failure", async () => {
@@ -294,7 +294,7 @@ describe("MembershipForm", () => {
         /Verzenden mislukt/,
       );
       await flushEffects();
-      expect(callsOf("membership_form_error")).toHaveLength(0);
+      expect(dataLayerEventsNamed("membership_form_error")).toHaveLength(0);
     });
   });
 
@@ -378,8 +378,6 @@ describe("MembershipForm", () => {
   });
 
   describe("membership_form_submit (#3817)", () => {
-    beforeEach(() => vi.mocked(trackEvent).mockClear());
-
     it("fires once per successful submit", async () => {
       vi.stubGlobal(
         "fetch",
@@ -396,16 +394,14 @@ describe("MembershipForm", () => {
       submitForm();
       await screen.findByText(/Bedankt voor je interesse/i);
       const expectOneSubmit = () =>
-        expect(callsOf("membership_form_submit")).toEqual([
-          [
-            "membership_form_submit",
-            {
-              role: "vrijwilliger",
-              is_minor: false,
-              has_prior_club: false,
-              has_remark: false,
-            },
-          ],
+        expect(dataLayerEventsNamed("membership_form_submit")).toEqual([
+          {
+            event: "membership_form_submit",
+            role: "vrijwilliger",
+            is_minor: false,
+            has_prior_club: false,
+            has_remark: false,
+          },
         ]);
       await waitFor(expectOneSubmit);
       await flushEffects();
@@ -428,7 +424,7 @@ describe("MembershipForm", () => {
       submitForm();
       await screen.findByText("Niet beschikbaar.");
       await flushEffects();
-      expect(callsOf("membership_form_submit")).toHaveLength(0);
+      expect(dataLayerEventsNamed("membership_form_submit")).toHaveLength(0);
     });
   });
 

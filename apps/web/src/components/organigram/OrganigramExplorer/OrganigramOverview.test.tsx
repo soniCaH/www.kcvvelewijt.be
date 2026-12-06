@@ -8,8 +8,6 @@ import userEvent from "@testing-library/user-event";
 import { OrganigramOverview } from "./OrganigramOverview";
 import { explorerFixture } from "./organigram-explorer.fixture";
 
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
-
 describe("OrganigramOverview", () => {
   beforeEach(() => {
     vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});

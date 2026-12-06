@@ -5,6 +5,7 @@
  * thuis/uit segmented control + a single copy button. The raw webcal URL is not
  * surfaced, so URL generation is asserted through the clipboard.
  */
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   render,
@@ -15,10 +16,8 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CalendarSubscribePanel } from "./CalendarSubscribePanel";
-import { trackEvent } from "@/lib/analytics/track-event";
 import type { CalendarTeamInfo } from "@/app/(main)/kalender/utils";
 
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 vi.mock("qrcode.react", () => ({
   QRCodeSVG: ({ value }: { value: string }) => (
     <svg data-testid="qr-value" data-value={value} />
@@ -414,7 +413,8 @@ describe("CalendarSubscribePanel", () => {
       render(<CalendarSubscribePanel {...defaultProps} />);
       await user.click(screen.getByRole("button", { name: "Thuis" }));
       await user.click(screen.getByRole("button", { name: /Kopieer link/ }));
-      expect(trackEvent).toHaveBeenCalledWith("kalender_subscribe_copy", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_subscribe_copy",
         teams_count: 3,
         side: "home",
         events: true,
@@ -429,7 +429,8 @@ describe("CalendarSubscribePanel", () => {
         screen.getByRole("switch", { name: /clubactiviteiten/i }),
       );
       await user.click(screen.getByRole("button", { name: /Kopieer link/ }));
-      expect(trackEvent).toHaveBeenCalledWith("kalender_subscribe_copy", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_subscribe_copy",
         teams_count: 3,
         side: "all",
         events: false,
@@ -495,15 +496,15 @@ describe("CalendarSubscribePanel", () => {
       const user = userEvent.setup();
       render(<CalendarSubscribePanel {...defaultProps} source="team" />);
       await user.click(screen.getByRole("button", { name: /Kopieer link/ }));
-      expect(trackEvent).toHaveBeenLastCalledWith(
-        "kalender_subscribe_copy",
-        expect.objectContaining({ source: "team" }),
-      );
+      expect(dataLayerEvents().at(-1)).toMatchObject({
+        event: "kalender_subscribe_copy",
+        source: "team",
+      });
       await user.click(screen.getByRole("link", { name: /Zet in je agenda/ }));
-      expect(trackEvent).toHaveBeenLastCalledWith(
-        "kalender_subscribe_webcal",
-        expect.objectContaining({ source: "team" }),
-      );
+      expect(dataLayerEvents().at(-1)).toMatchObject({
+        event: "kalender_subscribe_webcal",
+        source: "team",
+      });
     });
   });
 
@@ -567,7 +568,7 @@ describe("CalendarSubscribePanel", () => {
       expect(getLink()).not.toHaveAttribute("href");
       expect(getLink()).toHaveAttribute("aria-disabled", "true");
       await user.click(getLink());
-      expect(trackEvent).not.toHaveBeenCalled();
+      expect(dataLayerEvents()).toEqual([]);
     });
 
     it("fires kalender_subscribe_webcal with counts only, no ids or names", async () => {
@@ -575,7 +576,8 @@ describe("CalendarSubscribePanel", () => {
       render(<CalendarSubscribePanel {...defaultProps} />);
       await user.click(screen.getByRole("button", { name: "Thuis" }));
       await user.click(getLink());
-      expect(trackEvent).toHaveBeenCalledWith("kalender_subscribe_webcal", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_subscribe_webcal",
         teams_count: 3,
         side: "home",
         events: true,
@@ -605,7 +607,7 @@ describe("CalendarSubscribePanel", () => {
       render(<CalendarSubscribePanel {...defaultProps} />);
       expect(screen.getAllByRole("link")).toHaveLength(1);
       await user.click(screen.getByText(HINT));
-      expect(trackEvent).not.toHaveBeenCalled();
+      expect(dataLayerEvents()).toEqual([]);
     });
   });
 });

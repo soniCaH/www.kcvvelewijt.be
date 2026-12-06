@@ -2,12 +2,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/analytics/hash-member-id", () => ({
   hashMemberId: (id: string) => `hash:${id}`,
 }));
 
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { MatchdaySponsor } from "./MatchdaySponsor";
 
 const sponsor = {
@@ -36,7 +35,8 @@ describe("MatchdaySponsor", () => {
   it("sends sponsor_click with source match", async () => {
     render(<MatchdaySponsor sponsor={sponsor} />);
     await userEvent.click(screen.getByText("Alupoort"));
-    expect(trackEvent).toHaveBeenCalledWith("sponsor_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "sponsor_click",
       sponsor_id: "hash:sponsor-1",
       source: "match",
     });

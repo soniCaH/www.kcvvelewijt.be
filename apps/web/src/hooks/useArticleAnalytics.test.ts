@@ -1,21 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { useArticleAnalytics } from "./useArticleAnalytics";
 import { hashMemberId } from "@/lib/analytics/hash-member-id";
 
-const mockTrackEvent = vi.mocked(trackEvent);
-
 describe("useArticleAnalytics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("article_view", () => {
     it("fires with hashed article_id, article_type and subject metadata", () => {
       const { result } = renderHook(() => useArticleAnalytics());
@@ -29,7 +19,8 @@ describe("useArticleAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("article_view", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "article_view",
         article_type: "interview",
         article_id_hashed: hashMemberId("abc-123"),
         has_subject: true,
@@ -48,7 +39,8 @@ describe("useArticleAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("article_view", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "article_view",
         article_type: "announcement",
         article_id_hashed: hashMemberId("id-1"),
         has_subject: false,
@@ -68,7 +60,8 @@ describe("useArticleAnalytics", () => {
           });
         });
 
-        expect(mockTrackEvent).toHaveBeenCalledWith("article_view", {
+        expect(dataLayerEvents()).toContainEqual({
+          event: "article_view",
           article_type: articleType,
           article_id_hashed: hashMemberId(`id-${articleType}`),
           has_subject: false,
@@ -87,7 +80,8 @@ describe("useArticleAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("article_view", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "article_view",
         article_type: "announcement",
         article_id_hashed: hashMemberId("id-legacy"),
         has_subject: false,
@@ -107,7 +101,8 @@ describe("useArticleAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("article_share", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "article_share",
         article_type: "event",
         article_id_hashed: hashMemberId("evt-1"),
         channel: "facebook",
@@ -125,7 +120,8 @@ describe("useArticleAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("article_share", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "article_share",
         article_type: "interview",
         article_id_hashed: hashMemberId("int-1"),
         channel: "native",
@@ -145,7 +141,8 @@ describe("useArticleAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("related_article_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "related_article_click",
         article_type: "transfer",
         related_article_id_hashed: hashMemberId("rel-9"),
         position: 3,
@@ -164,7 +161,8 @@ describe("useArticleAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("article_cta_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "article_cta_click",
         article_type: "announcement",
         article_id_hashed: hashMemberId("cta-1"),
       });
@@ -180,7 +178,8 @@ describe("useArticleAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("article_cta_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "article_cta_click",
         article_type: "announcement",
         article_id_hashed: hashMemberId("cta-2"),
       });
@@ -199,7 +198,8 @@ describe("useArticleAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("event_cta_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "event_cta_click",
         article_type: "event",
         article_id_hashed: hashMemberId("evt-2"),
         event_date: "2026-04-27",
@@ -218,7 +218,8 @@ describe("useArticleAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("event_cta_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "event_cta_click",
         article_type: "event",
         article_id_hashed: hashMemberId("evt-3"),
         event_date: "2026-05-01",
@@ -237,7 +238,8 @@ describe("useArticleAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("event_cta_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "event_cta_click",
         article_type: "event",
         article_id_hashed: hashMemberId("evt-4"),
         has_ticket_url: true,

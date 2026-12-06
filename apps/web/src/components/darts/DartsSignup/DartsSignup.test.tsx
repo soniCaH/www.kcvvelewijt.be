@@ -1,3 +1,7 @@
+import {
+  dataLayerEvents,
+  dataLayerEventsNamed,
+} from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   act,
@@ -8,9 +12,6 @@ import {
 } from "@testing-library/react";
 import { useEffect } from "react";
 import { DartsSignup, DartsSignupForm } from "./DartsSignup";
-import { trackEvent } from "@/lib/analytics/track-event";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 // The widget's latest callbacks, so a test decides when a token arrives or the
 // widget fails. `mountToken` is the token on mount; "" = none yet.
@@ -81,7 +82,6 @@ const submit = () =>
 
 describe("DartsSignupForm", () => {
   beforeEach(() => {
-    vi.mocked(trackEvent).mockClear();
     widget.mountToken = "token-0";
   });
   afterEach(() => {
@@ -176,7 +176,8 @@ describe("DartsSignupForm", () => {
     expect(screen.getAllByText("Bevestig dit om verder te gaan.")).toHaveLength(
       2,
     );
-    expect(trackEvent).toHaveBeenCalledWith("darts_signup_error", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "darts_signup_error",
       fields:
         "captainEmail,captainName,captainPhone,paymentAccepted,rulesAccepted,teamName",
       source: "client",
@@ -206,7 +207,8 @@ describe("DartsSignupForm", () => {
       company: "",
     });
     await waitFor(() =>
-      expect(trackEvent).toHaveBeenCalledWith("darts_signup_submit", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "darts_signup_submit",
         waitlist: false,
         has_remark: false,
       }),
@@ -266,7 +268,8 @@ describe("DartsSignupForm", () => {
       screen.getByText("Sommige velden ontbreken of zijn ongeldig."),
     ).toBeInTheDocument();
     await waitFor(() =>
-      expect(trackEvent).toHaveBeenCalledWith("darts_signup_error", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "darts_signup_error",
         fields: "captainEmail",
         source: "server",
       }),
@@ -292,9 +295,8 @@ describe("DartsSignupForm", () => {
       await screen.findByText("Het formulier is momenteel niet beschikbaar."),
     ).toBeInTheDocument();
     await act(async () => {});
-    expect(trackEvent).not.toHaveBeenCalledWith(
-      "darts_signup_error",
-      expect.anything(),
+    expect(dataLayerEvents()).not.toContainEqual(
+      expect.objectContaining({ event: "darts_signup_error" }),
     );
   });
 
@@ -486,7 +488,8 @@ describe("DartsSignupForm", () => {
       company: "bot",
     });
     await waitFor(() =>
-      expect(trackEvent).toHaveBeenCalledWith("darts_signup_submit", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "darts_signup_submit",
         waitlist: false,
         has_remark: true,
       }),
@@ -504,11 +507,9 @@ describe("DartsSignupForm", () => {
       target: { value: "B" },
     });
 
-    expect(
-      vi
-        .mocked(trackEvent)
-        .mock.calls.filter(([n]) => n === "darts_signup_start"),
-    ).toEqual([["darts_signup_start"]]);
+    expect(dataLayerEventsNamed("darts_signup_start")).toEqual([
+      { event: "darts_signup_start" },
+    ]);
   });
 });
 
