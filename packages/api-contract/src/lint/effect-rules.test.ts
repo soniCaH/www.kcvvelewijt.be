@@ -108,6 +108,10 @@ const cases: RuleCase[] = [
       'export class A extends S.ErrorClass<A>("A")({ name: S.String }) {}',
       'export class A extends Schema.ErrorClass<A>("A")({ name: Schema.String }) {}',
       'export class A extends Schema.TaggedClass<A>()("A", { name: Schema.String }) {}',
+      // the factory is a value first, a class second
+      'const Base = S.Class<A>("A")({ name: S.String });',
+      'const Base = S.Class<A>("A")({ name: S.String }); export class A extends Base {}',
+      'const Base = Schema.ErrorClass<A>("A")({ name: Schema.String });',
     ],
     allowed: [
       "export const A = S.Struct({ name: S.String }); export type A = typeof A.Type;",

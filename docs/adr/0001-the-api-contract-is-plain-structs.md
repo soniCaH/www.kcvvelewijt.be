@@ -8,7 +8,7 @@ The 24 shapes of `packages/api-contract` were `S.Class` schemas. On Effect 4 the
 
 ## Decision
 
-Every shape of the contract is `export const X = S.Struct({ ... })` plus `export type X = typeof X.Type`. A plain object is a valid answer, so a handler returns what it built. The lint rule `kcvv/no-schema-class` of `packages/api-contract` fails any `S.Class`, `S.TaggedClass` or `S.ErrorClass` there. `S.TaggedError` stays: an error is a class by design. `handlers/tests/cold-cache.test.ts` in `apps/api` runs all 14 endpoints over an empty KV and proves the answers pass without a helper.
+Every shape of the contract is `export const X = S.Struct({ ... })` plus `export type X = typeof X.Type`. A plain object is a valid answer, so a handler returns what it built. The lint rule `kcvv/no-schema-class` of `packages/api-contract` fails any `S.Class`, `S.TaggedClass` or `S.ErrorClass` there. Limit: it matches a direct `S.` or `Schema.` call, so an alias of the factory itself (`const C = S.Class; C<X>("X")`) or a renamed import (`import { Schema as Sch }`, banned by `kcvv/schema-import-alias`) is not seen. `S.TaggedError` stays: an error is a class by design. `handlers/tests/cold-cache.test.ts` in `apps/api` runs all 14 endpoints over an empty KV and proves the answers pass without a helper.
 
 ## Why instances were rejected
 

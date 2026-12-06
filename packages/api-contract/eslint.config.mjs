@@ -48,7 +48,7 @@ const BARE_STATUS_SELECTORS = [
 // from the server's encoder. `S.TaggedError` stays: errors are classes by design.
 const NO_SCHEMA_CLASS_SELECTORS = [
   rule(
-    ":matches(ClassDeclaration, ClassExpression) > CallExpression.superClass > CallExpression.callee > MemberExpression.callee[object.name=/^(S|Schema)$/][property.name=/^(Class|TaggedClass|ErrorClass)$/]",
+    "CallExpression > MemberExpression.callee[object.name=/^(S|Schema)$/][property.name=/^(Class|TaggedClass|ErrorClass)$/]",
     "A contract shape is `export const X = S.Struct({ ... }); export type X = typeof X.Type;`, never `S.Class`, `S.TaggedClass` or `S.ErrorClass`: a class schema accepts only an instance, and a plain answer is an HTTP 500 on a cold cache (docs/adr/0001-the-api-contract-is-plain-structs.md). Rule: #3978, ledger row R227.",
   ),
 ];
