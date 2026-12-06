@@ -151,6 +151,8 @@ const cases: RuleCase[] = [
       'export const G = HttpApiBuilder.group(PsdApi, "g", (handlers) => handlers.handle("x", () => Effect.gen(function* () { const s = yield* PsdService; return s; })));',
       // a named build function that no group takes
       "const build = Effect.fn(function* (handlers) { const s = yield* PsdService; return handlers; });\nexport const run = other(build);",
+      // a piped generator inside a handler is not the build function
+      'export const G = HttpApiBuilder.group(PsdApi, "g", (handlers) => Effect.gen(function* () { return handlers.handle("x", () => Effect.gen(function* () { const s = yield* PsdService; return s; }).pipe(Effect.tap(log))); }));',
       // a group whose build function is not the third argument
       'export const G = other.group(PsdApi, "g", Effect.fn(function* (handlers) { const s = yield* PsdService; return handlers; }));',
     ],
@@ -161,6 +163,9 @@ const cases: RuleCase[] = [
       // a named build function, and a block-bodied arrow that returns the generator
       'const build = Effect.fn(function* (handlers) { const s = yield* PsdService; return handlers.handle("x", () => Effect.succeed(s)); });\nexport const G = HttpApiBuilder.group(PsdApi, "g", build);',
       'export const G = HttpApiBuilder.group(PsdApi, "g", (handlers) => { return Effect.gen(function* () { const s = yield* PsdService; return handlers.handle("x", () => Effect.succeed(s)); }); });',
+      // a build function that pipes its generator
+      'export const G = HttpApiBuilder.group(PsdApi, "g", (handlers) => Effect.gen(function* () { const s = yield* PsdService; return handlers.handle("x", () => Effect.succeed(s)); }).pipe(Effect.tap(logBuilt)));',
+      'const build = Effect.fn(function* (handlers) { const s = yield* PsdService; return handlers; }).pipe(Effect.tap(logBuilt));\nexport const G = HttpApiBuilder.group(PsdApi, "g", build);',
       "export const getRanking = Effect.gen(function* () { const rows = yield* service.getRanking(1); return rows; });",
       "export const getRanking = Effect.gen(function* () { yield* Effect.log('x'); });",
       // a name that merely ends in `Tag` is not a service
@@ -234,6 +239,8 @@ const cases: RuleCase[] = [
       "const run = async () => { try { await runSync(); } catch (e) { await reportScheduledJobOutcome(job, failed); } };",
       "const run = async () => { try { await runSync(); } finally { await reportScheduledJobOutcome(job, ok); } };",
       'const run = async () => { try { await runSync(); } catch (e) { log(e); } await reportJobOutcome("psd-sanity-sync", outcome); };',
+      // a boundary of its own around the report: the sync's catch never sees it
+      'const run = async () => { try { await runSync(); } catch (e) { log(e); } try { await reportJobOutcome("psd-sanity-sync", outcome); } catch (e) { logReportError(e); } };',
       "const reportJobOutcome = (job: string, outcome: JobOutcome) => Effect.runPromise(reportScheduledJobOutcome(job, outcome));",
     ],
     outOfScope: NOT_SOURCE,
@@ -245,11 +252,15 @@ const cases: RuleCase[] = [
       "cache.getOrFetch('k', fetchEffect, ttl, { backgroundTimeoutMs: 5 });",
       "cache.getOrFetch('k', fetchEffect, ttl, { fetchTimeoutMs: 10, other: 1 });",
       "const read = Effect.gen(function* () { return yield* kv.getOrFetch('k', fetchEffect, ttl, { backgroundTimeoutMs: 5, fetchTimeoutMs: 5 }); });",
+      // a quoted key is the same override
+      "cache.getOrFetch('k', fetchEffect, ttl, { \"fetchTimeoutMs\": 10 });",
+      "cache.getOrFetch('k', fetchEffect, ttl, { \"backgroundTimeoutMs\": 5 });",
     ],
     allowed: [
       "cache.getOrFetch('k', fetchEffect, ttl);",
       "cache.getOrFetch('k', fetchEffect, ttl, { other: 1 });",
       "cache.getOrFetch('k', () => service.call({ fetchTimeoutMs: 5 }), ttl);",
+      "cache.getOrFetch('k', () => service.call({ \"fetchTimeoutMs\": 5 }), ttl);",
       "const options = { backgroundTimeoutMs: 5 };",
     ],
     outOfScope: ["src/handlers/fixture.test.ts"],

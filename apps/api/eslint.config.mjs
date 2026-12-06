@@ -119,10 +119,14 @@ const REPORT_OUTCOME_SELECTORS = [
 ];
 
 // R116 (apps/api/CLAUDE.md): `reportScheduledJobOutcome`, and `reportJobOutcome` of `index.ts` that wraps it, run after the job, never inside the job's own `try`:
-// a throw from the report would then be read as the job failing.
+// a throw from the report would then be read as the job failing. A `try` whose only statement is the report is
+// a boundary of its own for the report: the sync's catch never sees it.
+const JOB_OUTCOME_CALL =
+  "CallExpression:matches([callee.name=/^report(Scheduled)?JobOutcome$/], [callee.property.name=/^report(Scheduled)?JobOutcome$/])";
+const REPORT_ONLY_TRY = "TryStatement > BlockStatement.block[body.length=1]";
 const JOB_OUTCOME_SELECTORS = [
   rule(
-    "TryStatement > BlockStatement.block CallExpression:matches([callee.name=/^report(Scheduled)?JobOutcome$/], [callee.property.name=/^report(Scheduled)?JobOutcome$/])",
+    `TryStatement > BlockStatement.block ${JOB_OUTCOME_CALL}:not(${REPORT_ONLY_TRY} > ExpressionStatement > ${JOB_OUTCOME_CALL}, ${REPORT_ONLY_TRY} > ExpressionStatement > AwaitExpression > ${JOB_OUTCOME_CALL})`,
     "`reportScheduledJobOutcome` and its `reportJobOutcome` wrapper are never called inside the sync's own `try`: a failing report would count as the job failing (apps/api/CLAUDE.md). Rule: #3977, ledger row R116.",
   ),
 ];
@@ -130,7 +134,7 @@ const JOB_OUTCOME_SELECTORS = [
 // R138 (docs/agents/api-ops.md): the two timeouts of `getOrFetch` are for tests.
 const GET_OR_FETCH_TIMEOUT_SELECTORS = [
   rule(
-    "CallExpression[callee.property.name='getOrFetch'] > ObjectExpression > Property[key.name=/^(backgroundTimeoutMs|fetchTimeoutMs)$/]",
+    "CallExpression[callee.property.name='getOrFetch'] > ObjectExpression > Property:matches([key.name=/^(backgroundTimeoutMs|fetchTimeoutMs)$/], [key.value=/^(backgroundTimeoutMs|fetchTimeoutMs)$/])",
     "No production caller overrides `backgroundTimeoutMs` or `fetchTimeoutMs` on `getOrFetch`: they are for tests (docs/agents/api-ops.md). Rule: #3977, ledger row R138.",
   ),
 ];

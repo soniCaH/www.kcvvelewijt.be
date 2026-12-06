@@ -151,6 +151,9 @@ const walk = (node, visitorKeys, visit) => {
   }
 };
 
+// The names of a service's layers (#3943 rule 2): `layerCount` is not one.
+const LAYER_NAME = /^layer(WithoutDependencies|Test|Memory)?$/;
+
 const OLD_SHAPES = [
   ["Context", "Tag"],
   ["Context", "GenericTag"],
@@ -215,8 +218,9 @@ export const effectServiceShape = {
       const hasStaticLayer = node.body.body.some(
         (member) =>
           member.static &&
+          member.readonly &&
           !member.computed &&
-          /^layer/.test(member.key?.name ?? ""),
+          LAYER_NAME.test(member.key?.name ?? ""),
       );
       if (!hasStaticLayer)
         context.report({
@@ -366,12 +370,15 @@ export const noPromiseInEffectService = {
         const seen = new Set();
         const read = (root) =>
           walk(root, visitorKeys, (node) => {
-            if (
-              node.type !== "TSTypeReference" ||
-              node.typeName.type !== "Identifier"
-            )
-              return;
-            const { name } = node.typeName;
+            // A type reference, or the `extends` entry of an interface: its methods are the service's too.
+            const reference =
+              node.type === "TSTypeReference"
+                ? node.typeName
+                : node.type === "TSInterfaceHeritage"
+                  ? node.expression
+                  : null;
+            if (reference?.type !== "Identifier") return;
+            const { name } = reference;
             if (PROMISE_TYPES.has(name))
               return context.report({
                 node,
@@ -414,6 +421,20 @@ const FUNCTIONS = new Set([
 const enclosingFunction = (node) =>
   ancestors(node).find((ancestor) => FUNCTIONS.has(ancestor.type));
 
+/** `effect.pipe(a, b)` is still the Effect of `effect`: climb from `effect` to the outermost such call. */
+const pipedTop = (call) => {
+  const member = call.parent;
+  const piped = member?.parent;
+  return member?.type === "MemberExpression" &&
+    member.object === call &&
+    !member.computed &&
+    member.property.name === "pipe" &&
+    piped?.type === "CallExpression" &&
+    piped.callee === member
+    ? pipedTop(piped)
+    : call;
+};
+
 /**
  * What a group takes as its build function, from the function that holds the `yield*`: the function itself, or
  * the `Effect.gen` / `Effect.fn(…)` call that wraps a generator, or the function that returns that call (an
@@ -426,14 +447,15 @@ const buildRoot = (fn) => {
     parent.arguments[0] === fn &&
     isEffectWrapper(parent.callee)
   ) {
-    const up = parent.parent;
-    if (up?.type === "ArrowFunctionExpression" && up.body === parent)
+    const call = pipedTop(parent);
+    const up = call.parent;
+    if (up?.type === "ArrowFunctionExpression" && up.body === call)
       return buildRoot(up);
     if (up?.type === "ReturnStatement") {
       const outer = enclosingFunction(up);
-      return outer ? buildRoot(outer) : parent;
+      return outer ? buildRoot(outer) : call;
     }
-    return parent;
+    return call;
   }
   return fn;
 };

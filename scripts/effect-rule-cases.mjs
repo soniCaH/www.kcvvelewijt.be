@@ -38,6 +38,9 @@ export const sharedEffectCases = ({
         // no `static readonly layer…` on the class
         service("FooService"),
         service("FooService", "readonly layer = Layer.empty;"),
+        // a mutable static is not a `static readonly` layer, and a name that only starts with `layer` is no layer
+        service("FooService", "static layer = Layer.empty;"),
+        service("FooService", "static readonly layerCount = 0;"),
         // the Effect 3 shapes that still read as services
         `class FooService extends Context.Tag("${id("FooService")}")<FooService, { readonly get: () => string }>() { ${layer} }`,
         `class FooService extends Effect.Service<FooService>()("${id("FooService")}", { succeed: {} }) { ${layer} }`,
@@ -51,6 +54,10 @@ export const sharedEffectCases = ({
         service("FooService", layer),
         service("FooService", "static readonly layerTest = Layer.empty;"),
         service("FooService", "static readonly layerMemory = Layer.empty;"),
+        service(
+          "FooService",
+          "static readonly layerWithoutDependencies = Layer.empty;",
+        ),
         // a class that is not a service is not this rule's business
         "class Helper extends Base {}",
       ],
@@ -122,11 +129,15 @@ export const sharedEffectCases = ({
         // the interface is a local type
         `interface Shape { readonly get: () => Effect.Effect<Promise<string>> }\nclass FooService extends Context.Service<FooService, Shape>()("${id("FooService")}") {}`,
         `type Shape = { readonly get: () => Promise<string> };\nclass FooService extends Context.Service<FooService, Shape>()("${id("FooService")}") {}`,
+        // a method inherited from a local interface
+        `interface Base { get(): Promise<string> }\ninterface Shape extends Base {}\nclass FooService extends Context.Service<FooService, Shape>()("${id("FooService")}") {}`,
       ],
       allowed: [
         targetShape,
         "const wait = (): Promise<void> => Promise.resolve();",
         `interface Stub { call(): Promise<string> }\n${service("FooService", layer)}`,
+        // an inherited method that returns an Effect
+        `interface Base { get(): Effect.Effect<string> }\ninterface Shape extends Base {}\nclass FooService extends Context.Service<FooService, Shape>()("${id("FooService")}") {}`,
       ],
     },
   ];
