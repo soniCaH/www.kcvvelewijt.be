@@ -1,0 +1,78 @@
+{
+  "apps/api: kcvv/no-direct-time": ["src/psd/gate-do.ts"],
+  "apps/api: kcvv/no-normalise-club-name-outside-transforms": [
+    "src/psd/transforms.ts"
+  ],
+  "apps/api: kcvv/no-raw-kv-access": ["src/cache/kv-cache.ts"],
+  "apps/api: kcvv/no-write-manifest-outside-sweep": [
+    "src/search/index-manifest.ts",
+    "src/search/sanity-index-sync.ts"
+  ],
+  "apps/api: kcvv/report-outcome-in-kv-cache-only": [
+    "src/cache/kv-cache.ts",
+    "src/psd/gate.ts"
+  ],
+  "apps/web: kcvv/no-chrome-width": [
+    "**/src/components/layout/SiteFooter/SiteFooter.tsx",
+    "**/src/components/layout/SiteHeader/SiteHeader.tsx"
+  ],
+  "apps/web: kcvv/no-free-jersey-seed": [
+    "**/src/components/design-system/JerseyIllustration/JerseyIllustration.vocabulary.stories.tsx"
+  ],
+  "apps/web: kcvv/no-gradient-fill": [
+    "**/src/components/design-system/ScrollHint/ScrollOverlay.tsx",
+    "**/src/components/design-system/ScrollHint/ScrollRail.tsx",
+    "**/src/components/home/IdentityBand/IdentityBand.tsx"
+  ],
+  "apps/web: kcvv/no-grayscale": [
+    "**/src/components/article/blocks/EventDetailBlock/EventDetailBlock.tsx",
+    "**/src/components/sponsors/**"
+  ],
+  "apps/web: kcvv/no-hand-copied-held-open-frame": [
+    "**/src/components/home/FirstTeamsBlock/FirstTeamsBlock.tsx"
+  ],
+  "apps/web: kcvv/no-icon-library-import": ["src/lib/icons.redesign.ts"],
+  "apps/web: kcvv/no-json-ld-literal": ["**/src/components/seo/JsonLd.tsx"],
+  "apps/web: kcvv/no-match-row-kind-import": [
+    "src/app/(main)/kalender/utils.ts",
+    "src/app/(main)/nieuws/\\[slug\\]/page.tsx",
+    "src/app/(main)/nieuws/\\[slug\\]/utils.ts",
+    "src/app/(main)/wedstrijd/\\[matchId\\]/utils.ts",
+    "src/components/home/MatchbalBand/matchbal-band.ts",
+    "src/lib/mappers/match.mapper.ts",
+    "src/lib/utils/first-teams.ts",
+    "src/lib/utils/ical.ts",
+    "src/lib/utils/match-display.ts",
+    "src/lib/utils/match-schedule.ts"
+  ],
+  "apps/web: kcvv/no-process-env": [
+    "src/lib/env/client.ts",
+    "src/lib/env/server.ts"
+  ],
+  "apps/web: kcvv/no-soft-tint": ["**/src/components/design-system/Alert/**"],
+  "apps/web: kcvv/no-stray-sparkle": [
+    "**/src/components/design-system/QASectionDivider/QASectionDivider.tsx",
+    "**/src/components/search/SearchAnswerCard.tsx"
+  ],
+  "apps/web: kcvv/no-table-element": [
+    "**/src/components/article/blocks/HtmlTableBlock/HtmlTableBlock.tsx",
+    "**/src/components/team/StandingsTable/StandingsTable.tsx"
+  ],
+  "apps/web: kcvv/no-try-around-run-promise": [
+    "**/src/app/(landing)/jeugd/(index)/page.tsx",
+    "**/src/app/(main)/club/word-lid/page.tsx",
+    "**/src/app/(main)/ploegen/(index)/page.tsx",
+    "**/src/app/**/route.ts",
+    "**/src/app/layout.tsx"
+  ],
+  "apps/web: kcvv/no-unstable-cache": [
+    "src/app/api/calendar.ics/route.ts",
+    "src/app/api/search/route.ts",
+    "src/lib/server/short-links.ts"
+  ],
+  "apps/web: no-restricted-imports": ["**/privacy/Privacy.stories.tsx"],
+  "packages/api-contract: kcvv/http-api-group-in-api-folder": ["src/api/**"],
+  "scripts/sanity-ops: kcvv/no-sanity-client-build": [
+    "src/shared/sanity-client.ts"
+  ]
+}

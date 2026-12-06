@@ -50,6 +50,12 @@ const entriesOf = {
         count,
       })),
     ),
+  // `{ "<workspace>: <rule ids>": ["<path>"] }`, as `scripts/eslint-allow-lists.mjs` writes it: the paths
+  // a rule block of an ESLint config leaves out of the rule (#4053).
+  "eslint-allow-list": (text) =>
+    Object.entries(JSON.parse(text)).flatMap(([group, paths]) =>
+      paths.map((key) => ({ group, key, count: 1 })),
+    ),
 };
 export const FORMATS = Object.keys(entriesOf);
 

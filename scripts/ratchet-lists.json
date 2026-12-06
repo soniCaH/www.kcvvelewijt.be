@@ -69,6 +69,34 @@
         "kcvv/no-service-yield-outside-group": "short",
         "kcvv/no-or-die-in-handler": "short"
       }
+    },
+    {
+      "file": "scripts/eslint-allow-lists.json",
+      "format": "eslint-allow-list",
+      "groups": {
+        "apps/api: kcvv/no-direct-time": "allow",
+        "apps/api: kcvv/no-normalise-club-name-outside-transforms": "allow",
+        "apps/api: kcvv/no-raw-kv-access": "allow",
+        "apps/api: kcvv/no-write-manifest-outside-sweep": "allow",
+        "apps/api: kcvv/report-outcome-in-kv-cache-only": "allow",
+        "apps/web: kcvv/no-chrome-width": "allow",
+        "apps/web: kcvv/no-free-jersey-seed": "allow",
+        "apps/web: kcvv/no-gradient-fill": "allow",
+        "apps/web: kcvv/no-grayscale": "allow",
+        "apps/web: kcvv/no-hand-copied-held-open-frame": "allow",
+        "apps/web: kcvv/no-icon-library-import": "allow",
+        "apps/web: kcvv/no-json-ld-literal": "allow",
+        "apps/web: kcvv/no-match-row-kind-import": "allow",
+        "apps/web: kcvv/no-process-env": "allow",
+        "apps/web: kcvv/no-soft-tint": "allow",
+        "apps/web: kcvv/no-stray-sparkle": "allow",
+        "apps/web: kcvv/no-table-element": "allow",
+        "apps/web: kcvv/no-try-around-run-promise": "allow",
+        "apps/web: kcvv/no-unstable-cache": "allow",
+        "apps/web: no-restricted-imports": "allow",
+        "packages/api-contract: kcvv/http-api-group-in-api-folder": "allow",
+        "scripts/sanity-ops: kcvv/no-sanity-client-build": "allow"
+      }
     }
   ]
 }
