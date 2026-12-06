@@ -31,6 +31,15 @@ const files = {
       { rules: { "kcvv/unregistered": "error", "kcvv/never-off": "off" } },
     ];
   `,
+  "apps/api/eslint.config.mjs": `
+    import { EFFECT_PLUGIN_RULES } from "../../scripts/shared-rules.mjs";
+    import { gone } from "../../scripts/not-tracked.mjs";
+    const kcvvPlugin = { rules: { ...EFFECT_PLUGIN_RULES } };
+  `,
+  "scripts/shared-rules.mjs": `
+    export const EFFECT_PLUGIN_RULES = { "no-shared": sharedRule };
+    export const block = { rules: { "kcvv/no-shared": ["error"] } };
+  `,
   ".dependency-cruiser.cjs": "module.exports = {}",
   "apps/web/test/a.test.ts": `
     describe("the suite", () => {
@@ -208,6 +217,20 @@ test("checkTargetError rejects a test that does not exist", () => {
   assert.match(
     checkTargetError("apps/web/eslint.config.mjs::no-console", context),
     /not a test file/,
+  );
+});
+
+test("checkTargetError reads the tracked modules a config imports", () => {
+  assert.equal(checkTargetError("kcvv/no-shared", context), null);
+  // The module is not a config: a rule that only a module holds, with no config importing it, is not defined.
+  assert.match(
+    checkTargetError("kcvv/no-shared", {
+      ...context,
+      tracked: context.tracked.filter(
+        (file) => file !== "apps/api/eslint.config.mjs",
+      ),
+    }),
+    /no tracked ESLint config/,
   );
 });
 

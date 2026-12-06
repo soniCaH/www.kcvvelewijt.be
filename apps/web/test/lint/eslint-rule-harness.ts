@@ -41,6 +41,22 @@ export const lintFixtures = async (
   return messages;
 };
 
+// One engine per workspace and test file: it loads the config once (the Next config takes seconds), and runs the
+// rules that `proveRuleCases` was given. The filter reads the set when a file is linted, so every case of the
+// file is in it by then.
+const provenRules = new Set<string>();
+const engines = new Map<string, ESLint>();
+const engineFor = (cwd: string) => {
+  const known = engines.get(cwd);
+  if (known) return known;
+  const engine = new ESLint({
+    cwd,
+    ruleFilter: ({ ruleId }) => provenRules.has(ruleId),
+  });
+  engines.set(cwd, engine);
+  return engine;
+};
+
 /**
  * One rule, proven on bad and good samples at one file path. `exempt` lists the allow-list files
  * of the rule (the first violation must pass there), `outOfScope` lists files the rule does not
@@ -89,20 +105,9 @@ export const proveRuleCases = (cases: RuleCase[]) => {
   // `cwd` is part of the key: two workspaces can hold the same rule id at the same relative path.
   const key = (cwd: string, rule: string, file: string, source: string) =>
     `${cwd}|${rule}|${file}|${source}`;
-  const ruleIds = new Set(cases.map(({ rule }) => rule));
+  cases.forEach(({ rule }) => provenRules.add(rule));
 
   beforeAll(async () => {
-    const engines = new Map<string, ESLint>();
-    const engineFor = (cwd: string) => {
-      const known = engines.get(cwd);
-      if (known) return known;
-      const engine = new ESLint({
-        cwd,
-        ruleFilter: ({ ruleId }) => ruleIds.has(ruleId),
-      });
-      engines.set(cwd, engine);
-      return engine;
-    };
     await Promise.all(
       cases.flatMap(
         ({
@@ -161,4 +166,37 @@ export const proveRuleCases = (cases: RuleCase[]) => {
       });
     },
   );
+};
+
+/**
+ * Lints each `[file, source]` with every rule `proveRuleCases` was given and expects no message at all: the
+ * target shape of a decision must pass every ban at once. Call it after `proveRuleCases`.
+ */
+export const proveCleanTarget = (
+  title: string,
+  samples: ReadonlyArray<readonly [file: string, source: string]>,
+) => {
+  const messages = new Map<string, string[]>();
+
+  beforeAll(async () => {
+    await Promise.all(
+      samples.map(async ([file, source]) => {
+        const [result] = await engineFor(webDir).lintText(source, {
+          filePath: join(webDir, file),
+        });
+        messages.set(
+          file,
+          (result?.messages ?? []).map(
+            ({ ruleId, message }) => `${ruleId}: ${message}`,
+          ),
+        );
+      }),
+    );
+  }, 120_000);
+
+  describe(title, () => {
+    it.each(samples.map(([file]) => file))("%s passes every ban", (file) => {
+      expect(messages.get(file)).toEqual([]);
+    });
+  });
 };

@@ -1,17 +1,14 @@
 import { builtinRules } from "eslint/use-at-your-own-risk";
 import tseslint from "typescript-eslint";
 import {
+  EFFECT_NOT_SOURCE,
+  EFFECT_PLUGIN_RULES,
   NO_DIRECT_TIME,
-  NO_LIVE_LAYER_NAME,
   NO_OR_DIE_IN_HANDLER,
-  NO_OWN_ERROR_CLASS,
   NO_SCHEMA_UNKNOWN,
   SCHEMA_IMPORT_ALIAS,
-  effectServiceShape,
-  noGlobalFetch,
-  noPromiseInEffectService,
-  noServiceYieldOutsideGroup,
-  noThrowInEffectService,
+  effectRulesConfig,
+  rule,
 } from "../../scripts/effect-rules.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
 
@@ -33,23 +30,13 @@ const kcvvPlugin = {
     "no-write-manifest-outside-sweep": builtinRules.get("no-restricted-syntax"),
     // The Effect shape bans (#3977): the shared rules are in `scripts/effect-rules.mjs`, the old sites
     // are on `eslint-suppressions.json`.
-    "effect-service-shape": effectServiceShape,
-    "no-throw-in-effect-service": noThrowInEffectService,
-    "no-promise-in-effect-service": noPromiseInEffectService,
-    "no-service-yield-outside-group": noServiceYieldOutsideGroup,
-    "no-global-fetch": noGlobalFetch,
-    "no-live-layer-name": builtinRules.get("no-restricted-syntax"),
-    "no-own-error-class": builtinRules.get("no-restricted-syntax"),
-    "no-direct-time": builtinRules.get("no-restricted-syntax"),
-    "no-or-die-in-handler": builtinRules.get("no-restricted-syntax"),
+    ...EFFECT_PLUGIN_RULES,
     "no-raw-kv-access": builtinRules.get("no-restricted-syntax"),
     "report-outcome-in-kv-cache-only": builtinRules.get("no-restricted-syntax"),
     "no-job-outcome-in-sync-try": builtinRules.get("no-restricted-syntax"),
     "no-timeout-override-in-get-or-fetch": builtinRules.get(
       "no-restricted-syntax",
     ),
-    "schema-import-alias": builtinRules.get("no-restricted-syntax"),
-    "no-schema-unknown": builtinRules.get("no-restricted-syntax"),
   },
 };
 
@@ -107,26 +94,17 @@ const WRITE_MANIFEST_SELECTORS = ['Identifier[name="writeManifest"]'].map(
   }),
 );
 
-// The Effect shape bans (#3977) cover the BFF's own source: a test fakes services and may read the clock,
-// and `src/test-helpers/` and `src/lint/` are test code.
-const EFFECT_NOT_SOURCE = [
-  ...API_NOT_SOURCE,
-  "src/test-helpers/**",
-  "src/lint/**",
-];
 const GATE_DO = "src/psd/gate-do.ts";
-
-const rule = (selector, message) => ({ selector, message });
 
 // R23 (apps/api/CLAUDE.md): every KV access goes through `KvCacheService`; `kv-cache.ts` is the one file
 // that reaches the `PSD_CACHE` binding.
 const RAW_KV_SELECTORS = [
   rule(
-    "MemberExpression[property.name='PSD_CACHE']",
+    ":matches(MemberExpression[property.name='PSD_CACHE'], MemberExpression[computed=true][property.value='PSD_CACHE'])",
     "Never reach `env.PSD_CACHE` directly: every KV access goes through `KvCacheService` (`src/cache/kv-cache.ts` is the one file that touches the binding). Rule: #3977, ledger row R23.",
   ),
   rule(
-    "ObjectPattern > Property[key.name='PSD_CACHE']",
+    "ObjectPattern > Property:matches([key.name='PSD_CACHE'], [key.value='PSD_CACHE'])",
     "Never destructure the `PSD_CACHE` binding: every KV access goes through `KvCacheService` (`src/cache/kv-cache.ts`). Rule: #3977, ledger row R23.",
   ),
 ];
@@ -152,7 +130,7 @@ const JOB_OUTCOME_SELECTORS = [
 // R138 (docs/agents/api-ops.md): the two timeouts of `getOrFetch` are for tests.
 const GET_OR_FETCH_TIMEOUT_SELECTORS = [
   rule(
-    "CallExpression[callee.property.name='getOrFetch'] Property[key.name=/^(backgroundTimeoutMs|fetchTimeoutMs)$/]",
+    "CallExpression[callee.property.name='getOrFetch'] > ObjectExpression > Property[key.name=/^(backgroundTimeoutMs|fetchTimeoutMs)$/]",
     "No production caller overrides `backgroundTimeoutMs` or `fetchTimeoutMs` on `getOrFetch`: they are for tests (docs/agents/api-ops.md). Rule: #3977, ledger row R138.",
   ),
 ];
@@ -267,17 +245,13 @@ export default tseslint.config(
       ],
     },
   },
+  effectRulesConfig({ kcvv: kcvvPlugin, workspace: "api", files: API_SOURCE }),
   {
     files: API_SOURCE,
     ignores: EFFECT_NOT_SOURCE,
     plugins: { kcvv: kcvvPlugin },
     rules: {
-      "kcvv/effect-service-shape": ["error", { workspace: "api" }],
-      "kcvv/no-throw-in-effect-service": "error",
-      "kcvv/no-promise-in-effect-service": "error",
       "kcvv/no-global-fetch": "error",
-      "kcvv/no-live-layer-name": ["error", ...NO_LIVE_LAYER_NAME],
-      "kcvv/no-own-error-class": ["error", ...NO_OWN_ERROR_CLASS],
       "kcvv/no-timeout-override-in-get-or-fetch": [
         "error",
         ...GET_OR_FETCH_TIMEOUT_SELECTORS,
@@ -327,6 +301,12 @@ export default tseslint.config(
       "kcvv/schema-import-alias": ["error", ...SCHEMA_IMPORT_ALIAS],
       "kcvv/no-schema-unknown": ["error", ...NO_SCHEMA_UNKNOWN],
     },
+  },
+  {
+    // R17 holds for the PSD schemas that `service.ts` declares beside the service.
+    files: ["src/psd/service.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-schema-unknown": ["error", ...NO_SCHEMA_UNKNOWN] },
   },
   {
     ignores: ["node_modules/**", "dist/**", ".wrangler/**", "coverage/**"],

@@ -1,13 +1,12 @@
 import tseslint from "typescript-eslint";
 import { builtinRules } from "eslint/use-at-your-own-risk";
 import {
-  NO_LIVE_LAYER_NAME,
-  NO_OWN_ERROR_CLASS,
+  EFFECT_NOT_SOURCE,
+  EFFECT_PLUGIN_RULES,
   NO_SCHEMA_UNKNOWN,
   SCHEMA_IMPORT_ALIAS,
-  effectServiceShape,
-  noPromiseInEffectService,
-  noThrowInEffectService,
+  effectRulesConfig,
+  rule,
 } from "../../scripts/effect-rules.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
 
@@ -20,20 +19,12 @@ const kcvvPlugin = {
     // `func-style` skips `export default function`, so that shape gets its own selector.
     "no-default-function": builtinRules.get("no-restricted-syntax"),
     // The Effect rules (#3977): the shared ones are in `scripts/effect-rules.mjs`, the contract's own below.
-    "effect-service-shape": effectServiceShape,
-    "no-throw-in-effect-service": noThrowInEffectService,
-    "no-promise-in-effect-service": noPromiseInEffectService,
-    "no-live-layer-name": builtinRules.get("no-restricted-syntax"),
-    "no-own-error-class": builtinRules.get("no-restricted-syntax"),
-    "schema-import-alias": builtinRules.get("no-restricted-syntax"),
-    "no-schema-unknown": builtinRules.get("no-restricted-syntax"),
+    ...EFFECT_PLUGIN_RULES,
     "no-js-extension-import": builtinRules.get("no-restricted-syntax"),
     "no-bare-status-third-arg": builtinRules.get("no-restricted-syntax"),
     "http-api-group-in-api-folder": builtinRules.get("no-restricted-syntax"),
   },
 };
-
-const rule = (selector, message) => ({ selector, message });
 
 // R18 (packages/api-contract/CLAUDE.md): `moduleResolution: bundler`, so no `.js` extension on an import.
 const JS_EXTENSION_SELECTORS = [
@@ -62,7 +53,6 @@ const HTTP_API_GROUP_SELECTORS = [
 
 // The contract's own source: a test fakes services and may build a group.
 const CONTRACT_SOURCE = ["src/**/*.ts"];
-const CONTRACT_NOT_SOURCE = ["**/*.test.ts"];
 
 export default tseslint.config(
   ...tseslint.configs.recommended,
@@ -106,16 +96,16 @@ export default tseslint.config(
       ],
     },
   },
+  effectRulesConfig({
+    kcvv: kcvvPlugin,
+    workspace: "api-contract",
+    files: CONTRACT_SOURCE,
+  }),
   {
     files: CONTRACT_SOURCE,
-    ignores: CONTRACT_NOT_SOURCE,
+    ignores: EFFECT_NOT_SOURCE,
     plugins: { kcvv: kcvvPlugin },
     rules: {
-      "kcvv/effect-service-shape": ["error", { workspace: "api-contract" }],
-      "kcvv/no-throw-in-effect-service": "error",
-      "kcvv/no-promise-in-effect-service": "error",
-      "kcvv/no-live-layer-name": ["error", ...NO_LIVE_LAYER_NAME],
-      "kcvv/no-own-error-class": ["error", ...NO_OWN_ERROR_CLASS],
       "kcvv/schema-import-alias": ["error", ...SCHEMA_IMPORT_ALIAS],
       "kcvv/no-schema-unknown": ["error", ...NO_SCHEMA_UNKNOWN],
       "kcvv/no-js-extension-import": ["error", ...JS_EXTENSION_SELECTORS],
@@ -124,7 +114,7 @@ export default tseslint.config(
   },
   {
     files: CONTRACT_SOURCE,
-    ignores: [...CONTRACT_NOT_SOURCE, "src/api/**"],
+    ignores: [...EFFECT_NOT_SOURCE, "src/api/**"],
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/http-api-group-in-api-folder": [

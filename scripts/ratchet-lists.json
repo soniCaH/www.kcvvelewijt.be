@@ -49,9 +49,10 @@
         "kcvv/effect-service-shape": "short",
         "kcvv/no-live-layer-name": "short",
         "kcvv/no-own-error-class": "short",
-        "kcvv/no-try-around-run-promise": "guarded",
+        "kcvv/no-try-around-run-promise": "short",
         "kcvv/unstable-rethrow-first": "short",
-        "kcvv/no-bare-catch-to-empty": "short"
+        "kcvv/no-bare-catch-to-empty": "short",
+        "kcvv/or-die-needs-reason": "short"
       }
     },
     {

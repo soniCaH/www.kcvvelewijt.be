@@ -10,7 +10,26 @@
 // The newline trap of `eslint.config.mjs` applies to the selectors: esquery does not parse a selector holding
 // a newline and fails silently, so every selector below is a one-line string.
 
-const rule = (selector, message) => ({ selector, message });
+import { builtinRules } from "eslint/use-at-your-own-risk";
+
+/** One `no-restricted-syntax` entry: the selector and the message of the break. */
+export const rule = (selector, message) => ({ selector, message });
+
+/**
+ * The files the Effect rules leave alone, in every workspace: a test, a story, a mock, a fixture and test-only
+ * folders fake services, read the clock and may throw. One list, so no workspace drifts from the others.
+ */
+export const EFFECT_NOT_SOURCE = [
+  "**/*.test.{ts,tsx}",
+  "**/*.spec.{ts,tsx}",
+  "**/*.stories.{ts,tsx}",
+  "**/*.mocks.{ts,tsx}",
+  "**/*.fixtures.{ts,tsx}",
+  "**/__tests__/**",
+  "**/tests/**",
+  "**/test-helpers/**",
+  "**/lint/**",
+];
 
 // -- Selectors (for `no-restricted-syntax`, one rule id each) --------------------------------------
 
@@ -48,8 +67,8 @@ export const NO_LIVE_LAYER_NAME = [
 // gate: the config block that applies this leaves it out. `new Date(x)` with an argument is a pure conversion.
 export const NO_DIRECT_TIME = [
   rule(
-    "CallExpression[callee.object.name='Date'][callee.property.name='now']",
-    "No `Date.now()` in apps/api: read `Clock.currentTimeMillis` in Effect code, or take `now` as a required argument (#3944 rule 4). One file is exempt: the Durable Object that builds the gate. Rule: #3977.",
+    "MemberExpression[object.name='Date'][property.name='now']",
+    "No `Date.now` in apps/api (called, or passed as a value): read `Clock.currentTimeMillis` in Effect code, or take `now` as a required argument (#3944 rule 4). One file is exempt: the Durable Object that builds the gate. Rule: #3977.",
   ),
   rule(
     "NewExpression[callee.name='Date'][arguments.length=0]",
@@ -132,6 +151,13 @@ const walk = (node, visitorKeys, visit) => {
   }
 };
 
+const OLD_SHAPES = [
+  ["Context", "Tag"],
+  ["Context", "GenericTag"],
+  ["Effect", "Service"],
+  ["Effect", "Tag"],
+];
+
 /**
  * #3943 rules 1, 3 and 11: a service is a `Context.Service` class, its id is `@kcvv/<workspace>/<ClassName>`,
  * its name ends in `Service`, and its layers are `static` members named `layer…`.
@@ -160,6 +186,8 @@ export const effectServiceShape = {
         "The id of `{{name}}` is `{{expected}}`, not `{{actual}}`: `@kcvv/<workspace>/<ClassName>` (#3943 rule 3). Rule: #3977.",
       staticLayer:
         "`{{name}}` has no `static readonly layer` member: a service holds its layers on its class, as `layer`, `layerWithoutDependencies`, `layerTest` or `layerMemory` (#3943 rules 1 and 2). Rule: #3977.",
+      oldShape:
+        "`{{shape}}` is the Effect 3 way to declare a service: write a `Context.Service` class with static layers (#3943 rule 1). Rule: #3977.",
       notAClass:
         'A service is a class: `class X extends Context.Service<X, Shape>()("@kcvv/<workspace>/X") {}`, not `Context.Service(...)` held in a value (#3943 rule 1). Rule: #3977.',
     },
@@ -200,6 +228,22 @@ export const effectServiceShape = {
     return {
       ClassDeclaration: checkClass,
       ClassExpression: checkClass,
+      // `Context.Tag`, `Context.GenericTag`, `Effect.Service` and `Effect.Tag`: the shapes that Effect 3 wrote.
+      MemberExpression: (node) => {
+        const shape = OLD_SHAPES.find(
+          ([object, property]) =>
+            !node.computed &&
+            node.object.type === "Identifier" &&
+            node.object.name === object &&
+            node.property.name === property,
+        );
+        if (shape)
+          context.report({
+            node,
+            messageId: "oldShape",
+            data: { shape: shape.join(".") },
+          });
+      },
       VariableDeclarator: (node) => {
         if (
           node.init?.type === "CallExpression" &&
@@ -220,10 +264,27 @@ const isLayerConstructor = (callee) =>
   callee.object.type === "Identifier" &&
   callee.object.name === "Layer";
 
+/** `Layer.effect(Service, …)` or the head of the curried `Layer.effect(Service)`: a layer of one of `serviceNames`. */
+const buildsLayerOf = (call, serviceNames) =>
+  call?.type === "CallExpression" &&
+  isLayerConstructor(call.callee) &&
+  call.arguments[0]?.type === "Identifier" &&
+  serviceNames.has(call.arguments[0].name);
+
+const isPipe = (callee) =>
+  (callee?.type === "Identifier" && callee.name === "pipe") ||
+  (callee?.type === "MemberExpression" &&
+    !callee.computed &&
+    callee.property.name === "pipe");
+
 /**
  * R26 (docs/agents/code-patterns.md): an Effect service has no `throw`; its errors are typed in the error
- * channel. A `throw` counts inside the service class, and inside a `Layer.*(Service, …)` call whose first
- * argument is a service class declared in the same file (the old shape, with the layer beside the class).
+ * channel. A `throw` counts inside the service class, and inside a layer of a service class declared in the
+ * same file (the old shape, with the layer beside the class): `Layer.effect(Service, eff)`, the curried
+ * `Layer.effect(Service)(eff)` and `eff.pipe(Layer.effect(Service))` / `pipe(eff, Layer.effect(Service))`.
+ *
+ * shortcut: the layer is tied to its service by the class name in the same file. A layer in another file
+ * than its class is not seen; the slice that moves a service puts the layer on its class.
  * @type {import("eslint").Rule.RuleModule}
  */
 export const noThrowInEffectService = {
@@ -244,6 +305,14 @@ export const noThrowInEffectService = {
       serviceClasses.add(node);
       if (node.id) serviceNames.add(node.id.name);
     };
+    const inServiceLayer = (ancestor) =>
+      ancestor.type === "CallExpression" &&
+      (buildsLayerOf(ancestor, serviceNames) ||
+        buildsLayerOf(ancestor.callee, serviceNames) ||
+        (isPipe(ancestor.callee) &&
+          ancestor.arguments.some((argument) =>
+            buildsLayerOf(argument, serviceNames),
+          )));
     return {
       ClassDeclaration: noteClass,
       ClassExpression: noteClass,
@@ -252,11 +321,7 @@ export const noThrowInEffectService = {
         for (const node of throws) {
           const inService = ancestors(node).some(
             (ancestor) =>
-              serviceClasses.has(ancestor) ||
-              (ancestor.type === "CallExpression" &&
-                isLayerConstructor(ancestor.callee) &&
-                ancestor.arguments[0]?.type === "Identifier" &&
-                serviceNames.has(ancestor.arguments[0].name)),
+              serviceClasses.has(ancestor) || inServiceLayer(ancestor),
           );
           if (inService) context.report({ node, messageId: "throwInService" });
         }
@@ -339,36 +404,62 @@ const isEffectWrapper = (callee) =>
   (callee?.type === "CallExpression" &&
     isMember(callee.callee, /^Effect$/, "fn"));
 
-/** A function that is the build function of an `HttpApiBuilder.group(Api, "name", build)` call. */
-const isGroupBuild = (fn) => {
-  const parent = fn.parent;
-  if (isGroupCall(parent) && parent.arguments[2] === fn) return true;
-  if (
-    parent?.type === "CallExpression" &&
-    parent.arguments[0] === fn &&
-    isEffectWrapper(parent.callee)
-  ) {
-    const up = parent.parent;
-    if (isGroupCall(up) && up.arguments[2] === parent) return true;
-    if (up?.type === "ArrowFunctionExpression" && up.body === parent)
-      return isGroupBuild(up);
-  }
-  return false;
-};
-
 const FUNCTIONS = new Set([
   "FunctionExpression",
   "ArrowFunctionExpression",
   "FunctionDeclaration",
 ]);
 
+const enclosingFunction = (node) =>
+  ancestors(node).find((ancestor) => FUNCTIONS.has(ancestor.type));
+
+/**
+ * What a group takes as its build function, from the function that holds the `yield*`: the function itself, or
+ * the `Effect.gen` / `Effect.fn(…)` call that wraps a generator, or the function that returns that call (an
+ * arrow with an expression body, or a block body with a `return`).
+ */
+const buildRoot = (fn) => {
+  const parent = fn.parent;
+  if (
+    parent?.type === "CallExpression" &&
+    parent.arguments[0] === fn &&
+    isEffectWrapper(parent.callee)
+  ) {
+    const up = parent.parent;
+    if (up?.type === "ArrowFunctionExpression" && up.body === parent)
+      return buildRoot(up);
+    if (up?.type === "ReturnStatement") {
+      const outer = enclosingFunction(up);
+      return outer ? buildRoot(outer) : parent;
+    }
+    return parent;
+  }
+  return fn;
+};
+
+/**
+ * Is `fn` the build function of an `HttpApiBuilder.group(Api, "name", build)` call: written in the call, or a
+ * `const build = …` whose name the call takes as its third argument (`groupBuilds`, read from the file).
+ */
+const isGroupBuild = (fn, groupBuilds) => {
+  const root = buildRoot(fn);
+  const parent = root.parent;
+  if (isGroupCall(parent) && parent.arguments[2] === root) return true;
+  return (
+    parent?.type === "VariableDeclarator" &&
+    parent.init === root &&
+    parent.id.type === "Identifier" &&
+    groupBuilds.has(parent.id.name)
+  );
+};
+
 /**
  * #3956: nothing below a handler group asks for a service by tag. A `yield*` of a service class (a name that
  * ends in `Service`, or the old `Tag`) is legal in the build function of `HttpApiBuilder.group` and nowhere
  * else in a handler file: the handlers and their helpers use the values the build function read.
  *
- * shortcut: a service is recognised by its name (`…Service`, `…Tag`), not by its type. Revisit with
- * type-aware linting, if it ever lands (#3941).
+ * shortcut: a service is recognised by its name (`…Service`, `…Tag`), not by its type, and a named build
+ * function by the identifier the group call takes. Revisit with type-aware linting, if it ever lands (#3941).
  * @type {import("eslint").Rule.RuleModule}
  */
 export const noServiceYieldOutsideGroup = {
@@ -380,24 +471,36 @@ export const noServiceYieldOutsideGroup = {
         "`yield* {{name}}` outside the `HttpApiBuilder.group` build function: a handler group reads its services once, in its build function, and its handlers and helpers use those values (#3956). Rule: #3977.",
     },
   },
-  create: (context) => ({
-    YieldExpression: (node) => {
-      if (!node.delegate) return;
-      const argument = node.argument;
-      const name =
-        argument?.type === "Identifier"
-          ? argument.name
-          : argument?.type === "MemberExpression" && !argument.computed
-            ? argument.property.name
-            : null;
-      if (name === null || !SERVICE_NAME.test(name)) return;
-      const fn = ancestors(node).find((ancestor) =>
-        FUNCTIONS.has(ancestor.type),
-      );
-      if (fn && isGroupBuild(fn)) return;
-      context.report({ node, messageId: "outsideGroup", data: { name } });
-    },
-  }),
+  create: (context) => {
+    const yields = [];
+    const groupBuilds = new Set();
+    return {
+      CallExpression: (node) => {
+        const build = isGroupCall(node) ? node.arguments[2] : null;
+        if (build?.type === "Identifier") groupBuilds.add(build.name);
+      },
+      YieldExpression: (node) => {
+        if (!node.delegate) return;
+        const argument = node.argument;
+        const name =
+          argument?.type === "Identifier"
+            ? argument.name
+            : argument?.type === "MemberExpression" && !argument.computed
+              ? argument.property.name
+              : null;
+        if (name !== null && SERVICE_NAME.test(name))
+          yields.push({ node, name });
+      },
+      // A group may come after the build function it names, so every yield is judged once the file is read.
+      "Program:exit": () => {
+        for (const { node, name } of yields) {
+          const fn = enclosingFunction(node);
+          if (fn && isGroupBuild(fn, groupBuilds)) continue;
+          context.report({ node, messageId: "outsideGroup", data: { name } });
+        }
+      },
+    };
+  },
 };
 
 const GLOBAL_OBJECTS = new Set(["globalThis", "self", "window", "global"]);
@@ -426,7 +529,10 @@ export const noGlobalFetch = {
         const globalScope = context.sourceCode.getScope(program);
         const declared = globalScope.set.get("fetch")?.references ?? [];
         for (const reference of [...globalScope.through, ...declared])
-          if (reference.identifier.name === "fetch")
+          if (
+            reference.identifier.name === "fetch" &&
+            reference.identifier.parent?.type !== "TSTypeQuery"
+          )
             report(reference.identifier);
       },
       MemberExpression: (node) => {
@@ -441,3 +547,39 @@ export const noGlobalFetch = {
     };
   },
 };
+
+/**
+ * Every rule of this file, to spread into a workspace's `kcvv` plugin object: `rules: { ...EFFECT_PLUGIN_RULES, … }`.
+ * A selector rule is `no-restricted-syntax` under its own id, so no later config block can replace its options (#3717).
+ */
+export const EFFECT_PLUGIN_RULES = {
+  "effect-service-shape": effectServiceShape,
+  "no-throw-in-effect-service": noThrowInEffectService,
+  "no-promise-in-effect-service": noPromiseInEffectService,
+  "no-service-yield-outside-group": noServiceYieldOutsideGroup,
+  "no-global-fetch": noGlobalFetch,
+  "no-live-layer-name": builtinRules.get("no-restricted-syntax"),
+  "no-own-error-class": builtinRules.get("no-restricted-syntax"),
+  "no-direct-time": builtinRules.get("no-restricted-syntax"),
+  "no-or-die-in-handler": builtinRules.get("no-restricted-syntax"),
+  "schema-import-alias": builtinRules.get("no-restricted-syntax"),
+  "no-schema-unknown": builtinRules.get("no-restricted-syntax"),
+};
+
+/**
+ * The config block every Effect workspace gets: the service shape (#3943), the own-error ban and the
+ * throw and Promise bans, on the workspace's product source. `kcvv` is the workspace's plugin object, which
+ * spreads `EFFECT_PLUGIN_RULES`; `workspace` is `api`, `web` or `api-contract` (the service id).
+ */
+export const effectRulesConfig = ({ kcvv, workspace, files }) => ({
+  files,
+  ignores: EFFECT_NOT_SOURCE,
+  plugins: { kcvv },
+  rules: {
+    "kcvv/effect-service-shape": ["error", { workspace }],
+    "kcvv/no-throw-in-effect-service": "error",
+    "kcvv/no-promise-in-effect-service": "error",
+    "kcvv/no-live-layer-name": ["error", ...NO_LIVE_LAYER_NAME],
+    "kcvv/no-own-error-class": ["error", ...NO_OWN_ERROR_CLASS],
+  },
+});

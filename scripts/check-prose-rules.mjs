@@ -83,8 +83,24 @@ export const parseState = (cell) => {
   return { kind, payload };
 };
 
-const eslintConfigTexts = ({ tracked, readFile }) =>
-  tracked.filter((file) => ESLINT_FILE.test(file)).map(readFile);
+// A config's text is its own file plus the tracked `.mjs` files it imports with a relative path: a rule shared by
+// several workspaces (`scripts/effect-rules.mjs`) registers itself and switches itself on there, once.
+const RELATIVE_MJS_IMPORT = /\bfrom\s+"(\.{1,2}\/[^"]+\.mjs)"/g;
+const configText = (file, { tracked, readFile }) => {
+  const imported = [...readFile(file).matchAll(RELATIVE_MJS_IMPORT)]
+    .map(([, specifier]) =>
+      path.posix.normalize(
+        path.posix.join(path.posix.dirname(file), specifier),
+      ),
+    )
+    .filter((target) => tracked.includes(target));
+  return [file, ...imported].map(readFile).join("\n");
+};
+
+const eslintConfigTexts = (context) =>
+  context.tracked
+    .filter((file) => ESLINT_FILE.test(file))
+    .map((file) => configText(file, context));
 
 // A rule id is switched on when a config has it as a rules key with a level that is not off.
 const LEVEL = String.raw`(?:\[\s*)?(?:"(error|warn|off)"|([012]))`;

@@ -1,20 +1,17 @@
 /**
- * Proves the Effect rules of `eslint.config.mjs` and of the api-contract's `eslint.config.mjs` (#3977,
- * ledger rows R09, R10, R17, R18, R19, R20, R26, R124, R126, R131 and R136): the old service shapes, a
- * hand-written error class, and the rules of the web's Server Components. `packages/api-contract` holds
- * no lint harness, so its fixtures run here with that workspace's config (the `cwd` option). A selector
- * that fails to parse fails silently, so each bad sample must be reported, each good form must not be,
- * and each allow-list or out-of-scope file must pass the same bad sample. The last case lints the target
- * shape of #3943 for the web (`SanityService`, #3943 rule 7) with every rule at once: it must come out clean.
+ * Proves the Effect rules of `eslint.config.mjs` (#3977, ledger rows R09, R10, R26, R126, R131, R136 and
+ * R184): the old service shapes, a hand-written error class, and the rules of the web's Server Components.
+ * The rules every workspace shares are written once, in `scripts/effect-rule-cases.mjs`. A selector that
+ * fails to parse fails silently, so each bad sample must be reported, each good form must not be, and each
+ * allow-list or out-of-scope file must pass the same bad sample. The last case lints the target shape of
+ * #3943 for the web (`SanityService`, #3943 rule 7) with every rule at once: it must come out clean.
  */
-import { join } from "node:path";
-
-import { ESLint } from "eslint";
-import { beforeAll, describe, expect, it } from "vitest";
-
-import { proveRuleCases, webDir, type RuleCase } from "./eslint-rule-harness";
-
-const contract = join(webDir, "..", "..", "packages", "api-contract");
+import { sharedEffectCases } from "../../../../scripts/effect-rule-cases.mjs";
+import {
+  proveCleanTarget,
+  proveRuleCases,
+  type RuleCase,
+} from "./eslint-rule-harness";
 
 const TEST_FILE = "src/lib/fixture.test.ts";
 const NOT_SOURCE = [
@@ -22,6 +19,7 @@ const NOT_SOURCE = [
   "src/components/Fixture.stories.tsx",
   "src/lib/fixture.mocks.ts",
   "src/lib/__tests__/fixture.ts",
+  "src/lib/tests/fixture.ts",
 ];
 
 // The web target shape of #3943 rule 7: one `SanityService`, its error a `Schema.TaggedError`, and plain query
@@ -65,126 +63,13 @@ export const findTeamBySlug = Effect.fn("findTeamBySlug")(function* (slug: strin
 });
 `;
 
-const SERVICE = (name: string, id: string, body = "") =>
-  `class ${name} extends Context.Service<${name}, { readonly get: () => Effect.Effect<string> }>()("${id}") {\n${body}\n}`;
-
-// The shared rules are written once and wired in each workspace: the cases below are repeated for the contract
-// with a short list, so a workspace that stops loading one fails here.
-const sharedCases = (
-  cwd: string,
-  workspace: string,
-  file: string,
-): RuleCase[] => [
-  {
-    rule: "kcvv/effect-service-shape",
-    cwd,
-    file,
-    violations: [
-      SERVICE(
-        "FooRepository",
-        `@kcvv/${workspace}/FooRepository`,
-        "static readonly layer = Layer.empty;",
-      ),
-      SERVICE(
-        "FooService",
-        `@kcvv/other/FooService`,
-        "static readonly layer = Layer.empty;",
-      ),
-      SERVICE("FooService", `@kcvv/${workspace}/FooService`),
-      `const FooService = Context.Service<{ readonly get: () => string }>("@kcvv/${workspace}/FooService");`,
-    ],
-    allowed: [
-      SERVICE(
-        "FooService",
-        `@kcvv/${workspace}/FooService`,
-        "static readonly layer = Layer.empty;",
-      ),
-      SERVICE(
-        "FooService",
-        `@kcvv/${workspace}/FooService`,
-        "static readonly layerTest = Layer.empty;",
-      ),
-    ],
-  },
-  {
-    rule: "kcvv/no-live-layer-name",
-    cwd,
-    file,
-    violations: [
-      "export const FooServiceLive = Layer.succeed(FooService, impl);",
-      "export const FooServiceLive = (env: Env) => Layer.effect(FooService, make(env));",
-      "class FooService { static readonly FooLive = Layer.empty; }",
-    ],
-    allowed: [
-      "const isLive = matches.some((match) => match.live);",
-      "class FooService { static readonly layer = Layer.empty; }",
-    ],
-  },
-  {
-    rule: "kcvv/no-own-error-class",
-    cwd,
-    file,
-    violations: [
-      "class FooError extends Error {}",
-      'class FooError extends Data.TaggedError("FooError")<{ readonly message: string }> {}',
-      "class FooError extends Data.Error<{ readonly message: string }> {}",
-    ],
-    allowed: [
-      'class FooError extends Schema.TaggedError<FooError>()("FooError", { message: Schema.String }) {}',
-      'class FooError extends S.TaggedError<FooError>()("FooError", { message: S.String }) {}',
-    ],
-  },
-  {
-    rule: "kcvv/no-throw-in-effect-service",
-    cwd,
-    file,
-    violations: [
-      SERVICE(
-        "FooService",
-        `@kcvv/${workspace}/FooService`,
-        'static readonly layer = Layer.sync(FooService, () => { throw new Error("x"); });',
-      ),
-      `${SERVICE("FooService", `@kcvv/${workspace}/FooService`)}\nexport const FooServiceLayer = Layer.effect(FooService, Effect.sync(() => { throw new Error("x"); }));`,
-    ],
-    allowed: [
-      "const read = () => { throw new Error('x'); };",
-      SERVICE(
-        "FooService",
-        `@kcvv/${workspace}/FooService`,
-        "static readonly layer = Layer.empty;",
-      ),
-    ],
-  },
-  {
-    rule: "kcvv/no-promise-in-effect-service",
-    cwd,
-    file,
-    violations: [
-      `class FooService extends Context.Service<FooService, { readonly get: () => Promise<string> }>()("@kcvv/${workspace}/FooService") {}`,
-      `interface Shape { readonly get: () => Promise<string> }\nclass FooService extends Context.Service<FooService, Shape>()("@kcvv/${workspace}/FooService") {}`,
-    ],
-    allowed: [
-      "const wait = (): Promise<void> => Promise.resolve();",
-      SERVICE(
-        "FooService",
-        `@kcvv/${workspace}/FooService`,
-        "static readonly layer = Layer.empty;",
-      ),
-    ],
-  },
-];
-
 const cases: RuleCase[] = [
-  ...sharedCases(webDir, "web", "src/lib/fixture.ts").map((entry) => ({
-    ...entry,
+  ...sharedEffectCases({
+    workspace: "web",
+    file: "src/lib/fixture.ts",
+    targetShape: TARGET_SHAPE,
     outOfScope: NOT_SOURCE,
-  })),
-  ...sharedCases(contract, "api-contract", "src/schemas/fixture.ts").map(
-    (entry) => ({
-      ...entry,
-      outOfScope: ["src/schemas/fixture.test.ts"],
-    }),
-  ),
+  }),
   {
     rule: "kcvv/no-try-around-run-promise",
     file: "src/app/(main)/fixture/page.tsx",
@@ -192,18 +77,37 @@ const cases: RuleCase[] = [
       "const a = async () => { try { return await runPromise(effect); } catch (error) { unstable_rethrow(error); return fallback; } };",
       "const a = async () => { try { const rows = await runPromise(effect); return rows; } catch { return fallback; } };",
       "const a = async () => { try { return await runPromise(Effect.gen(function* () { return 1; })); } finally { done(); } };",
+      "const a = async () => { try { return await Effect.runPromise(effect); } catch (error) { unstable_rethrow(error); return fallback; } };",
+      "const a = async () => { try { return await runtime.runPromise(effect); } catch (error) { unstable_rethrow(error); return fallback; } };",
     ],
     allowed: [
       "const a = async () => runPromise(effect);",
       "const a = async () => { try { return await other(); } catch (error) { log(error); } };",
       "const a = async () => { try { return JSON.parse(text); } catch { return null; } };",
     ],
-    // A server helper counts; a route handler answers its own 500 and a client component has no `runPromise`.
+    // The pages that wrap `runPromise` because `AppLayer` construction can fail outside the effect: the
+    // allow list of the rule (a new entry is a deliberate edit of `eslint.config.mjs`).
+    exempt: [
+      "src/app/layout.tsx",
+      "src/app/(landing)/jeugd/(index)/page.tsx",
+      "src/app/(main)/club/word-lid/page.tsx",
+      "src/app/(main)/ploegen/(index)/page.tsx",
+    ],
+    // A route handler answers its own 500.
     outOfScope: [
       "src/app/api/fixture/route.ts",
       "src/app/(main)/fixture/page.test.tsx",
-      "src/components/Fixture.tsx",
     ],
+  },
+  {
+    // An async Server Component under `src/components` reads with `runPromise` too.
+    rule: "kcvv/no-try-around-run-promise",
+    file: "src/components/home/Fixture/Fixture.tsx",
+    violations: [
+      "const a = async () => { try { return await runPromise(effect); } catch (error) { unstable_rethrow(error); return fallback; } };",
+    ],
+    allowed: ["const a = async () => runPromise(effect);"],
+    outOfScope: ["src/components/home/Fixture/Fixture.test.tsx"],
   },
   {
     rule: "kcvv/no-try-around-run-promise",
@@ -221,12 +125,20 @@ const cases: RuleCase[] = [
       "const a = effect.pipe(Effect.catchAll(() => Effect.succeed([])));",
       "const a = effect.pipe(Effect.catchCause(() => Effect.succeed<Card[]>([])));",
       "const a = effect.pipe(Effect.orElseSucceed(() => []));",
+      "const a = effect.pipe(Effect.catch(() => Effect.succeed([] as readonly Match[])));",
+      "const a = effect.pipe(Effect.catch(() => Effect.succeed([] satisfies Match[])));",
+      "const a = effect.pipe(Effect.catch(() => { return Effect.succeed([]); }));",
+      "const a = effect.pipe(Effect.catchCause(() => { return Effect.succeed<Card[]>([]); }));",
+      "const a = effect.pipe(Effect.orElseSucceed(() => [] as Match[]));",
+      "const a = effect.pipe(Effect.orElseSucceed(() => { return []; }));",
     ],
     allowed: [
       'const a = effect.pipe(Effect.catchTag("HttpNotFound", () => Effect.succeed([])));',
       "const a = effect.pipe(Effect.catch(() => Effect.succeed(null)));",
       "const a = effect.pipe(Effect.catch((error) => Effect.logError(error).pipe(Effect.as([]))));",
       'const a = degradeSection(effect, [], "teams");',
+      "const a = effect.pipe(Effect.catch(() => Effect.succeed([1] as number[])));",
+      "const a = effect.pipe(Effect.catch(() => { log(); return Effect.fail(error); }));",
       "const a = Effect.succeed([]);",
     ],
     outOfScope: NOT_SOURCE,
@@ -235,10 +147,10 @@ const cases: RuleCase[] = [
     rule: "kcvv/unstable-rethrow-first",
     file: "src/app/(main)/fixture/page.tsx",
     violations: [
-      'const a = (error: { digest?: string }) => error.digest?.startsWith("NEXT_");',
-      'const a = "NEXT_NOT_FOUND";',
-      "const a = `NEXT_REDIRECT;${path}`;",
-      "const a = (error: { digest?: string }) => error.digest;",
+      'const a = () => { try { read(); } catch (error) { if (error.digest?.startsWith("NEXT_")) throw error; } };',
+      'const a = () => { try { read(); } catch (error) { if (error === "NEXT_NOT_FOUND") throw error; } };',
+      "const a = () => { try { read(); } catch (error) { if (`NEXT_REDIRECT;${path}` === error.message) throw error; } };",
+      "const a = () => { try { read(); } catch (error) { return error.digest; } };",
       "const a = async () => { try { return await runPromise(effect); } catch (error) { log(error); return fallback; } };",
       "const a = async () => { try { return await runPromise(effect); } catch (error) { log(error); unstable_rethrow(error); } };",
       "const a = async () => { try { return await runPromise(effect); } catch { return fallback; } };",
@@ -249,6 +161,27 @@ const cases: RuleCase[] = [
       "const a = async () => { try { return JSON.parse(text); } catch { return null; } };",
       'const a = "NEXT_PUBLIC_SANITY_PROJECT_ID";',
       'const a = "NEXTUS_X";',
+      'const a = createHash("sha1").update(text).digest("hex");',
+      'const a = "NEXT_LOCALE";',
+      'const names = ["NEXT_PHASE", "NEXT_RUNTIME"];',
+    ],
+    outOfScope: NOT_SOURCE,
+  },
+  {
+    rule: "kcvv/or-die-needs-reason",
+    file: "src/app/(main)/fixture/page.tsx",
+    violations: [
+      "const a = runPromise(effect.pipe(Effect.orDie));",
+      "// reads the page's subject\n\nconst a = runPromise(effect.pipe(Effect.orDie));",
+      "const a = runPromise(\n  Effect.gen(function* () {\n    return 1;\n  }).pipe(Effect.orDie),\n);",
+      "const a = Effect.orDie(effect);",
+    ],
+    allowed: [
+      "// A failed team read takes the page down: the team is the subject.\nconst a = runPromise(effect.pipe(Effect.orDie));",
+      "const a = runPromise(\n  Effect.gen(function* () {\n    return 1;\n  }).pipe(\n    // The subject read: its failure takes the page with it.\n    Effect.orDie,\n  ),\n);",
+      "const a = runPromise(effect.pipe(Effect.orDie)); // subject read, see above",
+      "/* The subject: no page without it. */\nconst a = runPromise(effect.pipe(Effect.orDie));",
+      "const a = effect.pipe(Effect.mapError(toHttpError));",
     ],
     outOfScope: NOT_SOURCE,
   },
@@ -269,111 +202,10 @@ const cases: RuleCase[] = [
     ],
     outOfScope: ["src/lib/env/server.ts"],
   },
-  {
-    rule: "kcvv/schema-import-alias",
-    cwd: contract,
-    file: "src/schemas/fixture.ts",
-    violations: [
-      'import { Schema } from "effect";',
-      'import { Effect, Schema as Sch } from "effect";',
-      'import * as Schema from "effect/Schema";',
-      'import { Schema } from "@effect/schema";',
-      'import { z } from "zod";',
-    ],
-    allowed: [
-      'import { Schema as S } from "effect";',
-      'import { Effect, Schema as S } from "effect";',
-      'import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";',
-    ],
-    outOfScope: ["src/schemas/fixture.test.ts"],
-  },
-  {
-    rule: "kcvv/no-schema-unknown",
-    cwd: contract,
-    file: "src/schemas/fixture.ts",
-    violations: [
-      "export const A = S.Unknown;",
-      "export const A = S.Struct({ extra: S.Unknown });",
-      "export const A = S.Record(S.String, S.Unknown);",
-    ],
-    allowed: [
-      "export const A = S.Array(S.Unknown);",
-      "export const A = S.Struct({ name: S.String });",
-    ],
-    outOfScope: ["src/schemas/fixture.test.ts"],
-  },
-  {
-    rule: "kcvv/no-js-extension-import",
-    cwd: contract,
-    file: "src/schemas/fixture.ts",
-    violations: [
-      'import { A } from "./a.js";',
-      'export { A } from "./a.js";',
-      'export * from "../b.js";',
-      'const a = await import("./a.js");',
-    ],
-    allowed: [
-      'import { A } from "./a";',
-      'import { B } from "./schemas/b";',
-      'import data from "./data.json";',
-    ],
-    outOfScope: ["src/schemas/fixture.test.ts"],
-  },
-  {
-    rule: "kcvv/no-bare-status-third-arg",
-    cwd: contract,
-    file: "src/schemas/fixture.ts",
-    violations: [
-      'export class E extends S.TaggedError<E>()("E", { error: S.String }, { status: 404 }) {}',
-      'export class E extends Schema.TaggedError<E>()("E", { error: Schema.String }, { status: 503 }) {}',
-    ],
-    allowed: [
-      'export class E extends S.TaggedError<E>()("E", { error: S.String }, { httpApiStatus: 404 }) {}',
-      'export class E extends S.TaggedError<E>()("E", { status: S.String }, { httpApiStatus: 404 }) {}',
-      'export class E extends S.TaggedError<E>()("E", { error: S.String }) {}',
-      "export const a = { status: 404 };",
-    ],
-    outOfScope: ["src/schemas/fixture.test.ts"],
-  },
-  {
-    rule: "kcvv/http-api-group-in-api-folder",
-    cwd: contract,
-    file: "src/schemas/fixture.ts",
-    violations: [
-      'export const Group = HttpApiGroup.make("extra");',
-      'export const Group = HttpApiGroup.make("extra").add(endpoint);',
-    ],
-    allowed: [
-      'export const Api = HttpApi.make("psd").add(MatchesGroup);',
-      "export const endpoint = HttpApiEndpoint.get('x', '/x', { success: S.String });",
-    ],
-    exempt: ["src/api/fixture.ts"],
-    outOfScope: ["src/schemas/fixture.test.ts"],
-  },
 ];
 
 proveRuleCases(cases);
 
-describe("the target shape of #3943", () => {
-  const ruleIds = new Set(cases.map(({ rule }) => rule));
-  const messages: string[][] = [];
-
-  beforeAll(async () => {
-    const eslint = new ESLint({
-      cwd: webDir,
-      ruleFilter: ({ ruleId }) => ruleIds.has(ruleId),
-    });
-    const [result] = await eslint.lintText(TARGET_SHAPE, {
-      filePath: join(webDir, "src/lib/sanity/sanity-service.ts"),
-    });
-    messages.push(
-      (result?.messages ?? []).map(
-        ({ ruleId, message }) => `${ruleId}: ${message}`,
-      ),
-    );
-  }, 120_000);
-
-  it("passes every ban", () => {
-    expect(messages[0]).toEqual([]);
-  });
-});
+proveCleanTarget("the target shape of #3943", [
+  ["src/lib/sanity/sanity-service.ts", TARGET_SHAPE],
+]);

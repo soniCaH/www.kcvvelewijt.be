@@ -18,6 +18,21 @@ export const apiDir = join(import.meta.dirname, "..", "..");
 export const eslintForRule = (ruleId: string) =>
   new ESLint({ cwd: apiDir, ruleFilter: (rule) => rule.ruleId === ruleId });
 
+// One engine per test file: it loads the config once, and runs the rules that `proveRuleCases` was given. The
+// filter reads the set when a file is linted, so the cases of the file are all in it by then.
+const provenRules = new Set<string>();
+const engines: ESLint[] = [];
+const sharedEngine = () => {
+  const [known] = engines;
+  if (known) return known;
+  const created = new ESLint({
+    cwd: apiDir,
+    ruleFilter: ({ ruleId }) => provenRules.has(ruleId),
+  });
+  engines.push(created);
+  return created;
+};
+
 /** Lints every source once and returns a `source -> messages` lookup for `it.each` blocks. */
 export const lintFixtures = async (
   eslint: ESLint,
@@ -82,13 +97,10 @@ export const proveRuleCases = (cases: RuleCase[]) => {
   const linted = new Map<string, boolean>();
   const key = (rule: string, file: string, source: string) =>
     `${rule}|${file}|${source}`;
-  const ruleIds = new Set(cases.map(({ rule }) => rule));
+  cases.forEach(({ rule }) => provenRules.add(rule));
 
   beforeAll(async () => {
-    const eslint = new ESLint({
-      cwd: apiDir,
-      ruleFilter: ({ ruleId }) => ruleIds.has(ruleId),
-    });
+    const eslint = sharedEngine();
     await Promise.all(
       cases.flatMap(
         ({ rule, file, violations, allowed, exempt = [], outOfScope = [] }) => {
@@ -129,4 +141,37 @@ export const proveRuleCases = (cases: RuleCase[]) => {
       });
     },
   );
+};
+
+/**
+ * Lints each `[file, source]` with every rule `proveRuleCases` was given and expects no message at all: the
+ * target shape of a decision must pass every ban at once. Call it after `proveRuleCases`.
+ */
+export const proveCleanTarget = (
+  title: string,
+  samples: ReadonlyArray<readonly [file: string, source: string]>,
+) => {
+  const messages = new Map<string, string[]>();
+
+  beforeAll(async () => {
+    await Promise.all(
+      samples.map(async ([file, source]) => {
+        const [result] = await sharedEngine().lintText(source, {
+          filePath: join(apiDir, file),
+        });
+        messages.set(
+          file,
+          (result?.messages ?? []).map(
+            ({ ruleId, message }) => `${ruleId}: ${message}`,
+          ),
+        );
+      }),
+    );
+  }, 120_000);
+
+  describe(title, () => {
+    it.each(samples.map(([file]) => file))("%s passes every ban", (file) => {
+      expect(messages.get(file)).toEqual([]);
+    });
+  });
 };

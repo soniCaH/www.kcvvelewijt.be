@@ -6,12 +6,12 @@
  * out-of-scope file must pass the same bad sample. The last case lints the target shape of #3943 with
  * every ban at once: it must come out clean.
  */
-import { join } from "node:path";
-
-import { ESLint } from "eslint";
-import { beforeAll, describe, expect, it } from "vitest";
-
-import { apiDir, proveRuleCases, type RuleCase } from "../eslint-rule-harness";
+import { sharedEffectCases } from "../../../../../scripts/effect-rule-cases.mjs";
+import {
+  proveCleanTarget,
+  proveRuleCases,
+  type RuleCase,
+} from "../eslint-rule-harness";
 
 const TEST_FILE = "src/psd/fixture.test.ts";
 const TEST_HELPER = "src/test-helpers/fixture.ts";
@@ -78,133 +78,13 @@ export const RankingApiGroup = HttpApiBuilder.group(
 );
 `;
 
-const SERVICE = (name: string, id: string, body = "") =>
-  `class ${name} extends Context.Service<${name}, { readonly get: () => Effect.Effect<string> }>()("${id}") {\n${body}\n}`;
-
 const cases: RuleCase[] = [
-  {
-    rule: "kcvv/effect-service-shape",
-    file: "src/email/fixture.ts",
-    violations: [
-      // the class name does not end in `Service`
-      SERVICE(
-        "EmailTransport",
-        "@kcvv/api/EmailTransport",
-        "static readonly layer = Layer.empty;",
-      ),
-      // an id from another workspace, a bare class name, the guide's own `@effect/...` path
-      SERVICE(
-        "FooService",
-        "@kcvv/web/FooService",
-        "static readonly layer = Layer.empty;",
-      ),
-      SERVICE(
-        "FooService",
-        "FooService",
-        "static readonly layer = Layer.empty;",
-      ),
-      SERVICE(
-        "FooService",
-        "@kcvv/api/BarService",
-        "static readonly layer = Layer.empty;",
-      ),
-      // no `static readonly layer…` on the class
-      SERVICE("FooService", "@kcvv/api/FooService"),
-      SERVICE(
-        "FooService",
-        "@kcvv/api/FooService",
-        "readonly layer = Layer.empty;",
-      ),
-      // a service held in a value, not a class
-      'const FooService = Context.Service<{ readonly get: () => string }>("@kcvv/api/FooService");',
-    ],
-    allowed: [
-      TARGET_SHAPE,
-      SERVICE(
-        "FooService",
-        "@kcvv/api/FooService",
-        "static readonly layerTest = Layer.empty;",
-      ),
-      SERVICE(
-        "FooService",
-        "@kcvv/api/FooService",
-        "static readonly layerMemory = Layer.empty;",
-      ),
-      // a class that is not a service is not this rule's business
-      "class Helper extends Base {}",
-    ],
-    outOfScope: NOT_SOURCE,
-  },
-  {
-    rule: "kcvv/no-live-layer-name",
+  ...sharedEffectCases({
+    workspace: "api",
     file: "src/psd/fixture.ts",
-    violations: [
-      "export const KvCacheLive = Layer.effect(KvCacheService, make);",
-      "export const WorkerEnvLive = (env: WorkerEnv) => Layer.succeed(WorkerEnvService, env);",
-      'export const RankingApiLive = HttpApiBuilder.group(PsdApi, "ranking", build);',
-      "class FooService { static readonly FooLive = Layer.succeed(FooService, impl); }",
-      "const Live = Layer.empty;",
-    ],
-    allowed: [
-      "const isLive = matches.some((match) => match.live);",
-      "const liveScore = 1;",
-      "const Live = 1;",
-      "class FooService { static readonly layer = Layer.succeed(FooService, impl); static readonly layerTest = Layer.empty; }",
-      TARGET_GROUP,
-    ],
+    targetShape: TARGET_SHAPE,
     outOfScope: NOT_SOURCE,
-  },
-  {
-    rule: "kcvv/no-own-error-class",
-    file: "src/psd/fixture.ts",
-    violations: [
-      "class KvError extends Error {}",
-      "export class KvError extends Error { constructor(m: string) { super(m); } }",
-      'export class UpstreamError extends Data.TaggedError("UpstreamError")<{ readonly message: string }> {}',
-      "class UpstreamError extends Data.Error<{ readonly message: string }> {}",
-      "const KvError = class extends Error {};",
-    ],
-    allowed: [
-      'class UpstreamError extends Schema.TaggedError<UpstreamError>()("UpstreamError", { message: Schema.String }) {}',
-      'class UpstreamError extends S.TaggedError<UpstreamError>()("UpstreamError", { message: S.String }) {}',
-      "class Helper extends Base {}",
-      "const e = new Error('x');",
-    ],
-    outOfScope: NOT_SOURCE,
-  },
-  {
-    rule: "kcvv/no-throw-in-effect-service",
-    file: "src/psd/fixture.ts",
-    violations: [
-      // inside the class
-      `${SERVICE("FooService", "@kcvv/api/FooService", 'static readonly layer = Layer.sync(FooService, () => { throw new Error("x"); });')}`,
-      // the old shape: the layer beside its class
-      `${SERVICE("FooService", "@kcvv/api/FooService")}\nexport const FooServiceLayer = Layer.effect(FooService, Effect.sync(() => { throw new Error("x"); }));`,
-    ],
-    allowed: [
-      TARGET_SHAPE,
-      "const read = () => { throw new Error('x'); };",
-      `${SERVICE("FooService", "@kcvv/api/FooService", "static readonly layer = Layer.empty;")}\nexport const other = Layer.effect(Other, Effect.sync(() => { throw new Error('x'); }));`,
-    ],
-    outOfScope: NOT_SOURCE,
-  },
-  {
-    rule: "kcvv/no-promise-in-effect-service",
-    file: "src/psd/fixture.ts",
-    violations: [
-      'class FooService extends Context.Service<FooService, { readonly get: () => Promise<string> }>()("@kcvv/api/FooService") {}',
-      'class FooService extends Context.Service<FooService, { readonly get: () => PromiseLike<string> }>()("@kcvv/api/FooService") {}',
-      // the interface is a local type
-      'interface Shape { readonly get: () => Effect.Effect<Promise<string>> }\nclass FooService extends Context.Service<FooService, Shape>()("@kcvv/api/FooService") {}',
-      'type Shape = { readonly get: () => Promise<string> };\nclass FooService extends Context.Service<FooService, Shape>()("@kcvv/api/FooService") {}',
-    ],
-    allowed: [
-      TARGET_SHAPE,
-      "const wait = (): Promise<void> => Promise.resolve();",
-      'interface Stub { call(): Promise<string> }\nclass FooService extends Context.Service<FooService, { readonly get: () => Effect.Effect<string> }>()("@kcvv/api/FooService") {}',
-    ],
-    outOfScope: NOT_SOURCE,
-  },
+  }),
   {
     rule: "kcvv/no-direct-time",
     file: "src/psd/fixture.ts",
@@ -215,6 +95,7 @@ const cases: RuleCase[] = [
       "const f = (d: Date = new Date()) => d;",
       "const s = Date();",
       "class Gate { now = () => Date.now(); }",
+      "const clock = { now: Date.now };",
       "const e = Effect.sync(() => Date.now());",
     ],
     allowed: [
@@ -252,6 +133,8 @@ const cases: RuleCase[] = [
       "export default { async fetch(request: Request) { return new Response(); } };",
       "class Stub { fetch() {} }",
       'const message = "fetch(url)";',
+      "type Fetch = typeof fetch;",
+      "const run = (options: Parameters<typeof fetch>[1]) => options;",
     ],
     outOfScope: NOT_SOURCE,
   },
@@ -266,6 +149,8 @@ const cases: RuleCase[] = [
       "export const getRanking = Effect.gen(function* () { const gate = yield* ns.PsdGateService; return gate; });",
       // inside a handler body: the group has read its services by then
       'export const G = HttpApiBuilder.group(PsdApi, "g", (handlers) => handlers.handle("x", () => Effect.gen(function* () { const s = yield* PsdService; return s; })));',
+      // a named build function that no group takes
+      "const build = Effect.fn(function* (handlers) { const s = yield* PsdService; return handlers; });\nexport const run = other(build);",
       // a group whose build function is not the third argument
       'export const G = other.group(PsdApi, "g", Effect.fn(function* (handlers) { const s = yield* PsdService; return handlers; }));',
     ],
@@ -273,6 +158,9 @@ const cases: RuleCase[] = [
       TARGET_GROUP,
       'export const G = HttpApiBuilder.group(PsdApi, "g", (handlers) => Effect.gen(function* () { const s = yield* PsdService; return handlers.handle("x", () => Effect.succeed(s)); }));',
       'export const G = HttpApiBuilder.group(PsdApi, "g", Effect.fn("G.build")(function* (handlers) { const s = yield* PsdService; return handlers.handle("x", () => Effect.succeed(s)); }));',
+      // a named build function, and a block-bodied arrow that returns the generator
+      'const build = Effect.fn(function* (handlers) { const s = yield* PsdService; return handlers.handle("x", () => Effect.succeed(s)); });\nexport const G = HttpApiBuilder.group(PsdApi, "g", build);',
+      'export const G = HttpApiBuilder.group(PsdApi, "g", (handlers) => { return Effect.gen(function* () { const s = yield* PsdService; return handlers.handle("x", () => Effect.succeed(s)); }); });',
       "export const getRanking = Effect.gen(function* () { const rows = yield* service.getRanking(1); return rows; });",
       "export const getRanking = Effect.gen(function* () { yield* Effect.log('x'); });",
     ],
@@ -301,6 +189,8 @@ const cases: RuleCase[] = [
       "const kv = this.env.PSD_CACHE;",
       "const { PSD_CACHE } = env;",
       "const { PSD_CACHE: kv } = env;",
+      'const kv = env["PSD_CACHE"];',
+      'const { "PSD_CACHE": kv } = env;',
     ],
     allowed: [
       "const read = Effect.gen(function* () { return yield* KvCacheService; });",
@@ -353,6 +243,7 @@ const cases: RuleCase[] = [
     allowed: [
       "cache.getOrFetch('k', fetchEffect, ttl);",
       "cache.getOrFetch('k', fetchEffect, ttl, { other: 1 });",
+      "cache.getOrFetch('k', () => service.call({ fetchTimeoutMs: 5 }), ttl);",
       "const options = { backgroundTimeoutMs: 5 };",
     ],
     outOfScope: ["src/handlers/fixture.test.ts"],
@@ -392,39 +283,18 @@ const cases: RuleCase[] = [
     ],
     outOfScope: ["src/psd/fixture.ts"],
   },
+  {
+    rule: "kcvv/no-schema-unknown",
+    file: "src/psd/service.ts",
+    violations: ["export const A = S.Struct({ extra: S.Unknown });"],
+    allowed: ["export const A = S.Array(S.Unknown);"],
+    outOfScope: ["src/psd/fixture.ts"],
+  },
 ];
 
 proveRuleCases(cases);
 
-describe("the target shape of #3943 and #3956", () => {
-  const ruleIds = new Set(cases.map(({ rule }) => rule));
-  const messages = new Map<string, string[]>();
-  const samples = [
-    ["src/email/resend.ts", TARGET_SHAPE],
-    ["src/handlers/ranking.ts", TARGET_GROUP],
-  ] as const;
-
-  beforeAll(async () => {
-    const eslint = new ESLint({
-      cwd: apiDir,
-      ruleFilter: ({ ruleId }) => ruleIds.has(ruleId),
-    });
-    await Promise.all(
-      samples.map(async ([file, source]) => {
-        const [result] = await eslint.lintText(source, {
-          filePath: join(apiDir, file),
-        });
-        messages.set(
-          file,
-          (result?.messages ?? []).map(
-            ({ ruleId, message }) => `${ruleId}: ${message}`,
-          ),
-        );
-      }),
-    );
-  }, 120_000);
-
-  it.each(samples.map(([file]) => file))("%s passes every ban", (file) => {
-    expect(messages.get(file)).toEqual([]);
-  });
-});
+proveCleanTarget("the target shape of #3943 and #3956", [
+  ["src/email/resend.ts", TARGET_SHAPE],
+  ["src/handlers/ranking.ts", TARGET_GROUP],
+]);
