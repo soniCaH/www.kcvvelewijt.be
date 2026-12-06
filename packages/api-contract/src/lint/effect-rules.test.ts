@@ -59,7 +59,9 @@ const cases: RuleCase[] = [
       // the contract has no wrapper exception: that one is for the PSD schemas of apps/api
       "export const A = S.Array(S.Unknown);",
     ],
-    allowed: ["export const A = S.Struct({ name: S.String });"],
+    allowed: [
+      "export const A = S.Struct({ name: S.String });",
+    ],
     outOfScope: [TEST_FILE],
   },
   {
@@ -103,6 +105,9 @@ const cases: RuleCase[] = [
       'export class A extends Schema.Class<A>("A")({ name: Schema.String }) {}',
       'export const A = class extends S.Class<A>("A")({ name: S.String }) {};',
       'export class A extends S.TaggedClass<A>()("A", { name: S.String }) {}',
+      'export class A extends S.ErrorClass<A>("A")({ name: S.String }) {}',
+      'export class A extends Schema.ErrorClass<A>("A")({ name: Schema.String }) {}',
+      'export class A extends Schema.TaggedClass<A>()("A", { name: Schema.String }) {}',
     ],
     allowed: [
       "export const A = S.Struct({ name: S.String }); export type A = typeof A.Type;",
