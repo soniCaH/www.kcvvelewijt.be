@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils/cn";
 import { PageContainer } from "@/components/design-system";
 
@@ -47,20 +48,18 @@ export const BannerSlot = ({
   slot,
   className,
 }: BannerSlotProps) => {
-  // One plain <img> at the asset's own ratio. This used to be a <picture>
-  // with two `<source media>` crops — 6:1 from `md` up, 3:1 below — which
+  // One `next/image` (unoptimized, so a plain <img>) at the asset's own ratio.
+  // This used to be a <picture> with two `<source media>` crops — 6:1 from `md` up, 3:1 below — which
   // meant every banner was carved into two different shapes, and any banner
   // with text baked into the artwork lost part of it in at least one of them
   // (#2928). Removing the crop removes the problem: nothing to frame, so no
   // hotspot, no second URL, and no art-direction swap to keep in sync with a
   // CSS ratio.
   //
-  // Still not `next/image`: the Sanity CDN URL is already sized and carries
-  // `q=80&fm=webp`, `loading="lazy"` gives native lazy-loading, and
+  // `next/image` with `unoptimized`: the Sanity CDN URL is already sized and
+  // carries `q=80&fm=webp`, `loading="lazy"` gives native lazy-loading, and
   // `width`/`height` give the intrinsic ratio — which is everything the
-  // optimizer would have contributed here. The eslint rule's `<picture>`
-  // exemption no longer applies now that the `<picture>` is gone, so this
-  // carries an explicit disable with that reasoning.
+  // optimizer would have contributed here, so it stays out of the way.
   const inner = (
     <div
       className={cn(
@@ -68,13 +67,13 @@ export const BannerSlot = ({
         className,
       )}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized Sanity CDN URL; see the note above */}
-      <img
+      <Image
         src={image}
         alt={alt}
         width={width}
         height={height}
         loading="lazy"
+        unoptimized
         className="block h-auto w-full"
       />
     </div>

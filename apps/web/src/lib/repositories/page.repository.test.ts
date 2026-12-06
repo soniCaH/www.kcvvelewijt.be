@@ -17,8 +17,7 @@ import {
   PageRepositoryLive,
 } from "./page.repository";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mockFetch = sanityClient.fetch as any as ReturnType<typeof vi.fn>;
+const mockFetch = sanityClient.fetch as unknown as ReturnType<typeof vi.fn>;
 
 const runWithRepo = <A>(
   effect: Effect.Effect<A, SanityReadError, PageRepository>,

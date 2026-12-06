@@ -528,8 +528,7 @@ describe("FilterTabs", () => {
         if (desc) {
           Object.defineProperty(HTMLElement.prototype, prop, desc);
         } else {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          delete (HTMLElement.prototype as any)[prop];
+          Reflect.deleteProperty(HTMLElement.prototype, prop);
         }
       };
       restore("scrollWidth", original.scrollWidth);

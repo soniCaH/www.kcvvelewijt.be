@@ -35,9 +35,8 @@ export const GalleryOpenTracker = ({
       image_count: imageCount,
       source,
     });
-    // Fire-once-per-mount — the ref guard is the dedup; empty deps are intentional.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // Fire-once-per-mount — the ref guard is the dedup, so a changed dependency never fires again.
+  }, [gallerySlug, imageCount, source]);
 
   return null;
 };

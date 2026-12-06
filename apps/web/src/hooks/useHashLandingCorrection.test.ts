@@ -121,8 +121,7 @@ describe("useHashLandingCorrection", () => {
     act(() => loadingDone.handler?.());
 
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    delete (document as any).fonts;
+    Reflect.deleteProperty(document, "fonts");
   });
 
   it("does not correct on the hashchange itself — that would race the browser's own in-flight native scroll", () => {

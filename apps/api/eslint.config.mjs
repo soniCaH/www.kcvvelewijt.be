@@ -168,6 +168,9 @@ const JSON_CAST_SELECTORS = [
 
 export default tseslint.config(
   ...tseslint.configs.recommended,
+  // R01 (docs/agents/prose-rules-ledger.md): no `eslint-disable` or other inline directive; fix the
+  // site. ESLint only warns on a leftover one, so `scripts/check-code-rules.test.mjs` holds it red.
+  { linterOptions: { noInlineConfig: true } },
   {
     plugins: { kcvv: kcvvPlugin },
     rules: {
@@ -312,6 +315,13 @@ export default tseslint.config(
     },
   },
   {
-    ignores: ["node_modules/**", "dist/**", ".wrangler/**", "coverage/**"],
+    ignores: [
+      "node_modules/**",
+      "dist/**",
+      ".wrangler/**",
+      "coverage/**",
+      // Written by `wrangler types` (its first line is an `eslint-disable` header); never hand-edited.
+      "src/test-helpers/workerd-test-env.d.ts",
+    ],
   },
 );

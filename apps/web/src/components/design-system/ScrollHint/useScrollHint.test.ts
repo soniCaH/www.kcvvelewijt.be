@@ -64,8 +64,7 @@ describe("useScrollHint", () => {
       if (desc) {
         Object.defineProperty(HTMLElement.prototype, prop, desc);
       } else {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        delete (HTMLElement.prototype as any)[prop];
+        Reflect.deleteProperty(HTMLElement.prototype, prop);
       }
     };
     restore("scrollTo", saved.scrollTo);
@@ -596,8 +595,7 @@ describe("useScrollHint", () => {
 
         expect(hookRef.current!.overflows).toBe(true);
       } finally {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        delete (document as any).fonts;
+        Reflect.deleteProperty(document, "fonts");
       }
     });
   });

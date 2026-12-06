@@ -33,9 +33,8 @@ export const EventViewTracker = ({
       event_slug: eventSlug,
       event_type: eventType ?? DEFAULT_EVENT_TYPE,
     });
-    // Fire-once-per-mount — the ref guard is the dedup; empty deps are intentional.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // Fire-once-per-mount — the ref guard is the dedup, so a changed dependency never fires again.
+  }, [eventSlug, eventType]);
 
   return null;
 };

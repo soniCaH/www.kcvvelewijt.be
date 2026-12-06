@@ -35,8 +35,7 @@ const stubFonts = (ready?: Promise<unknown>) => {
 };
 
 const unstubFonts = () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  delete (document as any).fonts;
+  Reflect.deleteProperty(document, "fonts");
 };
 
 /** Flush the microtask queue so a resolved `fonts.ready` promise chain

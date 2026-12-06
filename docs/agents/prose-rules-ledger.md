@@ -28,7 +28,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 <!-- prettier-ignore -->
 | #   | Rule | Source | State |
 | --- | ---- | ------ | ----- |
-| R01 | No `eslint-disable` comments; fix the site. | `docs/agents/ralph.md:124`, `apps/web/CLAUDE.md:139` | ticket: #3999 |
+| R01 | No `eslint-disable` comments; fix the site. | `docs/agents/ralph.md:124`, `apps/web/CLAUDE.md:143` | check: scripts/check-code-rules.test.mjs::no tracked source file holds an eslint-disable, eslint-enable, eslint or global directive |
 | R02 | A story uses no non-null assertion on a fixture lookup. | `apps/web/CLAUDE.md:42` | ticket: #4007 |
 | R03 | Branching on a discriminated union is exhaustive (the `switch` form). | `apps/web/CLAUDE.md:133` | cannot check: needs type-aware ESLint (`switch-exhaustiveness-check`) for 0 breaks in five workspaces, and #3941 ruled a forced `assertNever` is not required (#3946). |
 | R04 | The BFF secret is never read in a `"use client"` file. | `apps/api/CLAUDE.md:134` | check: kcvv/server-only-env |

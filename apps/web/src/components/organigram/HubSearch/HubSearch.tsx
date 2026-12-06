@@ -539,10 +539,12 @@ export const HubSearch = ({
         : `a:${result.path.id}`,
     )
     .join("|");
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync to async result recomposition (debounce/answer-lane settle) that no event handler observes
+  // Reset while rendering, not in an effect: the async recomposition has no event handler to hang it on.
+  const [navItemsKeySeen, setNavItemsKeySeen] = useState(navItemsKey);
+  if (navItemsKeySeen !== navItemsKey) {
+    setNavItemsKeySeen(navItemsKey);
     setSelectedIndex(-1);
-  }, [navItemsKey]);
+  }
 
   // Dismiss the dropdown on an outside click.
   useEffect(() => {

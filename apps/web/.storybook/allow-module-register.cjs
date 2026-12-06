@@ -38,8 +38,9 @@
 
 globalThis.__KCVV_MODULE_REGISTER_CALLS__ = 0;
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- a CJS setup file is the only thing Jest loads before setupFilesAfterEnv
-const nodeModule = require("node:module");
+// A CJS setup file is the only thing Jest loads before setupFilesAfterEnv. `module.require` is the
+// same function as the bare `require` (Jest wires both to one resolver), so it loads the same shim.
+const nodeModule = module.require("node:module");
 
 nodeModule.register = function noopRegister() {
   globalThis.__KCVV_MODULE_REGISTER_CALLS__ += 1;

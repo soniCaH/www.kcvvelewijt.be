@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   narrowParam,
   readParam,
@@ -59,26 +65,35 @@ export const useHistoryFilterParam = <T extends string>(
   options: UseHistoryFilterParamOptions<T>,
 ): [T, SetFilterParam<T>] => {
   const { fallback, route, hash, initial } = options;
-  const [value, setLocalValue] = useState<T>(() =>
-    narrowParam(initial ?? null, values, fallback),
-  );
+  const seed = narrowParam(initial ?? null, values, fallback);
+  const [value, setLocalValue] = useState<T>(seed);
 
-  // Deep-link restore on first mount: a one-time read of the URL (an
-  // external system). Only writes when the URL actually implies a
-  // facet different from the seeded one — re-seeding the same value this state
-  // already holds (`fallback`, or `initial`) would be a no-op React bails on
-  // anyway, but the guard also keeps this hook's own claim true: a visitor
-  // who did NOT arrive on a deep link costs nothing beyond the initial
-  // render (#2783 review finding 8).
-  useEffect(() => {
-    const fromUrl = narrowParam(readParam(name), values, fallback);
-    if (fromUrl !== value) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time URL deep-link seed, not a sync loop
-      setLocalValue(fromUrl);
-    }
-    // Run once on mount — the initial URL is the only deep-link source.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Deep-link restore on first mount: a read of the URL (an external system) that wins over the
+  // seeded value, taken only once the first commit is in. Not during render: on a client-side
+  // navigation Next moves the address bar in an insertion effect, so a render still sees the
+  // previous page's URL and would overwrite `initial` with the wrong facet. Not in an effect that
+  // sets state either (`react-hooks/set-state-in-effect`): the store opens when React subscribes
+  // after commit, and React then re-reads the snapshot and re-renders if the URL implies another
+  // facet than the seeded one. A visitor who did NOT arrive on a deep link reads the seed twice and
+  // costs nothing beyond the initial render (#2783 review finding 8).
+  const committedRef = useRef(false);
+  const urlValue = useSyncExternalStore(
+    (notify) => {
+      committedRef.current = true;
+      notify();
+      return () => {};
+    },
+    () =>
+      committedRef.current
+        ? narrowParam(readParam(name), values, fallback)
+        : seed,
+    () => seed,
+  );
+  const [seenUrlValue, setSeenUrlValue] = useState<T>(seed);
+  if (seenUrlValue !== urlValue) {
+    setSeenUrlValue(urlValue);
+    setLocalValue(urlValue);
+  }
 
   // Re-read the URL, WITHOUT writing it again, whenever it moves under us:
   // browser back/forward (`popstate`), and a Next `<Link>` to this same route

@@ -35,9 +35,8 @@ const makeVectorizeMock = (
   };
 };
 
-const runWithProviders = (
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  effect: Effect.Effect<any, any, any>,
+const runWithProviders = <A>(
+  effect: Effect.Effect<A, unknown, unknown>,
   cacheMock: KvCacheInterface = makeCacheMock(),
   vectorizeMock: VectorizeServiceInterface = makeVectorizeMock(),
   gateLayer: Layer.Layer<PsdGateService> = PsdGateTest,
@@ -48,8 +47,7 @@ const runWithProviders = (
       Effect.provide(Layer.succeed(VectorizeService, vectorizeMock)),
       Effect.provide(gateLayer),
       Effect.provide(testEnvLayer),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ) as Effect.Effect<any, never, never>,
+    ) as Effect.Effect<A, never, never>,
   );
 };
 

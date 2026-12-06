@@ -13,17 +13,18 @@ import { CookieConsentBanner } from "./CookieConsentBanner";
  */
 const stubCookieConsent = () => {
   if (typeof window !== "undefined") {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (window as any).CookieConsent = {
-      run: () => Promise.resolve(),
-      reset: () => {},
-      showPreferences: () => {},
-      acceptCategory: () => {},
-      getUserPreferences: () => ({
-        acceptedCategories: ["necessary"],
-        rejectedCategories: ["analytics"],
-      }),
-    };
+    Object.assign(window, {
+      CookieConsent: {
+        run: () => Promise.resolve(),
+        reset: () => {},
+        showPreferences: () => {},
+        acceptCategory: () => {},
+        getUserPreferences: () => ({
+          acceptedCategories: ["necessary"],
+          rejectedCategories: ["analytics"],
+        }),
+      },
+    });
   }
 };
 

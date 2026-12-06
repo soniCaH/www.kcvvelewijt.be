@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   useCallback,
   useEffect,
@@ -298,18 +299,23 @@ const UploadFigureContent = ({
       )}
     >
       {!isPlaying && posterUrl && (
-        // Plain `<img>` (not next/image) — `<Image fill>` requires a sized
-        // parent, but TapedFigure aspect="auto" leaves the container
-        // unconstrained on purpose. The poster's intrinsic dimensions size
-        // the frame to match the upcoming video's aspect.
+        // `<Image unoptimized>` at `width`/`height` 0 (next/image's recipe for an unknown size),
+        // not `fill`: `fill` requires a sized parent, but TapedFigure aspect="auto" leaves the
+        // container unconstrained on purpose. The poster's intrinsic dimensions size the frame
+        // to match the upcoming video's aspect; eager and unoptimized, as the plain `<img>`
+        // was (#1856).
         //
         // `pointer-events-none` keeps the poster non-interactive so that
         // the pill below is the only click target (per videoblock-locked
         // §"Visibility on first paint").
-        // eslint-disable-next-line @next/next/no-img-element -- intentional: next/image fill requires a sized parent, but aspect="auto" leaves the container intentionally unconstrained (#1856).
-        <img
+        <Image
           src={posterUrl}
           alt=""
+          width={0}
+          height={0}
+          sizes="100vw"
+          loading="eager"
+          unoptimized
           className="pointer-events-none block h-auto w-full"
           data-testid="video-block-poster"
         />

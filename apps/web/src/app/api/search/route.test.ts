@@ -14,8 +14,7 @@ import { GET, POST } from "./route";
 
 // Mock Next.js cache - pass through the function
 vi.mock("next/cache", () => ({
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  unstable_cache: <T extends (...args: any[]) => any>(fn: T) => fn,
+  unstable_cache: <T extends (...args: never[]) => unknown>(fn: T) => fn,
 }));
 
 // Hoist mock so it's available inside vi.mock factory

@@ -93,6 +93,9 @@ const DEFINE_SCHEMA = {
 // Twin of the other Sanity package's eslint.config.mjs (sanity-studio ↔ sanity-schemas) — change both.
 export default [
   ...studio,
+  // R01 (docs/agents/prose-rules-ledger.md): no `eslint-disable` or other inline directive; fix the
+  // site. ESLint only warns on a leftover one, so `scripts/check-code-rules.test.mjs` holds it red.
+  { linterOptions: { noInlineConfig: true } },
   {
     // ponytail: pinned instead of "detect" — eslint-plugin-react's version
     // sniffer calls the `context.getFilename()` API that ESLint 10 removed.

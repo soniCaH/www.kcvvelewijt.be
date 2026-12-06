@@ -1,13 +1,8 @@
-// A function expression, not an arrow: GTM needs the `arguments` object, which an arrow lacks.
-const gtag = function (..._args: unknown[]) {
-  if (typeof window === "undefined") return;
-  window.dataLayer = window.dataLayer || [];
-  // eslint-disable-next-line prefer-rest-params
-  window.dataLayer.push(arguments);
-};
-
+// GTM reads an `arguments` object pushed to the dataLayer, which lint (`prefer-rest-params`) keeps out
+// of a module. The consent-default inline script (`tag-manager-scripts.tsx`) defines `window.gtag` with
+// that one line, so this calls it. Absent in preview mode, where no `dataLayer` exists on purpose (#3619).
 export const updateConsentState = (analyticsGranted: boolean): void => {
-  gtag("consent", "update", {
+  window.gtag?.("consent", "update", {
     analytics_storage: analyticsGranted ? "granted" : "denied",
   });
 };

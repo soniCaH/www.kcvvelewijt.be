@@ -19,8 +19,10 @@ import {
   type EventJsonLdInput,
 } from "./jsonld";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON-LD tests assert on runtime shape, not compile-time types
-type AnyJsonLd = Record<string, any>;
+// JSON-LD tests assert on runtime shape, not compile-time types: any key reads as a nested node.
+interface AnyJsonLd {
+  [key: string]: AnyJsonLd;
+}
 
 describe("buildSportsClubJsonLd", () => {
   it("returns a valid SportsClub + Organization schema", () => {
@@ -143,7 +145,7 @@ describe("buildNewsArticleJsonLd", () => {
         image: "https://cdn.sanity.io/images/test/jan.webp",
         jobTitle: "Aanvaller",
       },
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
 
     expect(result.about).toBeDefined();
     expect(result.about["@type"]).toBe("Person");
@@ -156,7 +158,7 @@ describe("buildNewsArticleJsonLd", () => {
   });
 
   it("omits `about` when subject is not provided", () => {
-    const result = buildNewsArticleJsonLd(input) as AnyJsonLd;
+    const result = buildNewsArticleJsonLd(input) as unknown as AnyJsonLd;
     expect(result.about).toBeUndefined();
   });
 
@@ -168,7 +170,7 @@ describe("buildNewsArticleJsonLd", () => {
         jobTitle: "Jeugdcoördinator",
         image: "https://cdn.sanity.io/images/test/piet.webp",
       },
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
 
     expect(result.about["@type"]).toBe("Person");
     expect(result.about.name).toBe("Piet Pieters");
@@ -190,7 +192,7 @@ describe("buildNewsArticleJsonLd", () => {
     const result = buildNewsArticleJsonLd({
       ...input,
       sportsEvent: { relation: "about", data: SPORTS_EVENT_DATA },
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
 
     expect(result.about["@type"]).toBe("SportsEvent");
     expect(result.about.name).toBe("KCVV Elewijt vs Racing Mechelen");
@@ -208,7 +210,7 @@ describe("buildNewsArticleJsonLd", () => {
         relation: "mentions",
         data: { ...SPORTS_EVENT_DATA, status: "scheduled" },
       },
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
 
     expect(result.mentions["@type"]).toBe("SportsEvent");
     expect(result.mentions.eventStatus).toBe(
@@ -371,7 +373,7 @@ describe("buildPersonJsonLd", () => {
   };
 
   it("returns a valid Person schema", () => {
-    const result = buildPersonJsonLd(playerInput) as AnyJsonLd;
+    const result = buildPersonJsonLd(playerInput) as unknown as AnyJsonLd;
 
     expect(result["@context"]).toBe("https://schema.org");
     expect(result["@type"]).toBe("Person");
@@ -382,7 +384,7 @@ describe("buildPersonJsonLd", () => {
   });
 
   it("includes affiliation as Organization stub", () => {
-    const result = buildPersonJsonLd(playerInput) as AnyJsonLd;
+    const result = buildPersonJsonLd(playerInput) as unknown as AnyJsonLd;
 
     expect(result.affiliation["@type"]).toBe("Organization");
     expect(result.affiliation.name).toBe("KCVV Elewijt");
@@ -393,7 +395,7 @@ describe("buildPersonJsonLd", () => {
       name: "Piet Pieters",
       url: "https://www.kcvvelewijt.be/staf/456",
     };
-    const result = buildPersonJsonLd(minimal) as AnyJsonLd;
+    const result = buildPersonJsonLd(minimal) as unknown as AnyJsonLd;
 
     expect(result.name).toBe("Piet Pieters");
     expect(result.image).toBeUndefined();
@@ -408,7 +410,7 @@ describe("buildSportsTeamJsonLd", () => {
   };
 
   it("returns a valid SportsTeam schema", () => {
-    const result = buildSportsTeamJsonLd(teamInput) as AnyJsonLd;
+    const result = buildSportsTeamJsonLd(teamInput) as unknown as AnyJsonLd;
 
     expect(result["@context"]).toBe("https://schema.org");
     expect(result["@type"]).toBe("SportsTeam");
@@ -418,7 +420,7 @@ describe("buildSportsTeamJsonLd", () => {
   });
 
   it("includes memberOf as Organization stub", () => {
-    const result = buildSportsTeamJsonLd(teamInput) as AnyJsonLd;
+    const result = buildSportsTeamJsonLd(teamInput) as unknown as AnyJsonLd;
 
     expect(result.memberOf["@type"]).toBe("Organization");
     expect(result.memberOf.name).toBe("KCVV Elewijt");
@@ -436,7 +438,7 @@ describe("buildSportsEventJsonLd", () => {
   };
 
   it("returns a valid SportsEvent schema", () => {
-    const result = buildSportsEventJsonLd(matchInput) as AnyJsonLd;
+    const result = buildSportsEventJsonLd(matchInput) as unknown as AnyJsonLd;
 
     expect(result["@context"]).toBe("https://schema.org");
     expect(result["@type"]).toBe("SportsEvent");
@@ -472,14 +474,14 @@ describe("buildSportsEventJsonLd", () => {
       const result = buildSportsEventJsonLd({
         ...matchInput,
         kickoff,
-      }) as AnyJsonLd;
+      }) as unknown as AnyJsonLd;
       expect(result.startDate).toBe(expected);
       expect(result.startDate).not.toMatch(/Z$/);
     },
   );
 
   it("includes homeTeam and awayTeam as SportsTeam stubs", () => {
-    const result = buildSportsEventJsonLd(matchInput) as AnyJsonLd;
+    const result = buildSportsEventJsonLd(matchInput) as unknown as AnyJsonLd;
 
     expect(result.homeTeam["@type"]).toBe("SportsTeam");
     expect(result.homeTeam.name).toBe("KCVV Elewijt");
@@ -491,7 +493,7 @@ describe("buildSportsEventJsonLd", () => {
     const result = buildSportsEventJsonLd({
       ...matchInput,
       status: "scheduled",
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
     expect(result.eventStatus).toBe("https://schema.org/EventScheduled");
   });
 
@@ -499,13 +501,13 @@ describe("buildSportsEventJsonLd", () => {
     const finished = buildSportsEventJsonLd({
       ...matchInput,
       status: "finished",
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
     expect(finished.eventStatus).toBe("https://schema.org/EventScheduled");
 
     const forfeited = buildSportsEventJsonLd({
       ...matchInput,
       status: "forfeited",
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
     expect(forfeited.eventStatus).toBe("https://schema.org/EventScheduled");
   });
 
@@ -513,13 +515,13 @@ describe("buildSportsEventJsonLd", () => {
     const postponed = buildSportsEventJsonLd({
       ...matchInput,
       status: "postponed",
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
     expect(postponed.eventStatus).toBe("https://schema.org/EventPostponed");
 
     const stopped = buildSportsEventJsonLd({
       ...matchInput,
       status: "stopped",
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
     expect(stopped.eventStatus).toBe("https://schema.org/EventPostponed");
   });
 
@@ -527,7 +529,7 @@ describe("buildSportsEventJsonLd", () => {
     const result = buildSportsEventJsonLd({
       ...matchInput,
       venue: "Driesstraat 39, Elewijt",
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
 
     expect(result.location["@type"]).toBe("Place");
     expect(result.location.name).toBe("Driesstraat 39, Elewijt");
@@ -538,7 +540,7 @@ describe("buildSportsEventJsonLd", () => {
       const result = buildSportsEventJsonLd({
         ...matchInput,
         venue: "Sportpark Elewijt, Driesstraat 32, 1982 Elewijt",
-      }) as AnyJsonLd;
+      }) as unknown as AnyJsonLd;
 
       expect(result.location).toEqual({
         "@type": "Place",
@@ -559,7 +561,7 @@ describe("buildSportsEventJsonLd", () => {
         ...matchInput,
         homeTeamName: "FC Opponent",
         awayTeamName: "KCVV Elewijt",
-      }) as AnyJsonLd;
+      }) as unknown as AnyJsonLd;
 
       expect(result.location).toEqual({
         "@type": "Place",
@@ -574,7 +576,7 @@ describe("buildSportsEventJsonLd", () => {
       const result = buildSportsEventJsonLd({
         ...matchInput,
         venue: "Sportpark Elewijt",
-      }) as AnyJsonLd;
+      }) as unknown as AnyJsonLd;
 
       expect(result.organizer).toEqual({
         "@type": "SportsOrganization",
@@ -588,7 +590,7 @@ describe("buildSportsEventJsonLd", () => {
         ...matchInput,
         homeTeamName: "FC Opponent",
         awayTeamName: "KCVV Elewijt",
-      }) as AnyJsonLd;
+      }) as unknown as AnyJsonLd;
 
       expect(result.organizer).toEqual({
         "@type": "SportsOrganization",
@@ -598,7 +600,7 @@ describe("buildSportsEventJsonLd", () => {
   });
 
   it("performer lists both teams as the homeTeam / awayTeam objects", () => {
-    const result = buildSportsEventJsonLd(matchInput) as AnyJsonLd;
+    const result = buildSportsEventJsonLd(matchInput) as unknown as AnyJsonLd;
 
     expect(result.performer).toEqual([result.homeTeam, result.awayTeam]);
   });
@@ -609,7 +611,7 @@ describe("buildSportsEventJsonLd", () => {
         ...matchInput,
         homeTeamLogo: "https://cdn.example/home.png",
         awayTeamLogo: "https://cdn.example/away.png",
-      }) as AnyJsonLd;
+      }) as unknown as AnyJsonLd;
 
       expect(result.image).toEqual([
         "https://cdn.example/home.png",
@@ -621,13 +623,13 @@ describe("buildSportsEventJsonLd", () => {
       const result = buildSportsEventJsonLd({
         ...matchInput,
         awayTeamLogo: "https://cdn.example/away.png",
-      }) as AnyJsonLd;
+      }) as unknown as AnyJsonLd;
 
       expect(result.image).toEqual(["https://cdn.example/away.png"]);
     });
 
     it("falls back to the club logo when neither team has one", () => {
-      const result = buildSportsEventJsonLd(matchInput) as AnyJsonLd;
+      const result = buildSportsEventJsonLd(matchInput) as unknown as AnyJsonLd;
 
       expect(result.image).toEqual(["https://www.kcvvelewijt.be/icon.png"]);
     });
@@ -639,7 +641,7 @@ describe("buildSportsEventJsonLd", () => {
         ...matchInput,
         kickoff: new Date(Date.UTC(2026, 9, 25, 15, 0)),
         competition: "3e Provinciale B",
-      }) as AnyJsonLd;
+      }) as unknown as AnyJsonLd;
 
       expect(result.description).toBe(
         "KCVV Elewijt tegen FC Opponent op zondag 25 oktober 2026 (3e Provinciale B).",
@@ -650,7 +652,7 @@ describe("buildSportsEventJsonLd", () => {
       const result = buildSportsEventJsonLd({
         ...matchInput,
         kickoff: new Date(Date.UTC(2026, 9, 25, 15, 0)),
-      }) as AnyJsonLd;
+      }) as unknown as AnyJsonLd;
 
       expect(result.description).toBe(
         "KCVV Elewijt tegen FC Opponent op zondag 25 oktober 2026.",
@@ -662,7 +664,7 @@ describe("buildSportsEventJsonLd", () => {
     const result = buildSportsEventJsonLd({
       ...matchInput,
       venue: "Sportpark Elewijt",
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
 
     expect(result).not.toHaveProperty("offers");
   });
@@ -726,7 +728,7 @@ describe("buildEventJsonLd", () => {
   };
 
   it("returns a valid Event schema", () => {
-    const result = buildEventJsonLd(base) as AnyJsonLd;
+    const result = buildEventJsonLd(base) as unknown as AnyJsonLd;
 
     expect(result["@context"]).toBe("https://schema.org");
     expect(result["@type"]).toBe("Event");
@@ -738,7 +740,7 @@ describe("buildEventJsonLd", () => {
   });
 
   it("omits endDate / image when not provided", () => {
-    const result = buildEventJsonLd(base) as AnyJsonLd;
+    const result = buildEventJsonLd(base) as unknown as AnyJsonLd;
     expect(result.endDate).toBeUndefined();
     expect(result.image).toBeUndefined();
   });
@@ -747,7 +749,7 @@ describe("buildEventJsonLd", () => {
     const result = buildEventJsonLd({
       ...base,
       endDate: "2026-04-29",
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
     expect(result.endDate).toBe("2026-04-29");
   });
 
@@ -756,7 +758,7 @@ describe("buildEventJsonLd", () => {
       ...base,
       location: "Sportpark Elewijt",
       address: "Driesstraat 39, 1982 Elewijt",
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
 
     expect(result.location["@type"]).toBe("Place");
     expect(result.location.name).toBe("Sportpark Elewijt");
@@ -770,7 +772,7 @@ describe("buildEventJsonLd", () => {
     const result = buildEventJsonLd({
       ...base,
       location: "Kantine KCVV",
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
 
     expect(result.location["@type"]).toBe("Place");
     expect(result.location.name).toBe("Kantine KCVV");
@@ -778,7 +780,7 @@ describe("buildEventJsonLd", () => {
   });
 
   it("defaults eventStatus to EventScheduled", () => {
-    const result = buildEventJsonLd(base) as AnyJsonLd;
+    const result = buildEventJsonLd(base) as unknown as AnyJsonLd;
     expect(result.eventStatus).toBe("https://schema.org/EventScheduled");
   });
 
@@ -786,12 +788,12 @@ describe("buildEventJsonLd", () => {
     const result = buildEventJsonLd({
       ...base,
       image: "https://cdn.sanity.io/images/test/event.webp",
-    }) as AnyJsonLd;
+    }) as unknown as AnyJsonLd;
     expect(result.image).toBe("https://cdn.sanity.io/images/test/event.webp");
   });
 
   it("includes organizer as KCVV Elewijt Organization", () => {
-    const result = buildEventJsonLd(base) as AnyJsonLd;
+    const result = buildEventJsonLd(base) as unknown as AnyJsonLd;
     expect(result.organizer["@type"]).toBe("Organization");
     expect(result.organizer.name).toBe("KCVV Elewijt");
   });
