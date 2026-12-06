@@ -34,7 +34,7 @@ overrides:
   # These pins cross majors their parents declare (glob 10/13 -> 14, minimatch 10 -> 11, uuid 8 -> 11, katex 0.16 -> 0.18); they stay
   # while the parents ask for the old ranges. katex 0.18.11 is deprecated on npm, so 0.18.10 is the newest usable 0.18.x.
   "glob@>=9 <14.0.2": "14.0.6"
-  "minimatch@>=7 <11.0.9": "11.0.9"
+  "minimatch@>=7 <11.0.9": "11.0.10"
 # #3975 (2026-12-04): `@storybook/test-runner` 0.26.1 (the latest; it runs the VR layer) declares
 # `storybook ^10.6.0-0` as its peer and no release names 11 yet. Remove this rule once a test-runner
 # release ships an 11 range.
@@ -123,3 +123,5 @@ minimumReleaseAgeExclude:
   - "eslint-plugin-storybook@11.0.2"
   - "storybook@11.0.2"
   - "vite-plugin-storybook-nextjs@11.0.2"
+  # Renovate security update: minimatch@11.0.10
+  - minimatch@11.0.10
