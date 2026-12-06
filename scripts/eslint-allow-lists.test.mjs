@@ -184,6 +184,35 @@ describe("a path added to an allow list is red, a path removed is green", () => 
     );
   });
 
+  it("the first path of a rule the config names and a package sets is red, a rule only a package sets is not pinned", () => {
+    const external = [
+      { files: ["src/**"], rules: { "no-unused-vars": "error" } },
+    ];
+    const named = `rules: { "no-unused-vars": "error" }`;
+    const pin = (config, source) =>
+      JSON.stringify(allowListsOf("w", config, source));
+    const run = (baseConfig, headConfig, source) =>
+      gains({
+        format: "eslint-allow-list",
+        baseText: pin(baseConfig, source),
+        headText: pin(headConfig, source),
+        baseGroups: {},
+        headGroups: {},
+      });
+    const withPath = [
+      {
+        files: ["src/**"],
+        ignores: ["src/x.ts"],
+        rules: { "no-unused-vars": "error" },
+      },
+    ];
+    assert.deepEqual(run(external, withPath, named), [
+      "[w: no-unused-vars] src/x.ts",
+    ]);
+    assert.deepEqual(run(external, external, named), []);
+    assert.deepEqual(allowListsOf("w", external, ""), {});
+  });
+
   it("a rule the base did not have may start its list, split from a block or not", () => {
     assert.deepEqual(
       ratchet(base, [...base, block(["kcvv/new"], ["seed.ts"])]),
