@@ -267,10 +267,20 @@ export const useScrollHint = <T extends HTMLElement = HTMLElement>(
   // Extra, caller-declared re-measure triggers — e.g. a zoom control whose
   // CSS transform a ResizeObserver cannot see (part 6).
 
+  // The caller's list has a length of its own, so it cannot be a dependency array: compare it to the
+  // list of the last render, element by element, and re-measure on mount and on a difference.
+  const lastRemeasureOnRef = useRef<React.DependencyList | null>(null);
   useEffect(() => {
+    const last = lastRemeasureOnRef.current;
+    lastRemeasureOnRef.current = remeasureOn;
+    if (
+      last &&
+      last.length === remeasureOn.length &&
+      last.every((value, i) => Object.is(value, remeasureOn[i]))
+    )
+      return;
     remeasure();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, remeasureOn);
+  });
 
   const resolveAmount = useCallback(
     (el: T) =>

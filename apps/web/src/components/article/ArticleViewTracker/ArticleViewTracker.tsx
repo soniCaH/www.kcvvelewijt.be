@@ -49,11 +49,16 @@ export const ArticleViewTracker = ({
       subjectKind,
       subjectCount,
     });
-    // Fire-once-per-mount semantics — the ref guard is the dedup. An
-    // explicit empty deps array communicates that to readers and satisfies
-    // the linter (React Hook has missing deps is expected here).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // Fire-once-per-mount semantics — the ref guard is the dedup, so a changed
+    // dependency never fires a second event.
+  }, [
+    trackArticleView,
+    articleType,
+    articleId,
+    hasSubject,
+    subjectKind,
+    subjectCount,
+  ]);
 
   return null;
 };

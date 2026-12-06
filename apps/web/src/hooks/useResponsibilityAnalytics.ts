@@ -131,8 +131,8 @@ export const useResponsibilityAnalytics = () => {
         });
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- cleanup-only effect, refs are stable
-  }, []);
+    // `clearDwellTimers` has no dependencies, so it never changes and this cleanup runs on unmount only.
+  }, [clearDwellTimers]);
 
   return {
     trackRoleSelected,

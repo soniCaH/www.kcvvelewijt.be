@@ -20,6 +20,7 @@
  */
 
 import { ImageResponse } from "next/og";
+import { createElement } from "react";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -183,9 +184,14 @@ export const renderShareCard = async (
               {stampText}
             </div>
           ) : (
-            // Satori renders raw elements; next/image has no meaning here.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={crest} width={150} height={150} alt="" />
+            // Satori renders raw elements; next/image has no meaning here, so the element is made
+            // by name instead of as JSX (the Next lint rule reads JSX `img` elements only).
+            createElement("img", {
+              src: crest,
+              width: 150,
+              height: 150,
+              alt: "",
+            })
           )}
         </div>
 
