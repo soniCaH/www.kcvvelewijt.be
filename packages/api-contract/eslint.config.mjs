@@ -3,7 +3,6 @@ import { builtinRules } from "eslint/use-at-your-own-risk";
 import {
   EFFECT_NOT_SOURCE,
   EFFECT_PLUGIN_RULES,
-  NO_SCHEMA_UNKNOWN,
   SCHEMA_IMPORT_ALIAS,
   effectRulesConfig,
   rule,
@@ -38,8 +37,17 @@ const JS_EXTENSION_SELECTORS = [
 // `S.TaggedError`. A bare `{ status }` type-checks and is inert: every error answers the default 500.
 const BARE_STATUS_SELECTORS = [
   rule(
-    "CallExpression[callee.type='CallExpression'][callee.callee.property.name=/TaggedError/] > ObjectExpression:nth-child(3) > Property[key.name='status']",
+    "CallExpression[callee.type='CallExpression'][callee.callee.property.name=/TaggedError/] > ObjectExpression:nth-child(3) > Property:matches([key.name='status'], [key.value='status'])",
     "An HTTP error's status is `{ httpApiStatus: <code> }`, never a bare `{ status }`: Effect 4 ignores it and the class answers 500 (packages/api-contract/CLAUDE.md). Rule: #3977, ledger row R19.",
+  ),
+];
+
+// R17 (packages/api-contract/CLAUDE.md): no `S.Unknown` at all. The `S.Array(S.Unknown)` wrapper of resilient
+// per-item decoding is a use of `apps/api`'s PSD schemas only, which is why the shared selector is not used here.
+const NO_SCHEMA_UNKNOWN_SELECTORS = [
+  rule(
+    "MemberExpression[object.name='S'][property.name='Unknown']",
+    "No `S.Unknown` in the contract: every field is typed. The `S.Array(S.Unknown)` wrapper belongs to the PSD schemas of apps/api only (packages/api-contract/CLAUDE.md). Rule: #3977, ledger row R17.",
   ),
 ];
 
@@ -107,7 +115,7 @@ export default tseslint.config(
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/schema-import-alias": ["error", ...SCHEMA_IMPORT_ALIAS],
-      "kcvv/no-schema-unknown": ["error", ...NO_SCHEMA_UNKNOWN],
+      "kcvv/no-schema-unknown": ["error", ...NO_SCHEMA_UNKNOWN_SELECTORS],
       "kcvv/no-js-extension-import": ["error", ...JS_EXTENSION_SELECTORS],
       "kcvv/no-bare-status-third-arg": ["error", ...BARE_STATUS_SELECTORS],
     },

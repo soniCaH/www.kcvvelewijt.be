@@ -56,9 +56,10 @@ const cases: RuleCase[] = [
       "export const A = S.Unknown;",
       "export const A = S.Struct({ extra: S.Unknown });",
       "export const A = S.Record(S.String, S.Unknown);",
+      // the contract has no wrapper exception: that one is for the PSD schemas of apps/api
+      "export const A = S.Array(S.Unknown);",
     ],
     allowed: [
-      "export const A = S.Array(S.Unknown);",
       "export const A = S.Struct({ name: S.String });",
     ],
     outOfScope: [TEST_FILE],
@@ -85,11 +86,13 @@ const cases: RuleCase[] = [
     violations: [
       'export class E extends S.TaggedError<E>()("E", { error: S.String }, { status: 404 }) {}',
       'export class E extends Schema.TaggedError<E>()("E", { error: Schema.String }, { status: 503 }) {}',
+      'export class E extends S.TaggedError<E>()("E", { error: S.String }, { "status": 404 }) {}',
     ],
     allowed: [
       'export class E extends S.TaggedError<E>()("E", { error: S.String }, { httpApiStatus: 404 }) {}',
       'export class E extends S.TaggedError<E>()("E", { status: S.String }, { httpApiStatus: 404 }) {}',
       'export class E extends S.TaggedError<E>()("E", { error: S.String }) {}',
+      'export class E extends S.TaggedError<E>()("E", { "status": S.String }, { httpApiStatus: 404 }) {}',
       "export const a = { status: 404 };",
     ],
     outOfScope: [TEST_FILE],
