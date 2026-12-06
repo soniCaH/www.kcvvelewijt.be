@@ -21,6 +21,7 @@ const kcvvPlugin = {
     ...EFFECT_PLUGIN_RULES,
     "no-js-extension-import": builtinRules.get("no-restricted-syntax"),
     "no-bare-status-third-arg": builtinRules.get("no-restricted-syntax"),
+    "no-schema-class": builtinRules.get("no-restricted-syntax"),
     "http-api-group-in-api-folder": builtinRules.get("no-restricted-syntax"),
   },
 };
@@ -39,6 +40,16 @@ const BARE_STATUS_SELECTORS = [
   rule(
     "CallExpression[callee.type='CallExpression'][callee.callee.property.name=/TaggedError/] > ObjectExpression:nth-child(3) > Property:matches([key.name='status'], [key.value='status'])",
     "An HTTP error's status is `{ httpApiStatus: <code> }`, never a bare `{ status }`: Effect 4 ignores it and the class answers 500 (packages/api-contract/CLAUDE.md). Rule: #3977, ledger row R19.",
+  ),
+];
+
+// R227 (docs/adr/0001-the-api-contract-is-plain-structs.md): a contract shape is `S.Struct` plus a type of the same
+// name. An `S.Class` schema accepts only an instance, so a handler that answers with a plain object gets an HTTP 500
+// from the server's encoder. `S.TaggedError` stays: errors are classes by design.
+const NO_SCHEMA_CLASS_SELECTORS = [
+  rule(
+    ":matches(ClassDeclaration, ClassExpression) > CallExpression.superClass > CallExpression.callee > MemberExpression.callee[object.name=/^(S|Schema)$/][property.name=/^(Class|TaggedClass)$/]",
+    "A contract shape is `export const X = S.Struct({ ... }); export type X = typeof X.Type;`, never `S.Class`: a class schema accepts only an instance, and a plain answer is an HTTP 500 on a cold cache (docs/adr/0001-the-api-contract-is-plain-structs.md). Rule: #3978, ledger row R227.",
   ),
 ];
 
@@ -118,6 +129,7 @@ export default tseslint.config(
       "kcvv/no-schema-unknown": ["error", ...NO_SCHEMA_UNKNOWN_SELECTORS],
       "kcvv/no-js-extension-import": ["error", ...JS_EXTENSION_SELECTORS],
       "kcvv/no-bare-status-third-arg": ["error", ...BARE_STATUS_SELECTORS],
+      "kcvv/no-schema-class": ["error", ...NO_SCHEMA_CLASS_SELECTORS],
     },
   },
   {
