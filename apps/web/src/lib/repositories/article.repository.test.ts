@@ -25,10 +25,8 @@ import {
   type ArticleRepositoryInterface,
 } from "./article.repository";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mockFetch = sanityClient.fetch as any as ReturnType<typeof vi.fn>;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mockPreviewFetch = sanityPreviewClient.fetch as any as ReturnType<
+const mockFetch = sanityClient.fetch as unknown as ReturnType<typeof vi.fn>;
+const mockPreviewFetch = sanityPreviewClient.fetch as unknown as ReturnType<
   typeof vi.fn
 >;
 

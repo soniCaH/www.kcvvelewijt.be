@@ -28,10 +28,8 @@ const mockScrollDimensions = (scrollWidth: number, clientWidth: number) => {
 describe("ScrollOverlay", () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    delete (HTMLElement.prototype as any).scrollWidth;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    delete (HTMLElement.prototype as any).clientWidth;
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollWidth");
+    Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
   });
 
   it("renders children inside the track", () => {

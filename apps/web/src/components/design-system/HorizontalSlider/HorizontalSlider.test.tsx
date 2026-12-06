@@ -41,8 +41,7 @@ const mockScrollDimensions = (scrollWidth = 1000, clientWidth = 500) => {
         originalScrollWidth,
       );
     } else {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      delete (HTMLElement.prototype as any).scrollWidth;
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollWidth");
     }
 
     if (originalClientWidth) {
@@ -52,8 +51,7 @@ const mockScrollDimensions = (scrollWidth = 1000, clientWidth = 500) => {
         originalClientWidth,
       );
     } else {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      delete (HTMLElement.prototype as any).clientWidth;
+      Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
     }
 
     vi.restoreAllMocks();

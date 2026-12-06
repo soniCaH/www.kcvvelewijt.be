@@ -117,8 +117,7 @@ describe("PosterPrintScale", () => {
 
       expect(readScale()).toBeCloseTo(BLOCK_HEIGHT_PX / 1800, 4);
     } finally {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      delete (document as any).fonts;
+      Reflect.deleteProperty(document, "fonts");
     }
   });
 

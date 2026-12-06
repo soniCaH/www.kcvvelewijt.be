@@ -17,10 +17,11 @@ import type { Match } from "@kcvv/api-contract";
 import type { EventListItemVM } from "@/lib/repositories/event.repository";
 import type { TeamNavVM } from "@/lib/repositories/team.repository";
 
+type CachedFn = () => Promise<unknown>;
+
 interface UnstableCacheCall {
   keyParts: string[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  fn: (...args: any[]) => any;
+  fn: CachedFn;
 }
 
 const {
@@ -42,11 +43,7 @@ const {
 vi.mock("next/headers", () => ({ draftMode: () => draftModeMock() }));
 
 vi.mock("next/cache", () => ({
-  unstable_cache: (
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    fn: (...args: any[]) => any,
-    keyParts: string[],
-  ) => {
+  unstable_cache: (fn: CachedFn, keyParts: string[]) => {
     unstableCacheCalls.push({ keyParts, fn });
     return fn;
   },

@@ -87,8 +87,7 @@ const mockScrollDimensions = (scrollWidth: number, clientWidth: number) => {
         originalScrollWidth,
       );
     } else {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      delete (HTMLElement.prototype as any).scrollWidth;
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollWidth");
     }
     if (originalClientWidth) {
       Object.defineProperty(
@@ -97,8 +96,7 @@ const mockScrollDimensions = (scrollWidth: number, clientWidth: number) => {
         originalClientWidth,
       );
     } else {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      delete (HTMLElement.prototype as any).clientWidth;
+      Reflect.deleteProperty(HTMLElement.prototype, "clientWidth");
     }
   };
 };
