@@ -59,6 +59,16 @@ const entriesOf = {
 };
 export const FORMATS = Object.keys(entriesOf);
 
+// A format whose file names its own groups: every key of the file is a group of kind `allow`. The merge-base
+// file says which groups existed, so only a group the merge-base file lacks may be seeded, and nothing has to
+// be declared in `scripts/ratchet-lists.json` for it.
+const groupsOf = {
+  "eslint-allow-list": (text) =>
+    Object.fromEntries(
+      Object.keys(JSON.parse(text)).map((group) => [group, "allow"]),
+    ),
+};
+
 const git = (cwd, ...args) =>
   execFileSync("git", args, {
     cwd,
@@ -178,9 +188,13 @@ export const gains = ({
   format,
   headText,
   baseText,
-  headGroups,
-  baseGroups,
+  headGroups: declaredHead,
+  baseGroups: declaredBase,
 }) => {
+  const groupsFrom = (text, declared) =>
+    format in groupsOf && text !== null ? groupsOf[format](text) : declared;
+  const headGroups = groupsFrom(headText, declaredHead);
+  const baseGroups = groupsFrom(baseText, declaredBase);
   const head = entriesOf[format](headText);
   const base = tally(baseText === null ? [] : entriesOf[format](baseText));
   const errors = [];

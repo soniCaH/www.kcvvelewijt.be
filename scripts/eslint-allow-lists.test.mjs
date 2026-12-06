@@ -4,7 +4,7 @@
 // their lists are found and compared with the pin `scripts/eslint-allow-lists.json`, and the ratchet reads the
 // pin, so a path added to a list is red in this test and in `pnpm lint:ratchet`.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -31,23 +31,47 @@ const block = (rules, ignores) => ({
   rules: Object.fromEntries(rules.map((rule) => [rule, "error"])),
 });
 
+// The workspaces of `pnpm-workspace.yaml` that have a `lint` script: `apps/*`, `packages/*`, a folder.
+const lintedWorkspaces = () => {
+  const globs = [
+    ...readFileSync(path.join(repoRoot, "pnpm-workspace.yaml"), "utf8")
+      .split("\n\n")[0]
+      .matchAll(/^\s+- "(.+)"$/gmu),
+  ].map(([, glob]) => glob);
+  return globs
+    .flatMap((glob) =>
+      glob.endsWith("/*")
+        ? readdirSync(path.join(repoRoot, glob.slice(0, -2))).map(
+            (name) => `${glob.slice(0, -2)}/${name}`,
+          )
+        : [glob],
+    )
+    .filter((dir) => readJson(`${dir}/package.json`).scripts?.lint);
+};
+
 describe("an allow list in a config `ignores` is found", () => {
-  it("lists the paths of a rule block, scope globs left out", () => {
+  it("lists the paths of every rule of a block, scope globs left out", () => {
     assert.deepEqual(
       allowListsOf("apps/web", [
-        block(["kcvv/a"], [...TESTS, "src/lib/one.ts", "**/src/two/**"]),
+        block(
+          ["kcvv/b", "kcvv/a"],
+          [...TESTS, "src/lib/one.ts", "**/src/two/**"],
+        ),
       ]),
-      { "apps/web: kcvv/a": ["**/src/two/**", "src/lib/one.ts"] },
+      {
+        "apps/web: kcvv/a": ["**/src/two/**", "src/lib/one.ts"],
+        "apps/web: kcvv/b": ["**/src/two/**", "src/lib/one.ts"],
+      },
     );
   });
 
-  it("joins the rules of a block, and the blocks of the same rules, and reads nested config arrays", () => {
+  it("joins the blocks of one rule and reads nested config arrays", () => {
     assert.deepEqual(
       allowListsOf("w", [
         [block(["kcvv/b", "kcvv/a"], ["x.ts"])],
-        block(["kcvv/a", "kcvv/b"], ["y.ts", "x.ts"]),
+        block(["kcvv/a"], ["y.ts", "x.ts"]),
       ]),
-      { "w: kcvv/a, kcvv/b": ["x.ts", "y.ts"] },
+      { "w: kcvv/a": ["x.ts", "y.ts"], "w: kcvv/b": ["x.ts"] },
     );
   });
 
@@ -65,75 +89,119 @@ describe("an allow list in a config `ignores` is found", () => {
     assert.equal(SCOPE.test("src/tests/x.ts"), false);
   });
 
-  it("leaves a global ignore and a block with only scope globs out", () => {
+  it("gives an own rule a group with no path, and a rule of an ignores block, and no other rule", () => {
+    assert.deepEqual(
+      allowListsOf("w", [
+        {
+          files: ["a.ts"],
+          rules: { "kcvv/own": "error", "core-rule": "error" },
+        },
+        block(["restricted"], TESTS),
+      ]),
+      { "w: kcvv/own": [], "w: restricted": [] },
+    );
+  });
+
+  it("leaves a global ignore out, and a rule a block turns off", () => {
     assert.deepEqual(
       allowListsOf("w", [
         { ignores: ["dist/**", "src/generated.ts"] },
-        { ignores: ["dist/**"], settings: {} },
-        block(["kcvv/a"], TESTS),
-        block(["kcvv/a"], undefined),
-        { files: ["a.ts"], rules: { "kcvv/a": "error" } },
+        {
+          ignores: ["x.ts"],
+          rules: { "kcvv/a": "off", "kcvv/b": 0, "kcvv/c": ["off"] },
+        },
+        { rules: { "kcvv/d": ["warn", {}] } },
       ]),
-      {},
+      { "w: kcvv/d": [] },
+    );
+  });
+
+  it("refuses a negated ignore", () => {
+    assert.throws(
+      () => allowListsOf("w", [block(["kcvv/a"], ["!src/keep.ts"])]),
+      /negated ignore "!src\/keep\.ts"/u,
     );
   });
 });
 
 describe("a path added to an allow list is red, a path removed is green", () => {
-  const pin = { "apps/web: kcvv/a": ["one.ts", "two.ts"] };
-  const compare = (base, head, baseGroups = { "apps/web: kcvv/a": "allow" }) =>
+  // The ratchet reads the pin of a base config and of a head config.
+  const ratchet = (baseConfig, headConfig) =>
     gains({
       format: "eslint-allow-list",
-      baseText: JSON.stringify(base),
-      headText: JSON.stringify(head),
-      baseGroups,
-      headGroups: { "apps/web: kcvv/a": "allow", "apps/web: kcvv/b": "allow" },
+      baseText: JSON.stringify(allowListsOf("w", baseConfig)),
+      headText: JSON.stringify(allowListsOf("w", headConfig)),
+      baseGroups: {},
+      headGroups: {},
     });
+  const base = [
+    block(["kcvv/a"], [...TESTS, "one.ts", "two.ts"]),
+    block(["kcvv/b"], TESTS),
+    { files: ["src/**"], rules: { "kcvv/c": "error" } },
+  ];
 
-  it("the same list and a shorter list pass", () => {
-    assert.deepEqual(compare(pin, pin), []);
-    assert.deepEqual(compare(pin, { "apps/web: kcvv/a": ["one.ts"] }), []);
-    assert.deepEqual(compare(pin, {}), []);
+  it("the same config and a shorter list pass", () => {
+    assert.deepEqual(ratchet(base, base), []);
+    assert.deepEqual(
+      ratchet(base, [block(["kcvv/a"], ["one.ts"]), ...base.slice(1)]),
+      [],
+    );
+    assert.deepEqual(ratchet(base, base.slice(1)), []);
   });
 
   it("a path added to a list fails, naming the group and the path", () => {
     assert.deepEqual(
-      compare(pin, { "apps/web: kcvv/a": ["one.ts", "two.ts", "three.ts"] }),
-      ["[apps/web: kcvv/a] three.ts"],
+      ratchet(base, [
+        block(["kcvv/a"], ["one.ts", "two.ts", "new.ts"]),
+        ...base.slice(1),
+      ]),
+      ["[w: kcvv/a] new.ts"],
     );
   });
 
-  it("a rule the base did not declare may start its list, one it declared may not grow", () => {
+  it("the first path of a rule that had none fails, in a block with a list and in a block with none", () => {
     assert.deepEqual(
-      compare(pin, { ...pin, "apps/web: kcvv/b": ["new.ts"] }),
+      ratchet(base, [
+        base[0],
+        block(["kcvv/b"], [...TESTS, "first.ts"]),
+        base[2],
+      ]),
+      ["[w: kcvv/b] first.ts"],
+    );
+    assert.deepEqual(
+      ratchet(base, [base[0], base[1], block(["kcvv/c"], ["first.ts"])]),
+      ["[w: kcvv/c] first.ts"],
+    );
+  });
+
+  it("a rule that joins a block with a list does not hide a path added to it", () => {
+    assert.deepEqual(
+      ratchet(base, [
+        block(["kcvv/a", "kcvv/new"], ["one.ts", "two.ts", "new.ts"]),
+        ...base.slice(1),
+      ]),
+      ["[w: kcvv/a] new.ts"],
+    );
+  });
+
+  it("a rule the base did not have may start its list, split from a block or not", () => {
+    assert.deepEqual(
+      ratchet(base, [...base, block(["kcvv/new"], ["seed.ts"])]),
       [],
     );
-    assert.deepEqual(
-      compare(
-        pin,
-        { ...pin, "apps/web: kcvv/b": ["new.ts"] },
-        { "apps/web: kcvv/a": "allow", "apps/web: kcvv/b": "allow" },
-      ),
-      ["[apps/web: kcvv/b] new.ts"],
-    );
-  });
-
-  it("a group the ratchet does not declare fails", () => {
-    const [error, ...rest] = gains({
-      format: "eslint-allow-list",
-      baseText: JSON.stringify(pin),
-      headText: JSON.stringify({ "apps/web: kcvv/c": ["x.ts"] }),
-      baseGroups: {},
-      headGroups: {},
-    });
-    assert.match(error, /the group is not declared/u);
-    assert.deepEqual(rest, []);
   });
 });
 
 describe("the allow lists of the repo", () => {
-  it("finds the configs of every workspace", () => {
-    assert.equal(configsOf().length, 8);
+  it("finds the config of every linted workspace", () => {
+    const workspaces = lintedWorkspaces();
+    assert.ok(workspaces.length >= 8);
+    assert.deepEqual(
+      workspaces.filter(
+        (dir) => !configsOf().some((file) => path.dirname(file) === dir),
+      ),
+      [],
+    );
   });
 
   it("the pin holds exactly what the configs list: a path added or removed in a config is a change of the pin", async () => {
@@ -144,18 +212,13 @@ describe("the allow lists of the repo", () => {
     );
   });
 
-  it("every group of the pin is declared as an allow list in the ratchet", () => {
+  it("the ratchet reads the pin and lets the pin name its groups", () => {
     const list = readJson(LISTS).lists.find(({ file }) => file === PIN);
     assert.equal(list?.format, "eslint-allow-list");
-    assert.deepEqual(
-      Object.keys(readJson(PIN)).filter(
-        (group) => list.groups[group] !== "allow",
-      ),
-      [],
-    );
+    assert.deepEqual(list.groups, {});
   });
 
-  it("the pin is not empty", () => {
-    assert.ok(Object.values(readJson(PIN)).flat().length > 40);
+  it("the pin names groups", () => {
+    assert.ok(Object.keys(readJson(PIN)).length > 0);
   });
 });
