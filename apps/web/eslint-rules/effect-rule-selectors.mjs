@@ -19,7 +19,7 @@ const RUN_PROMISE =
 // `eslint-suppressions.json`.
 export const NO_TRY_AROUND_RUN_PROMISE = [
   rule(
-    `TryStatement > BlockStatement.block ${RUN_PROMISE}`,
+    `TryStatement[handler] > BlockStatement.block ${RUN_PROMISE}`,
     "Never wrap `runPromise` in `try/catch` in a Server Component: resolve the failure inside the effect (`degradeSection`, `degradeIfPermanent`, or the subject's own `Effect.orDie`). The one exception is an `AppLayer` construction failure, which no in-effect guard sees (apps/web/CLAUDE.md). Rule: #3977, ledger row R09.",
   ),
 ];
@@ -52,9 +52,10 @@ export const NO_BARE_CATCH_TO_EMPTY = [
 ];
 
 // R126 (apps/web/CLAUDE.md): a `try/catch` around a read calls `unstable_rethrow` first, and never tests for a
-// `NEXT_` digest (`DYNAMIC_SERVER_USAGE` has none). Two halves: the digest test is banned outright, and a catch
-// of a `try` that holds a `runPromise` starts with `unstable_rethrow(error)`.
-const AROUND_A_READ = `TryStatement:has(${RUN_PROMISE})`;
+// `NEXT_` digest (`DYNAMIC_SERVER_USAGE` has none). Two halves: the digest test is banned outright (a called
+// `.digest(…)` is a hash, not the property of a Next error), and a catch of a `try` that holds a `runPromise` starts with `unstable_rethrow(error)`.
+// Only the protected block counts: a read in the catch or the `finally` is not guarded by that catch.
+const AROUND_A_READ = `TryStatement:has(> BlockStatement.block:has(${RUN_PROMISE}))`;
 const RETHROW_MESSAGE =
   "A `catch` around a read calls `unstable_rethrow(error)` first: Next's own signals (a bailout, `notFound()`, a redirect) must pass through (apps/web/CLAUDE.md). Rule: #3977, ledger row R126.";
 export const UNSTABLE_RETHROW_FIRST = [
@@ -67,7 +68,7 @@ export const UNSTABLE_RETHROW_FIRST = [
     "Never test for a `NEXT_` digest: `DYNAMIC_SERVER_USAGE` has none. Call `unstable_rethrow(error)` first (apps/web/CLAUDE.md). Rule: #3977, ledger row R126.",
   ),
   rule(
-    "CatchClause MemberExpression[property.name='digest']",
+    "CatchClause MemberExpression[property.name='digest']:not(CallExpression > MemberExpression.callee)",
     "Never read a Next error's `digest` to decide what to rethrow: call `unstable_rethrow(error)` first (apps/web/CLAUDE.md). Rule: #3977, ledger row R126.",
   ),
   rule(

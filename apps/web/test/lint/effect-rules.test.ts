@@ -80,12 +80,14 @@ const cases: RuleCase[] = [
     violations: [
       "const a = async () => { try { return await runPromise(effect); } catch (error) { unstable_rethrow(error); return fallback; } };",
       "const a = async () => { try { const rows = await runPromise(effect); return rows; } catch { return fallback; } };",
-      "const a = async () => { try { return await runPromise(Effect.gen(function* () { return 1; })); } finally { done(); } };",
+      "const a = async () => { try { return await runPromise(Effect.gen(function* () { return 1; })); } catch { return fallback; } finally { done(); } };",
       "const a = async () => { try { return await Effect.runPromise(effect); } catch (error) { unstable_rethrow(error); return fallback; } };",
       "const a = async () => { try { return await runtime.runPromise(effect); } catch (error) { unstable_rethrow(error); return fallback; } };",
     ],
     allowed: [
       "const a = async () => runPromise(effect);",
+      // a cleanup-only `try` catches nothing: the failure of the read still propagates
+      "const a = async () => { try { return await runPromise(effect); } finally { release(); } };",
       "const a = async () => { try { return await other(); } catch (error) { log(error); } };",
       "const a = async () => { try { return JSON.parse(text); } catch { return null; } };",
     ],
@@ -163,6 +165,10 @@ const cases: RuleCase[] = [
     allowed: [
       "const a = async () => { try { return await runPromise(effect); } catch (error) { unstable_rethrow(error); return fallback; } };",
       "const a = async () => { try { return JSON.parse(text); } catch { return null; } };",
+      // the catch recovers with a read: it protects the parse, and a failure of the recovery read propagates
+      "const a = async () => { try { return JSON.parse(text); } catch (error) { return await runPromise(defaultEffect); } };",
+      // a hash digest in a catch is not a Next error's digest
+      'const a = () => { try { read(); } catch (error) { log(error); return createHash("sha256").update(text).digest("hex"); } };',
       'const a = "NEXT_PUBLIC_SANITY_PROJECT_ID";',
       'const a = "NEXTUS_X";',
       'const a = createHash("sha1").update(text).digest("hex");',
