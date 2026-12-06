@@ -1,8 +1,6 @@
 import { Schema as S } from "effect";
 
-export class PlayerTeamStats extends S.Class<PlayerTeamStats>(
-  "PlayerTeamStats",
-)({
+export const PlayerTeamStats = S.Struct({
   team: S.String,
   gamesPlayed: S.Finite,
   gamesWon: S.Finite,
@@ -13,11 +11,11 @@ export class PlayerTeamStats extends S.Class<PlayerTeamStats>(
   yellowCards: S.Finite,
   redCards: S.Finite,
   minutes: S.Finite,
-}) {}
+});
+export type PlayerTeamStats = typeof PlayerTeamStats.Type;
 
-export class PlayerSeasonStats extends S.Class<PlayerSeasonStats>(
-  "PlayerSeasonStats",
-)({
+export const PlayerSeasonStats = S.Struct({
   memberId: S.Finite,
   teams: S.Array(PlayerTeamStats),
-}) {}
+});
+export type PlayerSeasonStats = typeof PlayerSeasonStats.Type;

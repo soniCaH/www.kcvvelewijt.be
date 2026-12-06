@@ -264,8 +264,7 @@ export const DartsSignupForm = () => {
       );
 
       if (response.ok && success?.ok) {
-        const onWaitlist =
-          success instanceof DartsSignupResponse && success.waitlist;
+        const onWaitlist = success.waitlist === true;
         setReport({
           kind: "submit",
           waitlist: onWaitlist,

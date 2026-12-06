@@ -5,9 +5,6 @@ import {
   isMinorOn,
   PsdApi,
   HttpBadRequest,
-  MembershipResponse,
-  DartsSignupResponse,
-  DartsSpotsResponse,
   HttpServiceUnavailable,
   type MembershipRequest,
   type MembershipRole,
@@ -16,7 +13,6 @@ import { SanityMutation } from "../sanity/mutation";
 import { FormRoutingConfig, SanityProjection } from "../sanity/projection";
 import { KvCacheService } from "../cache/kv-cache";
 import { EmailTransport } from "../email/resend";
-import { asContractInstance } from "./contract-instance";
 import { verifyTurnstile } from "../forms/turnstile";
 import { validateMembershipRules } from "../forms/membership-rules";
 import {
@@ -183,13 +179,7 @@ export const handleMembership = (payload: MembershipRequest) =>
 
 export const FormsApiLive = HttpApiBuilder.group(PsdApi, "forms", (handlers) =>
   handlers
-    .handle("membershipForm", ({ payload }) =>
-      handleMembership(payload).pipe(asContractInstance(MembershipResponse)),
-    )
-    .handle("dartsSignup", ({ payload }) =>
-      handleDartsSignup(payload).pipe(asContractInstance(DartsSignupResponse)),
-    )
-    .handle("dartsSpots", () =>
-      handleDartsSpots().pipe(asContractInstance(DartsSpotsResponse)),
-    ),
+    .handle("membershipForm", ({ payload }) => handleMembership(payload))
+    .handle("dartsSignup", ({ payload }) => handleDartsSignup(payload))
+    .handle("dartsSpots", () => handleDartsSpots()),
 );

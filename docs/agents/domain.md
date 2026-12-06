@@ -19,7 +19,7 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
 ├── GLOSSARY.md                  ← canonical glossary
 ├── docs/
 │   ├── domain-reference.md      ← code names, rules, history per term
-│   └── adr/                     ← none yet; created with the first ADR
+│   └── adr/                     ← decisions that are hard to reverse (0001: the API contract is plain structs)
 ├── apps/       (web · studio · api)
 └── packages/   (api-contract · sanity-schemas · sanity-studio)
 ```

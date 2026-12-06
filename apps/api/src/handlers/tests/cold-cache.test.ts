@@ -1,7 +1,7 @@
 /**
  * Every endpoint answers on a COLD cache (#3976): real router, real handlers and
  * real KV cache over an empty KV, fakes only for the services behind them. A
- * warm cache hides what `asContractInstance` fixes.
+ * warm cache hides a bad answer.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Schema as S } from "effect";

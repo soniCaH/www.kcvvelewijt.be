@@ -725,7 +725,7 @@ Each content type has its own visibility logic. There is no universal "published
 | TypeScript types/classes | `PascalCase`        | `MatchDetail`, `RankingEntry`   |
 | Sanity document fields   | `camelCase`         | `firstName`, `showInNavigation` |
 | URL slugs                | `kebab-case`, Dutch | `/wedstrijd/`, `/nieuws/`       |
-| Effect Schema classes    | `PascalCase`        | `Match`, `PlayerStats`          |
+| Effect Schema structs    | `PascalCase`        | `Match`, `PlayerSeasonStats`    |
 
 A Sanity field name is held by lint rule `kcvv/field-name-camel-case` (`packages/sanity-schemas/eslint.config.mjs`, #3971). A route segment under `apps/web/src/app` is held by `apps/web/src/app/__tests__/route-rules.test.ts` (R152; `api/calendar.ics` is its one named exception).
 

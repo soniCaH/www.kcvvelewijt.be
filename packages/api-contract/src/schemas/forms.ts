@@ -81,9 +81,7 @@ export const EmailAddress = S.Trim.pipe(
  * (minor → parent fields, player → medical cert) are enforced server-side in
  * the BFF handler, which recomputes the minor flag on the submit date.
  */
-export class MembershipRequest extends S.Class<MembershipRequest>(
-  "MembershipRequest",
-)({
+export const MembershipRequest = S.Struct({
   role: MembershipRole,
   firstName: S.Trim.pipe(
     S.check(S.isMinLength(1)),
@@ -113,10 +111,10 @@ export class MembershipRequest extends S.Class<MembershipRequest>(
   turnstileToken: S.String,
   /** Honeypot — bots fill it, humans never see it. Non-empty → silently dropped. */
   company: S.optional(S.String),
-}) {}
+});
+export type MembershipRequest = typeof MembershipRequest.Type;
 
-export class MembershipResponse extends S.Class<MembershipResponse>(
-  "MembershipResponse",
-)({
+export const MembershipResponse = S.Struct({
   ok: S.Boolean,
-}) {}
+});
+export type MembershipResponse = typeof MembershipResponse.Type;

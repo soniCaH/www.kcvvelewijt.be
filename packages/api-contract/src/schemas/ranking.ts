@@ -1,7 +1,7 @@
 import { Schema as S } from "effect";
 
 /** Normalized ranking entry for UI consumption */
-export class RankingEntry extends S.Class<RankingEntry>("RankingEntry")({
+export const RankingEntry = S.Struct({
   position: S.Finite,
   team_id: S.Finite,
   /** PSD club id (e.g. 1235 for KCVV). Lets consumers match a ranking row to a
@@ -18,7 +18,8 @@ export class RankingEntry extends S.Class<RankingEntry>("RankingEntry")({
   goal_difference: S.Finite,
   points: S.Finite,
   form: S.optional(S.String),
-}) {}
+});
+export type RankingEntry = typeof RankingEntry.Type;
 
 export const RankingArray = S.Array(RankingEntry);
 
@@ -31,7 +32,7 @@ export const RankingArray = S.Array(RankingEntry);
  * December adds an optional `period` and an `is_current` flag; both are
  * additive under Effect Schema.
  */
-export class RankingTable extends S.Class<RankingTable>("RankingTable")({
+export const RankingTable = S.Struct({
   /** Provider competition id — the only stable key for a phase. Two same-named
    * youth tables have no identity without it. */
   competition_id: S.Finite,
@@ -40,6 +41,7 @@ export class RankingTable extends S.Class<RankingTable>("RankingTable")({
    * is not the club's. */
   competition_name: S.String,
   entries: RankingArray,
-}) {}
+});
+export type RankingTable = typeof RankingTable.Type;
 
 export const RankingTableArray = S.Array(RankingTable);

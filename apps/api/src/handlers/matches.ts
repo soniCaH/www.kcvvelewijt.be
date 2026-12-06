@@ -16,7 +16,6 @@ import { KvCacheService, TTL, TypedKvCache } from "../cache/kv-cache";
 import { WorkerEnvTag } from "../env";
 import { PsdGateService } from "../psd/gate";
 import { withErrorMapping } from "./error-mapping";
-import { asContractInstance } from "./contract-instance";
 
 const matchesCache = TypedKvCache(MatchesArray);
 const matchDetailCache = TypedKvCache(MatchDetail);
@@ -443,33 +442,19 @@ export const MatchesApiLive = HttpApiBuilder.group(
   (handlers) =>
     handlers
       .handle("getMatchesByTeam", ({ params: { teamId } }) =>
-        withErrorMapping(getMatchesByTeamHandler(teamId)).pipe(
-          asContractInstance(MatchesArray),
-        ),
+        withErrorMapping(getMatchesByTeamHandler(teamId)),
       )
-      .handle("getNextMatches", () =>
-        withErrorMapping(getNextMatchesHandler()).pipe(
-          asContractInstance(MatchesArray),
-        ),
-      )
+      .handle("getNextMatches", () => withErrorMapping(getNextMatchesHandler()))
       .handle("getMatchesWindow", () =>
-        withErrorMapping(getMatchesWindowHandler()).pipe(
-          asContractInstance(MatchesArray),
-        ),
+        withErrorMapping(getMatchesWindowHandler()),
       )
       .handle("getUpcomingMatches", () =>
-        withErrorMapping(getUpcomingMatchesHandler()).pipe(
-          asContractInstance(MatchesArray),
-        ),
+        withErrorMapping(getUpcomingMatchesHandler()),
       )
       .handle("getMatchDetail", ({ params: { matchId } }) =>
-        withErrorMapping(getMatchDetailHandler(matchId)).pipe(
-          asContractInstance(MatchDetail),
-        ),
+        withErrorMapping(getMatchDetailHandler(matchId)),
       )
       .handle("getPlayerStats", ({ params: { memberId } }) =>
-        withErrorMapping(getPlayerStatsHandler(memberId)).pipe(
-          asContractInstance(PlayerSeasonStats),
-        ),
+        withErrorMapping(getPlayerStatsHandler(memberId)),
       ),
 );
