@@ -45,7 +45,9 @@ App-specific rules → `apps/web/CLAUDE.md` | api-contract conventions → `pack
 
 ### Scaffold Individual Builders / Hooks From a Peer
 
-Before writing a new JSON-LD builder, `use*Analytics` hook, repository, or any single file landing in a folder with ≥ 2 existing peers, grep the peers first and mirror: return type (e.g. `WithContext<T>` vs a loose document), import ordering, how optional fields are omitted (spread-conditional vs direct undefined), and param-shape conventions. Peer-drift was the most frequent review-flag class in #1333 (5 of 22 items) — one grep of `buildXxxJsonLd` or `use*Analytics` would have caught all five.
+**Exception: an Effect service, an own error class and a repository never copy a peer.** Every one of them is in the old shape and sits on a list; write the shape of `.claude/skills/kcvv-stack/SKILL.md` → "The Effect Shape" (see "Effect Code Has One Shape" below).
+
+Before writing a new JSON-LD builder, `use*Analytics` hook, or any single file landing in a folder with ≥ 2 existing peers, grep the peers first and mirror: return type (e.g. `WithContext<T>` vs a loose document), import ordering, how optional fields are omitted (spread-conditional vs direct undefined), and param-shape conventions. Peer-drift was the most frequent review-flag class in #1333 (5 of 22 items) — one grep of `buildXxxJsonLd` or `use*Analytics` would have caught all five.
 
 ### A `readOnly` Field Needs a Named Writer
 
