@@ -9,7 +9,7 @@
  * Subsequent re-renders DO NOT re-fire; the event ID is captured at mount.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { trackEvent } from "@/lib/analytics/track-event";
 
 export interface PageViewTrackerProps {
@@ -21,13 +21,15 @@ export const PageViewTracker = ({
   eventName,
   params,
 }: PageViewTrackerProps) => {
-  // Mount-once semantics: `params` is read through a ref captured at mount, so a
-  // changing param object doesn't re-fire. Pages remount on slug change, which
-  // is the only legitimate re-fire trigger.
-  const paramsRef = useRef(params);
+  // Mount-once semantics: an effect event reads the latest `params` when the effect runs, but
+  // `params` is not a dependency, so a changing param object doesn't re-fire. Pages remount on
+  // slug change, which is the only legitimate re-fire trigger.
+  const fire = useEffectEvent(() => {
+    trackEvent(eventName, params);
+  });
 
   useEffect(() => {
-    trackEvent(eventName, paramsRef.current);
+    fire();
   }, [eventName]);
 
   return null;

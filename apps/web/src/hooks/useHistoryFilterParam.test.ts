@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
+import { useInsertionEffect } from "react";
 import { useHistoryFilterParam } from "./useHistoryFilterParam";
 
 type Facet = "a" | "b" | "c";
@@ -70,6 +71,39 @@ describe("useHistoryFilterParam", () => {
     // React Testing Library flushes the mount effect synchronously, so the
     // deep-linked value is already visible by the time `renderHook` returns.
     expect(result.current[0]).toBe("b");
+  });
+
+  it("reads the URL after commit: a client-side navigation moves the address bar after the first render", () => {
+    // Next 16 updates the address bar in an insertion effect, after the first render of the new page,
+    // so a read during render sees the previous page's URL (no `?type=`) and must not beat `initial`.
+    // A render that shows the previous page's facet paints it for a frame, so no render may carry it.
+    const seen: Facet[] = [];
+    const { result } = renderHook(() => {
+      useInsertionEffect(() => {
+        window.history.replaceState({}, "", "/evenementen?type=b");
+      }, []);
+      const pair = useHistoryFilterParam("type", VALUES, {
+        fallback: "a",
+        route: "/evenementen",
+        initial: "b",
+      });
+      seen.push(pair[0]);
+      return pair;
+    });
+    expect(seen).toEqual(seen.map(() => "b"));
+    expect(result.current[0]).toBe("b");
+
+    const { result: other } = renderHook(() => {
+      useInsertionEffect(() => {
+        window.history.replaceState({}, "", "/evenementen?type=c");
+      }, []);
+      return useHistoryFilterParam("type", VALUES, {
+        fallback: "a",
+        route: "/evenementen",
+        initial: "b",
+      });
+    });
+    expect(other.current[0]).toBe("c");
   });
 
   it("does not re-render on mount when there's no deep link (#2783 review finding 8)", () => {

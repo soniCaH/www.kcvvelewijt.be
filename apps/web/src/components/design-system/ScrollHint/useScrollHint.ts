@@ -270,6 +270,13 @@ export const useScrollHint = <T extends HTMLElement = HTMLElement>(
   // The caller's list has a length of its own, so it cannot be a dependency array: compare it to the
   // list of the last render, element by element, and re-measure on mount and on a difference.
   const lastRemeasureOnRef = useRef<React.DependencyList | null>(null);
+  // Forget the last list when effects tear down (StrictMode, an Activity hiding), so the re-run measures.
+  useEffect(
+    () => () => {
+      lastRemeasureOnRef.current = null;
+    },
+    [],
+  );
   useEffect(() => {
     const last = lastRemeasureOnRef.current;
     lastRemeasureOnRef.current = remeasureOn;

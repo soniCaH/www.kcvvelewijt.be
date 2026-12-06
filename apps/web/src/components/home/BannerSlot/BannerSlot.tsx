@@ -48,8 +48,8 @@ export const BannerSlot = ({
   slot,
   className,
 }: BannerSlotProps) => {
-  // One plain <img> at the asset's own ratio. This used to be a <picture>
-  // with two `<source media>` crops — 6:1 from `md` up, 3:1 below — which
+  // One `next/image` (unoptimized, so a plain <img>) at the asset's own ratio.
+  // This used to be a <picture> with two `<source media>` crops — 6:1 from `md` up, 3:1 below — which
   // meant every banner was carved into two different shapes, and any banner
   // with text baked into the artwork lost part of it in at least one of them
   // (#2928). Removing the crop removes the problem: nothing to frame, so no

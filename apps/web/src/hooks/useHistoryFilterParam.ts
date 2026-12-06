@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   narrowParam,
   readParam,
   writeHistoryFilterParam,
   type SetFilterParam,
 } from "./filterParam";
-
-// The URL is re-read on every render and moves under us only through the listeners below, so the store
-// has nothing to subscribe to.
-const subscribeToNothing = () => () => {};
 
 export interface UseHistoryFilterParamOptions<T extends string> {
   /** The value that means "no filter" — deleted from the querystring rather
@@ -67,13 +69,24 @@ export const useHistoryFilterParam = <T extends string>(
   const [value, setLocalValue] = useState<T>(seed);
 
   // Deep-link restore on first mount: a read of the URL (an external system) that wins over the
-  // seeded value. It is a store read, not an effect: the server (and the hydrating render) see the
-  // seed, the client sees the live URL, and a render that finds them apart folds the URL into state
-  // before anything paints. A visitor who did NOT arrive on a deep link reads the seed twice and
+  // seeded value, taken only once the first commit is in. Not during render: on a client-side
+  // navigation Next moves the address bar in an insertion effect, so a render still sees the
+  // previous page's URL and would overwrite `initial` with the wrong facet. Not in an effect that
+  // sets state either (`react-hooks/set-state-in-effect`): the store opens when React subscribes
+  // after commit, and React then re-reads the snapshot and re-renders if the URL implies another
+  // facet than the seeded one. A visitor who did NOT arrive on a deep link reads the seed twice and
   // costs nothing beyond the initial render (#2783 review finding 8).
+  const committedRef = useRef(false);
   const urlValue = useSyncExternalStore(
-    subscribeToNothing,
-    () => narrowParam(readParam(name), values, fallback),
+    (notify) => {
+      committedRef.current = true;
+      notify();
+      return () => {};
+    },
+    () =>
+      committedRef.current
+        ? narrowParam(readParam(name), values, fallback)
+        : seed,
     () => seed,
   );
   const [seenUrlValue, setSeenUrlValue] = useState<T>(seed);

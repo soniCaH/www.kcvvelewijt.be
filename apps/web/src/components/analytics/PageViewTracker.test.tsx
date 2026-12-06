@@ -51,4 +51,20 @@ describe("<PageViewTracker>", () => {
     );
     expect(dataLayerEvents()).toHaveLength(2);
   });
+
+  it("sends the params of the render that changed eventName, not the mount's", () => {
+    const { rerender } = render(
+      <PageViewTracker
+        eventName="player_profile_view"
+        params={{ slug: "a" }}
+      />,
+    );
+    rerender(
+      <PageViewTracker eventName="team_profile_view" params={{ slug: "b" }} />,
+    );
+    expect(dataLayerEvents()).toContainEqual({
+      event: "team_profile_view",
+      slug: "b",
+    });
+  });
 });
