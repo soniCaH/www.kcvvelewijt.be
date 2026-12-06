@@ -54,6 +54,7 @@ const TESTS_AND_STORIES = [
 const TEST_ONLY = [
   `(^|/)${TEST_DIRS}`,
   String.raw`^apps/api/src/lint/`,
+  String.raw`^packages/api-contract/src/lint/`,
   TEST_CODE.fixtureFile,
   String.raw`^apps/web/tests?/`,
 ];

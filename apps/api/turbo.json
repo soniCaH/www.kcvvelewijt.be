@@ -8,11 +8,16 @@
       // handlers/darts.ts, forms/darts-emails.ts). It lives outside this
       // package, so without it here an edit to that file replays a cached
       // green and a renamed key ships as "undefined" in the mails (#3812).
+      // The lint fixture tests load ./eslint.config.mjs, which imports the shared rules from the
+      // repo-root scripts/: this entry replaces the root one, so both must be listed here (#3977).
       "inputs": [
         "src/**",
+        "eslint.config.mjs",
         "vitest*.config.ts",
         "wrangler.workerd-test.jsonc",
-        "$TURBO_ROOT$/apps/web/src/data/darts.json"
+        "$TURBO_ROOT$/apps/web/src/data/darts.json",
+        "$TURBO_ROOT$/scripts/effect-rule*",
+        "$TURBO_ROOT$/scripts/no-mock-own-module.mjs"
       ],
       "outputs": []
     },

@@ -69,6 +69,7 @@
     "yet-another-react-lightbox": "3.33.1"
   },
   "devDependencies": {
+    "@effect/vitest": "4.2.0",
     "@kcvv/sanity-schemas": "workspace:*",
     "@playwright/test": "1.64.1",
     "@storybook/addon-a11y": "11.0.2",

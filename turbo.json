@@ -43,6 +43,7 @@
         "$TURBO_ROOT$/apps/web/eslint-suppressions.json",
         "$TURBO_ROOT$/apps/api/eslint-suppressions.json",
         "$TURBO_ROOT$/scripts/no-mock-own-module.mjs",
+        "$TURBO_ROOT$/scripts/effect-rules.mjs",
         "$TURBO_ROOT$/scripts/studio-actions-spread-prev.mjs",
         "$TURBO_ROOT$/scripts/studio-preview-action-once.mjs",
         "$TURBO_ROOT$/packages/*/package.json"
@@ -163,8 +164,18 @@
         "$TURBO_ROOT$/package.json"
       ]
     },
+    // The lint fixture tests of this workspace load its `eslint.config.mjs`, which imports the shared
+    // rules from the repo-root `scripts/`: an edit there must not serve a cached green (#3977).
+    // A root "pkg#task" entry replaces the generic task, so `outputs` is repeated.
+    // `effect-rule*` is the shared rules, their fixture cases and the cases' typings.
+    // `@kcvv/api#test` lives in `apps/api/turbo.json`: a package entry replaces a root one.
     "@kcvv/api-contract#test": {
-      "outputs": []
+      "outputs": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/effect-rule*",
+        "$TURBO_ROOT$/scripts/no-mock-own-module.mjs"
+      ]
     },
     "@kcvv/sanity-studio#test": {
       "outputs": []

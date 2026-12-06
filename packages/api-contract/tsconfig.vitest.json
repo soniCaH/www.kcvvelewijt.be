@@ -2,14 +2,17 @@
   // Type-checks the tooling config that the production program (tsconfig.json,
   // `src/**` only, composite/emitting) deliberately leaves out, so `build`
   // never emits it into `dist`. Mirrors apps/api's tsconfig.workerd-test.json.
+  // `src/lint/` is the lint-rule proofs: they read files and run ESLint, so they
+  // get the node types, which the shipped contract source never sees.
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
+    "types": ["node"],
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["vitest.config.ts"]
+  "include": ["vitest.config.ts", "src/lint/**/*.ts"]
 }

@@ -1,4 +1,117 @@
 {
+  "src/cache/daily-ceiling.ts": {
+    "kcvv/no-direct-time": {
+      "count": 1
+    }
+  },
+  "src/cache/kv-cache.ts": {
+    "kcvv/effect-service-shape": {
+      "count": 2
+    },
+    "kcvv/no-direct-time": {
+      "count": 10
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-own-error-class": {
+      "count": 1
+    }
+  },
+  "src/email/resend.ts": {
+    "kcvv/effect-service-shape": {
+      "count": 3
+    },
+    "kcvv/no-global-fetch": {
+      "count": 1
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-own-error-class": {
+      "count": 1
+    }
+  },
+  "src/env.ts": {
+    "kcvv/effect-service-shape": {
+      "count": 3
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    }
+  },
+  "src/forms/turnstile.ts": {
+    "kcvv/no-global-fetch": {
+      "count": 1
+    }
+  },
+  "src/handlers/contract-instance.ts": {
+    "kcvv/no-or-die-in-handler": {
+      "count": 1
+    }
+  },
+  "src/handlers/darts.ts": {
+    "kcvv/no-direct-time": {
+      "count": 1
+    }
+  },
+  "src/handlers/forms.ts": {
+    "kcvv/no-direct-time": {
+      "count": 1
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-service-yield-outside-group": {
+      "count": 1
+    }
+  },
+  "src/handlers/matches.ts": {
+    "kcvv/no-direct-time": {
+      "count": 7
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-service-yield-outside-group": {
+      "count": 6
+    }
+  },
+  "src/handlers/opponent.ts": {
+    "kcvv/no-direct-time": {
+      "count": 1
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-service-yield-outside-group": {
+      "count": 1
+    }
+  },
+  "src/handlers/ranking.ts": {
+    "kcvv/no-direct-time": {
+      "count": 2
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-service-yield-outside-group": {
+      "count": 2
+    }
+  },
+  "src/handlers/related.ts": {
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    }
+  },
+  "src/handlers/search.ts": {
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-service-yield-outside-group": {
+      "count": 5
+    }
+  },
   "src/index.scheduled.test.ts": {
     "kcvv/no-mock-own-module": {
       "count": 1
@@ -7,6 +120,179 @@
   "src/index.test.ts": {
     "kcvv/no-mock-own-module": {
       "count": 2
+    }
+  },
+  "src/index.ts": {
+    "kcvv/no-direct-time": {
+      "count": 2
+    }
+  },
+  "src/psd/background-live.ts": {
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    }
+  },
+  "src/psd/background.ts": {
+    "kcvv/effect-service-shape": {
+      "count": 2
+    }
+  },
+  "src/psd/errors.ts": {
+    "kcvv/no-own-error-class": {
+      "count": 4
+    }
+  },
+  "src/psd/gate-logic.ts": {
+    "kcvv/no-direct-time": {
+      "count": 1
+    }
+  },
+  "src/psd/gate.ts": {
+    "kcvv/effect-service-shape": {
+      "count": 2
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    }
+  },
+  "src/psd/incident.ts": {
+    "kcvv/no-direct-time": {
+      "count": 1
+    }
+  },
+  "src/psd/service.ts": {
+    "kcvv/effect-service-shape": {
+      "count": 2
+    },
+    "kcvv/no-direct-time": {
+      "count": 5
+    },
+    "kcvv/no-global-fetch": {
+      "count": 1
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    }
+  },
+  "src/psd/slack-alert.ts": {
+    "kcvv/no-global-fetch": {
+      "count": 1
+    }
+  },
+  "src/sanity/mutation.ts": {
+    "kcvv/effect-service-shape": {
+      "count": 3
+    },
+    "kcvv/no-global-fetch": {
+      "count": 2
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-own-error-class": {
+      "count": 1
+    },
+    "kcvv/no-throw-in-effect-service": {
+      "count": 2
+    }
+  },
+  "src/sanity/projection.ts": {
+    "kcvv/effect-service-shape": {
+      "count": 3
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-own-error-class": {
+      "count": 1
+    }
+  },
+  "src/search/ai-answer.ts": {
+    "kcvv/effect-service-shape": {
+      "count": 2
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-own-error-class": {
+      "count": 1
+    }
+  },
+  "src/search/embedding.ts": {
+    "kcvv/effect-service-shape": {
+      "count": 2
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-own-error-class": {
+      "count": 1
+    },
+    "kcvv/no-throw-in-effect-service": {
+      "count": 2
+    }
+  },
+  "src/search/index-manifest.ts": {
+    "kcvv/no-own-error-class": {
+      "count": 1
+    }
+  },
+  "src/search/related-handler.ts": {
+    "kcvv/no-own-error-class": {
+      "count": 1
+    }
+  },
+  "src/search/vectorize.ts": {
+    "kcvv/effect-service-shape": {
+      "count": 2
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-own-error-class": {
+      "count": 1
+    }
+  },
+  "src/sync/birthday-post.ts": {
+    "kcvv/no-own-error-class": {
+      "count": 1
+    }
+  },
+  "src/sync/psd-sanity-sync.ts": {
+    "kcvv/no-direct-time": {
+      "count": 1
+    },
+    "kcvv/no-own-error-class": {
+      "count": 1
+    }
+  },
+  "src/sync/psd-team-client.ts": {
+    "kcvv/effect-service-shape": {
+      "count": 3
+    },
+    "kcvv/no-global-fetch": {
+      "count": 1
+    },
+    "kcvv/no-live-layer-name": {
+      "count": 1
+    },
+    "kcvv/no-own-error-class": {
+      "count": 2
+    }
+  },
+  "src/sync/staff-gaps-check.ts": {
+    "kcvv/no-own-error-class": {
+      "count": 1
+    }
+  },
+  "src/webhooks/darts-paid-handler.ts": {
+    "kcvv/no-direct-time": {
+      "count": 1
+    }
+  },
+  "src/webhooks/sanity-signature.ts": {
+    "kcvv/no-direct-time": {
+      "count": 1
     }
   }
 }

@@ -1,5 +1,12 @@
 import tseslint from "typescript-eslint";
 import { builtinRules } from "eslint/use-at-your-own-risk";
+import {
+  EFFECT_NOT_SOURCE,
+  EFFECT_PLUGIN_RULES,
+  SCHEMA_IMPORT_ALIAS,
+  effectRulesConfig,
+  rule,
+} from "../../scripts/effect-rules.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
 
 // `no-restricted-syntax` registered under its own rule ID (as apps/web does),
@@ -10,8 +17,50 @@ const kcvvPlugin = {
     "no-mock-own-module": noMockOwnModule,
     // `func-style` skips `export default function`, so that shape gets its own selector.
     "no-default-function": builtinRules.get("no-restricted-syntax"),
+    // The Effect rules (#3977): the shared ones are in `scripts/effect-rules.mjs`, the contract's own below.
+    ...EFFECT_PLUGIN_RULES,
+    "no-js-extension-import": builtinRules.get("no-restricted-syntax"),
+    "no-bare-status-third-arg": builtinRules.get("no-restricted-syntax"),
+    "http-api-group-in-api-folder": builtinRules.get("no-restricted-syntax"),
   },
 };
+
+// R18 (packages/api-contract/CLAUDE.md): `moduleResolution: bundler`, so no `.js` extension on an import.
+const JS_EXTENSION_SELECTORS = [
+  rule(
+    ":matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression)[source.value=/\\.js$/]",
+    "No `.js` extension in an api-contract import: `moduleResolution` is `bundler` (packages/api-contract/CLAUDE.md). Rule: #3977, ledger row R18.",
+  ),
+];
+
+// R19 (packages/api-contract/CLAUDE.md): an HTTP error's status is `{ httpApiStatus }` in the third argument of
+// `S.TaggedError`. A bare `{ status }` type-checks and is inert: every error answers the default 500.
+const BARE_STATUS_SELECTORS = [
+  rule(
+    "CallExpression[callee.type='CallExpression'][callee.callee.property.name=/TaggedError/] > ObjectExpression:nth-child(3) > Property:matches([key.name='status'], [key.value='status'])",
+    "An HTTP error's status is `{ httpApiStatus: <code> }`, never a bare `{ status }`: Effect 4 ignores it and the class answers 500 (packages/api-contract/CLAUDE.md). Rule: #3977, ledger row R19.",
+  ),
+];
+
+// R17 (packages/api-contract/CLAUDE.md): no `S.Unknown` at all. The `S.Array(S.Unknown)` wrapper of resilient
+// per-item decoding is a use of `apps/api`'s PSD schemas only, which is why the shared selector is not used here.
+const NO_SCHEMA_UNKNOWN_SELECTORS = [
+  rule(
+    "MemberExpression[object.name='S'][property.name='Unknown']",
+    "No `S.Unknown` in the contract: every field is typed. The `S.Array(S.Unknown)` wrapper belongs to the PSD schemas of apps/api only (packages/api-contract/CLAUDE.md). Rule: #3977, ledger row R17.",
+  ),
+];
+
+// R20 (packages/api-contract/CLAUDE.md): an HttpApi group is declared in the contract's `src/api/` folder.
+const HTTP_API_GROUP_SELECTORS = [
+  rule(
+    "CallExpression[callee.object.name='HttpApiGroup'][callee.property.name='make']",
+    "An HttpApi group lives in `packages/api-contract/src/api/`: declare it there and merge it into `PsdApi` (packages/api-contract/CLAUDE.md). Rule: #3977, ledger row R20.",
+  ),
+];
+
+// The contract's own source: a test fakes services and may build a group.
+const CONTRACT_SOURCE = ["src/**/*.ts"];
 
 export default tseslint.config(
   ...tseslint.configs.recommended,
@@ -52,6 +101,33 @@ export default tseslint.config(
           message:
             "No `export default function` — write `const Name = () => …;` then `export default Name;`. Rule: #3865.",
         },
+      ],
+    },
+  },
+  effectRulesConfig({
+    kcvv: kcvvPlugin,
+    workspace: "api-contract",
+    files: CONTRACT_SOURCE,
+  }),
+  {
+    files: CONTRACT_SOURCE,
+    ignores: EFFECT_NOT_SOURCE,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/schema-import-alias": ["error", ...SCHEMA_IMPORT_ALIAS],
+      "kcvv/no-schema-unknown": ["error", ...NO_SCHEMA_UNKNOWN_SELECTORS],
+      "kcvv/no-js-extension-import": ["error", ...JS_EXTENSION_SELECTORS],
+      "kcvv/no-bare-status-third-arg": ["error", ...BARE_STATUS_SELECTORS],
+    },
+  },
+  {
+    files: CONTRACT_SOURCE,
+    ignores: [...EFFECT_NOT_SOURCE, "src/api/**"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/http-api-group-in-api-folder": [
+        "error",
+        ...HTTP_API_GROUP_SELECTORS,
       ],
     },
   },

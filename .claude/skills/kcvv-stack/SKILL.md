@@ -23,20 +23,20 @@ Consult this when working with Sanity, the BFF, Effect patterns, or the api-cont
 
 The whole repo is on `effect` 4.x (`apps/api`, `apps/web`, `packages/api-contract`; the pin is in each `package.json`). `@effect/platform` is gone: HTTP comes from `effect/http` (`HttpClient`, `HttpRouter`, `HttpServer`, `FetchHttpClient`, `HttpServerRequest`) and `effect/http-api` (`HttpApi`, `HttpApiGroup`, `HttpApiEndpoint`, `HttpApiBuilder`, `HttpApiClient`, `HttpApiSchema`). Read the upstream migration guide (`MIGRATION.md` and `migration/*.md` in `Effect-TS/effect`) before you guess a name. The renames this repo met:
 
-| Effect 3                                                     | Effect 4                                                                             |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `Context.Tag("X")<X, I>()`                                   | `Context.Service<X, I>()("X")`                                                       |
-| `Effect.catchAll`, `catchAllCause`                           | `Effect.catch`, `catchCause`                                                         |
-| `Effect.either`, `Either.isLeft` / `.left`                   | `Effect.result`, `Result.isFailure` / `.failure` (`.success` for `.right`)           |
-| `S.parseJson(s)`, `S.decodeUnknown(s)`                       | `S.fromJsonString(s)`, `S.decodeUnknownEffect(s)`                                    |
-| `S.Literal("a", "b")`, `S.Union(a, b)`                       | `S.Literals(["a", "b"])`, `S.Union([a, b])`                                          |
-| `S.minLength(1)`, `S.int()`                                  | `S.check(S.isMinLength(1))`, `S.check(S.isInt())`                                    |
-| `S.Record({ key, value })`, `S.mutable(r)`                   | `S.Record(key, value)`, `S.mutableKey(value)`                                        |
-| `ParseResult.ParseError`                                     | `S.SchemaError`                                                                      |
-| `Layer.setConfigProvider(p)`, `Effect.withConfigProvider(p)` | `ConfigProvider.layer(p)`, `Effect.provideService(ConfigProvider.ConfigProvider, p)` |
-| `HttpApiEndpoint.get(...).setPath(...).addSuccess(...)`      | one options object: `{ params, query, payload, success, error }`                     |
-| `({ path, urlParams })` in a handler or client call          | `({ params, query })`                                                                |
-| `HttpApiSchema.annotations({ status })`                      | `{ httpApiStatus }` on the class (a bare `{ status }` is inert)                      |
+| Effect 3                                                     | Effect 4                                                                               |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `Context.Tag("X")<X, I>()`                                   | `Context.Service<X, I>()("@kcvv/<workspace>/X")` in a class with static layers (below) |
+| `Effect.catchAll`, `catchAllCause`                           | `Effect.catch`, `catchCause`                                                           |
+| `Effect.either`, `Either.isLeft` / `.left`                   | `Effect.result`, `Result.isFailure` / `.failure` (`.success` for `.right`)             |
+| `S.parseJson(s)`, `S.decodeUnknown(s)`                       | `S.fromJsonString(s)`, `S.decodeUnknownEffect(s)`                                      |
+| `S.Literal("a", "b")`, `S.Union(a, b)`                       | `S.Literals(["a", "b"])`, `S.Union([a, b])`                                            |
+| `S.minLength(1)`, `S.int()`                                  | `S.check(S.isMinLength(1))`, `S.check(S.isInt())`                                      |
+| `S.Record({ key, value })`, `S.mutable(r)`                   | `S.Record(key, value)`, `S.mutableKey(value)`                                          |
+| `ParseResult.ParseError`                                     | `S.SchemaError`                                                                        |
+| `Layer.setConfigProvider(p)`, `Effect.withConfigProvider(p)` | `ConfigProvider.layer(p)`, `Effect.provideService(ConfigProvider.ConfigProvider, p)`   |
+| `HttpApiEndpoint.get(...).setPath(...).addSuccess(...)`      | one options object: `{ params, query, payload, success, error }`                       |
+| `({ path, urlParams })` in a handler or client call          | `({ params, query })`                                                                  |
+| `HttpApiSchema.annotations({ status })`                      | `{ httpApiStatus }` on the class (a bare `{ status }` is inert)                        |
 
 What compiles and then bites (each has a test):
 
@@ -50,6 +50,64 @@ What compiles and then bites (each has a test):
 - **A rejected `runPromise` carries the failure itself**, not a `FiberFailure`: read its `_tag` directly (`isPermanentBffFailure`).
 - **A refused request gets an empty 400**, a POST that is not JSON a 415, and `null` for an optional field reads as absent (`apps/api/CLAUDE.md`). The web reads the empty 400 as permanent (`refusedRequestIsPermanent` in `BffService.ts`), as it read the old JSON 400.
 - **`HttpRouter.toWebHandler` logs every request unless `{ disableLogger: true }`** (`apps/api/src/index.ts`).
+
+## The Effect Shape (#3977)
+
+One shape for every Effect module, so an agent that copies a neighbour copies the right one. Decided in #3943 (the service), #3944 (time, network, tests) and #3956 (handlers); held by lint since #3977. The shared rules are `scripts/effect-rules.mjs`; each workspace's `eslint.config.mjs` says which files each covers.
+
+```typescript
+// apps/api/src/email/resend.ts
+export class EmailTransportService extends Context.Service<
+  EmailTransportService,
+  {
+    readonly dispatchEmail: (
+      msg: EmailMessage,
+    ) => Effect.Effect<void, EmailDeliveryError>;
+  }
+>()("@kcvv/api/EmailTransportService") {
+  // only when the service uses another service: a test gives its own
+  static readonly layerWithoutDependencies = Layer.effect(
+    EmailTransportService,
+    Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient;
+      const dispatchEmail = Effect.fn("EmailTransportService.dispatchEmail")(
+        function* (msg: EmailMessage) {
+          const apiKey = yield* resendApiKey; // config is read here, per call
+          // ...
+        },
+      );
+      return EmailTransportService.of({ dispatchEmail });
+    }),
+  );
+  static readonly layer = this.layerWithoutDependencies.pipe(
+    Layer.provide(FetchHttpClient.layer),
+  );
+}
+
+export class EmailDeliveryError extends Schema.TaggedError<EmailDeliveryError>()(
+  "EmailDeliveryError",
+  {
+    message: Schema.String,
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {}
+```
+
+| Rule (lint id, `kcvv/…`)                                     | What it bans                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `effect-service-shape`                                       | A service that is not a `Context.Service` class (`Context.Tag`, `Context.GenericTag`, `Effect.Service` and `Effect.Tag` are the Effect 3 shapes); an id other than `@kcvv/<workspace>/<ClassName>` (`api`, `web`, `api-contract`); a class name that does not end in `Service`; a class with no `static readonly layer…` member |
+| `no-live-layer-name`                                         | A layer named `*Live`. The names are `layer` (ready for production), `layerWithoutDependencies` (dependencies open), `layerTest` (a fixed fake) and `layerMemory` (the full behaviour in memory). A handler group is not named `*Live` either                                                                                   |
+| `no-own-error-class`                                         | `extends Error`, `Data.TaggedError`, `Data.Error`: every error of our own is a `Schema.TaggedError`, in the file of the service that raises it, or in the folder's `errors.ts` when two files raise it                                                                                                                          |
+| `no-throw-in-effect-service`, `no-promise-in-effect-service` | A `throw`, or a `Promise` in the interface, of a service: errors are typed in the error channel                                                                                                                                                                                                                                 |
+| `no-direct-time` (`apps/api`)                                | `Date.now()` and `new Date()`. Effect code reads `Clock.currentTimeMillis` (or `DateTime.now`); a pure function takes `now` as a required argument, with no default. One file is exempt: `apps/api/src/psd/gate-do.ts`                                                                                                          |
+| `no-global-fetch` (`apps/api`)                               | The global `fetch`, with no allow list. Every outgoing call is an Effect that requires `HttpClient`; the service's `layer` provides `FetchHttpClient.layer`. `verifyTurnstile` and the Slack alert are Effects, not services                                                                                                    |
+| `no-service-yield-outside-group` (`apps/api`)                | A `yield*` of a service in a handler file outside the `HttpApiBuilder.group` build function. The group reads its services once; its handlers and helpers use those values, and nothing below the group asks by tag                                                                                                              |
+| `no-or-die-in-handler` (`apps/api`)                          | `Effect.orDie` in a handler: a typed error keeps its declared status, a defect is a 500                                                                                                                                                                                                                                         |
+
+- **Where a rule is proven.** Each workspace proves its rules on fixtures in its own lint test (`apps/api/src/lint/tests/effect-rules.test.ts`, `apps/web/test/lint/effect-rules.test.ts`, `packages/api-contract/src/lint/effect-rules.test.ts`); the cases every workspace shares are written once, in `scripts/effect-rule-cases.mjs`. A new shared rule gets its cases there, and its registration in `EFFECT_PLUGIN_RULES` of `scripts/effect-rules.mjs`.
+- **Not checked:** every service method is `Effect.fn("<Class>.<method>")` and a private helper is `Effect.fnUntraced` or a plain function (#3943 rule 4, ledger row R226). A selector cannot tell a method from a plain member without types.
+- **Tests.** `apps/web` and `packages/api-contract` use `@effect/vitest` (`it.effect`, `layer(...)`; a test provides `X.layerTest`). `apps/api` stays on Vitest 4 (the Cloudflare pool takes no Vitest 5) and writes the same shape by hand: `Effect.runPromise` plus `Effect.provide`, a fake client for `HttpClient`, and no test replaces the global `fetch`.
+- **The lists.** Every old file sits on `eslint-suppressions.json` of its workspace (`apps/api` and `apps/web`; `packages/api-contract` has none), registered in `scripts/ratchet-lists.json`. A new break is red, and a PR that adds an entry fails `pnpm lint:ratchet`. A slice that moves a service removes its files with `pnpm --filter @kcvv/api exec eslint . --prune-suppressions` (`pnpm --filter @kcvv/web lint:prune` for the web) and commits the file. How the lists work: `docs/agents/module-borders.md`.
 
 ## Sanity Reads
 

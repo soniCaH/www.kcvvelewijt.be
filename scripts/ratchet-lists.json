@@ -45,14 +45,29 @@
         "kcvv/no-mock-own-module": "guarded",
         "kcvv/no-off-ramp-font-size": "guarded",
         "kcvv/no-off-ramp-leading": "guarded",
-        "kcvv/no-off-ramp-tracking": "guarded"
+        "kcvv/no-off-ramp-tracking": "guarded",
+        "kcvv/effect-service-shape": "short",
+        "kcvv/no-live-layer-name": "short",
+        "kcvv/no-own-error-class": "short",
+        "kcvv/no-try-around-run-promise": "short",
+        "kcvv/unstable-rethrow-first": "short",
+        "kcvv/no-bare-catch-to-empty": "short",
+        "kcvv/or-die-needs-reason": "short"
       }
     },
     {
       "file": "apps/api/eslint-suppressions.json",
       "format": "eslint-suppressions",
       "groups": {
-        "kcvv/no-mock-own-module": "guarded"
+        "kcvv/no-mock-own-module": "guarded",
+        "kcvv/effect-service-shape": "short",
+        "kcvv/no-live-layer-name": "short",
+        "kcvv/no-own-error-class": "short",
+        "kcvv/no-throw-in-effect-service": "short",
+        "kcvv/no-direct-time": "short",
+        "kcvv/no-global-fetch": "short",
+        "kcvv/no-service-yield-outside-group": "short",
+        "kcvv/no-or-die-in-handler": "short"
       }
     }
   ]

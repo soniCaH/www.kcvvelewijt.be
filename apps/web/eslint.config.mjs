@@ -6,7 +6,14 @@ import nextTypescript from "eslint-config-next/typescript";
 import storybook from "eslint-plugin-storybook";
 import { useClientExports } from "./eslint-rules/use-client-exports.mjs";
 import { useServerDecodesFirst } from "./eslint-rules/use-server-decodes-first.mjs";
+import {
+  EFFECT_NOT_SOURCE,
+  EFFECT_PLUGIN_RULES,
+  effectRulesConfig,
+} from "../../scripts/effect-rules.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
+import * as effectSelectors from "./eslint-rules/effect-rule-selectors.mjs";
+import { orDieNeedsReason } from "./eslint-rules/or-die-needs-reason.mjs";
 import * as prose from "./eslint-rules/prose-rule-selectors.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -289,6 +296,14 @@ const kcvvPlugin = {
     "no-jeugd-sponsor-import": builtinRules.get("no-restricted-syntax"),
     // A real rule, not a selector: a decoder inside a nested function never runs.
     "use-server-decodes-first": useServerDecodesFirst,
+    // The Effect rules (#3977): the shared shape bans are in `scripts/effect-rules.mjs`, the web's own
+    // selectors in `eslint-rules/effect-rule-selectors.mjs`, the old sites on `eslint-suppressions.json`.
+    ...EFFECT_PLUGIN_RULES,
+    "or-die-needs-reason": orDieNeedsReason,
+    "no-try-around-run-promise": builtinRules.get("no-restricted-syntax"),
+    "no-bare-catch-to-empty": builtinRules.get("no-restricted-syntax"),
+    "unstable-rethrow-first": builtinRules.get("no-restricted-syntax"),
+    "no-effect-in-client-env": builtinRules.get("no-restricted-syntax"),
   },
 };
 
@@ -1029,6 +1044,63 @@ const eslintConfig = [
       "kcvv/no-jeugd-sponsor-import": [
         "error",
         ...prose.NO_JEUGD_SPONSOR_IMPORT,
+      ],
+    },
+  },
+  // #3943 (service shape) and R26, R136: every Effect service is a `Context.Service` class with static layers.
+  effectRulesConfig({ kcvv: kcvvPlugin, workspace: "web", files: SRC_FILES }),
+  {
+    files: SRC_FILES,
+    ignores: EFFECT_NOT_SOURCE,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-bare-catch-to-empty": [
+        "error",
+        ...effectSelectors.NO_BARE_CATCH_TO_EMPTY,
+      ],
+      "kcvv/unstable-rethrow-first": [
+        "error",
+        ...effectSelectors.UNSTABLE_RETHROW_FIRST,
+      ],
+      "kcvv/or-die-needs-reason": "error",
+    },
+  },
+  {
+    // R09: a Server Component page, layout or helper under `src/app`, an async Server Component under
+    // `src/components`, and the server helpers of `src/lib/server`. A route handler (`route.ts`) answers its
+    // own 500 and is not a Server Component.
+    files: [
+      "**/src/app/**/*.{ts,tsx}",
+      "**/src/components/**/*.tsx",
+      "**/src/lib/server/**/*.{ts,tsx}",
+    ],
+    ignores: [
+      ...EFFECT_NOT_SOURCE,
+      "**/src/app/**/route.ts",
+      // The allow list of the rule: the named exception of apps/web/CLAUDE.md. These four wrap `runPromise` because
+      // `AppLayer` construction can fail outside the effect, where no in-effect guard sees it. A new entry is a
+      // deliberate edit of this file, never a suppression.
+      "**/src/app/layout.tsx",
+      "**/src/app/(landing)/jeugd/(index)/page.tsx",
+      "**/src/app/(main)/club/word-lid/page.tsx",
+      "**/src/app/(main)/ploegen/(index)/page.tsx",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-try-around-run-promise": [
+        "error",
+        ...effectSelectors.NO_TRY_AROUND_RUN_PROMISE,
+      ],
+    },
+  },
+  {
+    // R131: the client env module is a plain module of literal reads.
+    files: ["**/src/lib/env/client.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-effect-in-client-env": [
+        "error",
+        ...effectSelectors.NO_EFFECT_IN_CLIENT_ENV,
       ],
     },
   },
