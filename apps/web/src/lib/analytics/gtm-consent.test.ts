@@ -7,6 +7,11 @@ const consent = {} as {
 
 beforeEach(async () => {
   window.dataLayer = [];
+  // The inline script of `tag-manager-scripts.tsx` defines the real one; this one pushes the same
+  // arguments (as an array, since an ES module may not read `arguments`).
+  window.gtag = (...args) => {
+    window.dataLayer?.push(args as unknown as IArguments);
+  };
   vi.resetModules();
   const mod = await import("./gtm-consent");
   consent.updateConsentState = mod.updateConsentState;
@@ -35,12 +40,12 @@ describe("updateConsentState", () => {
     );
   });
 
-  it("initializes dataLayer if it does not exist", () => {
+  it("does nothing, and creates no dataLayer, when the tag manager is absent", () => {
     delete window.dataLayer;
+    delete window.gtag;
 
     consent.updateConsentState(true);
 
-    expect(window.dataLayer).toBeDefined();
-    expect(window.dataLayer).toHaveLength(1);
+    expect(window.dataLayer).toBeUndefined();
   });
 });
