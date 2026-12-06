@@ -2,7 +2,7 @@ import { Schema as S } from "effect";
 import { DateFromStringOrDate } from "./common";
 
 /** Team info in a normalized match */
-export class MatchTeam extends S.Class<MatchTeam>("MatchTeam")({
+export const MatchTeam = S.Struct({
   id: S.Finite,
   name: S.String,
   logo: S.optional(S.String),
@@ -22,7 +22,8 @@ export class MatchTeam extends S.Class<MatchTeam>("MatchTeam")({
    * value). Computed by the BFF — see `deriveMatchTeamLabel`.
    */
   team_label: S.optional(S.String),
-}) {}
+});
+export type MatchTeam = typeof MatchTeam.Type;
 
 /**
  * Normalized match status derived from PSD numeric status codes:
@@ -106,11 +107,12 @@ const BaseMatchFields = {
 };
 
 /** Normalized match for UI consumption */
-export class Match extends S.Class<Match>("Match")({
+export const Match = S.Struct({
   ...BaseMatchFields,
   /** Whether the KCVV team is playing at home. Computed by BFF from homeTeamId === teamId. Never set on a MatchDetail — the BFF leaves it off on purpose. */
   is_home: S.optional(S.Boolean),
-}) {}
+});
+export type Match = typeof Match.Type;
 
 export const MatchesArray = S.Array(Match);
 
@@ -119,9 +121,7 @@ export const CardType = S.Literals(["yellow", "red", "double_yellow"]);
 export type CardType = S.Schema.Type<typeof CardType>;
 
 /** Normalized lineup player for UI consumption */
-export class MatchLineupPlayer extends S.Class<MatchLineupPlayer>(
-  "MatchLineupPlayer",
-)({
+export const MatchLineupPlayer = S.Struct({
   id: S.optional(S.Finite),
   name: S.String,
   number: S.optional(S.Finite),
@@ -137,13 +137,15 @@ export class MatchLineupPlayer extends S.Class<MatchLineupPlayer>(
     "unknown",
   ]),
   card: S.optional(CardType),
-}) {}
+});
+export type MatchLineupPlayer = typeof MatchLineupPlayer.Type;
 
 /** Normalized match lineup for UI consumption */
-export class MatchLineup extends S.Class<MatchLineup>("MatchLineup")({
+export const MatchLineup = S.Struct({
   home: S.Array(MatchLineupPlayer),
   away: S.Array(MatchLineupPlayer),
-}) {}
+});
+export type MatchLineup = typeof MatchLineup.Type;
 
 /**
  * Event type for match events.
@@ -164,7 +166,7 @@ export const MatchEventType = S.Literals([
 export type MatchEventType = S.Schema.Type<typeof MatchEventType>;
 
 /** Normalized match event for UI consumption */
-export class MatchEvent extends S.Class<MatchEvent>("MatchEvent")({
+export const MatchEvent = S.Struct({
   id: S.Finite,
   type: MatchEventType,
   minute: S.Finite,
@@ -174,12 +176,14 @@ export class MatchEvent extends S.Class<MatchEvent>("MatchEvent")({
   playerOut: S.optional(S.String),
   isPenalty: S.optional(S.Boolean),
   isOwnGoal: S.optional(S.Boolean),
-}) {}
+});
+export type MatchEvent = typeof MatchEvent.Type;
 
 /** Normalized match detail (extended Match with lineup and events) */
-export class MatchDetail extends S.Class<MatchDetail>("MatchDetail")({
+export const MatchDetail = S.Struct({
   ...BaseMatchFields,
   lineup: S.optional(MatchLineup),
   events: S.optional(S.Array(MatchEvent)),
   hasReport: S.Boolean,
-}) {}
+});
+export type MatchDetail = typeof MatchDetail.Type;

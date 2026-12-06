@@ -7,7 +7,6 @@ import { KvCacheService, TTL, TypedKvCache } from "../cache/kv-cache";
 import { WorkerEnvTag } from "../env";
 import { PsdGateService } from "../psd/gate";
 import { withErrorMapping } from "./error-mapping";
-import { asContractInstance } from "./contract-instance";
 import { CACHE_VERSION, hasValidKickoff, isPastInPlay } from "./matches";
 import { kickoffMs } from "../psd/wall-clock";
 
@@ -87,8 +86,6 @@ export const OpponentApiLive = HttpApiBuilder.group(
   "opponent",
   (handlers) =>
     handlers.handle("getOpponentHistory", ({ params: { teamId, clubId } }) =>
-      withErrorMapping(getOpponentHistoryHandler(teamId, clubId)).pipe(
-        asContractInstance(OpponentHistory),
-      ),
+      withErrorMapping(getOpponentHistoryHandler(teamId, clubId)),
     ),
 );

@@ -21,7 +21,6 @@ import {
 import { WorkerEnvTag } from "../env";
 import { PsdGateService } from "../psd/gate";
 import { withErrorMapping } from "./error-mapping";
-import { asContractInstance } from "./contract-instance";
 
 const rankingCache = TypedKvCache(RankingTableArray);
 
@@ -95,8 +94,6 @@ export const RankingApiLive = HttpApiBuilder.group(
   "ranking",
   (handlers) =>
     handlers.handle("getRanking", ({ params: { teamId } }) =>
-      withErrorMapping(getRankingHandler(teamId)).pipe(
-        asContractInstance(RankingTableArray),
-      ),
+      withErrorMapping(getRankingHandler(teamId)),
     ),
 );

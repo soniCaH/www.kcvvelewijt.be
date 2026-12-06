@@ -1,6 +1,6 @@
 import { Effect, Schema as S } from "effect";
 
-export class RelatedItem extends S.Class<RelatedItem>("RelatedItem")({
+export const RelatedItem = S.Struct({
   /** Sanity document _id */
   id: S.String,
   /** URL-friendly slug */
@@ -17,4 +17,5 @@ export class RelatedItem extends S.Class<RelatedItem>("RelatedItem")({
   imageUrl: S.NullOr(S.String).pipe(
     S.withDecodingDefaultType(Effect.succeed(null)),
   ),
-}) {}
+});
+export type RelatedItem = typeof RelatedItem.Type;

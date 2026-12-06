@@ -45,11 +45,6 @@
       "count": 1
     }
   },
-  "src/handlers/contract-instance.ts": {
-    "kcvv/no-or-die-in-handler": {
-      "count": 1
-    }
-  },
   "src/handlers/darts.ts": {
     "kcvv/no-direct-time": {
       "count": 1

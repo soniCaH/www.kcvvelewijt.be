@@ -11,7 +11,6 @@ import { KvCacheService, TTL, TypedKvCache } from "../cache/kv-cache";
 import { VectorizeService } from "../search/vectorize";
 import { WorkerEnvTag } from "../env";
 import { PsdGateService } from "../psd/gate";
-import { asContractInstance } from "./contract-instance";
 
 const DEFAULT_LIMIT = 3;
 const MAX_LIMIT = 5; // upper bound from S.check(S.isBetween({ minimum: 1, maximum: 5 })) in api-contract
@@ -69,6 +68,6 @@ export const RelatedApiLive = HttpApiBuilder.group(
       getRelatedHandler({
         id: query.id,
         limit: query.limit ?? DEFAULT_LIMIT,
-      }).pipe(asContractInstance(S.Array(RelatedItem))),
+      }),
     ),
 );
