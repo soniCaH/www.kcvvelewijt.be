@@ -12,9 +12,12 @@
 // Gaps, one line each: R58 reads that a writer file names the field, not that it writes it; R164
 // reads GROQ in string literals of `.ts`, `.tsx` and `.mjs` files only; R225 reads manifests and
 // imports, not the lockfile; R01 reads a comment token with a regex, so a regex literal that holds `//`
-// or a quote can hide a directive, and it reads tracked files only.
+// or a quote can hide a directive, and so can a template literal whose `${…}` holds a backtick (the
+// string branch stops at the first one); it reads tracked files only, and the config check reads one source
+// file and one test file per workspace, not every file.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -320,7 +323,21 @@ const inlineDirectives = (code) =>
     INLINE_DIRECTIVE.test(token),
   );
 
-const CONFIG_REFUSES_DIRECTIVES = /\bnoInlineConfig\s*:\s*true\b/u;
+// The config ESLint computes for one file, read from the workspace's own ESLint: a `noInlineConfig` in a
+// block that is scoped with `files` would not show up for a file outside it. `overrideConfig` is for the
+// samples of this test only.
+const inlineConfigRefused = async (dir, file, overrideConfig) => {
+  const { ESLint } = createRequire(path.join(repoRoot, dir, "package.json"))(
+    "eslint",
+  );
+  const eslint = new ESLint(
+    overrideConfig
+      ? { cwd: repoRoot, overrideConfigFile: true, overrideConfig }
+      : { cwd: path.join(repoRoot, dir) },
+  );
+  const config = await eslint.calculateConfigForFile(path.join(repoRoot, file));
+  return config?.linterOptions?.noInlineConfig === true;
+};
 
 const LINTED_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
 
@@ -969,18 +986,27 @@ describe("R01 no inline lint directive in any workspace", () => {
     assert.deepEqual(inlineDirectives("const a = `/* eslint-disable */`;"), []);
   });
 
-  it("tells a config that refuses directives from one that does not", () => {
+  it("tells a config that refuses directives everywhere from one that scopes it", async () => {
+    const sample = "scripts/check-doc-paths.mjs";
     assert.equal(
-      CONFIG_REFUSES_DIRECTIVES.test("linterOptions: { noInlineConfig: true }"),
+      await inlineConfigRefused(".", sample, [
+        { linterOptions: { noInlineConfig: true } },
+      ]),
       true,
     );
     assert.equal(
-      CONFIG_REFUSES_DIRECTIVES.test(
-        "linterOptions: { noInlineConfig: false }",
-      ),
+      await inlineConfigRefused(".", sample, [
+        { linterOptions: { noInlineConfig: false } },
+      ]),
       false,
     );
-    assert.equal(CONFIG_REFUSES_DIRECTIVES.test("export default []"), false);
+    assert.equal(
+      await inlineConfigRefused(".", sample, [
+        { files: ["**/*.test.mjs"], linterOptions: { noInlineConfig: true } },
+      ]),
+      false,
+    );
+    assert.equal(await inlineConfigRefused(".", sample, [{}]), false);
   });
 
   const files = listTracked(repoRoot);
@@ -993,13 +1019,27 @@ describe("R01 no inline lint directive in any workspace", () => {
     assert.ok(files.filter((file) => LINTED_FILE.test(file)).length > 1000);
   });
 
-  it("every ESLint config sets linterOptions.noInlineConfig to true", () => {
-    assert.deepEqual(
-      configs.filter(
-        (file) => !CONFIG_REFUSES_DIRECTIVES.test(stripComments(read(file))),
-      ),
-      [],
-    );
+  it("ESLint computes noInlineConfig true for a source file and a test file of every workspace", async () => {
+    const samples = configs.flatMap((config) => {
+      const dir = path.dirname(config);
+      const own = files.filter(
+        (file) =>
+          file.startsWith(`${dir}/`) &&
+          /\.(?:[cm]?[jt]s|[jt]sx)$/u.test(file) &&
+          !GENERATED.includes(file) &&
+          !file.endsWith("eslint.config.mjs"),
+      );
+      const isTest = (file) => /\.(?:test|spec)\./u.test(file);
+      return [own.find((file) => !isTest(file)), own.find(isTest)]
+        .filter(Boolean)
+        .map((file) => ({ dir, file }));
+    });
+    assert.ok(samples.length >= configs.length);
+    const loose = [];
+    for (const { dir, file } of samples) {
+      if (!(await inlineConfigRefused(dir, file))) loose.push(file);
+    }
+    assert.deepEqual(loose, []);
   });
 
   it("no tracked source file holds an eslint-disable, eslint-enable, eslint or global directive", () => {
