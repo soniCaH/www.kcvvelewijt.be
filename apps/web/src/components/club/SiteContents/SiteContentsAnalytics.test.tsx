@@ -1,11 +1,6 @@
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const trackEvent = vi.fn();
-
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: (...args: unknown[]) => trackEvent(...args),
-}));
 
 import { SiteContentsAnalytics } from "./SiteContentsAnalytics";
 
@@ -25,7 +20,8 @@ describe("SiteContentsAnalytics", () => {
 
     fireEvent.click(screen.getByText("U15"));
 
-    expect(trackEvent).toHaveBeenCalledWith("inhoud_entry_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "inhoud_entry_click",
       category: "ploegen",
       position: 3,
     });
@@ -42,7 +38,8 @@ describe("SiteContentsAnalytics", () => {
 
     fireEvent.click(screen.getByText("Artikel"));
 
-    expect(trackEvent).toHaveBeenCalledWith("inhoud_entry_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "inhoud_entry_click",
       category: "nieuws",
     });
   });
@@ -56,6 +53,6 @@ describe("SiteContentsAnalytics", () => {
 
     fireEvent.click(screen.getByText("Buiten de lijst"));
 
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 });

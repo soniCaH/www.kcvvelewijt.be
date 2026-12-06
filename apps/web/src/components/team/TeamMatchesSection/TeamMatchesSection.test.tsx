@@ -19,9 +19,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { TeamMatchesSection } from "./TeamMatchesSection";
 import type { ScheduleMatch } from "@/lib/utils/match-schedule.types";
-import { trackEvent } from "@/lib/analytics/track-event";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 
 const NOW = new Date("2026-09-15T12:00:00.000Z");
 
@@ -220,10 +218,6 @@ describe("TeamMatchesSection", () => {
     const toggle = () =>
       screen.getByRole("button", { name: "Zet in je agenda" });
 
-    beforeEach(() => {
-      vi.mocked(trackEvent).mockClear();
-    });
-
     it("starts closed behind the toggle", () => {
       renderWithTeam();
       expect(screen.getByTestId("subscribe-panel")).toHaveAttribute("hidden");
@@ -252,12 +246,13 @@ describe("TeamMatchesSection", () => {
     it("fires kalender_subscribe_open with source team on open only", () => {
       renderWithTeam();
       fireEvent.click(toggle()); // open
-      expect(trackEvent).toHaveBeenCalledTimes(1);
-      expect(trackEvent).toHaveBeenCalledWith("kalender_subscribe_open", {
+      expect(dataLayerEvents()).toHaveLength(1);
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_subscribe_open",
         source: "team",
       });
       fireEvent.click(toggle()); // close — no event
-      expect(trackEvent).toHaveBeenCalledTimes(1);
+      expect(dataLayerEvents()).toHaveLength(1);
     });
 
     it("shows no toggle and no panel without a subscribe team", () => {

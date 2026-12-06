@@ -11,7 +11,7 @@
   },
   "src/app/(landing)/jeugd/(index)/page.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 5
+      "count": 4
     }
   },
   "src/app/(landing)/jeugd/(index)/page.tsx": {
@@ -124,11 +124,6 @@
   },
   "src/app/(main)/evenementen/(index)/page.tsx": {
     "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/evenementen/[slug]/EventDetailCtas.test.tsx": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
@@ -302,7 +297,7 @@
   },
   "src/app/(main)/wedstrijd/[matchId]/page.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 7
+      "count": 6
     }
   },
   "src/app/(main)/wedstrijd/[matchId]/page.tsx": {
@@ -392,26 +387,6 @@
       "count": 1
     }
   },
-  "src/components/analytics/EmptyStateUndoTracker.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/components/analytics/ErrorAnalytics.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/components/analytics/PageViewTracker.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/components/analytics/TrackInView.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/article/ArticleBody/ArticleBody.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1
@@ -433,11 +408,6 @@
       "count": 1
     }
   },
-  "src/components/article/ArticleMetadata/ArticleMetadata.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/article/EditorialHero/EditorialHero.tsx": {
     "kcvv/no-off-ramp-leading": {
       "count": 1
@@ -452,11 +422,6 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
-    }
-  },
-  "src/components/article/VideoBlock/VideoBlock.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
     }
   },
   "src/components/article/VideoBlock/VideoBlock.tsx": {
@@ -516,11 +481,6 @@
       "count": 2
     }
   },
-  "src/components/calendar/CalendarAgenda/CalendarAgenda.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/calendar/CalendarAgenda/CalendarAgenda.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 15
@@ -530,11 +490,6 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 7
-    }
-  },
-  "src/components/calendar/CalendarMonth/CalendarMonth.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
     }
   },
   "src/components/calendar/CalendarMonth/CalendarMonth.tsx": {
@@ -548,22 +503,12 @@
       "count": 2
     }
   },
-  "src/components/calendar/CalendarSubscribePanel/CalendarSubscribePanel.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/calendar/CalendarSubscribePanel/CalendarSubscribePanel.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 4
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 4
-    }
-  },
-  "src/components/calendar/CalendarWeek/CalendarWeek.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
     }
   },
   "src/components/calendar/CalendarWeek/CalendarWeek.tsx": {
@@ -577,22 +522,12 @@
       "count": 4
     }
   },
-  "src/components/calendar/CalendarWidget/CalendarWidget.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/calendar/CalendarWidget/CalendarWidget.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 2
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
-    }
-  },
-  "src/components/calendar/calendar-analytics.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
     }
   },
   "src/components/calendar/calendar-tags.tsx": {
@@ -621,7 +556,7 @@
   },
   "src/components/club/MembershipForm/MembershipForm.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/club/MembershipForm/MembershipForm.tsx": {
@@ -635,14 +570,9 @@
       "count": 3
     }
   },
-  "src/components/club/SiteContents/SiteContentsAnalytics.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/darts/DartsSignup/DartsSignup.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/design-system/Alert/Alert.tsx": {
@@ -908,11 +838,6 @@
       "count": 1
     }
   },
-  "src/components/editorial/EditorialHubAnalytics/EditorialHubAnalytics.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/editorial/EditorialHubCard/EditorialHubCard.tsx": {
     "kcvv/no-off-ramp-leading": {
       "count": 1
@@ -923,16 +848,6 @@
       "count": 1
     },
     "kcvv/no-off-ramp-tracking": {
-      "count": 1
-    }
-  },
-  "src/components/event/EventViewTracker/EventViewTracker.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/components/event/EventsBrowser/EventsBrowser.test.tsx": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
@@ -948,26 +863,11 @@
   },
   "src/components/gallery/GalleryLightbox/GalleryLightbox.lazy.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 2
-    }
-  },
-  "src/components/gallery/GalleryLightbox/GalleryLightbox.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/components/home/ClubshopBanner/ClubshopBanner.test.tsx": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
   "src/components/home/ClubshopBanner/ClubshopBanner.tsx": {
     "kcvv/no-off-ramp-leading": {
-      "count": 1
-    }
-  },
-  "src/components/home/FirstTeamsBlock/FirstTeamsBlock.test.tsx": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
@@ -979,27 +879,12 @@
       "count": 2
     }
   },
-  "src/components/home/FirstTeamsBlock/first-teams-analytics.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/components/home/HomepageAnalytics/HomepageAnalytics.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/home/MatchbalBand/MatchbalBand.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/home/SponsorsSection/SponsorsSection.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 2
-    }
-  },
-  "src/components/home/UpcomingMatches/UpcomingMatches.test.tsx": {
     "kcvv/no-mock-own-module": {
       "count": 1
     }
@@ -1010,11 +895,6 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 4
-    }
-  },
-  "src/components/home/UpcomingMatches/upcoming-matches-analytics.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
     }
   },
   "src/components/home/YouthSection/YouthSection.tsx": {
@@ -1035,7 +915,7 @@
   },
   "src/components/hulp/HulpFinder/HulpFinder.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/hulp/HulpFinder/HulpFinder.tsx": {
@@ -1104,11 +984,6 @@
       "count": 1
     }
   },
-  "src/components/layout/SiteFooter/FooterAnalytics.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/layout/SiteFooter/SiteFooter.test.tsx": {
     "kcvv/no-mock-own-module": {
       "count": 1
@@ -1169,11 +1044,6 @@
       "count": 4
     }
   },
-  "src/components/match/MatchPracticalAnalytics/MatchPracticalAnalytics.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/match/MatchStatusBadge/MatchStatusBadge.stories.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1
@@ -1192,17 +1062,12 @@
   },
   "src/components/match/MatchdaySponsor/MatchdaySponsor.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 2
-    }
-  },
-  "src/components/organigram/ClubBook/ClubBook.test.tsx": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
   "src/components/organigram/HubSearch/HubSearch.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/organigram/HubSearch/HubSearch.tsx": {
@@ -1225,11 +1090,6 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 4
-    }
-  },
-  "src/components/organigram/OrganigramExplorer/OrganigramOverview.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
     }
   },
   "src/components/organigram/OrganigramExplorer/OrganigramOverview.tsx": {
@@ -1262,11 +1122,6 @@
       "count": 2
     }
   },
-  "src/components/organigram/OrganigramHero/OrganigramHero.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/organigram/OrganigramHero/OrganigramHero.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 6
@@ -1278,18 +1133,8 @@
       "count": 4
     }
   },
-  "src/components/organigram/OrganigramSectionNav/OrganigramSectionNav.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/player/PlayerHero/PlayerHero.tsx": {
     "kcvv/no-off-ramp-tracking": {
-      "count": 1
-    }
-  },
-  "src/components/related/RelatedRow/RelatedRow.analytics.test.tsx": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
@@ -1322,7 +1167,7 @@
   },
   "src/components/search/SearchInterface.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 4
+      "count": 3
     }
   },
   "src/components/search/SearchPreSearchCard.tsx": {
@@ -1362,11 +1207,6 @@
       "count": 1
     }
   },
-  "src/components/share/SharePage/SharePage.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/share/SharePage/SharePage.tsx": {
     "kcvv/no-off-ramp-leading": {
       "count": 1
@@ -1386,22 +1226,7 @@
       "count": 2
     }
   },
-  "src/components/sponsors/PackageExplainer/PackageExplainer.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/sponsors/SponsorWallTracker/SponsorWallTracker.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/components/sponsors/SponsorWallTracker/wall-clicks.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/components/sponsors/SponsorWallTracker/wall-impressions.test.tsx": {
     "kcvv/no-mock-own-module": {
       "count": 1
     }
@@ -1427,11 +1252,6 @@
       "count": 8
     }
   },
-  "src/components/team/TeamEnrolmentCta/TeamEnrolmentCta.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/team/TeamEnrolmentCta/TeamEnrolmentCta.tsx": {
     "kcvv/no-off-ramp-leading": {
       "count": 1
@@ -1445,14 +1265,9 @@
       "count": 3
     }
   },
-  "src/components/team/TeamHero/TeamHero.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/team/TeamHero/TeamPhotoLightbox.chunk-failure.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/team/TeamMatchesSection/TeamAgendaRow.tsx": {
@@ -1464,11 +1279,6 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 4
-    }
-  },
-  "src/components/team/TeamMatchesSection/TeamMatchesSection.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
     }
   },
   "src/components/team/TeamStaff/TeamStaff.tsx": {
@@ -1487,47 +1297,12 @@
       "count": 2
     }
   },
-  "src/hooks/useArticleAnalytics.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/hooks/useNavigationAnalytics.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/hooks/useOrganigramAnalytics.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/hooks/useResponsibilityAnalytics.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/hooks/useSearchAnalytics.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/hooks/useSemanticSearch.test.ts": {
     "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
-  "src/hooks/useSponsorAnalytics.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/hooks/useTeamGuess.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/hooks/useVideoAnalytics.test.ts": {
     "kcvv/no-mock-own-module": {
       "count": 1
     }

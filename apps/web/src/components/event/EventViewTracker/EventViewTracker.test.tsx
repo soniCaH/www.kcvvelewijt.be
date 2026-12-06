@@ -1,21 +1,17 @@
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { StrictMode } from "react";
 import { render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { EventViewTracker } from "./EventViewTracker";
 
-const trackEventMock = vi.fn();
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: (...args: unknown[]) => trackEventMock(...args),
-}));
-
 describe("EventViewTracker", () => {
-  beforeEach(() => trackEventMock.mockReset());
   afterEach(() => vi.restoreAllMocks());
 
   it("fires event_view once with event_slug + event_type", () => {
     render(<EventViewTracker eventSlug="mosselfeest" eventType="Clubevent" />);
-    expect(trackEventMock).toHaveBeenCalledTimes(1);
-    expect(trackEventMock).toHaveBeenCalledWith("event_view", {
+    expect(dataLayerEvents()).toHaveLength(1);
+    expect(dataLayerEvents()).toContainEqual({
+      event: "event_view",
       event_slug: "mosselfeest",
       event_type: "Clubevent",
     });
@@ -23,7 +19,8 @@ describe("EventViewTracker", () => {
 
   it("falls back to 'Andere' when eventType is null", () => {
     render(<EventViewTracker eventSlug="iets" eventType={null} />);
-    expect(trackEventMock).toHaveBeenCalledWith("event_view", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "event_view",
       event_slug: "iets",
       event_type: "Andere",
     });
@@ -38,6 +35,6 @@ describe("EventViewTracker", () => {
         <EventViewTracker eventSlug="mosselfeest" eventType="Clubevent" />
       </StrictMode>,
     );
-    expect(trackEventMock).toHaveBeenCalledTimes(1);
+    expect(dataLayerEvents()).toHaveLength(1);
   });
 });

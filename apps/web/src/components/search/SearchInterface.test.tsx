@@ -18,10 +18,8 @@ import userEvent from "@testing-library/user-event";
 import { SearchInterface } from "./SearchInterface";
 import { SearchResults } from "./SearchResults";
 import { createMockSearchResponse } from "@/../tests/helpers/search.helpers";
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEventsNamed } from "@/lib/analytics/data-layer-events.mocks";
 import { useSemanticAugment, type SemanticAugment } from "./useSemanticAugment";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 // A switch that makes the decoder chunk fail to load: reading an export off
 // `@/lib/search/search-decoders` throws while it is on.
@@ -35,7 +33,6 @@ vi.mock("@/lib/search/search-decoders", async (importOriginal) => {
     },
   });
 });
-const mockTrackEvent = vi.mocked(trackEvent);
 
 // Mock Next.js navigation hooks — reactive: `push` feeds back into what
 // `useSearchParams()` returns and notifies every mounted consumer, the way a
@@ -490,16 +487,14 @@ describe("SearchInterface", () => {
       // Let the clear settle (it aborts the request and resets the state), and
       // only then let the request finish with the decoder chunk failing to load.
       await act(() => vi.advanceTimersByTimeAsync(350));
-      mockTrackEvent.mockClear();
+      window.dataLayer = [];
       decoderChunk.failing = true;
       gate.resolve();
       await act(() => vi.advanceTimersByTimeAsync(350));
 
       // The failure state of a request nobody waits for must not be counted.
       expect(screen.queryByText(/er ging iets mis/i)).not.toBeInTheDocument();
-      expect(
-        mockTrackEvent.mock.calls.filter(([name]) => name === "search_failed"),
-      ).toHaveLength(0);
+      expect(dataLayerEventsNamed("search_failed")).toHaveLength(0);
       warn.mockRestore();
     });
 
@@ -810,11 +805,7 @@ describe("SearchInterface", () => {
       const allTab = screen.getByRole("button", { name: /alles/i });
       await user.click(allTab);
 
-      expect(
-        mockTrackEvent.mock.calls.some(
-          ([eventName]) => eventName === "search_filter_changed",
-        ),
-      ).toBe(false);
+      expect(dataLayerEventsNamed("search_filter_changed")).toHaveLength(0);
       expect(mockPush).not.toHaveBeenCalled();
     });
 
@@ -838,11 +829,9 @@ describe("SearchInterface", () => {
       const articleTab = screen.getByRole("button", { name: /nieuws/i });
       await user.click(articleTab);
 
-      const filterChangedCalls = mockTrackEvent.mock.calls.filter(
-        ([eventName]) => eventName === "search_filter_changed",
-      );
+      const filterChangedCalls = dataLayerEventsNamed("search_filter_changed");
       expect(filterChangedCalls).toEqual([
-        ["search_filter_changed", { filter_type: "article" }],
+        { event: "search_filter_changed", filter_type: "article" },
       ]);
       expect(mockPush).toHaveBeenCalledWith("/zoeken?q=test&type=article");
     });
@@ -1068,10 +1057,7 @@ describe("SearchInterface", () => {
     // once the lexical fetch settles either way, and asserts the spinner
     // is still up and the notice/event are still absent at that point. Each
     // scenario then asserts the spinner is gone once `augment` settles.
-    const failedSearchCalls = () =>
-      mockTrackEvent.mock.calls.filter(
-        ([eventName]) => eventName === "search_failed",
-      );
+    const failedSearchCalls = () => dataLayerEventsNamed("search_failed");
 
     const submitFailingSearch = async (user: ReturnType<typeof setupUser>) => {
       fetchMock.mockRejectedValueOnce(new Error("Network error"));
@@ -1150,10 +1136,12 @@ describe("SearchInterface", () => {
         expect(failedSearchCalls()).toHaveLength(1);
       });
       expect(failedSearchCalls()).toEqual([
-        [
-          "search_failed",
-          { query_text: "test", query_length: 4, answer_shown: true },
-        ],
+        {
+          event: "search_failed",
+          query_text: "test",
+          query_length: 4,
+          answer_shown: true,
+        },
       ]);
     });
 
@@ -1179,10 +1167,12 @@ describe("SearchInterface", () => {
         expect(failedSearchCalls()).toHaveLength(1);
       });
       expect(failedSearchCalls()).toEqual([
-        [
-          "search_failed",
-          { query_text: "test", query_length: 4, answer_shown: false },
-        ],
+        {
+          event: "search_failed",
+          query_text: "test",
+          query_length: 4,
+          answer_shown: false,
+        },
       ]);
     });
 
@@ -1211,10 +1201,12 @@ describe("SearchInterface", () => {
         expect(failedSearchCalls()).toHaveLength(1);
       });
       expect(failedSearchCalls()).toEqual([
-        [
-          "search_failed",
-          { query_text: "test", query_length: 4, answer_shown: false },
-        ],
+        {
+          event: "search_failed",
+          query_text: "test",
+          query_length: 4,
+          answer_shown: false,
+        },
       ]);
     });
 
@@ -1237,10 +1229,12 @@ describe("SearchInterface", () => {
         expect(failedSearchCalls()).toHaveLength(1);
       });
       expect(failedSearchCalls()).toEqual([
-        [
-          "search_failed",
-          { query_text: "test", query_length: 4, answer_shown: false },
-        ],
+        {
+          event: "search_failed",
+          query_text: "test",
+          query_length: 4,
+          answer_shown: false,
+        },
       ]);
     });
 
@@ -1261,10 +1255,12 @@ describe("SearchInterface", () => {
       await waitFor(() => {
         expect(failedSearchCalls()).toHaveLength(1);
       });
-      expect(failedSearchCalls()[0]).toEqual([
-        "search_failed",
-        { query_text: "test", query_length: 4, answer_shown: false },
-      ]);
+      expect(failedSearchCalls()[0]).toEqual({
+        event: "search_failed",
+        query_text: "test",
+        query_length: 4,
+        answer_shown: false,
+      });
 
       // `augment.kind` (an effect dependency) changes again — this is not a
       // real production sequence (a settled fetch doesn't un-settle), but it
@@ -1815,19 +1811,18 @@ describe("SearchInterface", () => {
       await user.click(screen.getByRole("button", { name: /^zoeken$/i }));
 
       const resultsShownCalls = () =>
-        mockTrackEvent.mock.calls.filter(
-          ([eventName]) => eventName === "search_results_shown",
-        );
+        dataLayerEventsNamed("search_results_shown");
 
       await settleSearch();
       await waitFor(() => {
         expect(resultsShownCalls()).toHaveLength(1);
       });
       expect(resultsShownCalls()).toEqual([
-        [
-          "search_results_shown",
-          { results_count: mockResponse.count, query_text: "test" },
-        ],
+        {
+          event: "search_results_shown",
+          results_count: mockResponse.count,
+          query_text: "test",
+        },
       ]);
 
       // Force a re-render of the same instance with no change to the query,
@@ -1855,20 +1850,18 @@ describe("SearchInterface", () => {
       await user.type(input, "nothing");
       await user.click(screen.getByRole("button", { name: /^zoeken$/i }));
 
-      const noResultsCalls = () =>
-        mockTrackEvent.mock.calls.filter(
-          ([eventName]) => eventName === "search_no_results",
-        );
+      const noResultsCalls = () => dataLayerEventsNamed("search_no_results");
 
       await settleSearch();
       await waitFor(() => {
         expect(noResultsCalls()).toHaveLength(1);
       });
       expect(noResultsCalls()).toEqual([
-        [
-          "search_no_results",
-          { query_text: "nothing", query_length: "nothing".length },
-        ],
+        {
+          event: "search_no_results",
+          query_text: "nothing",
+          query_length: "nothing".length,
+        },
       ]);
 
       rerender(<SearchInterface />);
@@ -1891,9 +1884,7 @@ describe("SearchInterface", () => {
       await user.click(screen.getByRole("button", { name: /^zoeken$/i }));
 
       const resultsShownCalls = () =>
-        mockTrackEvent.mock.calls.filter(
-          ([eventName]) => eventName === "search_results_shown",
-        );
+        dataLayerEventsNamed("search_results_shown");
 
       await settleSearch();
       await waitFor(() => {
@@ -1921,10 +1912,11 @@ describe("SearchInterface", () => {
       rerender(<SearchInterface />);
 
       expect(resultsShownCalls()).toHaveLength(2);
-      expect(resultsShownCalls().at(-1)).toEqual([
-        "search_results_shown",
-        { results_count: articleCount, query_text: "test" },
-      ]);
+      expect(resultsShownCalls().at(-1)).toEqual({
+        event: "search_results_shown",
+        results_count: articleCount,
+        query_text: "test",
+      });
     });
   });
 
@@ -1937,14 +1929,9 @@ describe("SearchInterface", () => {
     // #2913 tests above deliberately drive the component through
     // type-and-submit, where `handleSearch` sets `isLoading` synchronously in
     // the same tick as `query`, so they never exercise this window.
-    const noResultsCalls = () =>
-      mockTrackEvent.mock.calls.filter(
-        ([eventName]) => eventName === "search_no_results",
-      );
+    const noResultsCalls = () => dataLayerEventsNamed("search_no_results");
     const resultsShownCalls = () =>
-      mockTrackEvent.mock.calls.filter(
-        ([eventName]) => eventName === "search_results_shown",
-      );
+      dataLayerEventsNamed("search_results_shown");
 
     it("emits no search_no_results at all when the URL-preset query has results", async () => {
       const mockResponse = createMockSearchResponse("test");
@@ -1961,10 +1948,11 @@ describe("SearchInterface", () => {
         expect(resultsShownCalls()).toHaveLength(1);
       });
       expect(resultsShownCalls()).toEqual([
-        [
-          "search_results_shown",
-          { results_count: mockResponse.count, query_text: "test" },
-        ],
+        {
+          event: "search_results_shown",
+          results_count: mockResponse.count,
+          query_text: "test",
+        },
       ]);
       expect(noResultsCalls()).toHaveLength(0);
     });
@@ -1985,10 +1973,11 @@ describe("SearchInterface", () => {
       });
 
       expect(noResultsCalls()).toEqual([
-        [
-          "search_no_results",
-          { query_text: "nothing", query_length: "nothing".length },
-        ],
+        {
+          event: "search_no_results",
+          query_text: "nothing",
+          query_length: "nothing".length,
+        },
       ]);
     });
 
@@ -2051,10 +2040,11 @@ describe("SearchInterface", () => {
       // never a spurious extra firing from the render where `query` had
       // already moved to "second" but `results` had not yet caught up.
       expect(noResultsCalls()).toEqual([
-        [
-          "search_no_results",
-          { query_text: "second", query_length: "second".length },
-        ],
+        {
+          event: "search_no_results",
+          query_text: "second",
+          query_length: "second".length,
+        },
       ]);
     });
 

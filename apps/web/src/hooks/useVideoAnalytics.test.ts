@@ -1,14 +1,8 @@
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
 import { useVideoAnalytics } from "./useVideoAnalytics";
-
-const mockTrackEvent = vi.mocked(trackEvent);
 
 describe("useVideoAnalytics", () => {
   beforeEach(() => {
@@ -28,7 +22,8 @@ describe("useVideoAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("article_video_play", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "article_video_play",
         article_slug: "kcvv-vs-boechout",
         video_source: "upload",
         video_provider: "native",
@@ -48,7 +43,8 @@ describe("useVideoAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("article_video_play", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "article_video_play",
         article_slug: "trainer-interview",
         video_source: "embed",
         video_provider: "youtube",
@@ -68,7 +64,8 @@ describe("useVideoAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("article_video_play", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "article_video_play",
         article_slug: "highlights",
         video_source: "embed",
         video_provider: "vimeo",
@@ -88,8 +85,9 @@ describe("useVideoAnalytics", () => {
         });
       });
 
-      const [, params] = mockTrackEvent.mock.calls[0] ?? [];
-      const keys = Object.keys(params ?? {});
+      const keys = Object.keys(dataLayerEvents()[0] ?? {}).filter(
+        (key) => key !== "event",
+      );
       expect(keys).toEqual(
         expect.arrayContaining([
           "article_slug",
@@ -136,8 +134,9 @@ describe("useVideoAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledTimes(1);
-      expect(mockTrackEvent).toHaveBeenCalledWith("article_video_play", {
+      expect(dataLayerEvents()).toHaveLength(1);
+      expect(dataLayerEvents()).toContainEqual({
+        event: "article_video_play",
         article_slug: "kcvv-vs-boechout",
         video_source: "upload",
         video_provider: "native",
@@ -159,7 +158,8 @@ describe("useVideoAnalytics", () => {
         });
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("article_video_complete", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "article_video_complete",
         article_slug: "kcvv-vs-boechout",
         video_source: "upload",
         video_provider: "native",
@@ -192,17 +192,13 @@ describe("useVideoAnalytics", () => {
       });
 
       // 1 play (deduped from 2) + 1 complete = 2 total
-      expect(mockTrackEvent).toHaveBeenCalledTimes(2);
-      expect(mockTrackEvent).toHaveBeenNthCalledWith(
-        1,
-        "article_video_play",
-        expect.any(Object),
-      );
-      expect(mockTrackEvent).toHaveBeenNthCalledWith(
-        2,
-        "article_video_complete",
-        expect.any(Object),
-      );
+      expect(dataLayerEvents()).toHaveLength(2);
+      expect(dataLayerEvents()[0]).toMatchObject({
+        event: "article_video_play",
+      });
+      expect(dataLayerEvents()[1]).toMatchObject({
+        event: "article_video_complete",
+      });
     });
   });
 });

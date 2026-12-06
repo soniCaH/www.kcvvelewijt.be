@@ -1,13 +1,8 @@
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { youthTeam } from "@/components/team/YouthDirectory/youth-directory.fixtures";
 import { runPromise } from "@/lib/effect/runtime";
-
-const trackEvent = vi.fn();
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: (name: string, params?: Record<string, unknown>) =>
-    trackEvent(name, params),
-}));
 
 // Mock the data layer so the async server component can render.
 vi.mock("@/lib/effect/runtime", () => ({
@@ -101,7 +96,7 @@ describe("/jeugd page — cream tracer composition", () => {
   it("fires jeugd_view on page view", async () => {
     render(await JeugdPage());
 
-    expect(trackEvent).toHaveBeenCalledWith("jeugd_view", undefined);
+    expect(dataLayerEvents()).toContainEqual({ event: "jeugd_view" });
   });
 
   it("fires jeugd_card_click when a nav-hub card is clicked", async () => {
@@ -109,9 +104,8 @@ describe("/jeugd page — cream tracer composition", () => {
 
     screen.getByText("Word lid van KCVV").click();
 
-    expect(trackEvent).toHaveBeenCalledWith(
-      "jeugd_card_click",
-      expect.objectContaining({ card_type: "nav" }),
+    expect(dataLayerEvents()).toContainEqual(
+      expect.objectContaining({ event: "jeugd_card_click", card_type: "nav" }),
     );
   });
 

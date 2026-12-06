@@ -1,7 +1,7 @@
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import type { ImageProps } from "next/image";
-import { trackEvent } from "@/lib/analytics/track-event";
 import { FirstTeamsBlock } from "./FirstTeamsBlock";
 import type { FirstTeamVM } from "@/lib/utils/first-teams";
 import type {
@@ -9,8 +9,6 @@ import type {
   ScheduleReservation,
 } from "@/lib/utils/match-schedule.types";
 import type { MatchesSliderPlaceholderVM } from "@/lib/repositories/homepage.repository";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 vi.mock("next/image", () => ({
   default: ({ alt, src, ...props }: ImageProps) => {
@@ -188,7 +186,8 @@ describe("FirstTeamsBlock", () => {
   it("fires match_card_click with the result source on a result-row click", () => {
     render(<FirstTeamsBlock teams={[aTeamResultOnly]} />);
     fireEvent.click(screen.getByRole("link", { name: /SK Londerzeel/ }));
-    expect(trackEvent).toHaveBeenCalledWith("match_card_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "match_card_click",
       team_slug: "a-ploeg",
       match_id: 101,
       source: "first_teams_result",
@@ -198,7 +197,8 @@ describe("FirstTeamsBlock", () => {
   it("fires match_card_click with the fixture source on a fixture-row click", () => {
     render(<FirstTeamsBlock teams={[bTeamFixtureOnly]} />);
     fireEvent.click(screen.getByRole("link", { name: /VK Liedekerke/ }));
-    expect(trackEvent).toHaveBeenCalledWith("match_card_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "match_card_click",
       team_slug: "b-ploeg",
       match_id: 202,
       source: "first_teams_fixture",
@@ -261,9 +261,8 @@ describe("FirstTeamsBlock", () => {
       expect(row).not.toBeNull();
       expect(row?.tagName).toBe("ARTICLE");
       if (row) fireEvent.click(row);
-      expect(trackEvent).not.toHaveBeenCalledWith(
-        "match_card_click",
-        expect.anything(),
+      expect(dataLayerEvents()).not.toContainEqual(
+        expect.objectContaining({ event: "match_card_click" }),
       );
     });
   });

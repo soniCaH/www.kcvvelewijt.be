@@ -1,14 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { useNavigationAnalytics } from "./useNavigationAnalytics";
-
-const mockTrackEvent = vi.mocked(trackEvent);
 
 describe("useNavigationAnalytics", () => {
   beforeEach(() => {
@@ -23,7 +17,8 @@ describe("useNavigationAnalytics", () => {
         source: "desktop",
       }),
     );
-    expect(mockTrackEvent).toHaveBeenCalledWith("nav_link_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "nav_link_click",
       destination: "/kalender",
       source: "desktop",
     });
@@ -36,7 +31,8 @@ describe("useNavigationAnalytics", () => {
       act(() =>
         result.current.trackNavClick({ destination: "/jeugd", source }),
       );
-      expect(mockTrackEvent).toHaveBeenCalledWith("nav_link_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "nav_link_click",
         destination: "/jeugd",
         source,
       });
@@ -51,7 +47,8 @@ describe("useNavigationAnalytics", () => {
         column: "Aansluiten",
       }),
     );
-    expect(mockTrackEvent).toHaveBeenCalledWith("footer_link_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "footer_link_click",
       destination: "/club/vrijwilliger",
       category: "Aansluiten",
     });
@@ -62,7 +59,7 @@ describe("useNavigationAnalytics", () => {
     act(() =>
       result.current.trackFooterClick({ destination: "/hulp", column: "X" }),
     );
-    const params = mockTrackEvent.mock.calls[0]?.[1] as Record<string, unknown>;
+    const params = dataLayerEvents()[0] as Record<string, unknown>;
     expect(params).not.toHaveProperty("column");
   });
 

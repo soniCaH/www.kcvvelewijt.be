@@ -1,18 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, fireEvent } from "@testing-library/react";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { EmptyStateUndoTracker } from "./EmptyStateUndoTracker";
 
 describe("<EmptyStateUndoTracker>", () => {
-  beforeEach(() => {
-    vi.mocked(trackEvent).mockClear();
-  });
-
   it("delegates a click on a marked filtered-EmptyState undo anywhere in the document to empty_state_undo, slugifying the facet", () => {
     render(<EmptyStateUndoTracker />);
     render(
@@ -27,8 +19,9 @@ describe("<EmptyStateUndoTracker>", () => {
 
     fireEvent.click(document.querySelector("[data-empty-state-undo-source]")!);
 
-    expect(trackEvent).toHaveBeenCalledTimes(1);
-    expect(trackEvent).toHaveBeenCalledWith("empty_state_undo", {
+    expect(dataLayerEvents()).toHaveLength(1);
+    expect(dataLayerEvents()).toContainEqual({
+      event: "empty_state_undo",
       source: "evenementen",
       filter_type: "jeugdwerking",
     });
@@ -40,7 +33,7 @@ describe("<EmptyStateUndoTracker>", () => {
 
     fireEvent.click(document.querySelector("p")!);
 
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 
   it("renders no visible DOM of its own", () => {

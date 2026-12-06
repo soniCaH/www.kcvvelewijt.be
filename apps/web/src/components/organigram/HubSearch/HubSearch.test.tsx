@@ -1,4 +1,8 @@
 import {
+  dataLayerEvents,
+  dataLayerEventsNamed,
+} from "@/lib/analytics/data-layer-events.mocks";
+import {
   describe,
   it,
   expect,
@@ -35,9 +39,6 @@ import {
   TEAM_CARD_TEAMS,
   withoutHolder,
 } from "@/components/hulp/TeamCard/team-card.fixture";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
-import { trackEvent } from "@/lib/analytics/track-event";
 
 // Controllable semantic answer lane.
 const mockSemantic: {
@@ -604,7 +605,8 @@ describe("HubSearch", () => {
     typeQuery("in");
     fireEvent.click(await screen.findByText("Inge De Wit"));
     expect(window.location.hash).toBe("#structuur");
-    expect(trackEvent).toHaveBeenCalledWith("organigram_search_used", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "organigram_search_used",
       query_length: 2,
     });
   });
@@ -666,9 +668,11 @@ describe("HubSearch", () => {
     expect(escape).toHaveAttribute("href", "/club/contact");
     expect(escape).toHaveClass("border-2", "text-label");
     fireEvent.click(escape);
-    expect(trackEvent).toHaveBeenCalledWith(
-      "organigram_search_contact_escape",
-      expect.objectContaining({ query_length: 5 }),
+    expect(dataLayerEvents()).toContainEqual(
+      expect.objectContaining({
+        event: "organigram_search_contact_escape",
+        query_length: 5,
+      }),
     );
   });
 
@@ -1018,9 +1022,8 @@ describe("HubSearch — the youth team card (#3558)", () => {
     await act(() => new Promise((r) => setTimeout(r, 250)));
     expect(screen.getByTestId("hub-search-popup")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Staf van/ })).toBeNull();
-    expect(trackEvent).not.toHaveBeenCalledWith(
-      "organigram_team_not_found",
-      expect.anything(),
+    expect(dataLayerEvents()).not.toContainEqual(
+      expect.objectContaining({ event: "organigram_team_not_found" }),
     );
   });
 
@@ -1031,14 +1034,13 @@ describe("HubSearch — the youth team card (#3558)", () => {
     typeQuery("miniemen ");
     await act(() => new Promise((r) => setTimeout(r, 250)));
 
-    const shown = vi
-      .mocked(trackEvent)
-      .mock.calls.filter(([name]) => name === "organigram_team_card_shown");
+    const shown = dataLayerEventsNamed("organigram_team_card_shown");
     expect(shown).toEqual([
-      [
-        "organigram_team_card_shown",
-        { match_kind: "old-name", team_ages: "U12,U13" },
-      ],
+      {
+        event: "organigram_team_card_shown",
+        match_kind: "old-name",
+        team_ages: "U12,U13",
+      },
     ]);
   });
 
@@ -1064,9 +1066,7 @@ describe("HubSearch — the youth team card (#3558)", () => {
     fireEvent.focus(input);
     await screen.findByRole("heading", { name: "U12 · Middenbouw" });
 
-    const shown = vi
-      .mocked(trackEvent)
-      .mock.calls.filter(([name]) => name === "organigram_team_card_shown");
+    const shown = dataLayerEventsNamed("organigram_team_card_shown");
     expect(shown).toHaveLength(1);
   });
 
@@ -1075,23 +1075,20 @@ describe("HubSearch — the youth team card (#3558)", () => {
     typeQuery("geboren in 1980");
 
     await waitFor(() =>
-      expect(trackEvent).toHaveBeenCalledWith("organigram_team_not_found", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "organigram_team_not_found",
         query_kind: "number",
       }),
     );
-    expect(trackEvent).not.toHaveBeenCalledWith(
-      "organigram_team_card_shown",
-      expect.anything(),
+    expect(dataLayerEvents()).not.toContainEqual(
+      expect.objectContaining({ event: "organigram_team_card_shown" }),
     );
   });
 
   it("fires organigram_team_not_found once per query, across a reopen and a trailing space", async () => {
     renderWithTeams();
     const input = typeQuery("geboren in 1980");
-    const notFound = () =>
-      vi
-        .mocked(trackEvent)
-        .mock.calls.filter(([name]) => name === "organigram_team_not_found");
+    const notFound = () => dataLayerEventsNamed("organigram_team_not_found");
     await waitFor(() => expect(notFound()).toHaveLength(1));
 
     fireEvent.keyDown(input, { key: "Escape" });
@@ -1172,9 +1169,8 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
     expect(body.ages).not.toContain("A");
     // Asking first: no team card, no card event yet.
     expect(screen.queryByRole("link", { name: /^Staf van/ })).toBeNull();
-    expect(trackEvent).not.toHaveBeenCalledWith(
-      "organigram_team_card_shown",
-      expect.anything(),
+    expect(dataLayerEvents()).not.toContainEqual(
+      expect.objectContaining({ event: "organigram_team_card_shown" }),
     );
   });
 
@@ -1200,9 +1196,7 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
       yes.click();
     });
 
-    const answered = vi
-      .mocked(trackEvent)
-      .mock.calls.filter(([name]) => name === "organigram_team_guess_answered");
+    const answered = dataLayerEventsNamed("organigram_team_guess_answered");
     expect(answered).toHaveLength(1);
   });
 
@@ -1219,12 +1213,14 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
       await screen.findByRole("link", { name: "Staf van U9" }),
     ).toHaveAttribute("href", "/ploegen/kcvve-u9#staf");
     expect(screen.queryByText("Bedoel je deze ploeg?")).toBeNull();
-    expect(trackEvent).toHaveBeenCalledWith("organigram_team_guess_answered", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "organigram_team_guess_answered",
       answer: "yes",
       team_age: "U9",
     });
     await waitFor(() =>
-      expect(trackEvent).toHaveBeenCalledWith("organigram_team_card_shown", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "organigram_team_card_shown",
         match_kind: "ai",
         team_ages: "U9",
       }),
@@ -1240,13 +1236,13 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
 
     expect(screen.queryByText("Bedoel je deze ploeg?")).toBeNull();
     expect(screen.queryByRole("link", { name: /^Staf van/ })).toBeNull();
-    expect(trackEvent).toHaveBeenCalledWith("organigram_team_guess_answered", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "organigram_team_guess_answered",
       answer: "no",
       team_age: "U9",
     });
-    expect(trackEvent).not.toHaveBeenCalledWith(
-      "organigram_team_card_shown",
-      expect.anything(),
+    expect(dataLayerEvents()).not.toContainEqual(
+      expect.objectContaining({ event: "organigram_team_card_shown" }),
     );
   });
 

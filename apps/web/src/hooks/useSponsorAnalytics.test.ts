@@ -1,15 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { hashMemberId } from "@/lib/analytics/hash-member-id";
 import { useSponsorAnalytics } from "./useSponsorAnalytics";
-
-const mockTrackEvent = vi.mocked(trackEvent);
 
 describe("useSponsorAnalytics", () => {
   beforeEach(() => {
@@ -19,7 +13,7 @@ describe("useSponsorAnalytics", () => {
   it("fires sponsor_view with no params", () => {
     const { result } = renderHook(() => useSponsorAnalytics());
     act(() => result.current.trackSponsorView());
-    expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_view");
+    expect(dataLayerEvents()).toContainEqual({ event: "sponsor_view" });
   });
 
   it("fires sponsor_click with a hashed id and tier", () => {
@@ -30,7 +24,8 @@ describe("useSponsorAnalytics", () => {
         tier: "sponsor",
       }),
     );
-    expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "sponsor_click",
       sponsor_id: hashMemberId("abc-123"),
       tier: "sponsor",
     });
@@ -44,7 +39,7 @@ describe("useSponsorAnalytics", () => {
         tier: "hoofdsponsor",
       }),
     );
-    const params = mockTrackEvent.mock.calls[0]?.[1] as Record<string, unknown>;
+    const params = dataLayerEvents()[0] as Record<string, unknown>;
     expect(params.sponsor_id).not.toBe("raw-secret-id");
     expect(params.sponsor_id).toBe(hashMemberId("raw-secret-id"));
   });
@@ -58,7 +53,8 @@ describe("useSponsorAnalytics", () => {
         source: "homepage",
       }),
     );
-    expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "sponsor_click",
       sponsor_id: hashMemberId("hp-1"),
       tier: "hoofdsponsor",
       source: "homepage",
@@ -73,7 +69,8 @@ describe("useSponsorAnalytics", () => {
         source: "sponsors",
       }),
     );
-    expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "sponsor_click",
       sponsor_id: hashMemberId("sp-1"),
       source: "sponsors",
     });
@@ -82,7 +79,8 @@ describe("useSponsorAnalytics", () => {
   it("omits tier when absent", () => {
     const { result } = renderHook(() => useSponsorAnalytics());
     act(() => result.current.trackSponsorClick({ sponsorId: "x" }));
-    expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "sponsor_click",
       sponsor_id: hashMemberId("x"),
     });
   });
@@ -95,7 +93,8 @@ describe("useSponsorAnalytics", () => {
         tier: "hoofdsponsor",
       }),
     );
-    expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_featured_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "sponsor_featured_click",
       sponsor_id: hashMemberId("feat-1"),
       tier: "hoofdsponsor",
     });
@@ -109,7 +108,8 @@ describe("useSponsorAnalytics", () => {
         source: "sponsors",
       }),
     );
-    expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_featured_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "sponsor_featured_click",
       sponsor_id: hashMemberId("feat-1"),
       source: "sponsors",
     });
@@ -124,17 +124,18 @@ describe("useSponsorAnalytics", () => {
         source: "homepage",
       }),
     );
-    expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_impression", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "sponsor_impression",
       sponsor_id: hashMemberId("imp-1"),
       tier: "sympathisant",
       source: "homepage",
     });
-    expect(JSON.stringify(mockTrackEvent.mock.calls)).not.toContain("imp-1");
+    expect(JSON.stringify(dataLayerEvents())).not.toContain("imp-1");
   });
 
   it("fires sponsor_cta_click with no params", () => {
     const { result } = renderHook(() => useSponsorAnalytics());
     act(() => result.current.trackSponsorCtaClick());
-    expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_cta_click");
+    expect(dataLayerEvents()).toContainEqual({ event: "sponsor_cta_click" });
   });
 });

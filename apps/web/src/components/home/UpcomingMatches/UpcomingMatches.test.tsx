@@ -11,10 +11,8 @@ import {
   mockUpcomingWithReservation,
   mockUpcomingWithTournament,
 } from "./UpcomingMatches.mocks";
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import type { UpcomingMatch } from "@/lib/utils/match-schedule.types";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 /** Row links only — excludes the `/kalender` link revealed on expand. */
 const rowLinks = () =>
@@ -326,7 +324,8 @@ describe("UpcomingMatches", () => {
     const user = userEvent.setup();
     render(<UpcomingMatches matches={mockUpcomingTwelve} />);
     await user.click(chip(/U21/));
-    expect(trackEvent).toHaveBeenCalledWith("match_agenda_filter", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "match_agenda_filter",
       filter_type: "u21",
       count: 2,
     });
@@ -336,9 +335,9 @@ describe("UpcomingMatches", () => {
     const user = userEvent.setup();
     render(<UpcomingMatches matches={mockUpcomingTwelve} />);
     await user.click(chip(/U21/));
-    vi.mocked(trackEvent).mockClear();
+    window.dataLayer = [];
     await user.click(chip(/U21/));
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 
   // The direction is in the event name, not an `action` param — the only
@@ -349,11 +348,13 @@ describe("UpcomingMatches", () => {
     await user.click(
       screen.getByRole("button", { name: /toon alle 12 wedstrijden/i }),
     );
-    expect(trackEvent).toHaveBeenCalledWith("match_agenda_expand", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "match_agenda_expand",
       count: 12,
     });
     await user.click(screen.getByRole("button", { name: /toon minder/i }));
-    expect(trackEvent).toHaveBeenCalledWith("match_agenda_collapse", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "match_agenda_collapse",
       count: 12,
     });
   });
@@ -362,7 +363,8 @@ describe("UpcomingMatches", () => {
     const user = userEvent.setup();
     render(<UpcomingMatches matches={mockUpcomingThree} />);
     await user.click(within(rowLinks()[0]!).getByText(/KVC Wilrijk/));
-    expect(trackEvent).toHaveBeenCalledWith("match_card_click", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "match_card_click",
       match_id: 501,
       source: "home_agenda",
     });

@@ -8,15 +8,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";
 import { FakeIntersectionObserver } from "@/../tests/helpers/fake-observers.helpers";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import {
+  dataLayerEvents,
+  dataLayerEventsNamed,
+} from "@/lib/analytics/data-layer-events.mocks";
 import { hashMemberId } from "@/lib/analytics/hash-member-id";
 import { SponsorWallTracker } from "./SponsorWallTracker";
-
-const mockTrackEvent = vi.mocked(trackEvent);
 
 const setTabHidden = (hidden: boolean) => {
   Object.defineProperty(document, "hidden", {
@@ -40,14 +37,12 @@ const left = (el: Element) =>
   });
 const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 
-const impressions = () =>
-  mockTrackEvent.mock.calls.filter(([name]) => name === "sponsor_impression");
+const impressions = () => dataLayerEventsNamed("sponsor_impression");
 
 describe("sponsor wall impressions", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     FakeIntersectionObserver.reset();
-    mockTrackEvent.mockClear();
     vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
     setTabHidden(false);
   });
@@ -80,12 +75,13 @@ describe("sponsor wall impressions", () => {
     expect(impressions()).toHaveLength(0);
     wait(1);
     expect(impressions()).toHaveLength(1);
-    expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_impression", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "sponsor_impression",
       sponsor_id: hashMemberId("s-a"),
       tier: "sponsor",
       source: "homepage",
     });
-    expect(JSON.stringify(mockTrackEvent.mock.calls)).not.toContain('"s-a"');
+    expect(JSON.stringify(dataLayerEvents())).not.toContain('"s-a"');
   });
 
   it("uses one observer at threshold 0.5 for every tile", () => {
@@ -121,15 +117,14 @@ describe("sponsor wall impressions", () => {
     renderWall();
     seen(screen.getByText("B"));
     wait(1000);
-    expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_impression", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "sponsor_impression",
       sponsor_id: hashMemberId("s-b"),
       tier: "sympathisant",
       source: "homepage",
     });
     fireEvent.click(screen.getByText("B"));
-    expect(
-      mockTrackEvent.mock.calls.filter(([name]) => name === "sponsor_click"),
-    ).toHaveLength(0);
+    expect(dataLayerEventsNamed("sponsor_click")).toHaveLength(0);
   });
 
   it("fires once per Sponsor per page view, however often it re-enters", () => {

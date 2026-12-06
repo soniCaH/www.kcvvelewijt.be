@@ -4,6 +4,7 @@
  * BFF call (#3486), so `123abc`, `123abd`, … never become fresh ISR entries
  * that each cost a PSD read.
  */
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -28,15 +29,10 @@ vi.mock("next/navigation", async (importOriginal) => ({
   },
 }));
 
-const { mockGetMatchDetail, mockTrackEvent, mockFindMatchbal } = vi.hoisted(
-  () => ({
-    mockGetMatchDetail: vi.fn(),
-    mockTrackEvent: vi.fn(),
-    mockFindMatchbal: vi.fn(),
-  }),
-);
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: mockTrackEvent }));
+const { mockGetMatchDetail, mockFindMatchbal } = vi.hoisted(() => ({
+  mockGetMatchDetail: vi.fn(),
+  mockFindMatchbal: vi.fn(),
+}));
 
 // The page's five Sanity reads each degrade on failure; stubbing them keeps
 // the whole-page render off the network.
@@ -184,7 +180,6 @@ describe("/wedstrijd/[matchId] practical link (#3634)", () => {
 
   beforeEach(() => {
     mockGetMatchDetail.mockReset();
-    mockTrackEvent.mockReset();
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
   afterEach(() => {
@@ -220,14 +215,16 @@ describe("/wedstrijd/[matchId] practical link (#3634)", () => {
     await userEvent.click(screen.getByRole("link", { name: LABEL }));
 
     // `match_detail_view` also fires on mount; only the click is asserted.
-    const clicks = mockTrackEvent.mock.calls.filter(
-      ([name]) => name === "match_practical_click",
+    const clicks = dataLayerEvents().filter(
+      (e) => (e as { event?: string }).event === "match_practical_click",
     );
     expect(clicks).toEqual([
-      [
-        "match_practical_click",
-        { match_id: 3602, status: "scheduled", destination: "/club/contact" },
-      ],
+      {
+        event: "match_practical_click",
+        match_id: 3602,
+        status: "scheduled",
+        destination: "/club/contact",
+      },
     ]);
   });
 });

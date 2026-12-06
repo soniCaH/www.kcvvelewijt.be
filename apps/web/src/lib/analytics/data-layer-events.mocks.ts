@@ -5,3 +5,10 @@
  */
 export const dataLayerEvents = () =>
   (window.dataLayer ?? []).filter((e) => typeof e !== "function");
+
+/** `dataLayerEvents()` narrowed to the events of one name, in push order. */
+export const dataLayerEventsNamed = (name: string) =>
+  dataLayerEvents().filter(
+    (e): e is Record<string, unknown> =>
+      (e as Record<string, unknown>).event === name,
+  );

@@ -1,12 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ArticleMetadata } from "./ArticleMetadata";
-
-const trackEventMock = vi.fn();
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: (...args: unknown[]) => trackEventMock(...args),
-}));
 
 const defaultProps = {
   date: "19.04.2026",
@@ -20,10 +16,6 @@ const defaultProps = {
 };
 
 describe("ArticleMetadata", () => {
-  beforeEach(() => {
-    trackEventMock.mockReset();
-  });
-
   it("renders the facts row in design order (date, reading time) with no author slot (#2531)", () => {
     render(<ArticleMetadata {...defaultProps} />);
     const items = screen
@@ -142,10 +134,12 @@ describe("ArticleMetadata", () => {
           title: defaultProps.shareConfig.title,
           url: defaultProps.shareConfig.url,
         });
-        expect(trackEventMock).toHaveBeenCalledTimes(1);
-        expect(trackEventMock).toHaveBeenCalledWith(
-          "article_share",
-          expect.objectContaining({ channel: "native" }),
+        expect(dataLayerEvents()).toHaveLength(1);
+        expect(dataLayerEvents()).toContainEqual(
+          expect.objectContaining({
+            event: "article_share",
+            channel: "native",
+          }),
         );
         // The native path must never also fall through to the Facebook
         // window — a double-fire would double-count the share.
@@ -180,10 +174,12 @@ describe("ArticleMetadata", () => {
           "_blank",
           "noopener,noreferrer",
         );
-        expect(trackEventMock).toHaveBeenCalledTimes(1);
-        expect(trackEventMock).toHaveBeenCalledWith(
-          "article_share",
-          expect.objectContaining({ channel: "facebook" }),
+        expect(dataLayerEvents()).toHaveLength(1);
+        expect(dataLayerEvents()).toContainEqual(
+          expect.objectContaining({
+            event: "article_share",
+            channel: "facebook",
+          }),
         );
       } finally {
         openSpy.mockRestore();
@@ -203,7 +199,7 @@ describe("ArticleMetadata", () => {
         await user.click(screen.getByRole("button", { name: "Delen" }));
 
         expect(openSpy).toHaveBeenCalled();
-        expect(trackEventMock).not.toHaveBeenCalled();
+        expect(dataLayerEvents()).toEqual([]);
       } finally {
         openSpy.mockRestore();
       }

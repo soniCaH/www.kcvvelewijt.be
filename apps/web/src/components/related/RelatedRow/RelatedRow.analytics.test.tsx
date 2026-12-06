@@ -10,23 +10,19 @@
  * attributes (#2581), not a per-card `onClick` closure.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import {
+  dataLayerEvents,
+  dataLayerEventsNamed,
+} from "@/lib/analytics/data-layer-events.mocks";
+import { describe, it, expect } from "vitest";
 import { render, fireEvent, screen } from "@testing-library/react";
 import { RelatedRow } from "./RelatedRow";
 import type { RelatedRowItem } from "@/lib/utils/related-content.types";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
 // `useArticleAnalytics` internally calls `trackEvent` for
-// `related_article_click`, so mocking `trackEvent` covers both
-// emission paths. The hook itself is still real (we want to assert
-// the article→article guard fires the correct wrapped event).
-
-import { trackEvent } from "@/lib/analytics/track-event";
-
-const trackEventMock = vi.mocked(trackEvent);
+// `related_article_click`, so the real data layer holds both emission
+// paths. The hook itself is real too (we want to assert the
+// article→article guard fires the correct wrapped event).
 
 const articleItem: RelatedRowItem = {
   title: "Verslag van de derby",
@@ -90,10 +86,6 @@ const galleryItem: RelatedRowItem = {
 };
 
 describe("RelatedRow — analytics", () => {
-  beforeEach(() => {
-    trackEventMock.mockClear();
-  });
-
   describe("related_content_shown (impression)", () => {
     it("fires once on mount with single-source payload", () => {
       render(
@@ -104,7 +96,8 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      expect(trackEventMock).toHaveBeenCalledWith("related_content_shown", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "related_content_shown",
         source: "editorial",
         count: 1,
         content_types: "article",
@@ -122,7 +115,8 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      expect(trackEventMock).toHaveBeenCalledWith("related_content_shown", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "related_content_shown",
         source: "mixed",
         count: 3,
         content_types: "article,page,player",
@@ -140,10 +134,9 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      const call = trackEventMock.mock.calls.find(
-        (c) => c[0] === "related_content_shown",
-      );
-      const payload = call?.[1] as { content_types: string };
+      const payload = dataLayerEventsNamed("related_content_shown")[0] as {
+        content_types: string;
+      };
 
       expect(payload.content_types).toBe("gallery,player,article");
     });
@@ -165,7 +158,8 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      expect(trackEventMock).toHaveBeenCalledWith("related_content_shown", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "related_content_shown",
         source: "editorial",
         count: 2,
         content_types: "article",
@@ -177,7 +171,7 @@ describe("RelatedRow — analytics", () => {
     it("does not fire when items array is empty", () => {
       render(<RelatedRow items={[]} pageType="article" pageSlug="test" />);
 
-      expect(trackEventMock).not.toHaveBeenCalled();
+      expect(dataLayerEvents()).toEqual([]);
     });
 
     it("fires once on mount, not on re-render (dedup guard)", () => {
@@ -189,17 +183,13 @@ describe("RelatedRow — analytics", () => {
         <RelatedRow items={[articleItem]} pageType="article" pageSlug="test" />,
       );
 
-      expect(
-        trackEventMock.mock.calls.filter(
-          (c) => c[0] === "related_content_shown",
-        ),
-      ).toHaveLength(1);
+      expect(dataLayerEventsNamed("related_content_shown")).toHaveLength(1);
     });
 
     it("does not fire when pageType / pageSlug are omitted (Storybook isolation)", () => {
       render(<RelatedRow items={[articleItem]} />);
 
-      expect(trackEventMock).not.toHaveBeenCalled();
+      expect(dataLayerEvents()).toEqual([]);
     });
   });
 
@@ -213,12 +203,13 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      trackEventMock.mockClear();
+      window.dataLayer = [];
 
       const link = screen.getByRole("link", { name: articleItem.title });
       fireEvent.click(link);
 
-      expect(trackEventMock).toHaveBeenCalledWith("related_content_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "related_content_click",
         source: "editorial",
         target_type: "article",
         target_slug: "verslag-derby",
@@ -237,12 +228,13 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      trackEventMock.mockClear();
+      window.dataLayer = [];
 
       const link = screen.getByRole("link", { name: /Jan Janssens/i });
       fireEvent.click(link);
 
-      expect(trackEventMock).toHaveBeenCalledWith("related_content_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "related_content_click",
         source: "reference",
         target_type: "player",
         target_slug: "12345",
@@ -261,12 +253,13 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      trackEventMock.mockClear();
+      window.dataLayer = [];
 
       const link = screen.getByRole("link", { name: galleryItem.title });
       fireEvent.click(link);
 
-      expect(trackEventMock).toHaveBeenCalledWith("related_content_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "related_content_click",
         source: "domain",
         target_type: "gallery",
         target_slug: "derby-beelden",
@@ -285,12 +278,13 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      trackEventMock.mockClear();
+      window.dataLayer = [];
 
       const link = screen.getByRole("link", { name: eventItem.title });
       fireEvent.click(link);
 
-      expect(trackEventMock).toHaveBeenCalledWith("related_content_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "related_content_click",
         source: "editorial",
         target_type: "event",
         target_slug: "spaghetti-avond",
@@ -309,12 +303,13 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      trackEventMock.mockClear();
+      window.dataLayer = [];
 
       const link = screen.getByRole("link", { name: /A-ploeg/ });
       fireEvent.click(link);
 
-      expect(trackEventMock).toHaveBeenCalledWith("related_content_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "related_content_click",
         source: "reference",
         target_type: "team",
         target_slug: "a-ploeg",
@@ -337,15 +332,14 @@ describe("RelatedRow — analytics", () => {
         <RelatedRow items={items} pageType="article" pageSlug="page-host" />,
       );
 
-      trackEventMock.mockClear();
+      window.dataLayer = [];
 
       const link3 = screen.getByRole("link", { name: "Titel 3" });
       fireEvent.click(link3);
 
-      const call = trackEventMock.mock.calls.find(
-        (c) => c[0] === "related_content_click",
-      );
-      const payload = call?.[1] as { position: number };
+      const payload = dataLayerEventsNamed("related_content_click")[0] as {
+        position: number;
+      };
       expect(payload.position).toBe(3);
     });
 
@@ -355,7 +349,7 @@ describe("RelatedRow — analytics", () => {
       const link = screen.getByRole("link", { name: articleItem.title });
       fireEvent.click(link);
 
-      expect(trackEventMock).not.toHaveBeenCalled();
+      expect(dataLayerEvents()).toEqual([]);
     });
 
     it("does not fire when the click lands outside the inner anchor (slot padding)", () => {
@@ -367,17 +361,13 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      trackEventMock.mockClear();
+      window.dataLayer = [];
 
       const slot = container.querySelector('[data-slot="related-row-card"]');
       expect(slot).not.toBeNull();
       fireEvent.click(slot!);
 
-      expect(
-        trackEventMock.mock.calls.filter(
-          (c) => c[0] === "related_content_click",
-        ),
-      ).toHaveLength(0);
+      expect(dataLayerEventsNamed("related_content_click")).toHaveLength(0);
     });
 
     it("does not fire when an item is missing analytics fields (e.g. a staff card, #1831)", () => {
@@ -392,11 +382,7 @@ describe("RelatedRow — analytics", () => {
       const link = container.querySelector("a")!;
       fireEvent.click(link);
 
-      expect(
-        trackEventMock.mock.calls.filter(
-          (c) => c[0] === "related_content_click",
-        ),
-      ).toHaveLength(0);
+      expect(dataLayerEventsNamed("related_content_click")).toHaveLength(0);
     });
   });
 
@@ -411,19 +397,18 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      trackEventMock.mockClear();
+      window.dataLayer = [];
 
       const link = screen.getByRole("link", { name: articleItem.title });
       fireEvent.click(link);
 
-      const calls = trackEventMock.mock.calls.map((c) => c[0]);
+      const calls = dataLayerEvents().map(
+        (e) => (e as Record<string, unknown>).event,
+      );
       expect(calls).toContain("related_content_click");
       expect(calls).toContain("related_article_click");
 
-      const articleClick = trackEventMock.mock.calls.find(
-        (c) => c[0] === "related_article_click",
-      );
-      const payload = articleClick?.[1] as {
+      const payload = dataLayerEventsNamed("related_article_click")[0] as {
         article_type: string;
         related_article_id_hashed: string;
         position: number;
@@ -445,12 +430,14 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      trackEventMock.mockClear();
+      window.dataLayer = [];
 
       const link = screen.getByRole("link", { name: /Jan Janssens/i });
       fireEvent.click(link);
 
-      const calls = trackEventMock.mock.calls.map((c) => c[0]);
+      const calls = dataLayerEvents().map(
+        (e) => (e as Record<string, unknown>).event,
+      );
       expect(calls).toContain("related_content_click");
       expect(calls).not.toContain("related_article_click");
     });
@@ -464,12 +451,14 @@ describe("RelatedRow — analytics", () => {
         />,
       );
 
-      trackEventMock.mockClear();
+      window.dataLayer = [];
 
       const link = screen.getByRole("link", { name: articleItem.title });
       fireEvent.click(link);
 
-      const calls = trackEventMock.mock.calls.map((c) => c[0]);
+      const calls = dataLayerEvents().map(
+        (e) => (e as Record<string, unknown>).event,
+      );
       expect(calls).toContain("related_content_click");
       expect(calls).not.toContain("related_article_click");
     });

@@ -1,16 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { ErrorAnalytics } from "./ErrorAnalytics";
 
 describe("<ErrorAnalytics>", () => {
   beforeEach(() => {
-    vi.mocked(trackEvent).mockClear();
     window.history.pushState({}, "", "/deze-pagina-bestaat-niet");
   });
 
@@ -25,8 +20,9 @@ describe("<ErrorAnalytics>", () => {
       </ErrorAnalytics>,
     );
 
-    expect(trackEvent).toHaveBeenCalledTimes(1);
-    expect(trackEvent).toHaveBeenCalledWith("error_view", {
+    expect(dataLayerEvents()).toHaveLength(1);
+    expect(dataLayerEvents()).toContainEqual({
+      event: "error_view",
       error_code: "404",
       path: "/deze-pagina-bestaat-niet",
     });
@@ -40,12 +36,13 @@ describe("<ErrorAnalytics>", () => {
         </a>
       </ErrorAnalytics>,
     );
-    vi.mocked(trackEvent).mockClear(); // drop the mount error_view
+    window.dataLayer = []; // drop the mount error_view
 
     fireEvent.click(screen.getByText("Naar de homepage"));
 
-    expect(trackEvent).toHaveBeenCalledTimes(1);
-    expect(trackEvent).toHaveBeenCalledWith("error_action_click", {
+    expect(dataLayerEvents()).toHaveLength(1);
+    expect(dataLayerEvents()).toContainEqual({
+      event: "error_action_click",
       error_code: "404",
       path: "/deze-pagina-bestaat-niet",
       action: "home",
@@ -61,13 +58,15 @@ describe("<ErrorAnalytics>", () => {
       </ErrorAnalytics>,
     );
 
-    expect(trackEvent).toHaveBeenCalledWith("error_view", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "error_view",
       error_code: "500",
       path: "/deze-pagina-bestaat-niet",
     });
 
     fireEvent.click(screen.getByText("Probeer opnieuw"));
-    expect(trackEvent).toHaveBeenLastCalledWith("error_action_click", {
+    expect(dataLayerEvents().at(-1)).toEqual({
+      event: "error_action_click",
       error_code: "500",
       path: "/deze-pagina-bestaat-niet",
       action: "retry",
@@ -80,11 +79,11 @@ describe("<ErrorAnalytics>", () => {
         <p>Geen knop hier.</p>
       </ErrorAnalytics>,
     );
-    vi.mocked(trackEvent).mockClear();
+    window.dataLayer = [];
 
     fireEvent.click(screen.getByText("Geen knop hier."));
 
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 
   it("renders its children", () => {

@@ -14,14 +14,12 @@ import type {
   CalendarEvent,
 } from "@/app/(main)/kalender/utils";
 import { getScoreDisplay } from "@/lib/utils/match-display";
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import {
   reservationMatch,
   tournamentMatch,
   tournamentOpponent,
 } from "../calendar-mocks";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
@@ -247,7 +245,8 @@ describe("CalendarWeek", () => {
         />,
       );
       await user.click(container.querySelector("[data-match]")!);
-      expect(trackEvent).toHaveBeenCalledWith("kalender_item_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_item_click",
         source: "match",
       });
     });
@@ -263,7 +262,8 @@ describe("CalendarWeek", () => {
       );
       const col = screen.getByTestId("week-col-2026-03-28");
       await user.click(within(col).getByText("Paastoernooi"));
-      expect(trackEvent).toHaveBeenCalledWith("kalender_item_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_item_click",
         source: "article",
       });
     });

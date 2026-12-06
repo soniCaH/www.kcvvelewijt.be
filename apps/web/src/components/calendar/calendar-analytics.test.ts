@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { trackKalenderItemClick } from "./calendar-analytics";
-import { trackEvent } from "@/lib/analytics/track-event";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 
 describe("trackKalenderItemClick", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -11,7 +9,8 @@ describe("trackKalenderItemClick", () => {
     "fires kalender_item_click with source=%s",
     (source) => {
       trackKalenderItemClick(source);
-      expect(trackEvent).toHaveBeenCalledWith("kalender_item_click", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "kalender_item_click",
         source,
       });
     },

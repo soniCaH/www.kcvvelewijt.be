@@ -2,11 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import { FakeIntersectionObserver } from "@/../tests/helpers/fake-observers.helpers";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { PackageExplainer } from "./PackageExplainer";
 
 const text = (el: HTMLElement) => el.textContent ?? "";
@@ -14,7 +10,6 @@ const text = (el: HTMLElement) => el.textContent ?? "";
 describe("PackageExplainer", () => {
   beforeEach(() => {
     FakeIntersectionObserver.reset();
-    vi.mocked(trackEvent).mockClear();
     vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
   });
 
@@ -194,7 +189,7 @@ describe("PackageExplainer", () => {
     render(<PackageExplainer />);
     const observer = FakeIntersectionObserver.latest()!;
     expect((observer.options?.threshold as number[]).at(-1)).toBe(0.4);
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
     act(() => {
       observer.trigger([
         {
@@ -206,7 +201,7 @@ describe("PackageExplainer", () => {
         },
       ]);
     });
-    expect(trackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
     act(() => {
       observer.trigger([
         {
@@ -225,7 +220,9 @@ describe("PackageExplainer", () => {
         },
       ]);
     });
-    expect(trackEvent).toHaveBeenCalledTimes(1);
-    expect(trackEvent).toHaveBeenCalledWith("sponsor_packages_view", undefined);
+    expect(dataLayerEvents()).toHaveLength(1);
+    expect(dataLayerEvents()).toContainEqual({
+      event: "sponsor_packages_view",
+    });
   });
 });

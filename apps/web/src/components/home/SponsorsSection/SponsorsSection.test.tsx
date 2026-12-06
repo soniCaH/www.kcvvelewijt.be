@@ -5,14 +5,13 @@
  * Component react-dom's `render()` cannot resolve below the root), which
  * left its own guard with no coverage anywhere — this file is that coverage.
  */
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { render, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FakeIntersectionObserver } from "@/../tests/helpers/fake-observers.helpers";
 import { hashMemberId } from "@/lib/analytics/hash-member-id";
-
-vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));
 
 const { mockFindAll } = vi.hoisted(() => ({ mockFindAll: vi.fn() }));
 
@@ -34,8 +33,6 @@ vi.mock("@/lib/repositories/sponsor.repository", async (importOriginal) => {
 // Imported at module scope — see CLAUDE.md "Import the module under test at
 // module scope".
 const { SponsorsSection } = await import("./SponsorsSection");
-const { trackEvent: mockTrackEvent } =
-  await import("@/lib/analytics/track-event");
 
 describe("SponsorsSection", () => {
   beforeEach(() => {
@@ -87,7 +84,6 @@ describe("SponsorsSection", () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         FakeIntersectionObserver.reset();
         vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
-        vi.mocked(mockTrackEvent).mockClear();
         mockFindAll.mockReturnValue(Effect.succeed([sponsor]));
       });
 
@@ -102,7 +98,8 @@ describe("SponsorsSection", () => {
         expect(tile).not.toBeNull();
         await userEvent.click(tile!);
 
-        expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_click", {
+        expect(dataLayerEvents()).toContainEqual({
+          event: "sponsor_click",
           sponsor_id: hashMemberId("s1"),
           tier: "hoofdsponsor",
           source,
@@ -119,7 +116,8 @@ describe("SponsorsSection", () => {
         });
         act(() => void vi.advanceTimersByTime(1000));
 
-        expect(mockTrackEvent).toHaveBeenCalledWith("sponsor_impression", {
+        expect(dataLayerEvents()).toContainEqual({
+          event: "sponsor_impression",
           sponsor_id: hashMemberId("s1"),
           tier: "hoofdsponsor",
           source,

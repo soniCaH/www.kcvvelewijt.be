@@ -3,11 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { ClubshopBanner } from "./ClubshopBanner";
 import { EXTERNAL_LINKS } from "@/lib/constants";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 
 describe("ClubshopBanner", () => {
   it("renders the 'Onze clubkledij.' editorial heading", () => {
@@ -45,7 +41,8 @@ describe("ClubshopBanner", () => {
   it("emits clubshop_banner_impression on mount", () => {
     vi.clearAllMocks();
     render(<ClubshopBanner />);
-    expect(trackEvent).toHaveBeenCalledWith("clubshop_banner_impression", {
+    expect(dataLayerEvents()).toContainEqual({
+      event: "clubshop_banner_impression",
       destination: EXTERNAL_LINKS.brandsfit,
     });
   });

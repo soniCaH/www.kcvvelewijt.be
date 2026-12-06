@@ -2,14 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { MatchPracticalAnalytics } from "./MatchPracticalAnalytics";
-
-const mockTrackEvent = vi.mocked(trackEvent);
 
 describe("MatchPracticalAnalytics", () => {
   beforeEach(() => {
@@ -27,8 +21,9 @@ describe("MatchPracticalAnalytics", () => {
 
     await userEvent.click(screen.getByText("Parking"));
 
-    expect(mockTrackEvent).toHaveBeenCalledTimes(1);
-    expect(mockTrackEvent).toHaveBeenCalledWith("match_practical_click", {
+    expect(dataLayerEvents()).toHaveLength(1);
+    expect(dataLayerEvents()).toContainEqual({
+      event: "match_practical_click",
       match_id: 3602,
       status: "scheduled",
       destination: "/club/contact",
@@ -44,6 +39,6 @@ describe("MatchPracticalAnalytics", () => {
 
     await userEvent.click(screen.getByRole("link", { name: "Elsewhere" }));
 
-    expect(mockTrackEvent).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 });

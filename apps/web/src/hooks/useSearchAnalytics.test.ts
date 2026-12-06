@@ -1,14 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-vi.mock("@/lib/analytics/track-event", () => ({
-  trackEvent: vi.fn(),
-}));
-
-import { trackEvent } from "@/lib/analytics/track-event";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { useSearchAnalytics } from "./useSearchAnalytics";
-
-const mockTrackEvent = vi.mocked(trackEvent);
 
 describe("useSearchAnalytics", () => {
   beforeEach(() => {
@@ -23,7 +17,8 @@ describe("useSearchAnalytics", () => {
         result.current.trackSearchSubmitted("KCVV Elewijt");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("search_submitted", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "search_submitted",
         query_text: "kcvv elewijt",
         query_length: 12,
       });
@@ -37,7 +32,8 @@ describe("useSearchAnalytics", () => {
         result.current.trackSearchSubmitted(longQuery);
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("search_submitted", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "search_submitted",
         query_text: "a".repeat(50),
         query_length: 80,
       });
@@ -52,7 +48,8 @@ describe("useSearchAnalytics", () => {
         result.current.trackResultsShown(5, "Spelers");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("search_results_shown", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "search_results_shown",
         results_count: 5,
         query_text: "spelers",
       });
@@ -67,7 +64,8 @@ describe("useSearchAnalytics", () => {
         result.current.trackNoResults("xyznonexistent");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("search_no_results", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "search_no_results",
         query_text: "xyznonexistent",
         query_length: 14,
       });
@@ -82,7 +80,8 @@ describe("useSearchAnalytics", () => {
         result.current.trackSearchFailed("KCVV Elewijt", true);
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("search_failed", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "search_failed",
         query_text: "kcvv elewijt",
         query_length: 12,
         answer_shown: true,
@@ -96,7 +95,8 @@ describe("useSearchAnalytics", () => {
         result.current.trackSearchFailed("xyznonexistent", false);
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("search_failed", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "search_failed",
         query_text: "xyznonexistent",
         query_length: 14,
         answer_shown: false,
@@ -111,7 +111,8 @@ describe("useSearchAnalytics", () => {
         result.current.trackSearchFailed(longQuery, false);
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("search_failed", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "search_failed",
         query_text: "a".repeat(50),
         query_length: 80,
         answer_shown: false,
@@ -127,7 +128,8 @@ describe("useSearchAnalytics", () => {
         result.current.trackFilterChanged("article");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("search_filter_changed", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "search_filter_changed",
         filter_type: "article",
       });
     });
@@ -139,7 +141,8 @@ describe("useSearchAnalytics", () => {
         result.current.trackFilterChanged("all");
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("search_filter_changed", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "search_filter_changed",
         filter_type: "all",
       });
     });
@@ -153,7 +156,8 @@ describe("useSearchAnalytics", () => {
         result.current.trackResultClicked("article", "Nieuw seizoen", 0);
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("search_result_clicked", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "search_result_clicked",
         result_type: "article",
         result_title: "Nieuw seizoen",
         position: 1,
@@ -167,7 +171,8 @@ describe("useSearchAnalytics", () => {
         result.current.trackResultClicked("player", "Jan Janssen", 4);
       });
 
-      expect(mockTrackEvent).toHaveBeenCalledWith("search_result_clicked", {
+      expect(dataLayerEvents()).toContainEqual({
+        event: "search_result_clicked",
         result_type: "player",
         result_title: "Jan Janssen",
         position: 5,
