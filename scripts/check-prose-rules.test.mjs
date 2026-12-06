@@ -32,9 +32,10 @@ const files = {
     ];
   `,
   "apps/api/eslint.config.mjs": `
-    import { EFFECT_PLUGIN_RULES } from "../../scripts/shared-rules.mjs";
+    import { EFFECT_PLUGIN_RULES, block } from "../../scripts/shared-rules.mjs";
     import { gone } from "../../scripts/not-tracked.mjs";
     const kcvvPlugin = { rules: { ...EFFECT_PLUGIN_RULES } };
+    const configs = [block];
   `,
   "scripts/shared-rules.mjs": `
     export const EFFECT_PLUGIN_RULES = { "no-shared": sharedRule };
@@ -229,6 +230,17 @@ test("checkTargetError reads the tracked modules a config imports", () => {
       tracked: context.tracked.filter(
         (file) => file !== "apps/api/eslint.config.mjs",
       ),
+    }),
+    /no tracked ESLint config/,
+  );
+  // An export the config never names is not switched on by it: the plugin registers the rule, nothing enables it.
+  assert.match(
+    checkTargetError("kcvv/no-shared", {
+      ...context,
+      readFile: (file) =>
+        file === "apps/api/eslint.config.mjs"
+          ? files[file].replace(", block }", " }").replace("[block]", "[]")
+          : files[file],
     }),
     /no tracked ESLint config/,
   );

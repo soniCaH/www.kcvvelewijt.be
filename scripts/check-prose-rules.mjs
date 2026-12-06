@@ -83,18 +83,38 @@ export const parseState = (cell) => {
   return { kind, payload };
 };
 
-// A config's text is its own file plus the tracked `.mjs` files it imports with a relative path: a rule shared by
-// several workspaces (`scripts/effect-rules.mjs`) registers itself and switches itself on there, once.
+// A config's text is its own file plus, from the tracked `.mjs` files it imports with a relative path, the
+// top-level exports it uses by name: a rule shared by several workspaces (`scripts/effect-rules.mjs`) registers
+// itself and switches itself on there, once. An export the config never names is not part of its text.
 const RELATIVE_MJS_IMPORT = /\bfrom\s+"(\.{1,2}\/[^"]+\.mjs)"/g;
+const EXPORT_START = /^(?=[ \t]*export\s)/m;
+const exportName = (chunk) =>
+  /^\s*export\s+(?:async\s+)?(?:const|let|var|function\*?|class)\s+([\w$]+)/.exec(
+    chunk,
+  )?.[1];
+const usedExports = (module, config) =>
+  module
+    .split(EXPORT_START)
+    .filter((chunk) => {
+      const name = exportName(chunk);
+      return (
+        name !== undefined &&
+        new RegExp(`\\b${escapeRegExp(name)}\\b`).test(config)
+      );
+    })
+    .join("\n");
 const configText = (file, { tracked, readFile }) => {
-  const imported = [...readFile(file).matchAll(RELATIVE_MJS_IMPORT)]
+  const own = readFile(file);
+  const imported = [...own.matchAll(RELATIVE_MJS_IMPORT)]
     .map(([, specifier]) =>
       path.posix.normalize(
         path.posix.join(path.posix.dirname(file), specifier),
       ),
     )
     .filter((target) => tracked.includes(target));
-  return [file, ...imported].map(readFile).join("\n");
+  return [own, ...imported.map((target) => usedExports(readFile(target), own))].join(
+    "\n",
+  );
 };
 
 const eslintConfigTexts = (context) =>
