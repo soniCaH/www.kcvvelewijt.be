@@ -44,7 +44,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R14 | No E2E spec skips on data (`test.skip` for a viewport is fine). | `docs/agents/testing-ops.md:129` | check: kcvv/no-e2e-data-skip |
 | R15 | E2E asserts no geometry. | `apps/web/CLAUDE.md:219` | ticket: #4008 |
 | R16 | Never raise a test's timeout to make room. | `apps/web/CLAUDE.md:233`, `.claude/CLAUDE.md:65` | ticket: #4008 |
-| R17 | No `S.Unknown` in api-contract or in PSD schemas (the `S.Array(S.Unknown)` wrapper is fine). | `packages/api-contract/CLAUDE.md:38`, `apps/api/CLAUDE.md:255`, `.claude/skills/kcvv-stack/SKILL.md:15` | check: kcvv/no-schema-unknown |
+| R17 | No `S.Unknown` in api-contract or in PSD schemas (the `S.Array(S.Unknown)` wrapper is fine in `apps/api` only). | `packages/api-contract/CLAUDE.md:38`, `apps/api/CLAUDE.md:255`, `.claude/skills/kcvv-stack/SKILL.md:15` | check: kcvv/no-schema-unknown |
 | R18 | No `.js` extension in an api-contract import. | `packages/api-contract/CLAUDE.md:46`, `.claude/skills/kcvv-stack/SKILL.md:73` | check: kcvv/no-js-extension-import |
 | R19 | An HTTP error's status is never a bare third argument `{ status }`. | `packages/api-contract/CLAUDE.md:48` | check: kcvv/no-bare-status-third-arg |
 | R20 | HttpApi groups live in the contract's `api` folder. | `packages/api-contract/CLAUDE.md:44`, `docs/agents/code-patterns.md:8` | check: kcvv/http-api-group-in-api-folder |
