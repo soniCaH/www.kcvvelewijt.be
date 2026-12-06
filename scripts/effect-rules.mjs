@@ -54,7 +54,7 @@ export const NO_OWN_ERROR_CLASS = [
 // readonly` member of its service class. `*Live` goes. A name is a layer's when its initialiser builds one:
 // `isLive = matches.some(...)` is a boolean and stays legal.
 const BUILDS_A_LAYER =
-  ":has(MemberExpression[object.name=/^(Layer|HttpApiBuilder)$/])";
+  ":has(:matches(MemberExpression[object.name=/^(Layer|HttpApiBuilder)$/], MemberExpression[property.name=/^layer/]))";
 const LIVE_MESSAGE =
   "A layer name does not end in `Live`: a service's layers are `static readonly layer` / `layerWithoutDependencies` / `layerTest` / `layerMemory` on its class (#3943 rule 2). Rule: #3977.";
 export const NO_LIVE_LAYER_NAME = [
@@ -390,7 +390,8 @@ export const noPromiseInEffectService = {
   },
 };
 
-const SERVICE_NAME = /(Service|Tag)$/;
+// A class name: PascalCase, ending in `Service` (or the old `Tag`). `invalidateTag` is a function.
+const SERVICE_NAME = /^[A-Z][A-Za-z0-9]*(Service|Tag)$/;
 
 const isGroupCall = (node) =>
   node?.type === "CallExpression" &&

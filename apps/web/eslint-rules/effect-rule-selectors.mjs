@@ -13,8 +13,10 @@ const RUN_PROMISE =
   "CallExpression:matches([callee.name='runPromise'], [callee.property.name='runPromise'])";
 
 // R09 (apps/web/CLAUDE.md → Effect & Server Component Patterns): a Server Component never wraps `runPromise`
-// in `try/catch` for the read itself. The two named exceptions (the `AppLayer` construction failure, and a
-// route that answers its own 500) are old sites on `eslint-suppressions.json`: a third is a decision for review.
+// in `try/catch` for the read itself. The named exception, an `AppLayer` construction failure, is the allow list
+// of four files in the `ignores` of this rule's block in `eslint.config.mjs` (held there by
+// `test/lint/effect-rules.test.ts`); a route handler is out of scope. The two other old sites are on
+// `eslint-suppressions.json`.
 export const NO_TRY_AROUND_RUN_PROMISE = [
   rule(
     `TryStatement > BlockStatement.block ${RUN_PROMISE}`,

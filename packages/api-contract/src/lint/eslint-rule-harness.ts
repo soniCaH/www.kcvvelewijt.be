@@ -13,14 +13,7 @@ import { join } from "node:path";
 import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 
-export const contractDir = join(import.meta.dirname, "..", "..");
-
-/** An ESLint instance scoped to exactly one rule ID, to keep each fixture run fast. */
-export const eslintForRule = (ruleId: string) =>
-  new ESLint({
-    cwd: contractDir,
-    ruleFilter: (rule) => rule.ruleId === ruleId,
-  });
+const contractDir = join(import.meta.dirname, "..", "..");
 
 // One engine per test file: it loads the config once, and runs the rules that `proveRuleCases` was given. The
 // filter reads the set when a file is linted, so the cases of the file are all in it by then.
@@ -35,23 +28,6 @@ const sharedEngine = () => {
   });
   engines.push(created);
   return created;
-};
-
-/** Lints every source once and returns a `source -> messages` lookup for `it.each` blocks. */
-export const lintFixtures = async (
-  eslint: ESLint,
-  sources: string[],
-  filePath: string,
-): Promise<Map<string, string[]>> => {
-  const results = await Promise.all(
-    sources.map((source) => eslint.lintText(source, { filePath })),
-  );
-  return new Map(
-    sources.map((source, i) => [
-      source,
-      (results[i]?.[0]?.messages ?? []).map((message) => message.message),
-    ]),
-  );
 };
 
 /**

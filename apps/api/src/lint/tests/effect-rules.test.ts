@@ -163,6 +163,8 @@ const cases: RuleCase[] = [
       'export const G = HttpApiBuilder.group(PsdApi, "g", (handlers) => { return Effect.gen(function* () { const s = yield* PsdService; return handlers.handle("x", () => Effect.succeed(s)); }); });',
       "export const getRanking = Effect.gen(function* () { const rows = yield* service.getRanking(1); return rows; });",
       "export const getRanking = Effect.gen(function* () { yield* Effect.log('x'); });",
+      // a name that merely ends in `Tag` is not a service
+      "export const flush = Effect.gen(function* () { yield* invalidateTag; yield* cache.invalidateTag; });",
     ],
     outOfScope: ["src/psd/fixture.ts", "src/handlers/fixture.test.ts"],
   },
@@ -224,11 +226,15 @@ const cases: RuleCase[] = [
       "const run = async () => { try { await runSync(); await reportScheduledJobOutcome(job, ok); } catch (e) { log(e); } };",
       "const run = async () => { try { await runSync(); await jobAlert.reportScheduledJobOutcome(job, ok); } catch { log(); } };",
       "const run = async () => { try { if (x) { await reportScheduledJobOutcome(job, ok); } } finally { done(); } };",
+      // the wrapper that `index.ts` calls
+      'const run = async () => { try { await runSync(); await reportJobOutcome("psd-sanity-sync", outcome); } catch (e) { log(e); } };',
     ],
     allowed: [
       "const run = async () => { try { await runSync(); } catch (e) { log(e); } await reportScheduledJobOutcome(job, ok); };",
       "const run = async () => { try { await runSync(); } catch (e) { await reportScheduledJobOutcome(job, failed); } };",
       "const run = async () => { try { await runSync(); } finally { await reportScheduledJobOutcome(job, ok); } };",
+      'const run = async () => { try { await runSync(); } catch (e) { log(e); } await reportJobOutcome("psd-sanity-sync", outcome); };',
+      "const reportJobOutcome = (job: string, outcome: JobOutcome) => Effect.runPromise(reportScheduledJobOutcome(job, outcome));",
     ],
     outOfScope: NOT_SOURCE,
   },
@@ -281,6 +287,13 @@ const cases: RuleCase[] = [
       "export const A = S.Struct({ events: S.Array(S.Unknown) });",
       "export const A = S.Struct({ name: S.String });",
     ],
+    outOfScope: ["src/psd/fixture.ts"],
+  },
+  {
+    rule: "kcvv/schema-import-alias",
+    file: "src/psd/service.ts",
+    violations: ['import { Schema } from "effect";'],
+    allowed: ['import { Effect, Schema as S } from "effect";'],
     outOfScope: ["src/psd/fixture.ts"],
   },
   {

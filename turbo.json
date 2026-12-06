@@ -167,12 +167,13 @@
     // The lint fixture tests of these two workspaces load the workspace's `eslint.config.mjs`, which imports
     // the shared rules from the repo-root `scripts/`: an edit there must not serve a cached green (#3977).
     // A root "pkg#task" entry replaces the generic task, so `dependsOn` and `outputs` are repeated.
+    // `effect-rule*` is the shared rules, their fixture cases and the cases' typings.
     "@kcvv/api#test": {
       "dependsOn": ["^build"],
       "outputs": ["coverage/**"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/scripts/effect-rules.mjs",
+        "$TURBO_ROOT$/scripts/effect-rule*",
         "$TURBO_ROOT$/scripts/no-mock-own-module.mjs"
       ]
     },
@@ -180,7 +181,7 @@
       "outputs": [],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/scripts/effect-rules.mjs",
+        "$TURBO_ROOT$/scripts/effect-rule*",
         "$TURBO_ROOT$/scripts/no-mock-own-module.mjs"
       ]
     },

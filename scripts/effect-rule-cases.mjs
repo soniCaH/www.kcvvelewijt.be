@@ -62,6 +62,8 @@ export const sharedEffectCases = ({
         "export const KvCacheLive = Layer.effect(KvCacheService, make);",
         "export const WorkerEnvLive = (env: WorkerEnv) => Layer.succeed(WorkerEnvService, env);",
         'export const RankingApiLive = HttpApiBuilder.group(PsdApi, "ranking", build);',
+        "export const PsdGateLive = PsdGateService.layer;",
+        "export const PsdGateLive = PsdGateService.layerWithoutDependencies.pipe(provide);",
         "class FooService { static readonly FooLive = Layer.succeed(FooService, impl); }",
         "const Live = Layer.empty;",
       ],

@@ -6,7 +6,11 @@
  * allow-list or out-of-scope file must pass the same bad sample. The last case lints the target shape of
  * #3943 for the web (`SanityService`, #3943 rule 7) with every rule at once: it must come out clean.
  */
+import { describe, expect, it } from "vitest";
+
 import { sharedEffectCases } from "../../../../scripts/effect-rule-cases.mjs";
+import { EFFECT_NOT_SOURCE } from "../../../../scripts/effect-rules.mjs";
+import eslintConfig from "../../eslint.config.mjs";
 import {
   proveCleanTarget,
   proveRuleCases,
@@ -186,6 +190,22 @@ const cases: RuleCase[] = [
     outOfScope: NOT_SOURCE,
   },
   {
+    // The comment is a line of its own: not the tail of the statement above, and not a directive.
+    rule: "kcvv/or-die-needs-reason",
+    file: "src/app/(main)/fixture/page.tsx",
+    violations: [
+      "const b = 1; // about b\nconst a = runPromise(effect.pipe(Effect.orDie));",
+      "// @ts-expect-error not the reason\nconst a = runPromise(effect.pipe(Effect.orDie));",
+      "// prettier-ignore\nconst a = runPromise(effect.pipe(Effect.orDie));",
+      "// @ts-ignore\nconst a = runPromise(effect.pipe(Effect.orDie));",
+    ],
+    allowed: [
+      "const b = 1;\n// The subject of the page: a failed read takes it down.\nconst a = runPromise(effect.pipe(Effect.orDie));",
+      "const b = 1; /* about b */\n/* The subject. */\nconst a = runPromise(effect.pipe(Effect.orDie));",
+    ],
+    outOfScope: NOT_SOURCE,
+  },
+  {
     rule: "kcvv/no-effect-in-client-env",
     file: "src/lib/env/client.ts",
     violations: [
@@ -209,3 +229,29 @@ proveRuleCases(cases);
 proveCleanTarget("the target shape of #3943", [
   ["src/lib/sanity/sanity-service.ts", TARGET_SHAPE],
 ]);
+
+// The allow list lives in the `ignores` of the rule's block, and nothing else holds it: a fifth entry would pass
+// lint and the fixtures above. A new `AppLayer` page is a decision, so this list changes only with this test.
+const APP_LAYER_PAGES = [
+  "**/src/app/(landing)/jeugd/(index)/page.tsx",
+  "**/src/app/(main)/club/word-lid/page.tsx",
+  "**/src/app/(main)/ploegen/(index)/page.tsx",
+  "**/src/app/layout.tsx",
+];
+
+describe("the AppLayer allow list of kcvv/no-try-around-run-promise", () => {
+  it("holds exactly the four pages that wrap runPromise for AppLayer construction", () => {
+    const blocks = eslintConfig as unknown as Array<{
+      rules?: Record<string, unknown>;
+      ignores?: string[];
+    }>;
+    const block = blocks.find(
+      (entry) => entry.rules && "kcvv/no-try-around-run-promise" in entry.rules,
+    );
+    const allowed = (block?.ignores ?? []).filter(
+      (pattern) =>
+        !EFFECT_NOT_SOURCE.includes(pattern) && !pattern.endsWith("/route.ts"),
+    );
+    expect([...allowed].sort()).toEqual(APP_LAYER_PAGES);
+  });
+});

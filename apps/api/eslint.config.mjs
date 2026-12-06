@@ -118,12 +118,12 @@ const REPORT_OUTCOME_SELECTORS = [
   ),
 ];
 
-// R116 (apps/api/CLAUDE.md): `reportScheduledJobOutcome` runs after the job, never inside the job's own `try`:
+// R116 (apps/api/CLAUDE.md): `reportScheduledJobOutcome`, and `reportJobOutcome` of `index.ts` that wraps it, run after the job, never inside the job's own `try`:
 // a throw from the report would then be read as the job failing.
 const JOB_OUTCOME_SELECTORS = [
   rule(
-    "TryStatement > BlockStatement.block CallExpression:matches([callee.name='reportScheduledJobOutcome'], [callee.property.name='reportScheduledJobOutcome'])",
-    "`reportScheduledJobOutcome` is never called inside the sync's own `try`: a failing report would count as the job failing (apps/api/CLAUDE.md). Rule: #3977, ledger row R116.",
+    "TryStatement > BlockStatement.block CallExpression:matches([callee.name=/^report(Scheduled)?JobOutcome$/], [callee.property.name=/^report(Scheduled)?JobOutcome$/])",
+    "`reportScheduledJobOutcome` and its `reportJobOutcome` wrapper are never called inside the sync's own `try`: a failing report would count as the job failing (apps/api/CLAUDE.md). Rule: #3977, ledger row R116.",
   ),
 ];
 
@@ -295,18 +295,17 @@ export default tseslint.config(
     },
   },
   {
-    files: ["src/psd/schemas.ts", "src/psd/schemas-player-team.ts"],
+    // `service.ts` declares PSD schemas beside the service.
+    files: [
+      "src/psd/schemas.ts",
+      "src/psd/schemas-player-team.ts",
+      "src/psd/service.ts",
+    ],
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/schema-import-alias": ["error", ...SCHEMA_IMPORT_ALIAS],
       "kcvv/no-schema-unknown": ["error", ...NO_SCHEMA_UNKNOWN],
     },
-  },
-  {
-    // R17 holds for the PSD schemas that `service.ts` declares beside the service.
-    files: ["src/psd/service.ts"],
-    plugins: { kcvv: kcvvPlugin },
-    rules: { "kcvv/no-schema-unknown": ["error", ...NO_SCHEMA_UNKNOWN] },
   },
   {
     ignores: ["node_modules/**", "dist/**", ".wrangler/**", "coverage/**"],
