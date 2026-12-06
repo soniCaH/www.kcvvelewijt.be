@@ -1,14 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
 import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { useOrganigramAnalytics, hashMemberId } from "./useOrganigramAnalytics";
 
 describe("useOrganigramAnalytics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("organigram_view_changed", () => {
     it("fires with view and source when tab is clicked", () => {
       const { result } = renderHook(() => useOrganigramAnalytics());

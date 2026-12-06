@@ -1,12 +1,10 @@
 import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { SiteContentsAnalytics } from "./SiteContentsAnalytics";
 
 describe("SiteContentsAnalytics", () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it("tracks a row click with its group and rank, delegated from a child", () => {
     render(
       <SiteContentsAnalytics>

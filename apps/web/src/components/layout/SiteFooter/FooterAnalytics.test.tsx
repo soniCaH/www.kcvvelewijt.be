@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -6,10 +6,6 @@ import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { FooterAnalytics } from "./FooterAnalytics";
 
 describe("FooterAnalytics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("fires footer_link_click with the destination and column", async () => {
     render(
       <FooterAnalytics>

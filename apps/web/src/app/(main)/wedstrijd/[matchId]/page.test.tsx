@@ -4,7 +4,7 @@
  * BFF call (#3486), so `123abc`, `123abd`, … never become fresh ISR entries
  * that each cost a PSD read.
  */
-import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
+import { dataLayerEventsNamed } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -215,9 +215,7 @@ describe("/wedstrijd/[matchId] practical link (#3634)", () => {
     await userEvent.click(screen.getByRole("link", { name: LABEL }));
 
     // `match_detail_view` also fires on mount; only the click is asserted.
-    const clicks = dataLayerEvents().filter(
-      (e) => (e as { event?: string }).event === "match_practical_click",
-    );
+    const clicks = dataLayerEventsNamed("match_practical_click");
     expect(clicks).toEqual([
       {
         event: "match_practical_click",

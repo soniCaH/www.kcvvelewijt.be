@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ClubshopBanner } from "./ClubshopBanner";
 import { EXTERNAL_LINKS } from "@/lib/constants";
@@ -39,7 +39,6 @@ describe("ClubshopBanner", () => {
   });
 
   it("emits clubshop_banner_impression on mount", () => {
-    vi.clearAllMocks();
     render(<ClubshopBanner />);
     expect(dataLayerEvents()).toContainEqual({
       event: "clubshop_banner_impression",

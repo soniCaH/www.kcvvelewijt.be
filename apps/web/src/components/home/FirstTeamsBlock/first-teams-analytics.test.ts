@@ -1,10 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { trackFirstTeamsCardClick } from "./first-teams-analytics";
 
 describe("trackFirstTeamsCardClick", () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it("fires match_card_click with first_teams_result source", () => {
     trackFirstTeamsCardClick({
       teamSlug: "a-ploeg",

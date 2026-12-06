@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -6,10 +6,6 @@ import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { MatchPracticalAnalytics } from "./MatchPracticalAnalytics";
 
 describe("MatchPracticalAnalytics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("fires match_practical_click with exactly match_id, status and the href", async () => {
     render(
       <MatchPracticalAnalytics matchId={3602} status="scheduled">

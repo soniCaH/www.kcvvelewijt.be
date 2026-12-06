@@ -7,7 +7,6 @@ import { useResponsibilityAnalytics } from "./useResponsibilityAnalytics";
 
 describe("useResponsibilityAnalytics", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.useFakeTimers();
   });
 

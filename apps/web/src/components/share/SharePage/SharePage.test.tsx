@@ -29,8 +29,6 @@ globalThis.fetch = vi.fn().mockResolvedValue({
   blob: () => Promise.resolve(mockBlob),
 } as unknown as Response);
 
-// The analytics seam (#3539): the payload is asserted, nothing is sent.
-
 import { SharePage } from "./SharePage";
 
 type User = ReturnType<typeof userEvent.setup>;

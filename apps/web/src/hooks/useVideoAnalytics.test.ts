@@ -1,14 +1,10 @@
 import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
 import { useVideoAnalytics } from "./useVideoAnalytics";
 
 describe("useVideoAnalytics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("article_video_play", () => {
     it("fires with article_slug, video_source=upload, video_provider=native, video_position", () => {
       const { result } = renderHook(() => useVideoAnalytics());

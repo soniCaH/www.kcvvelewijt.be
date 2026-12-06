@@ -5,7 +5,7 @@
  * so a second handler on the way up would double-count here.
  */
 import type { ReactNode } from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -67,10 +67,6 @@ describe("sponsor wall clicks", () => {
         String((e as Record<string, unknown>).event).startsWith("sponsor_c"),
       ),
     ).toEqual([]);
-  });
-
-  beforeEach(() => {
-    vi.clearAllMocks();
   });
 
   it("homepage tile: one sponsor_click with source homepage", async () => {

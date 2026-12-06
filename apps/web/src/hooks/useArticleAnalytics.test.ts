@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
 import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
@@ -6,10 +6,6 @@ import { useArticleAnalytics } from "./useArticleAnalytics";
 import { hashMemberId } from "@/lib/analytics/hash-member-id";
 
 describe("useArticleAnalytics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("article_view", () => {
     it("fires with hashed article_id, article_type and subject metadata", () => {
       const { result } = renderHook(() => useArticleAnalytics());

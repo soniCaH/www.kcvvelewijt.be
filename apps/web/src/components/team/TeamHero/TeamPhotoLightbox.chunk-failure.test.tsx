@@ -4,7 +4,6 @@
  * in place instead of throwing into the route's error boundary. Its own file
  * because a module loads once per file and this one never loads.
  */
-
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TeamPhotoLightbox } from "./TeamPhotoLightbox";

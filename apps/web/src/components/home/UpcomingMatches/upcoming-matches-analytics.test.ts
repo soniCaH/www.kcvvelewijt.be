@@ -1,5 +1,5 @@
 import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
   trackAgendaCollapse,
   trackAgendaExpand,
@@ -21,8 +21,6 @@ const EMITTED_EVENTS = [
 const EMITTED_PARAMS = ["filter_type", "count", "match_id", "source"];
 
 describe("upcoming-matches-analytics", () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it("fires match_agenda_filter with the facet and its resulting count", () => {
     trackAgendaFilter("U15", 3);
     expect(dataLayerEvents()).toContainEqual({

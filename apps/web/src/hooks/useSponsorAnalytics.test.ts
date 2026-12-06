@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
 import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
@@ -6,10 +6,6 @@ import { hashMemberId } from "@/lib/analytics/hash-member-id";
 import { useSponsorAnalytics } from "./useSponsorAnalytics";
 
 describe("useSponsorAnalytics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it("fires sponsor_view with no params", () => {
     const { result } = renderHook(() => useSponsorAnalytics());
     act(() => result.current.trackSponsorView());

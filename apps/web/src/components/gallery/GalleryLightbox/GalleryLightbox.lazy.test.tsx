@@ -5,7 +5,6 @@
  * Its own file because a module loads once per file — the "not yet loaded"
  * assertions only hold before anything in the file has opened a viewer.
  */
-
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { LightboxProps } from "yet-another-react-lightbox";

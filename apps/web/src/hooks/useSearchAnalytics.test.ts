@@ -1,14 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
 import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { useSearchAnalytics } from "./useSearchAnalytics";
 
 describe("useSearchAnalytics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   describe("search_submitted", () => {
     it("fires with sanitized query_text and query_length on submit", () => {
       const { result } = renderHook(() => useSearchAnalytics());
