@@ -3,10 +3,8 @@
 import { useMemo, type CSSProperties } from "react";
 import Link from "next/link";
 import { MatchTravelLink } from "@/components/match/MatchTravelLink";
-import {
-  MatchStatusBadge,
-  matchStatusWording,
-} from "@/components/match/MatchStatusBadge";
+import { MatchStatusBadge } from "@/components/match/MatchStatusBadge";
+import { matchStatusWording } from "@/lib/utils/match-status-wording";
 import { LinkPendingDots } from "@/components/design-system/LinkPendingDots";
 import {
   EditorialHeading,

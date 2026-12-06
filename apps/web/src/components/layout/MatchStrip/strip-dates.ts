@@ -1,5 +1,5 @@
 import { formatMatchDayMonth, formatMatchWidgetDate } from "@/lib/utils/dates";
-import type { ScheduleRow } from "@/components/match/types";
+import type { ScheduleRow } from "@/lib/utils/match-schedule.types";
 
 /**
  * The strings `<MatchStripView>` prints for one row's date. Formatted on the

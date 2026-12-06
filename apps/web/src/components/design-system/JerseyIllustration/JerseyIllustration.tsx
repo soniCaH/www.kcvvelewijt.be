@@ -48,7 +48,7 @@
  * keeps owning positioning only — there is no way to ask for a green coat
  * or an inverted jersey. The key is always the document the card was built
  * from, never the route and never role text — see the shared helper at
- * `@/lib/utils/card-subject-artefact` for where that decision is made.
+ * `@/components/design-system/card-subject-artefact` for where that decision is made.
  *
  * Path provenance: `_jersey-paths.ts` (shared with `<JerseyShirt>`);
  * `jersey-illustration-geometry.ts` (this component's variant-only

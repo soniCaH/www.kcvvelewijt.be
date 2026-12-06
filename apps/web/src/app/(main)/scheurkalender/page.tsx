@@ -15,7 +15,7 @@ import {
   BFF_FAN_OUT_CONCURRENCY,
 } from "@/lib/effect/services/BffService";
 import { TeamRepository } from "@/lib/repositories/team.repository";
-import { selectSeniorTeams } from "@/components/home/FirstTeamsBlock/first-teams";
+import { selectSeniorTeams } from "@/lib/utils/first-teams";
 import type { Match } from "@/lib/effect/schemas/match.schema";
 import { KCVV_CLUB_ID } from "@/lib/constants";
 import { clubToday, toMatchDisplayZone } from "@/lib/utils/dates";

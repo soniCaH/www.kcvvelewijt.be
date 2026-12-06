@@ -1,4 +1,5 @@
-import { KCVV_LOGO, TOKENS } from "../constants";
+import { TOKENS } from "@/lib/og/share-tokens";
+import { KCVV_LOGO } from "../constants";
 
 /**
  * Hosts allowlisted in `next.config` `images.remotePatterns` — safe to route

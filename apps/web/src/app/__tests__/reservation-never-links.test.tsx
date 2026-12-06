@@ -109,7 +109,7 @@ import type {
   ScheduleReservation,
   UpcomingReducedMatch,
   UpcomingReservation,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 
 // Every renderer below either mounts no <Link> for a reservation row at all
 // (the assertion this file exists to make) or, for the day-panel/homepage

@@ -1,6 +1,7 @@
 import type React from "react";
 import { createContext, useContext } from "react";
-import { DISPLAY_FONT, MONO_FONT, TOKENS } from "../constants";
+import { TOKENS } from "@/lib/og/share-tokens";
+import { DISPLAY_FONT, MONO_FONT } from "../constants";
 import { toSameOriginImage } from "./theme";
 import { formatSponsorAlt } from "@/components/sponsors/formatSponsorAlt";
 import type { MatchbalSponsorVM } from "@/lib/repositories/sponsor.repository";

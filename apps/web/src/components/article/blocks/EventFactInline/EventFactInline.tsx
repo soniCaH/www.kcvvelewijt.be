@@ -1,4 +1,4 @@
-import { TOP_HEADING_LEVEL } from "@/components/article/ArticleBody";
+import { TOP_HEADING_LEVEL } from "@/components/article/heading-level";
 import { TapedCard } from "@/components/design-system/TapedCard";
 import { MonoLabel } from "@/components/design-system/MonoLabel";
 import { EditorialLink } from "@/components/design-system/EditorialLink";

@@ -17,7 +17,7 @@ import {
 } from "./utils";
 import type { LineupPlayer } from "@/components/match/MatchLineup";
 import type { MatchLineupPlayer } from "@/lib/effect/schemas/match.schema";
-import { asRowKind } from "@/components/match/test-narrowing";
+import { asRowKind } from "@/lib/utils/test-narrowing";
 import { RESERVEN_PSD_ID } from "@/lib/utils/group-teams";
 import { createMatchDetail } from "./match-detail.fixtures";
 

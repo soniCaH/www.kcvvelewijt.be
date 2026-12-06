@@ -4,15 +4,15 @@ import { runPromise } from "@/lib/effect/runtime";
 import { degradeSection } from "@/lib/effect/degrade";
 import { BffService } from "@/lib/effect/services/BffService";
 import { TeamRepository } from "@/lib/repositories/team.repository";
-import { transformMatchToSchedule } from "@/components/match/transform";
+import { transformMatchToSchedule } from "@/lib/utils/match-schedule";
 import {
   pickLastResult,
   pickNextFixture,
   selectSeniorTeams,
   type SeniorTeamCandidate,
-} from "@/components/home/FirstTeamsBlock/first-teams";
+} from "@/lib/utils/first-teams";
 import type { Match } from "@kcvv/api-contract";
-import type { ScheduleRow } from "@/components/match/types";
+import type { ScheduleRow } from "@/lib/utils/match-schedule.types";
 
 /**
  * How long a played match stays newsworthy enough to headline the strip.

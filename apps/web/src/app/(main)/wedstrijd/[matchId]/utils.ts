@@ -19,7 +19,7 @@ import { extractMatchTime } from "@/lib/utils/match-time";
 import {
   selectSeniorTeams,
   type SeniorTeamCandidate,
-} from "@/components/home/FirstTeamsBlock/first-teams";
+} from "@/lib/utils/first-teams";
 
 /**
  * Convert a match's home team into props suitable for the MatchHero component.

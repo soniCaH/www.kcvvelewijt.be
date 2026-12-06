@@ -3,7 +3,7 @@ import { defineQuery } from "groq";
 import { DateTime } from "luxon";
 import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
 import { CLUB_TIMEZONE, clubDayStart, clubToday } from "../utils/dates";
-import type { EventType } from "@/components/event/event-type-style";
+import type { EventType } from "@/lib/sanity/event-type";
 import type {
   EVENTS_QUERY_RESULT,
   EVENT_ARTICLES_QUERY_RESULT,

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fixtureImage } from "@test-fixtures/images";
 import { RelatedRow } from "./RelatedRow";
-import type { RelatedRowItem } from "@/components/related/types";
+import type { RelatedRowItem } from "@/lib/utils/related-content.types";
 
 const meta = {
   title: "Features/Related/RelatedRow",

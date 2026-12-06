@@ -6,7 +6,7 @@
 import type { Match } from "@/lib/effect/schemas/match.schema";
 import { matchRowKind, otherClubSide } from "@/lib/utils/match-display";
 import { assertNever } from "@/lib/utils/assert-never";
-import type { UpcomingRow } from "@/components/match/types";
+import type { UpcomingRow } from "@/lib/utils/match-schedule.types";
 
 /**
  * Map Match (domain model) to the homepage match agenda's row shape.
@@ -22,7 +22,7 @@ import type { UpcomingRow } from "@/components/match/types";
  * `<UpcomingMatchesClient>` had no such branch before this ticket.
  *
  * `kind` is switched over explicitly (#2802 review) — see
- * `transformMatchToSchedule`'s docblock in `@/components/match/transform`
+ * `transformMatchToSchedule`'s docblock in `@/lib/utils/match-schedule`
  * for why the `default: assertNever(kind)` below is load-bearing, not
  * ceremony.
  *

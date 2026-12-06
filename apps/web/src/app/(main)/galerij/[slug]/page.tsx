@@ -36,7 +36,7 @@ import { mergeRelatedRow } from "@/components/related/mergeRelatedRow";
 import type {
   RelatedContentItem,
   RelatedRowItem,
-} from "@/components/related/types";
+} from "@/lib/utils/related-content.types";
 import { BffService } from "@/lib/effect/services/BffService";
 import {
   mapBffRelatedItems,

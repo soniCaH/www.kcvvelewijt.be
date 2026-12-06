@@ -3,10 +3,17 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { transformMatchToSchedule } from "./transform";
-import type { ScheduleReservation, ScheduleReducedMatch } from "./types";
-import { asNonPlaceholder, asReduced, asRowKind } from "./test-narrowing";
-import { createRawMatch } from "./match.fixtures";
+import { transformMatchToSchedule } from "@/lib/utils/match-schedule";
+import type {
+  ScheduleReservation,
+  ScheduleReducedMatch,
+} from "@/lib/utils/match-schedule.types";
+import {
+  asNonPlaceholder,
+  asReduced,
+  asRowKind,
+} from "@/lib/utils/test-narrowing";
+import { createRawMatch } from "@/lib/utils/match.fixtures";
 
 // Type-level assertion (#2802 review) — TypeScript, not vitest, is under
 // test here. `@ts-expect-error` fails the type check if `ScheduleReservation`

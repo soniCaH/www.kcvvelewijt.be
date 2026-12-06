@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import type { Match } from "@/lib/effect/schemas";
-import { asNonPlaceholder } from "@/components/match/test-narrowing";
+import type { Match } from "@kcvv/api-contract";
+import { asNonPlaceholder } from "@/lib/utils/test-narrowing";
 
 import {
   deriveFirstTeamVM,
@@ -8,7 +8,7 @@ import {
   pickNextFixture,
   selectSeniorTeams,
   SETTLED_LOOKAHEAD_MS,
-} from "./first-teams";
+} from "@/lib/utils/first-teams";
 import { RESERVEN_PSD_ID } from "@/lib/utils/group-teams";
 
 // The row label moved to `teamDisplayName` (#2630) — covered by

@@ -29,8 +29,8 @@ import {
   asNonPlaceholder,
   asReduced,
   asRowKind,
-} from "@/components/match/test-narrowing";
-import { createRawMatch } from "@/components/match/match.fixtures";
+} from "@/lib/utils/test-narrowing";
+import { createRawMatch } from "@/lib/utils/match.fixtures";
 import {
   reservationMatch,
   tournamentMatch,

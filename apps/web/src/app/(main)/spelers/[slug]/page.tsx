@@ -45,7 +45,7 @@ import { buildBreadcrumbJsonLd, buildPersonJsonLd } from "@/lib/seo/jsonld";
 import { BioBlock, PlayerHero, QuotesBlock } from "@/components/player";
 import { RelatedRow } from "@/components/related/RelatedRow";
 import { mergeRelatedRow } from "@/components/related/mergeRelatedRow";
-import type { RelatedRowItem } from "@/components/related/types";
+import type { RelatedRowItem } from "@/lib/utils/related-content.types";
 import { articleVMsToRelatedRowItems } from "@/lib/utils/article-related-items";
 import { PageContainer, StripedSeam, UpLink } from "@/components/design-system";
 import { PageViewTracker, TrackInView } from "@/components/analytics";

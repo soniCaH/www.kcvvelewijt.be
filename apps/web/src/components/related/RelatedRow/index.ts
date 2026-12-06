@@ -1,2 +1,2 @@
 export { RelatedRow, type RelatedRowProps } from "./RelatedRow";
-export type { RelatedRowItem } from "@/components/related/types";
+export type { RelatedRowItem } from "@/lib/utils/related-content.types";

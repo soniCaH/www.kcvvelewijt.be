@@ -1,13 +1,7 @@
-import type { Event as SanityEvent } from "@/lib/sanity/sanity.types";
+import type { EventType } from "@/lib/sanity/event-type";
 import type { FilterTab } from "@/components/design-system/FilterTabs";
 
-/**
- * Event category. Derived from the generated Sanity `event` schema so adding a
- * new enum value surfaces as a compile error on every `Record<EventType, …>`
- * map below (the tear-off date block + the filter chips) rather than a
- * silently-uncoloured surface.
- */
-export type EventType = NonNullable<SanityEvent["eventType"]>;
+export type { EventType };
 
 /**
  * Render-time fallback for events with no `eventType` (PRD §7 — no backfill

@@ -3,11 +3,11 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import type { ImageProps } from "next/image";
 import { trackEvent } from "@/lib/analytics/track-event";
 import { FirstTeamsBlock } from "./FirstTeamsBlock";
-import type { FirstTeamVM } from "./first-teams";
+import type { FirstTeamVM } from "@/lib/utils/first-teams";
 import type {
   ScheduleMatch,
   ScheduleReservation,
-} from "@/components/match/types";
+} from "@/lib/utils/match-schedule.types";
 import type { MatchesSliderPlaceholderVM } from "@/lib/repositories/homepage.repository";
 
 vi.mock("@/lib/analytics/track-event", () => ({ trackEvent: vi.fn() }));

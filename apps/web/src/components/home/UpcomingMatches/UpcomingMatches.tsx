@@ -5,7 +5,7 @@ import {
   PageContainer,
   TapedCard,
 } from "@/components/design-system";
-import type { UpcomingRow } from "@/components/match/types";
+import type { UpcomingRow } from "@/lib/utils/match-schedule.types";
 import { UpcomingMatchesClient } from "./UpcomingMatchesClient";
 import type { AgendaSurface } from "./upcoming-matches-analytics";
 

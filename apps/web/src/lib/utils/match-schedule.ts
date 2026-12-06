@@ -1,7 +1,10 @@
-import type { Match } from "@/lib/effect/schemas";
+import type { Match } from "@kcvv/api-contract";
 import { matchRowKind, otherClubSide } from "@/lib/utils/match-display";
 import { assertNever } from "@/lib/utils/assert-never";
-import type { ScheduleRow, ScheduleTeam } from "./types";
+import type {
+  ScheduleRow,
+  ScheduleTeam,
+} from "@/lib/utils/match-schedule.types";
 
 /**
  * Transform a BFF `Match` into the `ScheduleRow` shape consumed by the

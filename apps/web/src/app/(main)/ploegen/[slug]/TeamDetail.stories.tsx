@@ -27,7 +27,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { PortableTextBlock } from "@portabletext/react";
 import type { Match, RankingEntry, RankingTable } from "@kcvv/api-contract";
 import type { PlayerVM } from "@/lib/repositories/player.repository";
-import type { ScheduleMatch } from "@/components/match/types";
+import type { ScheduleMatch } from "@/lib/utils/match-schedule.types";
 import { TeamHero } from "@/components/team/TeamHero";
 import { StandingsSection } from "@/components/team/StandingsSection";
 import { TeamMatchesSection } from "@/components/team/TeamMatchesSection";
