@@ -1081,8 +1081,8 @@ const eslintConfig = [
       ...EFFECT_NOT_SOURCE,
       "**/src/app/**/route.ts",
       // The allow list of the rule: the named exception of apps/web/CLAUDE.md. These four wrap `runPromise` because
-      // `AppLayer` construction can fail outside the effect, where no in-effect guard sees it. A new entry is a
-      // deliberate edit of this file, never a suppression.
+      // `AppLayer` construction can fail outside the effect, where no in-effect guard sees it. A new entry is red
+      // in the ratchet (`scripts/eslint-allow-lists.json`, #4053), never a suppression.
       "**/src/app/layout.tsx",
       "**/src/app/(landing)/jeugd/(index)/page.tsx",
       "**/src/app/(main)/club/word-lid/page.tsx",
