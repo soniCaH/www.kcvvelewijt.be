@@ -40,7 +40,7 @@ The whole repo is on `effect` 4.x (`apps/api`, `apps/web`, `packages/api-contrac
 
 What compiles and then bites (each has a test):
 
-- **A handler's answer must pass the contract schema as a plain object.** The server encodes the answer with the contract schema; the contract is `S.Struct` (never `S.Class`: lint rule `kcvv/no-schema-class`, `docs/adr/0001-the-api-contract-is-plain-structs.md`), so the PSD transforms' plain objects pass. `handlers/tests/cold-cache.test.ts` runs all 14 endpoints on an empty KV; a warm cache hides a bad answer.
+- **A handler answers with a plain object, so the contract is `S.Struct`, never `S.Class`** (lint rule `kcvv/no-schema-class`): a class schema refuses a plain answer with an HTTP 500 on a cold cache. Why: `docs/adr/0001-the-api-contract-is-plain-structs.md`; `handlers/tests/cold-cache.test.ts` runs all 14 endpoints on an empty KV.
 - **A config provider reaches only what its layer outputs.** Config is read per call inside services, so every Worker entry point merges the env layer with `Layer.provideMerge(WorkerEnvLive(env))`; `Layer.provide` would hand it to the layer build only. A new entry point needs its own test (`index.test.ts`, `index.scheduled.test.ts`, `psd/tests/background-live.test.ts`).
 - **Handlers' services are per-request requirements.** `apps/api/src/index.ts` gives the service layers to the router with `HttpRouter.provideRequest`.
 - **A path id is `PathId`** (`schemas/common.ts`): `S.NumberFromString` reads `""` and `" "` as `0` and `"1e3"` as 1000.
