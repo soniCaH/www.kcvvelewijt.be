@@ -121,7 +121,7 @@ Title: `<type>(<scope>): <description> (#<N>)`, a conventional commit with a sco
 
 ## Hard rules
 
-- No `eslint-disable` comments; fix the site. (#3717 moves checkable rules into lint.)
+- No `eslint-disable` comments, nor any other inline lint directive; fix the site. Every ESLint config sets `linterOptions.noInlineConfig`, and `scripts/check-code-rules.test.mjs` (R01, `pnpm test:doc-paths`) fails on a directive comment or a config without it.
 - The rest: `.claude/CLAUDE.md` → Git Workflow 6 (`ALLOW_MAIN_COMMIT`) and § Migrations above (Sanity writes).
 
 ## Loop

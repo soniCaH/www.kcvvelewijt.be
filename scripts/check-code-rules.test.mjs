@@ -4,13 +4,15 @@
 // in both studio folders, and a facade only re-exports), R58 (a `readOnly` field has a named
 // writer), R164 (a GROQ query never filters straight after a dereference), R174 (every schema,
 // validator and preview file is exported by name from the schema barrel, and every schema is in
-// `schemaTypes`) and R225 (no `three`, no `@react-three`, `d3-org-chart` stays retired). Each rule is
+// `schemaTypes`), R225 (no `three`, no `@react-three`, `d3-org-chart` stays retired) and R01 (no inline lint
+// directive, and every ESLint config refuses one with `noInlineConfig`). Each rule is
 // a pure check over file text, proven on a bad and a good sample, then run over the repo (and the
 // scan has to read files, or it proves nothing).
 //
 // Gaps, one line each: R58 reads that a writer file names the field, not that it writes it; R164
 // reads GROQ in string literals of `.ts`, `.tsx` and `.mjs` files only; R225 reads manifests and
-// imports, not the lockfile.
+// imports, not the lockfile; R01 reads a comment token with a regex, so a regex literal that holds `//`
+// or a quote can hide a directive, and it reads tracked files only.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -303,6 +305,27 @@ const barrelBreaks = ({ barrel, schemaFiles, helperFiles }) => {
   }
   return breaks;
 };
+
+// --- R01: no inline lint directive, and the config that refuses one -----------------------------------
+// ESLint with `noInlineConfig` only warns on a leftover directive and `eslint .` exits 0 on a warning,
+// so this test is the red check. A directive is a comment that opens with `eslint-disable` or
+// `eslint-enable` (line or block form), or a block comment that opens with `eslint`, `global`,
+// `globals` or `exported`; a mention in the middle of a comment, or in a string, is not one.
+
+const INLINE_DIRECTIVE =
+  /^(?:\/\/\s*eslint-(?:disable|enable)\b|\/\*\s*(?:eslint(?:-[a-z-]+)?|globals?|exported)\b)/u;
+
+const inlineDirectives = (code) =>
+  Array.from(code.matchAll(COMMENT_OR_STRING), (m) => m[0]).filter((token) =>
+    INLINE_DIRECTIVE.test(token),
+  );
+
+const CONFIG_REFUSES_DIRECTIVES = /\bnoInlineConfig\s*:\s*true\b/u;
+
+const LINTED_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
+
+// Written by a tool that puts the header there itself, and ignored by its workspace's ESLint config.
+const GENERATED = ["apps/api/src/test-helpers/workerd-test-env.d.ts"];
 
 // --- R225: no 3-D --------------------------------------------------------------------------------------
 
@@ -915,6 +938,79 @@ describe("R201 the documented firewall regex still covers the PSD segments", () 
     assert.ok(rule, "the doc names no regex");
     assert.deepEqual(
       PSD_SEGMENT_URLS.filter((url) => !rule.test(url)),
+      [],
+    );
+  });
+});
+
+describe("R01 no inline lint directive in any workspace", () => {
+  it("reports a directive comment and ignores a mention or a string", () => {
+    assert.equal(inlineDirectives("// eslint-disable-next-line x").length, 1);
+    assert.equal(inlineDirectives("a(); // eslint-disable-line x").length, 1);
+    assert.equal(inlineDirectives("/* eslint-disable */").length, 1);
+    assert.equal(inlineDirectives("/*eslint-enable*/").length, 1);
+    assert.equal(
+      inlineDirectives("{/* eslint-disable-next-line x */}").length,
+      1,
+    );
+    assert.equal(inlineDirectives("/* eslint eqeqeq: 'off' */").length, 1);
+    assert.equal(inlineDirectives("/* global foo */").length, 1);
+    assert.equal(inlineDirectives("/* exported foo */").length, 1);
+    assert.deepEqual(
+      inlineDirectives("// the eslint-disable word, quoted"),
+      [],
+    );
+    assert.deepEqual(inlineDirectives("// global rate limit"), []);
+    assert.deepEqual(inlineDirectives("/**\n * global limit\n */"), []);
+    assert.deepEqual(
+      inlineDirectives('const a = "// eslint-disable-line";'),
+      [],
+    );
+    assert.deepEqual(inlineDirectives("const a = `/* eslint-disable */`;"), []);
+  });
+
+  it("tells a config that refuses directives from one that does not", () => {
+    assert.equal(
+      CONFIG_REFUSES_DIRECTIVES.test("linterOptions: { noInlineConfig: true }"),
+      true,
+    );
+    assert.equal(
+      CONFIG_REFUSES_DIRECTIVES.test(
+        "linterOptions: { noInlineConfig: false }",
+      ),
+      false,
+    );
+    assert.equal(CONFIG_REFUSES_DIRECTIVES.test("export default []"), false);
+  });
+
+  const files = listTracked(repoRoot);
+  const configs = files.filter((file) =>
+    /(^|\/)eslint\.config\.mjs$/u.test(file),
+  );
+
+  it("the scan reads the ESLint configs and the linted sources", () => {
+    assert.equal(configs.length, 8);
+    assert.ok(files.filter((file) => LINTED_FILE.test(file)).length > 1000);
+  });
+
+  it("every ESLint config sets linterOptions.noInlineConfig to true", () => {
+    assert.deepEqual(
+      configs.filter(
+        (file) => !CONFIG_REFUSES_DIRECTIVES.test(stripComments(read(file))),
+      ),
+      [],
+    );
+  });
+
+  it("no tracked source file holds an eslint-disable, eslint-enable, eslint or global directive", () => {
+    assert.deepEqual(
+      files
+        .filter((file) => LINTED_FILE.test(file) && !GENERATED.includes(file))
+        .flatMap((file) =>
+          inlineDirectives(read(file)).map(
+            (directive) => `${file}: ${directive.split("\n")[0]}`,
+          ),
+        ),
       [],
     );
   });

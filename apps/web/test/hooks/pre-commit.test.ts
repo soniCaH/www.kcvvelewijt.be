@@ -278,18 +278,20 @@ describe("apps/web ESLint config invoked from the repository root", () => {
     );
   }, 60_000);
 
-  it("leaves a deliberate eslint-disable comment alone", () => {
-    const source = [
-      "// eslint-disable-next-line no-restricted-syntax -- deliberate, see #3013",
-      `export const Ok = () => <div className="transition duration-700" />`,
-      "",
-    ].join("\n");
+  it("does not let a disable comment silence a rule (noInlineConfig, #3999)", () => {
+    const report = lintStdinFromRepoRoot(
+      [
+        "// eslint-disable-next-line no-restricted-syntax -- no longer honoured",
+        `export const Bad = () => <div className="transition duration-700" />`,
+        "",
+      ].join("\n"),
+    );
 
-    // `output` is only set when a fix would rewrite the file, so `?? source` is
-    // what the hook's `--fix` pass would leave behind.
-    const afterFix = lintStdinFromRepoRoot(source).output ?? source;
-
-    expect(afterFix).toContain("eslint-disable-next-line");
+    // The comment is no directive, so the rule still reports from the repo root as well. (This was
+    // the opposite case until #3999, when it proved that `--fix` kept a valid directive, #3013.)
+    expect(report.messages.map((message) => message.ruleId)).toContain(
+      "no-restricted-syntax",
+    );
   }, 60_000);
 
   /**

@@ -29,6 +29,9 @@ const CLIENT_BUILDERS = {
 
 export default tseslint.config(
   ...tseslint.configs.recommended,
+  // R01 (docs/agents/prose-rules-ledger.md): no `eslint-disable` or other inline directive; fix the
+  // site. ESLint only warns on a leftover one, so `scripts/check-code-rules.test.mjs` holds it red.
+  { linterOptions: { noInlineConfig: true } },
   {
     plugins: { kcvv: kcvvPlugin },
     rules: {
