@@ -744,8 +744,8 @@ const eslintConfig = [
   },
   // ---- The zero-break prose rules (#3970). One own rule ID each, like `kcvv/no-let` above, so no
   // other `no-restricted-*` block can replace one and a suppression counts one rule. An allow list
-  // is a named file list in `ignores`: a new entry is a deliberate edit in review, never a line in
-  // `eslint-suppressions.json`.
+  // is a named file list in `ignores`, pinned in `scripts/eslint-allow-lists.json`: a new entry is red in
+  // the ratchet (docs/agents/module-borders.md), never a line in `eslint-suppressions.json`.
   {
     // R04: the server env module is `server-only` (apps/api/CLAUDE.md). Vitest and Storybook alias the
     // package to an empty module (vitest.config.ts, .storybook/main.ts).
