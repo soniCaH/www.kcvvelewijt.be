@@ -1,6 +1,6 @@
 /**
- * Proves the Effect rules of this package's `eslint.config.mjs` (#3977, ledger rows R17, R18, R19, R20 and
- * R124, and the service-shape bans every workspace shares, written once in `scripts/effect-rule-cases.mjs`).
+ * Proves the Effect rules of this package's `eslint.config.mjs` (#3977, ledger rows R17, R18, R19, R20, R124
+ * and R227, and the service-shape bans every workspace shares, written once in `scripts/effect-rule-cases.mjs`).
  * A selector that fails to parse fails silently, so each bad sample must be reported, each good form must not
  * be, and each allow-list or out-of-scope file must pass the same bad sample. The last case lints an HTTP error
  * class, the one shape this package declares, with every ban at once: it must come out clean.
@@ -94,6 +94,30 @@ const cases: RuleCase[] = [
       'export class E extends S.TaggedError<E>()("E", { error: S.String }) {}',
       'export class E extends S.TaggedError<E>()("E", { "status": S.String }, { httpApiStatus: 404 }) {}',
       "export const a = { status: 404 };",
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
+    rule: "kcvv/no-schema-class",
+    file: "src/schemas/fixture.ts",
+    violations: [
+      'export class A extends S.Class<A>("A")({ name: S.String }) {}',
+      'export class A extends Schema.Class<A>("A")({ name: Schema.String }) {}',
+      'export const A = class extends S.Class<A>("A")({ name: S.String }) {};',
+      'export class A extends S.TaggedClass<A>()("A", { name: S.String }) {}',
+      'export class A extends S.ErrorClass<A>("A")({ name: S.String }) {}',
+      'export class A extends Schema.ErrorClass<A>("A")({ name: Schema.String }) {}',
+      'export class A extends Schema.TaggedClass<A>()("A", { name: Schema.String }) {}',
+      // the factory is a value first, a class second
+      'const Base = S.Class<A>("A")({ name: S.String });',
+      'const Base = S.Class<A>("A")({ name: S.String }); export class A extends Base {}',
+      'const Base = Schema.ErrorClass<A>("A")({ name: Schema.String });',
+    ],
+    allowed: [
+      "export const A = S.Struct({ name: S.String }); export type A = typeof A.Type;",
+      // errors are classes by design
+      'export class E extends S.TaggedError<E>()("E", { error: S.String }) {}',
+      "export class Plain {}",
     ],
     outOfScope: [TEST_FILE],
   },

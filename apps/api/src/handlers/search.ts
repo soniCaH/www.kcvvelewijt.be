@@ -15,7 +15,6 @@ import { asksForAnswer, handleSearch } from "../search/search-handler";
 import { KvCacheService, TTL } from "../cache/kv-cache";
 import { AiAnswerService } from "../search/ai-answer";
 import { WorkerEnvTag } from "../env";
-import { asContractInstance } from "./contract-instance";
 
 /** SHA-256 hex of `prefix` + the trimmed, lowercased, whitespace-collapsed
  * query — any query length fits KV's 512-byte key limit. */
@@ -154,11 +153,11 @@ export const SearchApiLive = HttpApiBuilder.group(
       .handle("search", ({ payload }) =>
         Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
           searchWithCeilings(payload, request.headers[CLIENT_IP_HEADER]),
-        ).pipe(asContractInstance(SearchResponse)),
+        ),
       )
       .handle("teamGuess", ({ payload }) =>
         Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
           teamGuessWithCeilings(payload, request.headers[CLIENT_IP_HEADER]),
-        ).pipe(asContractInstance(TeamGuessResponse)),
+        ),
       ),
 );
