@@ -1,10 +1,10 @@
 import { Effect, Result, Schema as S } from "effect";
 import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
-import { HttpApi, HttpApiSchema } from "effect/http-api";
+import { HttpApi, type HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { PsdApi } from "@kcvv/api-contract";
 
 /**
- * Every status `PsdApi` declares an error for, mapped to a schema decoding
+ * Every status the given `HttpApi` declares an error for, mapped to a schema decoding
  * against the *exact same AST* `HttpApiClient` itself would decode against —
  * reflected off the live contract via `HttpApi.reflect`
  * (`HttpApiClient.make` builds its per-status decode map the identical way).
@@ -15,17 +15,19 @@ import { PsdApi } from "@kcvv/api-contract";
  * the class list itself was still hand-maintained, so a fifth error class
  * (or a fifth declared status on an existing one) would silently reintroduce
  * #2924 with no compiler error and no failing test (#2924 review finding 1).
- * Reflecting `PsdApi` directly closes that: every status any endpoint
+ * Reflecting the api directly closes that: every status any endpoint
  * declares an error for is picked up automatically the next time the
  * contract changes, nothing here needs editing, and there is no second list
  * to fall out of sync with the first.
  */
-const DECLARED_ERROR_SCHEMAS: ReadonlyMap<
-  number,
-  S.Codec<unknown, unknown>
-> = (() => {
+export const buildDeclaredErrorSchemas = <
+  Id extends string,
+  Groups extends HttpApiGroup.Constraint,
+>(
+  api: HttpApi.HttpApi<Id, Groups>,
+): ReadonlyMap<number, S.Codec<unknown, unknown>> => {
   const schemasByStatus = new Map<number, Set<S.Top>>();
-  HttpApi.reflect(PsdApi, {
+  HttpApi.reflect(api, {
     onGroup: () => {},
     onEndpoint: ({ errors }) => {
       errors.forEach((schemas, status) => {
@@ -34,12 +36,12 @@ const DECLARED_ERROR_SCHEMAS: ReadonlyMap<
           // Every declared error in this contract is a plain JSON body
           // (HttpApiSchema's default encoding) — confirmed per schema rather
           // than assumed, so a future error class on a different encoding
-          // (multipart, url-encoded, …) fails loudly at module load instead
+          // (multipart, url-encoded, …) fails loudly when the builder runs instead
           // of this guard silently misjudging its body.
           const encoding = HttpApiSchema.getResponseEncodingSchema(schema);
           if (encoding._tag !== "Json") {
             throw new Error(
-              `guard-declared-error-body: status ${status} declares a non-JSON-encoded error (${encoding._tag}); extend the guard before adding this to PsdApi.`,
+              `guard-declared-error-body: status ${status} declares a non-JSON-encoded error (${encoding._tag}); extend the guard before adding this to the api.`,
             );
           }
           seen.add(schema);
@@ -62,7 +64,10 @@ const DECLARED_ERROR_SCHEMAS: ReadonlyMap<
       return [status, text] as const;
     }),
   );
-})();
+};
+
+// Built once at module load over the live contract.
+const DECLARED_ERROR_SCHEMAS = buildDeclaredErrorSchemas(PsdApi);
 
 /**
  * True when `text` decodes as the declared error schema for `status` — a
