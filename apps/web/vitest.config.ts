@@ -83,6 +83,8 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./src"),
       "@test-fixtures": path.resolve(__dirname, "./test/fixtures"),
+      // `present()`, imported by the sponsor mocks that unit tests and stories share.
+      "@test-storybook": path.resolve(__dirname, "./test/storybook"),
       // `server-only` throws outside a server build; `lib/env/server.ts` imports it (R04, #3970).
       "server-only": path.resolve(__dirname, "./tests/server-only-stub.ts"),
     },
