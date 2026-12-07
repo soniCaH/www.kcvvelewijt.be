@@ -255,7 +255,7 @@ Status tones, tuned for print rather than for a dashboard. Each pairs a saturate
 
 There are **twelve** steps. Each names its utility class, because the frontmatter above is keyed on the role word (`subtitle`) while the CSS is keyed on the token (`--text-display-md`) — four role words sit on the one `display-*` family, so the two cannot be joined by name alone. This list is the join.
 
-The twelve steps are the whole ramp. `text-xs` to `text-6xl` are legacy: no new use. The table skin (`font-mono text-xs`) is the one named use (see **The Stock Size Rule** below).
+The twelve steps are the whole ramp. `text-xs` to `text-9xl` are legacy: no new use. The table skin (`font-mono text-xs`) is the one named use (see **The Stock Size Rule** below).
 
 - **Display** — `text-display-2xl` (900, `clamp(3.5rem, 1.5rem + 8vw, 6rem)`, lh 1, tracking -0.035em): Freight Big Pro. Page-defining hero headings, one per page at most.
 - **Headline** — `text-display-xl` (700, `clamp(2.75rem, 1.5rem + 5vw, 4.5rem)`, lh 1.05, tracking -0.035em): Freight Display Pro. Section-opening editorial headings.
