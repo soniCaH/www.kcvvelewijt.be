@@ -912,6 +912,28 @@ const psdFields = { psdId: doc.psdId, ...(a ? { tagline: 1 } : {}), players: [{ 
     );
   });
 
+  it("counts a read-only function as read-only, and still reports a field with no readOnly key", () => {
+    const written = { "staffMember.ts": ["firstName"] };
+    const conditional =
+      "defineField({name: 'firstName', readOnly: ({document}) => Boolean(document?.psdId), validation: (r) => r.required()})";
+    assert.deepEqual(
+      syncWriteBreaks({
+        written,
+        schemas: { "staffMember.ts": conditional },
+        allowed: {},
+      }),
+      [],
+    );
+    assert.deepEqual(
+      syncWriteBreaks({
+        written,
+        schemas: { "staffMember.ts": "defineField({name: 'firstName'})" },
+        allowed: {},
+      }),
+      ["staffMember.ts: the sync writes firstName, which is not read-only"],
+    );
+  });
+
   it("every field the sync writes to a player, a staff member or a team is read-only in its schema", () => {
     const written = syncWrites(read("apps/api/src/sanity/mutation.ts"));
     assert.ok(

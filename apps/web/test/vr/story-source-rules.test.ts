@@ -264,7 +264,7 @@ const vrDisableOnMetaBreaks = (path: string, code: string): string[] => {
 interface StoryCapture {
   /** `null`: no `viewports` list in the file, so every viewport is captured. */
   viewports: readonly string[] | null;
-  /** A `vr: { disable: true }` or a `vr-skip` tag: the story is visited and never compared. */
+  /** No `vr` tag once Storybook has merged them, a `vr-skip` tag or a `vr: { disable: true }`: never compared. */
   skipped: boolean;
 }
 
@@ -277,6 +277,14 @@ const viewportsIn = (region: string): readonly string[] | null | undefined => {
     : Array.from(list.matchAll(/["'](\w+)["']/gu), (m) => m[1]!);
 };
 
+/** Storybook's `combineTags`: the meta's tags, then the story's; a later `!x` removes `x`. */
+const combineTags = (...lists: readonly (readonly string[])[]): Set<string> =>
+  lists.flat().reduce((tags, tag) => {
+    if (tag.startsWith("!")) tags.delete(tag.slice(1));
+    else tags.add(tag);
+    return tags;
+  }, new Set<string>());
+
 const storyCaptures = (code: string): Map<string, StoryCapture> => {
   const clean = stripComments(code);
   const title = metaTitle(clean);
@@ -284,7 +292,7 @@ const storyCaptures = (code: string): Map<string, StoryCapture> => {
   const meta = metaObject(clean);
   return new Map(
     storyBlocks(clean).map((block) => {
-      const tags = [...metaTags(clean), ...storyTags(block.code)];
+      const tags = combineTags(metaTags(clean), storyTags(block.code));
       // A story's own list, a spread of the full set included, overrides the meta's.
       const own = viewportsIn(block.code);
       return [
@@ -294,8 +302,8 @@ const storyCaptures = (code: string): Map<string, StoryCapture> => {
           skipped:
             VR_DISABLE.test(block.code) ||
             VR_DISABLE.test(meta) ||
-            tags.includes("vr-skip") ||
-            tags.includes("!vr"),
+            !tags.has("vr") ||
+            tags.has("vr-skip"),
         },
       ] as const;
     }),
@@ -595,13 +603,26 @@ export const Debug = { parameters: debugParameters };
 
   it("R64 reports a baseline of a narrowed, skipped or deleted story, and not one a story still captures", () => {
     const stories = storyCaptures(`
-const meta = { title: "UI/Thing", component: Thing, parameters: { vr: { viewports: ["mobile"] } } };
+const meta = { title: "UI/Thing", component: Thing, tags: ["vr"], parameters: { vr: { viewports: ["mobile"] } } };
 export default meta;
 export const Default = {};
 export const Wide = { parameters: { vr: { viewports: ["tablet", "desktop"] } } };
 export const Off = { parameters: { vr: { disable: true } } };
 export const Skipped = { tags: ["vr-skip"] };
 export const Full = { parameters: { vr: { viewports: [...VR_VIEWPORT_NAMES] } } };
+export const NotThis = { tags: ["!vr"] };
+`);
+    const noVr = storyCaptures(`
+const meta = { title: "UI/Plain", component: Thing };
+export default meta;
+export const Default = {};
+export const Opted = { tags: ["vr"] };
+`);
+    const negated = storyCaptures(`
+const meta = { title: "UI/Negated", component: Thing, tags: ["!vr"] };
+export default meta;
+export const Default = { tags: ["vr"] };
+export const Plain = {};
 `);
     expect([...stories.keys()]).toEqual([
       "ui-thing--default",
@@ -609,6 +630,7 @@ export const Full = { parameters: { vr: { viewports: [...VR_VIEWPORT_NAMES] } } 
       "ui-thing--off",
       "ui-thing--skipped",
       "ui-thing--full",
+      "ui-thing--not-this",
     ]);
     expect(
       staleBaselineBreaks(stories, [
@@ -620,6 +642,7 @@ export const Full = { parameters: { vr: { viewports: [...VR_VIEWPORT_NAMES] } } 
         "ui-thing--off--mobile.png",
         "ui-thing--skipped--mobile.png",
         "ui-thing--full--desktop.png",
+        "ui-thing--not-this--mobile.png",
         "ui-gone--default--mobile.png",
         "README.md",
       ]),
@@ -629,8 +652,23 @@ export const Full = { parameters: { vr: { viewports: [...VR_VIEWPORT_NAMES] } } 
       "ui-thing--wide--mobile.png: the story captures tablet, desktop only",
       "ui-thing--off--mobile.png: the story is not compared",
       "ui-thing--skipped--mobile.png: the story is not compared",
+      "ui-thing--not-this--mobile.png: the story is not compared",
       "ui-gone--default--mobile.png: no story has this id",
     ]);
+    // A meta with no `vr` tag leaves a story uncaptured unless the story sets it; a story that sets
+    // `vr` under a meta that removed it is captured, a sibling is not.
+    expect(
+      staleBaselineBreaks(noVr, [
+        "ui-plain--default--mobile.png",
+        "ui-plain--opted--mobile.png",
+      ]),
+    ).toEqual(["ui-plain--default--mobile.png: the story is not compared"]);
+    expect(
+      staleBaselineBreaks(negated, [
+        "ui-negated--default--mobile.png",
+        "ui-negated--plain--mobile.png",
+      ]),
+    ).toEqual(["ui-negated--plain--mobile.png: the story is not compared"]);
   });
 
   it("R188 reports a vr tag on a Pages/ story and not a !vr tag or another group", () => {

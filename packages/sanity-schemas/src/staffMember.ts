@@ -18,8 +18,8 @@ export const staffMember = defineType({
       title: 'First name',
       type: 'string',
       group: 'identiteit',
-      description: 'De voornaam van het staflid, zoals getoond op de staf- en clubpagina\'s. Gesynchroniseerd vanuit PSD. Alleen-lezen — wijzig dit in PSD, niet hier.',
-      readOnly: true,
+      description: 'De voornaam van het staflid, zoals getoond op de staf- en clubpagina\'s. Voor een staflid dat aan PSD gekoppeld is, gesynchroniseerd vanuit PSD: alleen-lezen, wijzig het dan in PSD. Een staflid zonder PSD-koppeling vul je hier in.',
+      readOnly: ({document}) => Boolean(document?.psdId),
       validation: (r) => r.required().error('Verplicht. Zonder voornaam heeft het profiel geen naam op de site.'),
     }),
     defineField({
@@ -27,8 +27,8 @@ export const staffMember = defineType({
       title: 'Last name',
       type: 'string',
       group: 'identiteit',
-      description: 'De familienaam van het staflid, zoals getoond op de staf- en clubpagina\'s. Gesynchroniseerd vanuit PSD. Alleen-lezen — wijzig dit in PSD, niet hier.',
-      readOnly: true,
+      description: 'De familienaam van het staflid, zoals getoond op de staf- en clubpagina\'s. Voor een staflid dat aan PSD gekoppeld is, gesynchroniseerd vanuit PSD: alleen-lezen, wijzig het dan in PSD. Een staflid zonder PSD-koppeling vul je hier in.',
+      readOnly: ({document}) => Boolean(document?.psdId),
       validation: (r) => r.required().error('Verplicht. Zonder familienaam heeft het profiel geen naam op de site.'),
     }),
     defineField({
