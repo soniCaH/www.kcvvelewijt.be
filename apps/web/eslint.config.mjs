@@ -280,6 +280,9 @@ const kcvvPlugin = {
     "story-title-group": builtinRules.get("no-restricted-syntax"),
     "no-story-a11y-override": builtinRules.get("no-restricted-syntax"),
     "no-story-vitest-browser": builtinRules.get("no-restricted-imports"),
+    "story-obj-typeof-meta": builtinRules.get("no-restricted-syntax"),
+    "no-story-unknown-cast": builtinRules.get("no-restricted-syntax"),
+    "no-remote-placeholder-image": builtinRules.get("no-restricted-syntax"),
     "no-unstable-cache": builtinRules.get("no-restricted-imports"),
     "link-new-tab-rel": builtinRules.get("no-restricted-syntax"),
     "no-parse-int": builtinRules.get("no-restricted-syntax"),
@@ -358,6 +361,13 @@ const JSON_CAST_SELECTORS = [
 
 // The files the zero-break prose rules (#3970) cover: product code and stories, never a test.
 const SRC_FILES = ["**/src/**/*.{ts,tsx}"];
+// Stories, the mock and fixture files of `scripts/test-code.json` (`fixtureFile`) and the test support folders.
+const STORY_SUPPORT_FILES = [
+  "**/*.stories.{ts,tsx}",
+  "**/*[.-]{mock,mocks,fixture,fixtures}.{ts,tsx,js,jsx,mjs,cjs,mts,cts}",
+  "test/fixtures/**/*.{ts,tsx}",
+  "test/storybook/**/*.{ts,tsx}",
+];
 const TEST_FILES = ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"];
 
 const eslintConfig = [
@@ -808,6 +818,9 @@ const eslintConfig = [
       "kcvv/no-story-argtypes-action": ["error", ...prose.NO_ARGTYPES_ACTION],
       "kcvv/story-title-group": ["error", ...prose.STORY_TITLE_GROUP],
       "kcvv/no-story-a11y-override": ["error", ...prose.NO_STORY_A11Y_OVERRIDE],
+      // R05, R07 (#4007): the story type, no `as unknown as`.
+      "kcvv/story-obj-typeof-meta": ["error", ...prose.STORY_OBJ_TYPEOF_META],
+      "kcvv/no-story-unknown-cast": ["error", ...prose.NO_STORY_UNKNOWN_CAST],
       // R134: a story sets the viewport with `globals.viewport`, never by hand.
       "kcvv/no-story-vitest-browser": [
         "error",
@@ -820,6 +833,20 @@ const eslintConfig = [
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    // R104 (#4007): story and mock imagery is local. No allow list. The mock and fixture files are the
+    // ones `scripts/test-code.json` counts (`fixtureFile`), plus the two test support folders.
+    files: STORY_SUPPORT_FILES,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      // R02: a mock or fixture lookup is narrowed by `present()` or `?? fallback`, never a `!`.
+      "@typescript-eslint/no-non-null-assertion": "error",
+      "kcvv/no-remote-placeholder-image": [
+        "error",
+        ...prose.NO_REMOTE_PLACEHOLDER_IMAGE,
       ],
     },
   },

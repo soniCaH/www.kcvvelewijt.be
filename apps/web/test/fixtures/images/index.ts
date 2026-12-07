@@ -114,12 +114,13 @@ export const fixtureImage = (
   index: number = 0,
 ): string => {
   const pool = FIXTURES[shape];
-  if (!pool || pool.length === 0) {
+  const image = pool?.[index % pool.length];
+  if (image === undefined) {
     throw new Error(
       `No fixture images registered for shape "${shape}". Run \`pnpm --filter @kcvv/web fixtures:sync\` to populate the pool.`,
     );
   }
-  return pool[index % pool.length]!;
+  return image;
 };
 
 /**
@@ -139,10 +140,11 @@ export const fixtureImageSize = (
   index: number = 0,
 ): { width: number; height: number } => {
   const pool = FIXTURE_SIZES[shape];
-  if (!pool || pool.length === 0) {
+  const image = pool?.[index % pool.length];
+  if (image === undefined) {
     throw new Error(
       `No fixture images registered for shape "${shape}". Run \`pnpm --filter @kcvv/web fixtures:sync\` to populate the pool.`,
     );
   }
-  return pool[index % pool.length]!;
+  return image;
 };

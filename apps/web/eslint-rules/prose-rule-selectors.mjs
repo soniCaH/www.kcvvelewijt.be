@@ -369,3 +369,33 @@ export const NO_JEUGD_SPONSOR_IMPORT = [
     "The /jeugd page carries no sponsor placement — nothing under `app/(landing)/jeugd` imports a sponsor component or sponsor data (docs/design/mockups/phase-7-jeugd/7j0-data-reality-locked.md). Rule: #3970.",
   ),
 ];
+
+// R05: a story's type is `StoryObj<typeof meta>`. A `typeof <Component>` anywhere inside the argument
+// (`StoryObj<typeof X & Extra>` too) is the break; a named args type (`StoryObj<AvatarStoryArgs>`) is
+// not a `typeof` and stays free.
+export const STORY_OBJ_TYPEOF_META = [
+  rule(
+    'TSTypeReference[typeName.name="StoryObj"] TSTypeQuery:not([exprName.name="meta"])',
+    "A story's type is `StoryObj<typeof meta>`, not `StoryObj<typeof Component>` (apps/web/CLAUDE.md → Story authoring rules). Rule: #4007.",
+  ),
+];
+
+// R07: no `as unknown as` in a story file (the cast is a lie the compiler cannot check). A custom
+// Portable Text object goes through `customBlock` of `test/fixtures/portable-text.ts`.
+export const NO_STORY_UNKNOWN_CAST = [
+  rule(
+    'TSAsExpression[expression.type="TSAsExpression"][expression.typeAnnotation.type="TSUnknownKeyword"]',
+    "No `as unknown as` cast in a story — type the helper so it returns the real type, or hand a custom Portable Text object through `customBlock` (apps/web/CLAUDE.md → Story authoring rules). Rule: #4007.",
+  ),
+];
+
+// R104: story and mock imagery is local. The remote placeholder services below are the break; a
+// real club CDN (a PSD crest) is data, not a placeholder.
+const PLACEHOLDER_IMAGE_URL =
+  "^https?:\\x2F\\x2F(?:[^\\x2F]*\\.)?(?:placehold\\.co|placeholder\\.com|picsum\\.photos|unsplash\\.com|dummyimage\\.com|loremflickr\\.com|lorempixel\\.com|placekitten\\.com|placeimg\\.com|fakeimg\\.pl|placebear\\.com)(?:[\\x2F?#:]|$)";
+export const NO_REMOTE_PLACEHOLDER_IMAGE = [
+  rule(
+    `:matches(Literal[value=/${PLACEHOLDER_IMAGE_URL}/], TemplateElement[value.raw=/${PLACEHOLDER_IMAGE_URL}/])`,
+    "Story and mock imagery is local — `fixtureImage(shape, index)` or an `/images/*` file, never a remote placeholder service (apps/web/test/fixtures/images/README.md). Rule: #4007.",
+  ),
+];

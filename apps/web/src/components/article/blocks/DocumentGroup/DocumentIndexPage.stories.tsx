@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { PortableTextBlock } from "@portabletext/react";
 import { ArticleBody } from "@/components/article/ArticleBody";
 import { CtaBand } from "@/components/design-system";
+import { customBlock } from "@test-fixtures/portable-text";
 import {
   block,
   blessures,
@@ -12,12 +13,12 @@ import {
   trots,
 } from "./documents.fixtures";
 
-const content = [
+const content: PortableTextBlock[] = [
   block(
     "lead",
     "Bij KCVV Elewijt, de plezantste compagnie, zorgen we voor mekaar. Daarvoor maken we duidelijke afspraken: voor spelers, ouders, begeleiders en iedereen die onze sportsite betreedt.",
   ),
-  {
+  customBlock({
     _type: "infoBox",
     _key: "box",
     headline:
@@ -62,24 +63,24 @@ const content = [
         ],
       },
     ],
-  },
+  }),
   block(
     "index",
     "Hieronder vind je al onze afspraken: van Trots op 55, onze gedragscode (55 is ons stamnummer bij de voetbalbond), tot de huisregels van de sportsite.",
   ),
-  {
+  customBlock({
     _type: "documentGroup",
     _key: "g1",
     title: "Samen veilig en respectvol",
     documents: [trots, integriteit, ideale],
-  },
-  {
+  }),
+  customBlock({
     _type: "documentGroup",
     _key: "g2",
     title: "Voor jeugdspelers en ouders",
     documents: [internReglement, blessures, opleidingsvisie],
-  },
-] as unknown as PortableTextBlock[];
+  }),
+];
 
 const meta = {
   title: "Features/Articles/Blocks/DocumentIndexPage",

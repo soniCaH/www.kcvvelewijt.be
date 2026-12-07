@@ -16,7 +16,7 @@ const block = (
       marks: span.marks ?? [],
     })),
     markDefs: [],
-  } as unknown as PortableTextBlock;
+  };
 };
 
 const body: PortableTextBlock[] = [

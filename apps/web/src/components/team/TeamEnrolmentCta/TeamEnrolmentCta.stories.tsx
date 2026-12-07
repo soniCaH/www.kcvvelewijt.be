@@ -44,7 +44,15 @@ export const YouthNoChestLetter: Story = {
     teamSlug: "kcvv-elewijt-jeugd",
     ageGroup: undefined,
   },
-  parameters: { vr: { disable: true } },
+  parameters: {
+    // vr.disable: the only delta from `Youth` is the absent chest letter; a second baseline
+    // would pin one missing glyph and add noise to the VR diff suite.
+    // Repro: render <TeamEnrolmentCta teamType="youth" ageGroup={undefined} /> next to `Youth`;
+    // the jersey differs by the overlay letter only.
+    // Approved by: PR #4074 code review 2026-12-07
+    // Re-evaluate: when the chest-letter overlay carries more than one glyph.
+    vr: { disable: true },
+  },
 };
 
 /**
@@ -57,5 +65,12 @@ export const Senior: Story = {
     teamSlug: "kcvv-elewijt-a",
     ageGroup: undefined,
   },
-  parameters: { vr: { disable: true } },
+  parameters: {
+    // vr.disable: a senior team renders nothing, so the snapshot would be an empty image that adds
+    // noise to the VR diff suite without exercising any layout.
+    // Repro: render <TeamEnrolmentCta teamType="senior" />; the component returns null.
+    // Approved by: PR #4074 code review 2026-12-07
+    // Re-evaluate: when a senior team gets a recruitment call to action of its own.
+    vr: { disable: true },
+  },
 };

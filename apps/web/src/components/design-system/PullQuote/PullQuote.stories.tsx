@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fixtureImage } from "@test-fixtures/images";
 import { PullQuote, type PullQuoteProps } from "./PullQuote";
 import { SubjectAvatar } from "../SubjectAvatar";
@@ -24,31 +24,24 @@ type AvatarStoryArgs = DistributedOmit<PullQuoteProps, "avatarSlot"> & {
   avatarPhotoUrl?: string;
 };
 
+// Typed `Decorator`, not an inline arrow: an untyped decorators array in the meta collapses the
+// story `args` to `never` for a component whose props are a union (attribution XOR labels).
+const frame: Decorator = (Story) => (
+  <div className="bg-cream-soft border-paper-edge max-w-xl border p-10">
+    <Story />
+  </div>
+);
+
 const meta = {
   title: "UI/PullQuote",
   component: PullQuote,
   tags: ["autodocs", "vr"],
   parameters: { layout: "padded" },
-  decorators: [
-    (Story) => (
-      <div className="bg-cream-soft border-paper-edge max-w-xl border p-10">
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [frame],
 } satisfies Meta<typeof PullQuote>;
 
 export default meta;
-// `StoryObj<typeof meta>` collapses `args` to `never` here: Storybook's
-// `ArgsFromMeta` intersects the untyped `decorators` array's inferred arg
-// type into the story args type, and that inference doesn't handle a
-// component whose props are a discriminated union (attribution XOR
-// labels, #2515 rule 4 / code review finding 3) — confirmed via a minimal
-// repro reproducing the exact `never` collapse and its fix. Typing
-// against the component directly (`StoryObj<typeof PullQuote>`) skips
-// that intersection and type-checks correctly; verified `tags` /
-// `parameters` / `args` on individual stories all still work.
-type Story = StoryObj<typeof PullQuote>;
+type Story = StoryObj<typeof meta>;
 type AvatarStory = StoryObj<AvatarStoryArgs>;
 
 const renderWithAvatar = ({

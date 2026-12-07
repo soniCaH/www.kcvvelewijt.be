@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { PortableTextBlock } from "@portabletext/react";
 import { fixtureImage } from "@test-fixtures/images";
+import { customBlock } from "@test-fixtures/portable-text";
 import { noSidewaysScrollStory } from "@test-storybook/noSidewaysScroll";
 import { ArticleBody } from "./ArticleBody";
 import { RelatedRow } from "@/components/related/RelatedRow";
@@ -97,7 +98,7 @@ const transferFactBlock = (args: {
   kcvvContext?: string;
   until?: string;
 }): PortableTextBlock => {
-  return {
+  return customBlock({
     _type: "transferFact",
     _key: args._key,
     direction: args.direction ?? "incoming",
@@ -108,7 +109,7 @@ const transferFactBlock = (args: {
     otherClubLogoUrl: args.otherClubLogoUrl,
     kcvvContext: args.kcvvContext,
     until: args.until,
-  } as unknown as PortableTextBlock;
+  });
 };
 
 // `pullQuote.body` is itself constrained Portable Text (one Normal block,
@@ -178,12 +179,12 @@ const pullQuoteBlock = (
   } = {},
 ): PortableTextBlock => {
   const { accented, ...rest } = extras;
-  return {
+  return customBlock({
     _type: "pullQuote",
     _key: `pq-${body.slice(0, 6).replace(/\s/g, "-")}`,
     body: quoteBodyPT(body, accented),
     ...rest,
-  } as unknown as PortableTextBlock;
+  });
 };
 
 const SHORT_CONTENT: PortableTextBlock[] = [
@@ -748,7 +749,7 @@ const articleImageBlock = (args: {
   creditLine?: string;
   dimensions?: { width: number; height: number };
 }): PortableTextBlock => {
-  return {
+  return customBlock({
     _type: "articleImage",
     _key: args._key,
     alt: args.alt,
@@ -766,7 +767,7 @@ const articleImageBlock = (args: {
           }
         : undefined,
     },
-  } as unknown as PortableTextBlock;
+  });
 };
 
 // Upload-path video fixture — used by the mixed Phase-5 composition story
@@ -782,7 +783,7 @@ const videoBlockUpload = (args: {
   posterUrl?: string;
   width?: "prose" | "wide" | "bleed";
 }): PortableTextBlock => {
-  return {
+  return customBlock({
     _type: "videoBlock",
     _key: args._key,
     videoAsset: {
@@ -794,7 +795,7 @@ const videoBlockUpload = (args: {
     videoPosterUrl: args.posterUrl,
     caption: args.caption,
     width: args.width ?? "prose",
-  } as unknown as PortableTextBlock;
+  });
 };
 
 const fileAttachmentBlock = (args: {
@@ -805,7 +806,7 @@ const fileAttachmentBlock = (args: {
   fileSize?: number;
   fileOriginalFilename?: string;
 }): PortableTextBlock => {
-  return {
+  return customBlock({
     _type: "fileAttachment",
     _key: args._key,
     label: args.label,
@@ -813,18 +814,18 @@ const fileAttachmentBlock = (args: {
     fileMimeType: args.fileMimeType,
     fileSize: args.fileSize,
     fileOriginalFilename: args.fileOriginalFilename,
-  } as unknown as PortableTextBlock;
+  });
 };
 
 const htmlTableBlock = (args: {
   _key: string;
   html: string;
 }): PortableTextBlock => {
-  return {
+  return customBlock({
     _type: "htmlTable",
     _key: args._key,
     html: args.html,
-  } as unknown as PortableTextBlock;
+  });
 };
 
 const blockquoteParagraph = (text: string, key: string): PortableTextBlock => {
@@ -874,14 +875,14 @@ const paragraphWithLinkMarks = (key: string): PortableTextBlock => {
         href: "https://www.voetbalvlaanderen.be",
       },
     ],
-  } as unknown as PortableTextBlock;
+  };
 };
 
 const qaBlockInline = (
   key: string,
   opts?: { groupAtTail?: boolean },
 ): PortableTextBlock => {
-  return {
+  return customBlock({
     _type: "qaBlock",
     _key: key,
     pairs: [
@@ -913,7 +914,7 @@ const qaBlockInline = (
       },
     ],
     ...(opts?.groupAtTail ? { groupAtTail: true } : {}),
-  } as unknown as PortableTextBlock;
+  });
 };
 
 const MIXED_PHASE_5_CONTENT: PortableTextBlock[] = [
@@ -963,7 +964,7 @@ const WITH_EVENT_FACT_CONTENT: PortableTextBlock[] = [
     "Komende zaterdag staat de jeugdacademie in het centrum van de aandacht. Het clubbestuur nodigt alle leden uit voor het lentetornooi.",
     "p-event-lead",
   ),
-  {
+  customBlock({
     _type: "eventFact",
     _key: "evt-1",
     title: "Lentetornooi U13",
@@ -975,7 +976,7 @@ const WITH_EVENT_FACT_CONTENT: PortableTextBlock[] = [
     competitionTag: "TORNOOI",
     ticketUrl: "https://kcvvelewijt.be/inschrijven",
     ticketLabel: "Schrijf je in",
-  } as unknown as PortableTextBlock,
+  }),
   paragraph(
     "Alle ploegen uit de regio nemen deel. De cafetaria is doorlopend open en de jeugdwerking serveert pannenkoeken.",
     "p-event-close",

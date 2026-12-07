@@ -654,10 +654,17 @@ const meta = {
 } satisfies Meta<typeof SomeComponent>;
 ```
 
-Tagging is the only filter. Every `UI/*`, `Foundation/*` and `Layout/*` story
-file carries `vr`; a `Features/*` file adopts it with its redesign. The Phase 2/3
-history of that rollout: `docs/agents/phase-history.md` → Visual regression: Phase 2
-and 3 contracts.
+Tagging is the only filter. Every `UI/*`, `Foundation/*`, `Layout/*` and
+`Features/*` story file carries `vr` (on its meta, or on at least one story),
+unless it is on the exception list in
+`apps/web/test/vr/structural-assertions.test.ts` with a written reason (R187 and
+R223, one rule: #3959); that test fails a file with neither. The list holds
+`SkeletonBars`, `SectionNavChip`, `LoadingAnnouncement` and `MapEmbed`, and it
+only shrinks: a file that gains the tag is removed from it. `Pages/*` is free
+(R188 keeps the tag off it). A new tag needs its baselines in the same PR, and a
+file whose pixels are not stable over 8 captures goes on the exception list with
+its reason instead of in the PR. The Phase 2/3 history of that rollout:
+`docs/agents/phase-history.md` → Visual regression: Phase 2 and 3 contracts.
 
 ### Foundation MDX docs
 
@@ -719,7 +726,8 @@ hatch is reserved for genuinely dynamic debug stories, not for masking
 fixable pixel drift.
 
 Whenever `parameters.vr.disable = true` ships, an adjacent inline comment
-must record the unavoidable source of non-determinism, the steps to
+(`apps/web/test/vr/story-source-rules.test.ts` fails one without all four parts,
+R42) must record the unavoidable source of non-determinism, the steps to
 reproduce it, who approved the opt-out (or a link to the approval ticket /
 PR), and an expected re-evaluation date. Use this template so reviewers can
 validate the opt-out at a glance:
@@ -839,7 +847,8 @@ problem than `vr-skip` solves — fix the render path, or raise it as a blocker,
 rather than reaching for this tag to hide it. Reserve `vr-skip` for stories
 whose pixels can never be stable, not for stories that crash — a crashing
 story still fails the run, tag or no tag. Document the reason inline (one
-comment line).
+comment line, right above the tag or above the story export; the same test fails a
+`vr-skip` tag with none, R43).
 
 ### Structural assertions — opt-in, tag-scoped DOM checks beyond pixels (#2861)
 
@@ -1003,7 +1012,7 @@ The workspace table in `.claude/CLAUDE.md` names each workspace's test layers. W
 
 ### `apps/web`: Storybook visual regression
 
-`test-storybook` (`apps/web/package.json`'s `vr:run`) visits every story now, sharded 3 ways by story-file basename (`.storybook/stable-shard-sequencer.mjs`, #3275 — Jest's default hashed the random per-process temp dir, so each shard took a random third and ~61 of 209 files ran nowhere; `VR — Gate` and the baseline bot now fail unless every story was visited, via `apps/web/scripts/vr-coverage.mjs`) — no `--includeTags`/`--excludeTags` filter decides which stories get VISITED any more (#3188, review round 2). `.storybook/test-runner.ts`'s `postVisit` decides per story whether to screenshot: only when the story's combined tags include `vr` and exclude `vr-skip` (184 of 209 story files carry `vr`). Every other story — the 21 `Pages/*` files (carry no `vr` tag, consistent with `apps/web/CLAUDE.md`'s "not VR-tested" note; `apps/web/test/vr/story-source-rules.test.ts` fails one that does, R188) and any other component whose story was never tagged `vr` — still gets its accessibility check (see "`apps/web`: accessibility" below), just no screenshot and no baseline. Runtime geometry (`play`) moved to Storybook's own `play` exports, run by `@storybook/addon-vitest` (`pnpm test:storybook`, `apps/web/vitest.storybook.config.ts`) — [#3146](https://github.com/soniCaH/www.kcvvelewijt.be/issues/3146) is done; `scroll-arrows.spec.ts`/`section-nav.spec.ts` no longer exist.
+`test-storybook` (`apps/web/package.json`'s `vr:run`) visits every story now, sharded 3 ways by story-file basename (`.storybook/stable-shard-sequencer.mjs`, #3275 — Jest's default hashed the random per-process temp dir, so each shard took a random third and ~61 of 209 files ran nowhere; `VR — Gate` and the baseline bot now fail unless every story was visited, via `apps/web/scripts/vr-coverage.mjs`) — no `--includeTags`/`--excludeTags` filter decides which stories get VISITED any more (#3188, review round 2). `.storybook/test-runner.ts`'s `postVisit` decides per story whether to screenshot: only when the story's combined tags include `vr` and exclude `vr-skip` (198 of 223 story files carry `vr`). Every other story — the 21 `Pages/*` files (carry no `vr` tag, consistent with `apps/web/CLAUDE.md`'s "not VR-tested" note; `apps/web/test/vr/story-source-rules.test.ts` fails one that does, R188) and the four exception files of "Opt-in via the `vr` tag" — still gets its accessibility check (see "`apps/web`: accessibility" below), just no screenshot and no baseline. Runtime geometry (`play`) moved to Storybook's own `play` exports, run by `@storybook/addon-vitest` (`pnpm test:storybook`, `apps/web/vitest.storybook.config.ts`) — [#3146](https://github.com/soniCaH/www.kcvvelewijt.be/issues/3146) is done; `scroll-arrows.spec.ts`/`section-nav.spec.ts` no longer exist.
 
 ### `apps/web`: accessibility
 

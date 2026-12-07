@@ -2,11 +2,10 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fixtureImage } from "@test-fixtures/images";
 import { MatchdaySponsor } from "./MatchdaySponsor";
 
-// No `vr` tag yet: visited and axe-checked, no pixel baseline.
 const meta = {
   title: "Features/Matches/MatchdaySponsor",
   component: MatchdaySponsor,
-  tags: ["autodocs"],
+  tags: ["autodocs", "vr"],
   parameters: { layout: "padded" },
   args: {
     sponsor: {

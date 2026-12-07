@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { within, expect, userEvent, waitFor } from "storybook/test";
 import { expectTapTarget } from "@test-storybook/tapTarget";
+import { present } from "@test-storybook/present";
 import { armColdLoadHash } from "@test-storybook/coldLoadHash";
 import { OrganigramSectionNav } from "./OrganigramSectionNav";
 import {
@@ -123,7 +124,7 @@ export const SlotHeightMatchesTheChipMobile: Story = {
       name: "Zoek een persoon of hulpvraag",
     });
 
-    const slot = search.parentElement!;
+    const slot = present(search.parentElement, "the search slot");
     // Sub-pixel rounding only — the two must be the same box, not merely close.
     expect(slot.getBoundingClientRect().height).toBeCloseTo(
       chip.getBoundingClientRect().height,
@@ -242,9 +243,10 @@ export const AnchorClickLandsBelowTheBar: Story = {
       expect(nav.getBoundingClientRect().height).toBe(barHeightBeforeMount);
 
       const barBottom = nav.getBoundingClientRect().bottom;
-      const targetTop = canvasElement.ownerDocument
-        .getElementById("structuur")!
-        .getBoundingClientRect().top;
+      const targetTop = present(
+        canvasElement.ownerDocument.getElementById("structuur"),
+        "the structuur section",
+      ).getBoundingClientRect().top;
 
       // A couple of px of slack for sub-pixel rounding — never behind the bar.
       expect(targetTop).toBeGreaterThanOrEqual(barBottom - 2);
@@ -340,9 +342,10 @@ export const ColdLoadHashLandsBelowTheBar: Story = {
       ).toBeVisible();
 
       const barBottom = nav.getBoundingClientRect().bottom;
-      const targetTop = canvasElement.ownerDocument
-        .getElementById("structuur")!
-        .getBoundingClientRect().top;
+      const targetTop = present(
+        canvasElement.ownerDocument.getElementById("structuur"),
+        "the structuur section",
+      ).getBoundingClientRect().top;
       expect(targetTop).toBeGreaterThanOrEqual(barBottom - 2);
     } finally {
       canvasElement.ownerDocument.defaultView?.history.replaceState(
