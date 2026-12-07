@@ -136,8 +136,8 @@ red, add the content to `staging` or delete the test (#3087 §6). A skip that
 depends on the viewport, not on data, is fine. Lint rule `kcvv/no-e2e-data-skip` holds it: a skip on `viewport`, `isMobile` or `browserName` passes.
 
 Two of these reds read PSD match data, which `staging` cannot pin: the match
-smoke test (a match in the first team's season list) and the MatchStrip toggle tap target
-(a result and a fixture). The homepage "expand" test was the third; it
+smoke test (a match in the first team's season list) and the opponent smoke test
+(a league match that links to its opponent). The homepage "expand" test was the third; it
 duplicated `UpcomingMatches.test.tsx`, so it was deleted instead (#3131 §0.4). In the summer break they can go red with no code change. That is
 the accepted cost of the ruling: the fix then is to rework or delete the
 test, never to put the skip back.
@@ -150,7 +150,10 @@ an app-side fix. They lived in `scroll-arrows.spec.ts` and
 whose section nav renders) — #3146 deleted both files and re-homed their
 geometry as Storybook `play` against a fixture, which needs no such sweep:
 the fixture guarantees the condition instead of hoping a live team happens
-to render it.
+to render it. The tap-target sweep (`tap-targets.spec.ts`) followed in #4008:
+its six checks are `play` functions on the stories of the controls
+(`expectTapTarget`, `apps/web/test/storybook/tapTarget.ts`), and
+`kcvv/no-e2e-geometry` fails a geometry read under `test/e2e/` with no allow list.
 
 ### Pinned fixture documents in `staging` (#3147)
 
