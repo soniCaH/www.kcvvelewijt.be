@@ -35,6 +35,8 @@ const kcvvPlugin = {
     "no-bare-status-third-arg": builtinRules.get("no-restricted-syntax"),
     "no-schema-class": builtinRules.get("no-restricted-syntax"),
     "http-api-group-in-api-folder": builtinRules.get("no-restricted-syntax"),
+    // R107 (#4004): a guarded list, so a rule id of its own (the count per file is per rule id).
+    "no-snake-case-key": builtinRules.get("no-restricted-syntax"),
   },
 };
 
@@ -81,6 +83,41 @@ const HTTP_API_GROUP_SELECTORS = [
     "An HttpApi group lives in `packages/api-contract/src/api/`: declare it there and merge it into `PsdApi` (packages/api-contract/CLAUDE.md). Rule: #3977, ledger row R20.",
   ),
 ];
+
+// R107 (docs/domain-reference.md, #3959): a contract field is `camelCase`. A key with an `_` run between two letters
+// or digits (`home_team`, `home__team`) is reported where fields are declared, also when the object is behind
+// `as const` or `satisfies` (up to two wrappers):
+//   - an `S.Struct` / `S.TaggedStruct` object;
+//   - the fields of a class-style schema: `S.TaggedError<E>()("E", { ... })`, `S.TaggedClass`, `S.Class`
+//     (a call of a call);
+//   - a shared field bag that is spread into a struct: a `const` object that is named `<Name>Fields` or holds a value
+//     rooted in `S` (`S.String`, `S.optional(...)`, `S.Array(...).pipe(...)`).
+// `_tag` (a leading underscore) is not a snake_case word, and a computed key (`[field_name]`) names a variable, not a
+// field. Limit: esquery has no sibling lookup and no scope, so a spread is not followed. A bag in another file, built
+// by a function, or one with another name whose values are all plain identifiers (`{ home_team: MatchTeam }`) is not
+// found: name a bag `<Name>Fields`. The 16 old keys of `match.ts` and `ranking.ts` are a guarded list in
+// `eslint-suppressions.json`: renaming one is a wire change with a cache-version bump.
+const SNAKE_CASE_KEY = "[A-Za-z0-9]_+[A-Za-z0-9]";
+const SNAKE_CASE_PROPERTY = `Property:not([computed=true]):matches([key.name=/${SNAKE_CASE_KEY}/], [key.value=/${SNAKE_CASE_KEY}/])`;
+const SNAKE_CASE_MESSAGE =
+  "A contract field is `camelCase`, never `snake_case` (docs/domain-reference.md). The 16 old keys are a guarded list in eslint-suppressions.json: renaming one is a wire change with a cache-version bump, so a new key is named in camelCase from the start. Rule: #4004, ledger row R107.";
+const SCHEMA_VALUE =
+  ":matches(MemberExpression[object.name='S'], CallExpression[callee.object.name='S'], CallExpression[callee.object.callee.object.name='S'])";
+const WRAPPER = ":matches(TSAsExpression, TSSatisfiesExpression)";
+// Where an object of fields sits: the argument of a struct call, of a class-style call, or a field bag.
+const FIELD_HOLDERS = [
+  "CallExpression[callee.object.name='S'][callee.property.name=/^(?:Struct|TaggedStruct)$/]",
+  "CallExpression[callee.type='CallExpression'][callee.callee.object.name='S'][callee.callee.property.name=/^(?:TaggedError|TaggedErrorClass|TaggedClass|ErrorClass|Class)$/]",
+  `VariableDeclarator:matches([id.name=/Fields$/], :has(Property > ${SCHEMA_VALUE}))`,
+];
+const NO_SNAKE_CASE_KEY_SELECTORS = FIELD_HOLDERS.flatMap((holder) =>
+  ["", `${WRAPPER} > `, `${WRAPPER} > ${WRAPPER} > `].map((wrappers) =>
+    rule(
+      `${holder} > ${wrappers}ObjectExpression > ${SNAKE_CASE_PROPERTY}`,
+      SNAKE_CASE_MESSAGE,
+    ),
+  ),
+);
 
 // The contract's own source: a test fakes services and may build a group.
 const CONTRACT_SOURCE = ["src/**/*.ts"];
@@ -156,6 +193,14 @@ export default tseslint.config(
       "kcvv/no-js-extension-import": ["error", ...JS_EXTENSION_SELECTORS],
       "kcvv/no-bare-status-third-arg": ["error", ...BARE_STATUS_SELECTORS],
       "kcvv/no-schema-class": ["error", ...NO_SCHEMA_CLASS_SELECTORS],
+    },
+  },
+  {
+    files: CONTRACT_SOURCE,
+    ignores: EFFECT_NOT_SOURCE,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-snake-case-key": ["error", ...NO_SNAKE_CASE_KEY_SELECTORS],
     },
   },
   {

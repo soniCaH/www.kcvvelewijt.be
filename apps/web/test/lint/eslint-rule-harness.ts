@@ -7,6 +7,7 @@
  * so every one of these needs a violation that must be reported, and a
  * correct form that must not be.
  */
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { ESLint } from "eslint";
@@ -71,6 +72,8 @@ export type RuleCase = {
   allowed: string[];
   exempt?: string[];
   outOfScope?: string[];
+  /** A source and how many times the rule reports it: a rule that reports once per site counts sites. */
+  counts?: ReadonlyArray<readonly [source: string, reports: number]>;
   /** The workspace whose ESLint config holds the rule; `apps/web` by default. */
   cwd?: string;
 };
@@ -117,6 +120,7 @@ export const proveRuleCases = (cases: RuleCase[]) => {
           allowed,
           exempt = [],
           outOfScope = [],
+          counts = [],
           cwd = webDir,
         }) => {
           const engine = engineFor(cwd);
@@ -127,6 +131,7 @@ export const proveRuleCases = (cases: RuleCase[]) => {
           return [
             ...violations.map((source) => run(source, file)),
             ...allowed.map((source) => run(source, file)),
+            ...counts.map(([source]) => run(source, file)),
             ...[...exempt, ...outOfScope].flatMap((at) => [
               run(violations[0], at),
               engine
@@ -148,8 +153,12 @@ export const proveRuleCases = (cases: RuleCase[]) => {
       allowed,
       exempt = [],
       outOfScope = [],
+      counts = [],
       cwd = webDir,
     }) => {
+      it.each(counts)("reports %s %i times", (source, reports) => {
+        expect(reported.get(key(cwd, rule, file, source))).toBe(reports);
+      });
       it.each(violations)("forbids %s", (source) => {
         expect(reported.get(key(cwd, rule, file, source))).toBeGreaterThan(0);
       });
@@ -197,6 +206,78 @@ export const proveCleanTarget = (
   describe(title, () => {
     it.each(samples.map(([file]) => file))("%s passes every ban", (file) => {
       expect(messages.get(file)).toEqual([]);
+    });
+  });
+};
+
+/**
+ * A guarded list (`eslint-suppressions.json`, written by `eslint --suppress-rule <id>`) holds the old sites of one
+ * rule. A listed file reports nothing, one more site in it is red, and the same site in a file the list does not
+ * name is red. `newBreak` is one source line that breaks the rule; `offFile` is a path the list does not name.
+ * `applySuppressions` is what `eslint --suppress-rule` and the lint script turn on.
+ */
+export const proveGuardedList = (
+  rule: string,
+  newBreak: string,
+  offFile: string,
+  cwd: string = webDir,
+) => {
+  const lint = {} as {
+    /** Absent once the last site is fixed and pruned: the listed-file probes are skipped. */
+    listed?: {
+      count: number;
+      asIs: ESLint.LintResult;
+      plusOne: ESLint.LintResult;
+    };
+    off: ESLint.LintResult;
+  };
+
+  beforeAll(async () => {
+    const eslint = new ESLint({
+      cwd,
+      applySuppressions: true,
+      ruleFilter: ({ ruleId }) => ruleId === rule,
+    });
+    const suppressions = Object.entries<Record<string, { count: number }>>(
+      JSON.parse(readFileSync(join(cwd, "eslint-suppressions.json"), "utf8")),
+    );
+    const entry = suppressions.find(([, rules]) => rules[rule]);
+    const [off] = await eslint.lintText(`${newBreak}\n`, {
+      filePath: join(cwd, offFile),
+    });
+    lint.off = off as ESLint.LintResult;
+    if (!entry) return;
+    const [file, rules] = entry;
+    const filePath = join(cwd, file);
+    const source = readFileSync(filePath, "utf8");
+    const [asIs] = await eslint.lintText(source, { filePath });
+    const [plusOne] = await eslint.lintText(`${source}\n${newBreak}\n`, {
+      filePath,
+    });
+    lint.listed = {
+      count: rules[rule].count,
+      asIs: asIs as ESLint.LintResult,
+      plusOne: plusOne as ESLint.LintResult,
+    };
+  }, 120_000);
+
+  describe(`${rule}: the guarded list`, () => {
+    // With an empty list (the cleanup is finished) there is no listed file to probe.
+    it("holds the old sites: a listed file reports nothing", ({ skip }) => {
+      if (!lint.listed) skip();
+      expect(lint.listed?.asIs.errorCount).toBe(0);
+      expect(lint.listed?.asIs.suppressedMessages).toHaveLength(
+        lint.listed?.count ?? 0,
+      );
+    });
+
+    it("is red for one more site in a listed file", ({ skip }) => {
+      if (!lint.listed) skip();
+      expect(lint.listed?.plusOne.errorCount).toBeGreaterThan(0);
+    });
+
+    it("is red for the same site in a file the list does not name", () => {
+      expect(lint.off.errorCount).toBe(1);
     });
   });
 };

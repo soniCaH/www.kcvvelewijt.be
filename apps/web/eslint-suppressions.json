@@ -9,6 +9,11 @@
       "count": 7
     }
   },
+  "src/app/(landing)/(home)/page.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 3
+    }
+  },
   "src/app/(landing)/jeugd/(index)/page.test.tsx": {
     "kcvv/no-mock-own-module": {
       "count": 4
@@ -163,6 +168,9 @@
   },
   "src/app/(main)/hulp/page.tsx": {
     "kcvv/no-off-ramp-leading": {
+      "count": 2
+    },
+    "kcvv/no-stock-text-size": {
       "count": 2
     },
     "kcvv/or-die-needs-reason": {
@@ -362,6 +370,9 @@
     "kcvv/no-off-ramp-tracking": {
       "count": 1
     },
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    },
     "kcvv/unstable-rethrow-first": {
       "count": 1
     }
@@ -390,6 +401,9 @@
   "src/components/article/ArticleBody/ArticleBody.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 4
     }
   },
   "src/components/article/ArticleCredits/ArticleCredits.tsx": {
@@ -411,6 +425,9 @@
   "src/components/article/EditorialHero/EditorialHero.tsx": {
     "kcvv/no-off-ramp-leading": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/article/EditorialHero/_variant-parts.tsx": {
@@ -422,6 +439,14 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 2
+    }
+  },
+  "src/components/article/NewsCard/NewsCard.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/article/VideoBlock/VideoBlock.tsx": {
@@ -429,6 +454,9 @@
       "count": 1
     },
     "kcvv/no-off-ramp-tracking": {
+      "count": 1
+    },
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
@@ -501,6 +529,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 4
     }
   },
   "src/components/calendar/CalendarSubscribePanel/CalendarSubscribePanel.tsx": {
@@ -509,6 +540,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 4
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/calendar/CalendarWeek/CalendarWeek.tsx": {
@@ -520,6 +554,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 4
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 2
     }
   },
   "src/components/calendar/CalendarWidget/CalendarWidget.tsx": {
@@ -528,6 +565,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/calendar/calendar-tags.tsx": {
@@ -552,6 +592,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 2
     }
   },
   "src/components/club/MembershipForm/MembershipForm.test.tsx": {
@@ -575,6 +618,11 @@
       "count": 1
     }
   },
+  "src/components/design-system/Alert/Alert.stories.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 2
+    }
+  },
   "src/components/design-system/Alert/Alert.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 3
@@ -589,6 +637,9 @@
   "src/components/design-system/Alert/AlertBadge.stories.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/design-system/Alert/AlertBadge.tsx": {
@@ -600,6 +651,16 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
+    }
+  },
+  "src/components/design-system/BracketAffordance/BracketAffordance.stories.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
+  "src/components/design-system/Button/button-styles.ts": {
+    "kcvv/no-stock-text-size": {
+      "count": 3
     }
   },
   "src/components/design-system/ClippedCard/ClippedCard.stories.tsx": {
@@ -616,6 +677,14 @@
   "src/components/design-system/CtaBand/CtaBand.tsx": {
     "kcvv/no-off-ramp-leading": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
+  "src/components/design-system/Divider/Divider.stories.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 5
     }
   },
   "src/components/design-system/DownloadButton/DownloadButton.tsx": {
@@ -638,6 +707,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 3
     }
   },
   "src/components/design-system/EditorialKicker/EditorialKicker.tsx": {
@@ -647,6 +719,9 @@
   },
   "src/components/design-system/EditorialLead/EditorialLead.tsx": {
     "kcvv/no-off-ramp-leading": {
+      "count": 1
+    },
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
@@ -672,6 +747,24 @@
   "src/components/design-system/FilterTabs/FilterTabs.stories.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
+  "src/components/design-system/HeightGrow/HeightGrow.stories.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 2
+    }
+  },
+  "src/components/design-system/HorizontalSlider/HorizontalSlider.stories.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
+  "src/components/design-system/Input/Input.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 3
     }
   },
   "src/components/design-system/JerseyIllustration/JerseyIllustration.vocabulary.stories.tsx": {
@@ -681,6 +774,16 @@
   },
   "src/components/design-system/JerseyShirt/JerseyShirt.tsx": {
     "kcvv/no-off-ramp-leading": {
+      "count": 1
+    }
+  },
+  "src/components/design-system/Label/Label.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
+  "src/components/design-system/LinkPendingDots/LinkPendingDots.stories.tsx": {
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
@@ -702,8 +805,16 @@
       "count": 1
     }
   },
+  "src/components/design-system/PageContainer/PageContainer.stories.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
   "src/components/design-system/PullQuote/PullQuote.tsx": {
     "kcvv/no-off-ramp-leading": {
+      "count": 1
+    },
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
@@ -735,6 +846,14 @@
     },
     "kcvv/no-off-ramp-leading": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
+  "src/components/design-system/RoundAvatar/RoundAvatar.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 2
     }
   },
   "src/components/design-system/ScrollHint/ScrollArrowButton.tsx": {
@@ -743,6 +862,14 @@
     },
     "kcvv/no-off-ramp-leading": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
+  "src/components/design-system/ScrollHint/ScrollOverlay.stories.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/design-system/ScrollHint/ScrollRail.stories.tsx": {
@@ -750,6 +877,9 @@
       "count": 1
     },
     "kcvv/no-off-ramp-tracking": {
+      "count": 1
+    },
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
@@ -764,10 +894,21 @@
   "src/components/design-system/SectionStack/SectionStack.stories.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 2
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 4
+    }
+  },
+  "src/components/design-system/Select/Select.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 3
     }
   },
   "src/components/design-system/Spinner/Spinner.stories.tsx": {
     "kcvv/no-off-ramp-tracking": {
+      "count": 13
+    },
+    "kcvv/no-stock-text-size": {
       "count": 13
     }
   },
@@ -825,6 +966,16 @@
       "count": 1
     }
   },
+  "src/components/design-system/Textarea/Textarea.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
+  "src/components/design-system/TextareaCounter/TextareaCounter.stories.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
   "src/components/design-system/TextareaCounter/TextareaCounter.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 1
@@ -833,13 +984,24 @@
       "count": 1
     }
   },
+  "src/components/design-system/_internal/FieldHint.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
   "src/components/design-system/storybook-mocks.tsx": {
     "kcvv/no-off-ramp-tracking": {
+      "count": 1
+    },
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
   "src/components/editorial/EditorialHubCard/EditorialHubCard.tsx": {
     "kcvv/no-off-ramp-leading": {
+      "count": 1
+    },
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
@@ -853,6 +1015,9 @@
   },
   "src/components/event/TicketStub/TicketStub.tsx": {
     "kcvv/no-off-ramp-leading": {
+      "count": 2
+    },
+    "kcvv/no-stock-text-size": {
       "count": 2
     }
   },
@@ -869,6 +1034,9 @@
   "src/components/home/ClubshopBanner/ClubshopBanner.tsx": {
     "kcvv/no-off-ramp-leading": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/home/FirstTeamsBlock/FirstTeamsBlock.tsx": {
@@ -877,11 +1045,19 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 3
     }
   },
   "src/components/home/MatchbalBand/MatchbalBand.test.tsx": {
     "kcvv/no-mock-own-module": {
       "count": 1
+    }
+  },
+  "src/components/home/MatchbalBand/MatchbalBand.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 2
     }
   },
   "src/components/home/SponsorsSection/SponsorsSection.test.tsx": {
@@ -895,10 +1071,16 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 4
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 8
     }
   },
   "src/components/home/YouthSection/YouthSection.tsx": {
     "kcvv/no-off-ramp-leading": {
+      "count": 1
+    },
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
@@ -934,6 +1116,11 @@
       "count": 2
     }
   },
+  "src/components/hulp/TeamCard/TeamCard.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 3
+    }
+  },
   "src/components/layout/CookieConsentBanner/CookieConsentBanner.test.tsx": {
     "kcvv/no-mock-own-module": {
       "count": 1
@@ -947,6 +1134,11 @@
   "src/components/layout/MatchStrip/MatchStripInContext.stories.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 1
+    }
+  },
+  "src/components/layout/MatchStrip/MatchStripSlider.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 2
     }
   },
   "src/components/layout/MatchStrip/MatchStripView.tsx": {
@@ -973,6 +1165,11 @@
       "count": 1
     },
     "kcvv/no-off-ramp-tracking": {
+      "count": 1
+    }
+  },
+  "src/components/layout/PreviewBanner/PreviewBanner.tsx": {
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
@@ -1047,6 +1244,9 @@
   "src/components/match/MatchStatusBadge/MatchStatusBadge.stories.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/match/MatchStatusBadge/MatchStatusBadge.tsx": {
@@ -1065,6 +1265,11 @@
       "count": 1
     }
   },
+  "src/components/match/MatchdaySponsor/MatchdaySponsor.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
   "src/components/organigram/HubSearch/HubSearch.test.tsx": {
     "kcvv/no-mock-own-module": {
       "count": 1
@@ -1079,6 +1284,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 6
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 5
     }
   },
   "src/components/organigram/OrganigramExplorer/OrganigramExplorer.tsx": {
@@ -1098,6 +1306,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/organigram/OrganigramExplorer/SpotlightNodeCard.tsx": {
@@ -1109,6 +1320,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/organigram/OrganigramExplorer/VolledigOrganigram.tsx": {
@@ -1119,6 +1333,9 @@
       "count": 2
     },
     "kcvv/no-off-ramp-tracking": {
+      "count": 2
+    },
+    "kcvv/no-stock-text-size": {
       "count": 2
     }
   },
@@ -1133,13 +1350,24 @@
       "count": 4
     }
   },
+  "src/components/organigram/OrganigramSectionNav/OrganigramSectionNav.stories.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 6
+    }
+  },
   "src/components/player/PlayerHero/PlayerHero.tsx": {
     "kcvv/no-off-ramp-tracking": {
+      "count": 1
+    },
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
   "src/components/scheurkalender/PrintButton.tsx": {
     "kcvv/no-off-ramp-tracking": {
+      "count": 1
+    },
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
@@ -1152,6 +1380,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 4
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 3
     }
   },
   "src/components/search/SearchAnswerCard.tsx": {
@@ -1195,10 +1426,16 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/search/SearchResults.tsx": {
     "kcvv/no-off-ramp-tracking": {
+      "count": 1
+    },
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
@@ -1213,6 +1450,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 13
     }
   },
   "src/components/sponsors/FeaturedSponsorCard/FeaturedSponsorCard.tsx": {
@@ -1224,6 +1464,24 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
+  "src/components/sponsors/HoofdSponsorTile/HoofdSponsorTile.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 2
+    }
+  },
+  "src/components/sponsors/PackageExplainer/PackageExplainerTail.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 2
+    }
+  },
+  "src/components/sponsors/SponsorTile/SponsorTile.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/sponsors/SponsorWallTracker/SponsorWallTracker.test.tsx": {
@@ -1245,6 +1503,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/team/StandingsTable/StandingsTable.tsx": {
@@ -1255,6 +1516,9 @@
   "src/components/team/TeamEnrolmentCta/TeamEnrolmentCta.tsx": {
     "kcvv/no-off-ramp-leading": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/team/TeamFlagship/TeamFlagship.tsx": {
@@ -1263,6 +1527,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 3
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/team/TeamHero/TeamPhotoLightbox.chunk-failure.test.tsx": {
@@ -1279,10 +1546,16 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 4
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/team/TeamStaff/TeamStaff.tsx": {
     "kcvv/no-off-ramp-leading": {
+      "count": 1
+    },
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
@@ -1295,6 +1568,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/hooks/useSemanticSearch.test.ts": {

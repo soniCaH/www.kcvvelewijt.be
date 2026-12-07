@@ -43,6 +43,7 @@
         "$TURBO_ROOT$/scripts/eslint-allow-lists.json",
         "$TURBO_ROOT$/apps/web/eslint-suppressions.json",
         "$TURBO_ROOT$/apps/api/eslint-suppressions.json",
+        "$TURBO_ROOT$/packages/api-contract/eslint-suppressions.json",
         "$TURBO_ROOT$/scripts/no-mock-own-module.mjs",
         "$TURBO_ROOT$/scripts/test-rules.mjs",
         "$TURBO_ROOT$/scripts/effect-rules.mjs",
