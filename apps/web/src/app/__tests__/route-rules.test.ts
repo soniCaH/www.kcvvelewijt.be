@@ -302,7 +302,9 @@ const playerIndexBreaks = (routes: string[]): string[] =>
 
 /**
  * Top-level routes no smoke spec visits, on purpose: each one answers a redirect or a 404 and renders
- * no document. A new entry is a deliberate edit with its reason.
+ * no document. A new entry is a deliberate edit with its reason, and the keys are pinned in
+ * `scripts/no-smoke-routes.json`, which the ratchet reads: a key that list lacks fails this test, and a
+ * key added to the list is red in `pnpm lint:ratchet`.
  */
 const NO_SMOKE_ROUTES: Record<string, string> = {
   "/[shortLink]":
@@ -828,6 +830,13 @@ describe("route rules, on the real route tree", () => {
     // A call that names no route leaves the check blind to what it visits.
     expect(unresolved).toEqual([]);
     expect(unsmokedRoutes(routes, specs)).toEqual([]);
+    // The exceptions are the ratchet's list, so one cannot be added here alone.
+    const held = Object.values(
+      JSON.parse(
+        readFileSync(resolve(repoRoot, "scripts/no-smoke-routes.json"), "utf8"),
+      ),
+    ).flat();
+    expect(Object.keys(NO_SMOKE_ROUTES).toSorted()).toEqual(held.toSorted());
     // Each exception is needed: without it the route is a break.
     for (const entry of Object.keys(NO_SMOKE_ROUTES)) {
       expect(routes.map(topLevelOf), entry).toContain(entry);

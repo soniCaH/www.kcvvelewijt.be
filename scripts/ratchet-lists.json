@@ -74,6 +74,11 @@
       "file": "scripts/eslint-allow-lists.json",
       "format": "eslint-allow-list",
       "groups": {}
+    },
+    {
+      "file": "scripts/no-smoke-routes.json",
+      "format": "eslint-allow-list",
+      "groups": {}
     }
   ]
 }

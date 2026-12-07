@@ -1,0 +1,3 @@
+{
+  "apps/web: no-smoke-route": ["/[shortLink]", "/player", "/players", "/staff"]
+}

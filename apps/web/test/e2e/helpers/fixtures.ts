@@ -63,31 +63,41 @@ export const opponentIdIn = (html: string): string | null => {
 };
 
 /**
- * The competition captions of a match that is no league match: a cup, a friendly, a tournament. PSD's own
- * fallback labels (`mapCompetitionLabel` in `apps/api/src/psd/transforms.ts`) and the words a cup's own name
- * carries. Everything else a row of the season list prints is a league name ("Tweede Provinciale A").
+ * The words of a competition caption that is no league: PSD's own fallback labels (`mapCompetitionLabel` in
+ * `apps/api/src/psd/transforms.ts`) and the words a cup's own name carries. PSD passes any other competition
+ * name through as it is, so a caption without these words is only *likely* a league match: it orders the
+ * candidates, it never decides one.
  */
 const NOT_A_LEAGUE_CAPTION =
   /beker|cup|vriendschappelijk|oefen|tornooi|tournooi|internationaal/i;
 
+/** The most match pages `discoverOpponentId` opens: bounded, so a thin season costs a few requests. */
+const MAX_MATCH_PAGES = 5;
+
 /**
- * The id of the first league match of a season list (`/ploegen/<slug>/wedstrijden`), or `null`: a row is the
- * `<a href="/wedstrijd/<id>">` that wraps its text, and its caption names the competition.
+ * The match ids of a season list (`/ploegen/<slug>/wedstrijden`), in list order, those whose caption does not
+ * look like a cup or a friendly first. A row is the `<a href="/wedstrijd/<id>">` that wraps its text.
  */
-export const leagueMatchIdIn = (html: string): string | null => {
-  const rows = html.matchAll(
-    /<a\b[^>]*href="\/wedstrijd\/([^/"?#]+)"[^>]*>([\s\S]*?)<\/a>/g,
-  );
-  for (const [, id, inner] of rows) {
-    if (!NOT_A_LEAGUE_CAPTION.test(inner.replace(/<[^>]+>/g, " "))) return id;
-  }
-  return null;
+export const candidateMatchIdsIn = (html: string): string[] => {
+  const rows = [
+    ...html.matchAll(
+      /<a\b[^>]*href="\/wedstrijd\/([^/"?#]+)"[^>]*>([\s\S]*?)<\/a>/g,
+    ),
+  ].map(([, id, inner]) => ({
+    id,
+    looksLikeLeague: !NOT_A_LEAGUE_CAPTION.test(inner.replace(/<[^>]+>/g, " ")),
+  }));
+  return [
+    ...rows.filter((row) => row.looksLikeLeague),
+    ...rows.filter((row) => !row.looksLikeLeague),
+  ].map((row) => row.id);
 };
 
 /**
  * The opponent page cannot be pinned either: a club id is a PSD record. A match page links to its opponent
- * only for a league match of a senior squad (`hasOpponentPage`), so this picks a league match off the pinned
- * team's season list by its caption, then reads the link off that one match page.
+ * only for a league match of a senior squad (`hasOpponentPage`), so this opens the candidate match pages of
+ * the pinned team's season list (likely league matches first) and takes the first one that links to an
+ * opponent, at most `MAX_MATCH_PAGES` requests.
  */
 export const discoverOpponentId = async (
   request: APIRequestContext,
@@ -96,11 +106,13 @@ export const discoverOpponentId = async (
   if (!list.ok()) {
     throw new Error(`Failed to fetch the season list: ${list.status()}`);
   }
-  const matchId = leagueMatchIdIn(await list.text());
-  if (!matchId) return null;
-  const match = await request.get(`/wedstrijd/${matchId}`);
-  if (!match.ok()) {
-    throw new Error(`Failed to fetch /wedstrijd/${matchId}: ${match.status()}`);
+  for (const id of candidateMatchIdsIn(await list.text()).slice(
+    0,
+    MAX_MATCH_PAGES,
+  )) {
+    const match = await request.get(`/wedstrijd/${id}`);
+    const opponent = match.ok() ? opponentIdIn(await match.text()) : null;
+    if (opponent) return opponent;
   }
-  return opponentIdIn(await match.text());
+  return null;
 };
