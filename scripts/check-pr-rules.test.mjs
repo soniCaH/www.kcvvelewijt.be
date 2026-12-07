@@ -531,9 +531,37 @@ describe("R69 a pull request that changes VR baselines has a ## VR baselines sec
       baselineSectionBreaks([png], "```markdown\n## VR baselines\n- x\n```"),
       [message],
     );
+    // A fence that never closes hides the rest of the body, as on GitHub.
+    assert.deepEqual(
+      baselineSectionBreaks([png], "```markdown\n## VR baselines\n- x"),
+      [message],
+    );
+    // A comment that opens on one line and closes on a later one hides what is between.
+    assert.deepEqual(
+      baselineSectionBreaks([png], "<!--\nnote\n## VR baselines\n-->"),
+      [message],
+    );
     assert.deepEqual(
       baselineSectionBreaks([png], "See the VR baselines below."),
       [message],
+    );
+  });
+
+  it("keeps a real heading after a fence that holds a comment opener, and after an ordinary comment", () => {
+    assert.deepEqual(
+      baselineSectionBreaks(
+        [png],
+        "```html\n<!-- not a comment\n```\n\n## VR baselines\n- x",
+      ),
+      [],
+    );
+    assert.deepEqual(
+      baselineSectionBreaks([png], "<!-- note -->\n## VR baselines\n- x"),
+      [],
+    );
+    assert.deepEqual(
+      baselineSectionBreaks([png], "```text\nx\n```\n## VR baselines"),
+      [],
     );
   });
 

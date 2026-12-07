@@ -875,6 +875,21 @@ const syncWriteBreaks = ({ written, schemas, allowed }) =>
       );
   });
 
+// The `readOnly` arrow function of the field called `name`: the field's own object is found first (the smallest
+// object literal that holds its `name`), so a field with no callback never borrows the next field's.
+const readOnlyCallback = (code, name) => {
+  const at = code.search(new RegExp(`name:\\s*'${name}'`, "u"));
+  const [open, close] = objectRanges(code)
+    .filter(([start, end]) => start < at && at < end)
+    .sort((x, y) => x[1] - x[0] - (y[1] - y[0]))[0] ?? [0, 0];
+  const own = code.slice(open, close);
+  return (
+    /readOnly:\s*(\(\{document\}\)\s*=>[^,\n]+(?:\([^)]*\))?[^,\n]*?)(?:,|\s*\}$)/u.exec(
+      own,
+    )?.[1] ?? null
+  );
+};
+
 describe("R155 the PSD sync writes PSD-owned fields only", () => {
   const mutation = `export interface SanityPlayerDoc {
   psdId: string;
@@ -953,15 +968,23 @@ const psdFields = { psdId: doc.psdId, ...(a ? { tagline: 1 } : {}), players: [{ 
     );
   });
 
+  it("reads the readOnly callback of the named field only, never one of the field below", () => {
+    const code =
+      "defineField({name: 'a', type: 'string', validation: (r) => r.required()}),\n" +
+      "defineField({name: 'b', readOnly: ({document}) => Boolean(document?.psdId), description: 'x'}),";
+    assert.equal(readOnlyCallback(code, "a"), null);
+    assert.equal(
+      readOnlyCallback(code, "b"),
+      "({document}) => Boolean(document?.psdId)",
+    );
+  });
+
   it("a staff member's name is read-only while the document has a psdId, and editable without one", () => {
     const code = stripComments(read(`${SCHEMAS}/staffMember.ts`));
     ["firstName", "lastName"].forEach((name) => {
-      const field = new RegExp(
-        `name:\\s*'${name}'[\\s\\S]*?readOnly:\\s*(\\(\\{document\\}\\)\\s*=>\\s*[^\\n]+?),\\n`,
-        "u",
-      ).exec(code);
-      assert.ok(field, `${name} has no readOnly function`);
-      const readOnly = new Function(`return ${field[1]}`)();
+      const callback = readOnlyCallback(code, name);
+      assert.ok(callback, `${name} has no readOnly function`);
+      const readOnly = new Function(`return ${callback}`)();
       assert.equal(readOnly({ document: { psdId: "1234" } }), true);
       assert.equal(readOnly({ document: {} }), false);
       assert.equal(readOnly({ document: undefined }), false);

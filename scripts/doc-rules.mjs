@@ -16,8 +16,12 @@ import { stripFences } from "./check-doc-paths.mjs";
 // Every `&&` step of the build must only type-check: `tsgo --noEmit && vite build` still emits.
 const TYPE_CHECK_STEP =
   /^(?:pnpm (?:run )?type-check|tsgo\b(?=.*--noEmit)(?!.*--build))(?: |$)/u;
+// Any other shell operator (`;`, `||`, a pipe, a single `&`, a substitution, a redirect) is a command this
+// does not parse, so the build is not read as source-only.
+const OTHER_OPERATOR = /[;|`$<>]|(?<!&)&(?!&)/u;
 const isSourceOnlyBuild = (build) =>
   build !== "" &&
+  !OTHER_OPERATOR.test(build) &&
   build.split("&&").every((step) => TYPE_CHECK_STEP.test(step.trim()));
 
 // `workspaces`: `{ name, scripts }` of every workspace. `tasks`: the keys of the root `turbo.json`
@@ -46,6 +50,19 @@ export const turboTaskBreaks = ({
       .map((key) => key.split("#").at(-1))
       .filter((name) => !allowed.includes(name)),
   );
+  // The outputs Turbo expects of a package's build. A root `pkg#build` entry replaces the generic task, so it
+  // has only what it lists; a package's own `turbo.json` extends the root, so it inherits the root's outputs
+  // when it lists none, and `$TURBO_EXTENDS$` stands for them when it lists some.
+  const buildOutputs = (name) => {
+    const root = rootTasks[`${name}#build`] ?? rootTasks.build;
+    const base = root?.outputs ?? [];
+    const own = ownTasks.find((entry) => entry.name === name)?.tasks;
+    const ownBuild = own?.build ?? own?.[`${name}#build`];
+    if (ownBuild?.outputs === undefined) return base;
+    return ownBuild.outputs.flatMap((output) =>
+      output === "$TURBO_EXTENDS$" ? base : [output],
+    );
+  };
   const hasScript = (pkg, script) =>
     workspaces.some(({ name, scripts }) => name === pkg && script in scripts);
   return [
@@ -70,12 +87,7 @@ export const turboTaskBreaks = ({
       ),
     ...workspaces
       .filter(({ scripts }) => isSourceOnlyBuild(scripts.build ?? ""))
-      .filter(
-        ({ name }) =>
-          JSON.stringify(
-            (qualified.get(`${name}#build`) ?? qualified.get("build"))?.outputs,
-          ) !== "[]",
-      )
+      .filter(({ name }) => buildOutputs(name).length > 0)
       .map(
         ({ name }) =>
           `${name}: a build that only type-checks needs \`${name}#build\` with \`outputs: []\``,
@@ -139,6 +151,9 @@ export const nodeFloorBreaks = ({ readme, engines, nvmrc }) => {
   const named = /Node(?:\.js)?\s+(\d+)\+/u.exec(readme)?.[1];
   const pinned = /^v?(\d+)(?:\.|$)/u.exec(nvmrc.trim())?.[1];
   return [
+    ...(pinned === undefined
+      ? [`.nvmrc "${nvmrc.trim()}" names no Node major (24, v24 or 24.1.0)`]
+      : []),
     ...(floor === undefined ? [`engines.node "${engines}" is not ">=N"`] : []),
     ...(named === undefined ? ["README.md names no `Node.js N+` floor"] : []),
     ...(floor !== undefined && named !== undefined && floor !== named
@@ -172,8 +187,14 @@ export const guideBreaks = ({ guide, params, literals, outside }) => {
     );
   const labels = prose.split("\n").flatMap((line) => {
     const row = /^\|\s*([^|`]+?)\s*\|\s*`([a-z][a-z0-9_]*)`\s*\|/u.exec(line);
-    const param = row && byName.get(row[2]);
-    return param && param.displayName !== row[1]
+    if (!row) return [];
+    const param = byName.get(row[2]);
+    if (!param) {
+      return [
+        `guide's dimension table names \`${row[2]}\`, which the taxonomy does not list`,
+      ];
+    }
+    return param.displayName !== row[1]
       ? [
           `guide labels \`${row[2]}\` "${row[1]}", the taxonomy says "${param.displayName}"`,
         ]
@@ -190,6 +211,13 @@ const LINE_REF =
 const NAME = /^[A-Za-z_][\w.]{2,}$/u;
 const EVENT_NAME = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/u;
 const FILE_NAME = /\.[a-z]+$/u;
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+// A whole identifier: `a_click` is not found in `a_click_extra`.
+const holds = (line, name) =>
+  new RegExp(
+    `(?<![A-Za-z0-9_])${escapeRegExp(name)}(?![A-Za-z0-9_])`,
+    "u",
+  ).test(line);
 
 // A backticked `file:line`, `file:from-to` or `file:a,b` in a document: the file is tracked (one file, not
 // every path that ends the same way), every cited line is in it, and when the same line of the document
@@ -234,7 +262,7 @@ export const lineRefBreaks = ({ file, text, tracked, linesOf }) =>
           ? cited.map((n) => lines[n - 1])
           : lines.slice(from - 1, to);
         return names.length === 0 ||
-          read.some((held) => names.some((name) => held.includes(name)))
+          read.some((held) => names.some((name) => holds(held, name)))
           ? []
           : [`${where} does not hold ${names.join(", ")}`];
       });

@@ -192,10 +192,52 @@ const BASELINES_DIR = "apps/web/test/vr/__snapshots__/";
 const BASELINES_SECTION = /^##[ \t]+VR baselines[ \t]*$/imu;
 
 // The reviewer sees the intentional visual scope at a glance (`docs/agents/testing-ops.md`). A heading
-// in an HTML comment or a fenced example is not seen, so it does not count.
+// in an HTML comment or a fenced example is not seen, so it does not count (`visibleBody`).
+// What a reader of the body sees as text: the lines outside a code fence and outside an HTML comment. A
+// fence opens at three backticks or tildes and closes at a line of the same character at least as long;
+// one that never closes runs to the end, as on GitHub. A `<!--` inside a fence is code, not a comment, and
+// a fence inside a comment is not a fence.
+export const visibleBody = (body) => {
+  const state = body.split("\n").reduce(
+    (acc, line) => {
+      if (acc.comment) {
+        const end = line.indexOf("-->");
+        if (end < 0) return acc;
+        return {
+          ...acc,
+          comment: false,
+          lines: [...acc.lines, line.slice(end + 3)],
+        };
+      }
+      const fence = /^ {0,3}(`{3,}|~{3,})/u.exec(line);
+      if (acc.fence) {
+        const closes =
+          fence !== null &&
+          fence[1][0] === acc.fence[0] &&
+          fence[1].length >= acc.fence.length &&
+          /^ {0,3}(`+|~+)\s*$/u.test(line);
+        return closes ? { ...acc, fence: null } : acc;
+      }
+      if (fence) return { ...acc, fence: fence[1] };
+      // Comments that open and close on this line go; one that stays open hides the lines after it.
+      const open = line.replace(/<!--[\s\S]*?-->/gu, "");
+      const start = open.indexOf("<!--");
+      return start < 0
+        ? { ...acc, lines: [...acc.lines, open] }
+        : {
+            ...acc,
+            comment: true,
+            lines: [...acc.lines, open.slice(0, start)],
+          };
+    },
+    { lines: [], fence: null, comment: false },
+  );
+  return state.lines.join("\n");
+};
+
 export const baselineSectionBreaks = (changedFiles, body) =>
   changedFiles.some((file) => file.startsWith(BASELINES_DIR)) &&
-  !BASELINES_SECTION.test(stripHtmlComments(body).replace(FENCE, ""))
+  !BASELINES_SECTION.test(visibleBody(body))
     ? [
         "body: the pull request changes VR baselines and has no `## VR baselines` section listing them and why",
       ]

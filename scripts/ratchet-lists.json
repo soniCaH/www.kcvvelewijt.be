@@ -92,6 +92,11 @@
       "file": "scripts/turbo-task-allow-list.json",
       "format": "eslint-allow-list",
       "groups": {}
+    },
+    {
+      "file": "scripts/line-ref-breaks.json",
+      "format": "guarded-list",
+      "groups": {}
     }
   ]
 }

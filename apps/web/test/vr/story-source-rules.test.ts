@@ -313,8 +313,8 @@ const storyCaptures = (code: string): Map<string, StoryCapture> => {
         {
           viewports: own === undefined ? (viewportsIn(meta) ?? null) : own,
           skipped:
-            VR_DISABLE.test(block.code) ||
-            VR_DISABLE.test(meta) ||
+            VR_DISABLE.test(withoutStringContents(block.code)) ||
+            VR_DISABLE.test(withoutStringContents(meta)) ||
             !tags.has("vr") ||
             tags.has("vr-skip"),
         },
@@ -631,11 +631,22 @@ const meta = { title: "UI/Prose", component: Thing, tags: ["vr"] };
 export default meta;
 export const Default = { parameters: { docs: { description: { story: 'Use viewports: ["mobile"] for the phone case' } } } };
 export const Odd = { args: { viewports: ["tablet"] } };
+export const Doc = { parameters: { docs: { description: { story: 'Set vr: { disable: true } to opt out' } } } };
 `);
+    // A real `vr: { disable: true }` is still read, on the story and on the meta.
+    const disabled = storyCaptures(`
+const meta = { title: "UI/Disabled", component: Thing, tags: ["vr"] };
+export default meta;
+export const Off = { parameters: { vr: { disable: true } } };
+`);
+    expect(
+      staleBaselineBreaks(disabled, ["ui-disabled--off--mobile.png"]),
+    ).toEqual(["ui-disabled--off--mobile.png: the story is not compared"]);
     expect(
       staleBaselineBreaks(prose, [
         "ui-prose--default--desktop.png",
         "ui-prose--odd--desktop.png",
+        "ui-prose--doc--desktop.png",
       ]),
     ).toEqual([]);
     const noVr = storyCaptures(`

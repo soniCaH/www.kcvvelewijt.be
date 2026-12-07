@@ -3,7 +3,7 @@
 // The document and config rules of #4009, held by a script: R52 (turbo.json), R61 (the glossary), R158
 // (the GA4 guide), R159 (a `file:line` reference in a checked document) and R169 (the Node floor). The checks are pure functions in `doc-rules.mjs`;
 // each is proven on a bad and a good sample, then run over the real tree, and the scan has to read
-// files, or it proves nothing. Dated and locked documents are not read (`check-doc-paths` skips them; R159 names three more).
+// files, or it proves nothing. Dated and locked documents are not read (`check-doc-paths` skips them; R159 holds the old breaks of two more on a guarded list).
 //
 // Gaps, one line each: R158 reads a name in backticks, so a name written without them is not read, and
 // "exists in the code" means a string literal in a non-test source file of `apps/web/src`; R159
@@ -110,6 +110,43 @@ describe("R52 turbo.json has a task for every workspace script", () => {
         rootTasks: { build: { outputs: ["dist/**"] } },
       }).length,
       1,
+    );
+  });
+
+  it("does not read another shell operator as a type-check, and resolves a package's outputs like Turbo", () => {
+    const build = (script) => ({ name: "@kcvv/b", scripts: { build: script } });
+    const rootTasks = { build: { outputs: ["dist/**"] } };
+    const breaks = (script, extra = {}) =>
+      turboTaskBreaks({ workspaces: [build(script)], rootTasks, ...extra });
+    // Compound commands it cannot read are not source-only, so dist/** is expected and there is no break.
+    [
+      "tsgo --noEmit; vite build",
+      "tsgo --noEmit || vite build",
+      "tsgo --noEmit | tee x",
+      "tsgo --noEmit & vite build",
+    ].forEach((script) => assert.deepEqual(breaks(script), [], script));
+    assert.equal(breaks("tsgo --noEmit").length, 1);
+    // A package's own turbo.json lists none: it inherits dist/**. It lists its own: those win.
+    // `$TURBO_EXTENDS$` stands for the root's.
+    const own = (outputs) => [
+      { name: "@kcvv/b", tasks: { build: outputs ? { outputs } : {} } },
+    ];
+    assert.equal(
+      breaks("tsgo --noEmit", { ownTasks: own(undefined) }).length,
+      1,
+    );
+    assert.deepEqual(breaks("tsgo --noEmit", { ownTasks: own([]) }), []);
+    assert.equal(
+      breaks("tsgo --noEmit", { ownTasks: own(["$TURBO_EXTENDS$"]) }).length,
+      1,
+    );
+    // A root `pkg#build` entry replaces the generic task: no outputs key means no outputs.
+    assert.deepEqual(
+      turboTaskBreaks({
+        workspaces: [build("tsgo --noEmit")],
+        rootTasks: { ...rootTasks, "@kcvv/b#build": {} },
+      }),
+      [],
     );
   });
 
@@ -241,6 +278,13 @@ describe("R169 the Node floor in the README equals engines.node and .nvmrc", () 
       ".nvmrc pins Node 22, engines.node says >=24",
     ]);
     assert.deepEqual(nodeFloorBreaks({ ...ok, nvmrc: "v24" }), []);
+    // An empty file or an alias names no major: a diagnostic, not a skip.
+    assert.deepEqual(nodeFloorBreaks({ ...ok, nvmrc: "\n" }), [
+      '.nvmrc "" names no Node major (24, v24 or 24.1.0)',
+    ]);
+    assert.deepEqual(nodeFloorBreaks({ ...ok, nvmrc: "lts/*" }), [
+      '.nvmrc "lts/*" names no Node major (24, v24 or 24.1.0)',
+    ]);
     assert.deepEqual(nodeFloorBreaks({ ...ok, nvmrc: "22.1.0" }), [
       ".nvmrc pins Node 22, engines.node says >=24",
     ]);
@@ -289,6 +333,20 @@ describe("R158 every event and parameter the GA4 guide names exists", () => {
     );
   });
 
+  it("reports a parameter of the dimension table that the taxonomy does not list, a typo included", () => {
+    const row = (param) => `| View | \`${param}\` | Organigram events |`;
+    assert.deepEqual(
+      guideBreaks({ guide: row("veiw"), params: taxonomy, literals, outside }),
+      [
+        "guide's dimension table names `veiw`, which the taxonomy does not list",
+      ],
+    );
+    assert.deepEqual(
+      guideBreaks({ guide: row("view"), params: taxonomy, literals, outside }),
+      [],
+    );
+  });
+
   it("accepts a name the code or the taxonomy holds, a GA4 built-in and a legacy variable, and skips a code fence", () => {
     const guide = [
       "| View | `view` | `organigram_view_changed`, `file_download`, `target_id` |",
@@ -332,14 +390,16 @@ describe("R158 every event and parameter the GA4 guide names exists", () => {
   });
 });
 
-// Not read: the ledger cites the line a rule came from, in a row that names no line of code, and two design maps
-// cite the code as it was on the day they were written, like the five records `check-doc-paths` skips (a
-// record is not edited, so its lines would be pointed at code that has moved).
-const LINE_REFS_NOT_READ = [
-  "docs/agents/prose-rules-ledger.md",
-  "docs/design/nieuws-detail-wayfinder-map.md",
-  "docs/design/typeset-wayfinder-map.md",
-];
+// Not read: the ledger cites the line a rule came from, in a row that names no line of code.
+const LINE_REFS_NOT_READ = ["docs/agents/prose-rules-ledger.md"];
+
+// Old breaks of two design maps that cite the code as it was on the day they were written. A guarded list the
+// ratchet holds (`scripts/line-ref-breaks.json`): a break that is not on it is red, a break that is gone must
+// leave it, and an entry added to it is red in the ratchet. A path that ends two tracked files is written
+// without its candidates, which change whenever a page is added.
+const GUARDED_LINE_REFS = JSON.parse(read("scripts/line-ref-breaks.json"));
+const guardedForm = (file, message) =>
+  message.slice(file.length + 2).replace(/ is ambiguous:.*/u, " is ambiguous");
 
 describe("R159 a file:line reference points at the line that holds what it names", () => {
   const files = {
@@ -390,6 +450,20 @@ describe("R159 a file:line reference points at the line that holds what it names
     ]);
   });
 
+  it("reads a name as a whole identifier, not as the start of a longer one", () => {
+    const longer = {
+      "apps/web/src/A.tsx": ['trackEvent("a_click_extra");'],
+    };
+    const result = lineRefBreaks({
+      file: "docs/g.md",
+      text: "The `a_click` event is at `A.tsx:1`.",
+      tracked: Object.keys(longer),
+      linesOf: (file) => longer[file],
+    });
+    assert.deepEqual(result, ["docs/g.md: `A.tsx:1` does not hold a_click"]);
+    assert.deepEqual(check("The `a_click` event is at `A.tsx:2`."), []);
+  });
+
   it("takes the event names as the claim and a file name as none", () => {
     // `A.tsx` is a file name, and `kalender` is a word on the line: only `a_click` is the claim.
     assert.deepEqual(check("See `A.tsx` at `A.tsx:2`."), []);
@@ -412,10 +486,33 @@ describe("R159 a file:line reference points at the line that holds what it names
     assert.deepEqual(check("```text\n`a_click` at `A.tsx:1`\n```"), []);
   });
 
+  it("the old breaks of the two dated design maps are the guarded list, no more and no fewer", () => {
+    const cache = new Map();
+    const linesOf = (file) => {
+      if (!cache.has(file)) cache.set(file, read(file).split("\n"));
+      return cache.get(file);
+    };
+    const found = Object.fromEntries(
+      Object.keys(GUARDED_LINE_REFS).map((file) => [
+        file,
+        [
+          ...new Set(
+            lineRefBreaks({ file, text: read(file), tracked, linesOf }).map(
+              (message) => guardedForm(file, message),
+            ),
+          ),
+        ].sort(),
+      ]),
+    );
+    assert.ok(Object.keys(found).length >= 2, "no guarded document");
+    assert.deepEqual(found, GUARDED_LINE_REFS);
+  });
+
   it("every backticked file:line reference of a checked document points at a line that holds what its sentence names", () => {
     const docs = tracked
       .filter(isChecked)
       .filter((file) => !LINE_REFS_NOT_READ.includes(file))
+      .filter((file) => !(file in GUARDED_LINE_REFS))
       .map((file) => ({ file, text: read(file) }));
     const refs = docs.filter(({ text }) => /`[^`\n]+\.[a-z]+:\d+/u.test(text));
     assert.ok(refs.length >= 2, "no document cites a line");
