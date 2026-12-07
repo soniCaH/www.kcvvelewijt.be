@@ -9,6 +9,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { OUTCOME_TINT } from "../../src/lib/utils/match-display";
+
 import { proveRuleCases, webDir, type RuleCase } from "./eslint-rule-harness";
 
 const FILE = "src/components/fixture.tsx";
@@ -325,7 +327,16 @@ describe("globals.css shadow tokens (R84, R85)", () => {
   );
   const tokens = [
     ...css.matchAll(/^\s*(--shadow-paper-[a-z0-9-]+):\s*([^;]+);/gm),
-  ].map(([, name, value]) => ({ name, value: value.trim() }));
+  ].map(([, name, value]) => ({
+    name,
+    // A declaration may wrap over lines (`prettier` breaks a long `color-mix()`), so one space
+    // separates the parts and none sits inside a parenthesis.
+    value: value
+      .replace(/\s+/g, " ")
+      .replace(/\( /g, "(")
+      .replace(/ \)/g, ")")
+      .trim(),
+  }));
 
   it("finds the declarations (the pattern is not blind)", () => {
     expect(tokens.length).toBeGreaterThan(0);
@@ -342,6 +353,22 @@ describe("globals.css shadow tokens (R84, R85)", () => {
     expect(
       tokens.filter(({ name }) => !colors.includes(`<code>${name}</code>`)),
     ).toEqual([]);
+  });
+
+  it("keeps each result underline token on its OUTCOME_TINT colour (#4071)", () => {
+    // A stylesheet cannot import `OUTCOME_TINT`, so the tint is restated in each token.
+    const expected = (["light", "dark"] as const).flatMap((ground) =>
+      (["win", "draw", "loss"] as const).map((outcome) => ({
+        name: `--shadow-paper-underline-${outcome}${ground === "dark" ? "-dark" : ""}`,
+        value: `inset 0 -9px 0 0 ${OUTCOME_TINT[ground][outcome]}`,
+      })),
+    );
+    expect(
+      expected.map(({ name }) => ({
+        name,
+        value: tokens.find((token) => token.name === name)?.value ?? "",
+      })),
+    ).toEqual(expected);
   });
 
   it("states the real count in all three places", () => {

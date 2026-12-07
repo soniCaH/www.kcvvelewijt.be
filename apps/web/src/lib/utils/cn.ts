@@ -54,6 +54,12 @@ export const PAPER_SHADOW_TOKENS = [
   "paper-edge-end",
   "paper-edge-start",
   "paper-accent-start",
+  "paper-underline-win",
+  "paper-underline-draw",
+  "paper-underline-loss",
+  "paper-underline-win-dark",
+  "paper-underline-draw-dark",
+  "paper-underline-loss-dark",
 ] as const;
 
 /**

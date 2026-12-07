@@ -835,6 +835,33 @@
   /* The 3px rule down the left edge of the highlighted standings row. */
   --shadow-paper-accent-start: inset 3px 0 0 0 var(--color-jersey-deep);
 
+  /* The win/draw/loss underline under a settled match's score (#4071): a 9px inset band, `0`
+     blur, tinted by the outcome. Light is the cream ground (`<TeamAgendaRow>`, `<CalendarAgenda>`
+     and `<MatchStripView>` by day); `-dark` is the match-day ground, where the tint is mixed
+     toward `--color-jersey-deep-dark` at a heavier stop so it still reads against cream text.
+     The tint inside each token is `OUTCOME_TINT` in `lib/utils/match-display.ts`, and
+     `design-class-rules.test.ts` fails a token that drifts from it. */
+  --shadow-paper-underline-win: inset 0 -9px 0 0
+    color-mix(in srgb, var(--color-jersey-deep) 34%, var(--color-cream));
+  --shadow-paper-underline-draw: inset 0 -9px 0 0
+    color-mix(in srgb, var(--color-ink-muted) 34%, var(--color-cream));
+  --shadow-paper-underline-loss: inset 0 -9px 0 0
+    color-mix(in srgb, var(--color-alert) 38%, var(--color-cream));
+  --shadow-paper-underline-win-dark: inset 0 -9px 0 0
+    color-mix(
+      in srgb,
+      var(--color-jersey-deep) 55%,
+      var(--color-jersey-deep-dark)
+    );
+  --shadow-paper-underline-draw-dark: inset 0 -9px 0 0
+    color-mix(
+      in srgb,
+      var(--color-ink-muted) 55%,
+      var(--color-jersey-deep-dark)
+    );
+  --shadow-paper-underline-loss-dark: inset 0 -9px 0 0
+    color-mix(in srgb, var(--color-alert) 55%, var(--color-jersey-deep-dark));
+
   /* ===== Motion namespaces — the Namespace Rule (DESIGN.md → Motion) =====
      A Tailwind v4 theme namespace this project does not reset is Tailwind's
      design, not this project's. Tailwind's own `--ease-out` resolves to a

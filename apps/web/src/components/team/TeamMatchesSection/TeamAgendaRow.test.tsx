@@ -292,21 +292,27 @@ describe("TeamAgendaRow", () => {
       const { container } = render(<TeamAgendaRow match={FINISHED_WIN} />);
       const spans = container.querySelectorAll("[style*='box-shadow']");
       expect(spans.length).toBeGreaterThan(0);
-      expect(spans[0]?.getAttribute("style")).toContain("jersey-deep");
+      expect(spans[0]?.getAttribute("style")).toContain(
+        "--shadow-paper-underline-win)",
+      );
     });
 
     it("applies loss shadow on the score span", () => {
       const { container } = render(<TeamAgendaRow match={FINISHED_LOSS} />);
       const spans = container.querySelectorAll("[style*='box-shadow']");
       expect(spans.length).toBeGreaterThan(0);
-      expect(spans[0]?.getAttribute("style")).toContain("color-alert");
+      expect(spans[0]?.getAttribute("style")).toContain(
+        "--shadow-paper-underline-loss)",
+      );
     });
 
     it("applies its own ink-muted shadow for a draw (#2512/#2656)", () => {
       const { container } = render(<TeamAgendaRow match={FINISHED_DRAW} />);
       const spans = container.querySelectorAll("[style*='box-shadow']");
       expect(spans.length).toBeGreaterThan(0);
-      expect(spans[0]?.getAttribute("style")).toContain("ink-muted");
+      expect(spans[0]?.getAttribute("style")).toContain(
+        "--shadow-paper-underline-draw)",
+      );
     });
 
     it("tints a forfeit like any other win (#2423)", () => {
@@ -318,7 +324,9 @@ describe("TeamAgendaRow", () => {
       );
       const spans = container.querySelectorAll("[style*='box-shadow']");
       expect(spans.length).toBeGreaterThan(0);
-      expect(spans[0]?.getAttribute("style")).toContain("jersey-deep");
+      expect(spans[0]?.getAttribute("style")).toContain(
+        "--shadow-paper-underline-win)",
+      );
     });
 
     it("leaves an abandoned match untinted — nothing is settled", () => {
@@ -401,7 +409,9 @@ describe("TeamAgendaRow", () => {
       // KCVV is home (id 1235 matches homeTeam.id 1235), home wins 3-1 → win shadow
       const spans = container.querySelectorAll("[style*='box-shadow']");
       expect(spans.length).toBeGreaterThan(0);
-      expect(spans[0]?.getAttribute("style")).toContain("jersey-deep");
+      expect(spans[0]?.getAttribute("style")).toContain(
+        "--shadow-paper-underline-win)",
+      );
     });
 
     it("uses kcvvTeamId to resolve away when match.isHome is undefined", () => {
@@ -420,7 +430,9 @@ describe("TeamAgendaRow", () => {
       // isHome=false + homeScore(2) > awayScore(0) → loss shadow
       const spans = container.querySelectorAll("[style*='box-shadow']");
       expect(spans.length).toBeGreaterThan(0);
-      expect(spans[0]?.getAttribute("style")).toContain("color-alert");
+      expect(spans[0]?.getAttribute("style")).toContain(
+        "--shadow-paper-underline-loss)",
+      );
     });
   });
 
@@ -1211,7 +1223,9 @@ describe("TeamAgendaRow", () => {
       expect(screen.getByTestId("team-agenda-row").textContent).toContain("1");
       const spans = container.querySelectorAll("[style*='box-shadow']");
       expect(spans.length).toBeGreaterThan(0);
-      expect(spans[0]?.getAttribute("style")).toContain("jersey-deep");
+      expect(spans[0]?.getAttribute("style")).toContain(
+        "--shadow-paper-underline-win)",
+      );
     });
   });
 
