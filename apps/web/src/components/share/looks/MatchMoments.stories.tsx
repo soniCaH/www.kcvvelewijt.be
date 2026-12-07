@@ -124,5 +124,10 @@ export const Ticket: Story = { args: { look: "ticket" } };
 export const SquareDonker: Story = {
   args: { format: "square", theme: "donker" },
 };
-export const Verloren: Story = { args: { mood: "loss" } };
+// Not captured at mobile: only the first card fits at 375px, so that capture shows `kickoff`, which a
+// loss does not change (it would equal the `Kaart` baseline).
+export const Verloren: Story = {
+  args: { mood: "loss" },
+  parameters: { vr: { viewports: ["desktop", "tablet"] } },
+};
 export const Matchbal: Story = { args: { matchbal: true } };
