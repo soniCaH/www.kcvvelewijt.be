@@ -1,6 +1,6 @@
 /**
  * Prose rules about Storybook and the VR baselines that a script can hold
- * (#3972: R38, R39, R44, R45, R148, R150, R188, R189, R202). Each rule is a pure
+ * (#3972: R38, R39, R44, R45, R148, R150, R188, R189, R202; #4009: R64). Each rule is a pure
  * check over file names and text, tested twice: on an inline bad and good
  * sample (the bad one is reported, by rule), and on the real tree (zero
  * breaks, and the scan read at least one file). Stories are read as text by
@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { globSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { storyNameFromExport, toId } from "storybook/internal/csf";
 import {
   effectiveTagsAt,
   metaObject,
@@ -251,6 +252,70 @@ const vrDisableOnMetaBreaks = (path: string, code: string): string[] => {
     ? [`${path}: vr: { disable: true } on the meta disables every story`]
     : [];
 };
+
+// ---------------------------------------------------------------------------
+// R64: a narrowed story leaves no baseline PNG behind. Narrowing `vr.viewports` from three to one does
+// not delete the other two PNGs (a scoped capture only writes what it requests), so they stay on disk,
+// uncompared. The same holds for a story that is disabled, tagged `vr-skip` or deleted. Gap: a story id
+// is read from the meta title and the export name, as Storybook does, and a story that gets its viewports
+// or its `vr` tag from outside its own file (a helper, the preview) reads as unscoped, so it can hide one.
+// ---------------------------------------------------------------------------
+
+interface StoryCapture {
+  /** `null`: no `viewports` list in the file, so every viewport is captured. */
+  viewports: readonly string[] | null;
+  /** A `vr: { disable: true }` or a `vr-skip` tag: the story is visited and never compared. */
+  skipped: boolean;
+}
+
+/** The viewports of a `viewports: [...]` list in `region`; `null` for a spread of the full set, `undefined` for no list. */
+const viewportsIn = (region: string): readonly string[] | null | undefined => {
+  const list = /\bviewports\s*:\s*\[([^\]]*)\]/u.exec(region)?.[1];
+  if (list === undefined) return undefined;
+  return list.includes("...")
+    ? null
+    : Array.from(list.matchAll(/["'](\w+)["']/gu), (m) => m[1]!);
+};
+
+const storyCaptures = (code: string): Map<string, StoryCapture> => {
+  const clean = stripComments(code);
+  const title = metaTitle(clean);
+  if (!title) return new Map();
+  const meta = metaObject(clean);
+  return new Map(
+    storyBlocks(clean).map((block) => {
+      const tags = [...metaTags(clean), ...storyTags(block.code)];
+      // A story's own list, a spread of the full set included, overrides the meta's.
+      const own = viewportsIn(block.code);
+      return [
+        toId(title, storyNameFromExport(block.name)),
+        {
+          viewports: own === undefined ? (viewportsIn(meta) ?? null) : own,
+          skipped:
+            VR_DISABLE.test(block.code) ||
+            VR_DISABLE.test(meta) ||
+            tags.includes("vr-skip") ||
+            tags.includes("!vr"),
+        },
+      ] as const;
+    }),
+  );
+};
+
+const staleBaselineBreaks = (
+  stories: ReadonlyMap<string, StoryCapture>,
+  baselines: readonly string[],
+): string[] =>
+  baselines.flatMap((name) => {
+    const match = /^(.+)--(mobile|tablet|desktop)\.png$/u.exec(name);
+    if (!match) return [];
+    const story = stories.get(match[1]!);
+    if (!story) return [`${name}: no story has this id`];
+    if (story.skipped) return [`${name}: the story is not compared`];
+    return story.viewports && !story.viewports.includes(match[2]!)
+      ? [`${name}: the story captures ${story.viewports.join(", ")} only`]
+      : [];
+  });
 
 // ===========================================================================
 
@@ -528,6 +593,46 @@ export const Debug = { parameters: debugParameters };
     }
   });
 
+  it("R64 reports a baseline of a narrowed, skipped or deleted story, and not one a story still captures", () => {
+    const stories = storyCaptures(`
+const meta = { title: "UI/Thing", component: Thing, parameters: { vr: { viewports: ["mobile"] } } };
+export default meta;
+export const Default = {};
+export const Wide = { parameters: { vr: { viewports: ["tablet", "desktop"] } } };
+export const Off = { parameters: { vr: { disable: true } } };
+export const Skipped = { tags: ["vr-skip"] };
+export const Full = { parameters: { vr: { viewports: [...VR_VIEWPORT_NAMES] } } };
+`);
+    expect([...stories.keys()]).toEqual([
+      "ui-thing--default",
+      "ui-thing--wide",
+      "ui-thing--off",
+      "ui-thing--skipped",
+      "ui-thing--full",
+    ]);
+    expect(
+      staleBaselineBreaks(stories, [
+        "ui-thing--default--mobile.png",
+        "ui-thing--default--tablet.png",
+        "ui-thing--default--desktop.png",
+        "ui-thing--wide--tablet.png",
+        "ui-thing--wide--mobile.png",
+        "ui-thing--off--mobile.png",
+        "ui-thing--skipped--mobile.png",
+        "ui-thing--full--desktop.png",
+        "ui-gone--default--mobile.png",
+        "README.md",
+      ]),
+    ).toEqual([
+      "ui-thing--default--tablet.png: the story captures mobile only",
+      "ui-thing--default--desktop.png: the story captures mobile only",
+      "ui-thing--wide--mobile.png: the story captures tablet, desktop only",
+      "ui-thing--off--mobile.png: the story is not compared",
+      "ui-thing--skipped--mobile.png: the story is not compared",
+      "ui-gone--default--mobile.png: no story has this id",
+    ]);
+  });
+
   it("R188 reports a vr tag on a Pages/ story and not a !vr tag or another group", () => {
     const pages = BAD_STORY.replace("UI/Thing", "Pages/Home");
     expect(
@@ -727,6 +832,16 @@ describe("Storybook and VR source rules, on the real tree", () => {
     const names = trackedIn("test/vr/__snapshots__");
     expect(names.length).toBeGreaterThan(100);
     expect(names.filter((n) => !BASELINE_NAME.test(n))).toEqual([]);
+  });
+
+  it("every committed VR baseline belongs to a story that still captures it (R64)", () => {
+    const stories = new Map(
+      storyFiles.flatMap(({ code }) => [...storyCaptures(code)]),
+    );
+    expect(stories.size).toBeGreaterThan(1000);
+    expect(
+      staleBaselineBreaks(stories, trackedIn("test/vr/__snapshots__")),
+    ).toEqual([]);
   });
 
   it("no Pages/ story carries the vr tag (R188)", () => {

@@ -797,7 +797,8 @@ export const Mobile: Story = {
 **The stale-baseline trap:** narrowing a story from three viewports to one
 does not delete the tablet/desktop PNGs it already has — a green scoped `-u`
 run only writes the viewports it actually requests, so the other two stay on
-disk, untouched and uncompared, forever. Delete them by hand after narrowing:
+disk, untouched and uncompared, forever. `test/vr/story-source-rules.test.ts` fails a baseline whose
+story is narrowed past it, disabled, tagged `vr-skip` or gone (R64). Delete them by hand after narrowing:
 
 ```bash
 rm test/vr/__snapshots__/<story-id>--{desktop,tablet}.png
