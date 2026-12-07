@@ -3,6 +3,9 @@
 Curated, deterministic image-fixture pool used by `*.stories.tsx` files
 and Visual-Regression (VR) snapshots. Replaces remote placeholder
 services (placehold.co, picsum, unsplash) that produced flaky baselines.
+The lint rule `kcvv/no-remote-placeholder-image` (R104) fails such a URL in a
+story, a `*.mocks.*` or a `*.fixtures.*` file: use `fixtureImage(...)` or a
+`/images/*` file.
 
 ## Why local fixtures
 
