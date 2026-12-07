@@ -1,6 +1,7 @@
 import {
   expect,
   type ConsoleMessage,
+  type Locator,
   type Page,
   type Request,
   type Response,
@@ -24,6 +25,12 @@ export interface SmokeOptions {
    * asserts its own subject.
    */
   siteChrome?: boolean;
+  /**
+   * The route's real subject, which only the hydrated page has (`/share`: its save button; the
+   * route's skeleton has none). Awaited before the image and console checks, so a slow load does
+   * not leave them checking the skeleton and missing what the tool logs once it mounts (#4069).
+   */
+  ready?: Locator;
 }
 
 const DEFAULT_IGNORE_CONSOLE_ERRORS: Array<string | RegExp> = [
@@ -52,6 +59,7 @@ const DEFAULT_IGNORE_CONSOLE_ERRORS: Array<string | RegExp> = [
  *   - `<h1>` rendered and visible
  *   - primary `<nav>` visible
  *   - `<footer>` visible
+ *   - the `ready` subject visible, when the caller names one
  *   - no broken images (`naturalWidth > 0` for all visible `<img>`s)
  *   - no `console.error` (modulo the default + caller-supplied ignore-list)
  */
@@ -59,7 +67,7 @@ export const smokeTest = async (
   page: Page,
   options: SmokeOptions,
 ): Promise<void> => {
-  const { path, expectedStatus = 200, siteChrome = true } = options;
+  const { path, expectedStatus = 200, siteChrome = true, ready } = options;
   const ignoreConsoleErrors = [
     ...DEFAULT_IGNORE_CONSOLE_ERRORS,
     ...(options.ignoreConsoleErrors ?? []),
@@ -140,6 +148,8 @@ export const smokeTest = async (
     // that has already resolved broken; images still in flight are just
     // not yet checkable (`complete` is false for those, so the filter
     // below already skips them rather than reporting them as broken).
+
+    if (ready) await expect(ready, `${path} ready`).toBeVisible();
 
     if (siteChrome) {
       await expect(page.locator("h1").first(), `${path} <h1>`).toBeVisible();
