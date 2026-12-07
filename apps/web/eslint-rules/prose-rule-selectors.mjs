@@ -220,12 +220,19 @@ export const NO_E2E_DATA_SKIP = [
 // property that is no size or position (`filter`, `overflow-x`, `position`) is not geometry.
 const GEOMETRY_READS =
   "boundingBox|getBoundingClientRect|getClientRects|elementFromPoint|offset(?:Top|Left|Width|Height|Parent)|client(?:Top|Left|Width|Height)|scroll(?:Top|Left|Width|Height|X|Y)|page[XY]Offset|inner(?:Width|Height)";
+// A bare global (`scrollY`, `innerWidth`) or a destructured one (`const { innerWidth } = window`) is read
+// without a member, so the first selector below cannot see it. A key of an object literal is no read.
+const GEOMETRY_GLOBALS = "scroll(?:X|Y)|inner(?:Width|Height)|page[XY]Offset";
 const GEOMETRY_CSS =
   "(?:min-|max-)?(?:width|height)|top|left|right|bottom|inset(?:-[a-z]+)*|(?:margin|padding)(?:-[a-z]+)?|translate|transform|gap";
 export const NO_E2E_GEOMETRY = [
   rule(
     `MemberExpression[property.name=/^(?:${GEOMETRY_READS})$/]`,
     "E2E asserts no geometry: a size, a position or a scroll offset belongs to a Storybook `play` against a fixture that guarantees the condition, never to a spec against live data (apps/web/CLAUDE.md, docs/agents/testing-ops.md). Rule: #4008.",
+  ),
+  rule(
+    `Identifier[name=/^(?:${GEOMETRY_GLOBALS})$/]:not(MemberExpression > Identifier.property):not(ObjectExpression > Property > Identifier.key)`,
+    "E2E asserts no geometry: a scroll offset or a viewport size belongs to a Storybook `play` against a fixture that guarantees the condition, never to a spec against live data (apps/web/CLAUDE.md, docs/agents/testing-ops.md). Rule: #4008.",
   ),
   rule(
     `CallExpression[callee.property.name="toHaveCSS"]:matches([arguments.0.value=/^(?:${GEOMETRY_CSS})$/], [arguments.0.quasis.0.value.raw=/^(?:${GEOMETRY_CSS})$/])`,

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { within, userEvent, waitFor, expect } from "storybook/test";
 import { useEffect, type ReactNode } from "react";
+import { expectTapTarget } from "@test-storybook/tapTarget";
 import { HubSearch } from "./HubSearch";
 import {
   HUB_SEARCH_MEMBERS,
@@ -343,4 +344,34 @@ export const LateAnswerCard: Story = {
     );
     await expect(getComputedStyle(room).transitionDuration).toBe("0.5s");
   },
+};
+
+/**
+ * The Tap Target Rule (DESIGN.md): the clear button of the hero search answers to a 44 x 44 hit area that
+ * never lands on the field beside it (the field's end margin, `clearGiveBack`, is derived from that hit
+ * area). Geometry, so a `play` against this fixture, never an E2E spec against `/hulp` (#4008). `!vr`:
+ * assertion-only.
+ */
+const expectClearIsATapTarget: NonNullable<Story["play"]> = async ({
+  canvasElement,
+}) => {
+  const canvas = within(canvasElement);
+  const input = canvas.getByLabelText("Zoek een persoon of hulpvraag");
+  await userEvent.type(input, "trainer");
+  await userEvent.keyboard("{Escape}");
+  expectTapTarget(await canvas.findByRole("button", { name: "Wissen" }));
+};
+
+export const ClearTapTargetMobile: Story = {
+  ...Hero,
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvMobile" } },
+  play: expectClearIsATapTarget,
+};
+
+export const ClearTapTargetDesktop: Story = {
+  ...Hero,
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvDesktop" } },
+  play: expectClearIsATapTarget,
 };

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn, within, userEvent, expect, waitFor } from "storybook/test";
+import { expectTapTarget } from "@test-storybook/tapTarget";
 import { OrganigramExplorer } from "./OrganigramExplorer";
 import { explorerFixture } from "./organigram-explorer.fixture";
 
@@ -262,4 +263,30 @@ export const StageFillsTheDialogAtTheLargestZoom: Story = {
       track.getBoundingClientRect().bottom,
     );
   },
+};
+
+/**
+ * The Tap Target Rule (DESIGN.md): the "Vorige functie" and "Volgende functie" sibling arrows answer to a
+ * 44 x 44 hit area that never lands on another control. Geometry, so a `play` against the fixture's opening
+ * node, never an E2E spec against `/hulp` (#4008). `!vr`: assertion-only.
+ */
+const expectSiblingArrowsAreTapTargets: Story["play"] = async ({
+  canvasElement,
+}) => {
+  const canvas = within(canvasElement);
+  for (const name of ["Vorige functie", "Volgende functie"]) {
+    expectTapTarget(await canvas.findByRole("button", { name }));
+  }
+};
+
+export const SiblingArrowsTapTargetsMobile: Story = {
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvMobile" } },
+  play: expectSiblingArrowsAreTapTargets,
+};
+
+export const SiblingArrowsTapTargetsDesktop: Story = {
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvDesktop" } },
+  play: expectSiblingArrowsAreTapTargets,
 };

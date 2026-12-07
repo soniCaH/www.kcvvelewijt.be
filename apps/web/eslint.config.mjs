@@ -884,14 +884,8 @@ const eslintConfig = [
     rules: { "kcvv/no-e2e-data-skip": ["error", ...prose.NO_E2E_DATA_SKIP] },
   },
   {
-    // R15: E2E asserts no geometry (#4008). The allow list is the one spec that is geometry on purpose.
+    // R15: E2E asserts no geometry (#4008). No allow list: geometry is a story's `play`.
     files: ["**/test/e2e/**/*.ts"],
-    ignores: [
-      // The Tap Target Rule (apps/web/DESIGN.md) is a hit area of 44 x 44 that an invisible `::before`
-      // gives, so only `elementFromPoint` in a real browser at a real viewport can measure it: happy-dom
-      // has no layout, and a story's `play` sees one control, not the control on its route.
-      "test/e2e/tap-targets.spec.ts",
-    ],
     plugins: { kcvv: kcvvPlugin },
     rules: { "kcvv/no-e2e-geometry": ["error", ...prose.NO_E2E_GEOMETRY] },
   },

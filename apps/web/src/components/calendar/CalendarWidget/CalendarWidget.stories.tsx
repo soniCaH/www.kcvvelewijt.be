@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { within, userEvent } from "storybook/test";
+import { expect, within, userEvent } from "storybook/test";
 import { CalendarWidget } from "./CalendarWidget";
 import type {
   CalendarMatch,
@@ -10,6 +10,7 @@ import type { EventListItemVM } from "@/lib/repositories/event.repository";
 import CalendarLoading from "@/app/(main)/kalender/loading";
 import { fixtureImage } from "@test-fixtures/images";
 import { blurActive } from "@test-storybook/blurActive";
+import { expectTapTarget } from "@test-storybook/tapTarget";
 import { reservationMatch } from "../calendar-mocks";
 
 const kcvv = {
@@ -240,4 +241,38 @@ export const AgendaViewWithReservation: Story = {
 export const RouteSkeleton: Story = {
   render: () => <CalendarLoading />,
   parameters: { layout: "fullscreen" },
+};
+
+/**
+ * The Tap Target Rule (DESIGN.md): the period arrows are a visible 44px box at every width, not only a hit
+ * area, and neither lands on another control. Geometry, so a `play` against this fixture, never an E2E spec
+ * against `/kalender` (#4008). `!vr`: assertion-only.
+ */
+const expectPeriodArrowsAreTapTargets: Story["play"] = async ({
+  canvasElement,
+}) => {
+  const canvas = within(canvasElement);
+  const prev = await canvas.findByRole("button", {
+    name: /^Vorige (maand|week)$/,
+  });
+  const next = await canvas.findByRole("button", {
+    name: /^Volgende (maand|week)$/,
+  });
+  expect(getComputedStyle(prev).height).toBe("44px");
+  expectTapTarget(prev);
+  expectTapTarget(next);
+};
+
+export const PeriodArrowsTapTargetsMobile: Story = {
+  ...MonthView,
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvMobile" } },
+  play: expectPeriodArrowsAreTapTargets,
+};
+
+export const PeriodArrowsTapTargetsDesktop: Story = {
+  ...MonthView,
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvDesktop" } },
+  play: expectPeriodArrowsAreTapTargets,
 };

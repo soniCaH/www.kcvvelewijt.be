@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { useEffect, type ComponentType, type ReactNode } from "react";
+import { expect, within } from "storybook/test";
+import { settle } from "@test-storybook/settle";
 import { EditorialHero, type EditorialHeroProps } from "./EditorialHero";
 import { fixtureImage } from "@test-fixtures/images";
 
@@ -119,6 +121,76 @@ export const AnnouncementHomepagePressDown: AnnouncementStory = {
     },
   },
 };
+
+/**
+ * The production page's two clips (`root-document.tsx`: `overflow-x-clip` on `<html>` and `<body>`, held
+ * by `test/design/design-rules.test.ts`), which the Storybook preview shell does not carry, and a hero that
+ * is flush with the viewport like the homepage's: the story shell's `px-12` gutter would absorb the shift.
+ */
+const FullBleedUnderProductionClips = ({
+  children,
+}: {
+  children: ReactNode;
+}) => {
+  useEffect(() => {
+    const clipped = [document.documentElement, document.body];
+    clipped.forEach((el) => el.classList.add("overflow-x-clip"));
+    return () =>
+      clipped.forEach((el) => el.classList.remove("overflow-x-clip"));
+  }, []);
+  return <div className="-mx-12 -my-8">{children}</div>;
+};
+
+/**
+ * Hovering the hero never opens a horizontal scrollbar (#2912, re-homed from the E2E layer by #4008). The
+ * homepage hero is a full-bleed `<Link>` that presses down (translate +4px right and down) on hover, and a
+ * translated box still counts toward `scrollWidth`, so without the clips the page grows sideways on every
+ * hover. `clip` can leave `scrollWidth` inflated with nothing reachable, so the check scrolls for real: a
+ * sideways scroll must stay at 0. The hover needs a real pointer (CSS `:hover` ignores a synthetic event),
+ * so it runs under `pnpm test:storybook` only, like the scroll-lock play of `SiteHeader`. `!vr`:
+ * assertion-only. One story per width: a story's viewport cannot change mid-`play`, and the hero is as wide
+ * as the viewport at every size, so any width reproduces the bug.
+ */
+const expectHoverOpensNoSidewaysScroll = async ({
+  canvasElement,
+}: {
+  canvasElement: HTMLElement;
+}) => {
+  if (!(globalThis as { __vitest_browser__?: boolean }).__vitest_browser__)
+    return;
+  const { userEvent: pointer } = await import("vitest/browser");
+  const link = within(canvasElement).getByTestId("homepage-hero-link");
+  await settle();
+  await pointer.hover(link);
+  // Let the 300ms press-down settle.
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  window.scrollTo({ left: 50, behavior: "instant" });
+  expect(window.scrollX, "the page scrolls sideways").toBe(0);
+};
+
+const hoverStory = (
+  viewport: "kcvvMobile" | "kcvvBreakout900" | "kcvvExplorerDesktop",
+): AnnouncementStory => ({
+  ...AnnouncementHomepagePressDown,
+  tags: ["!vr"],
+  globals: { viewport: { value: viewport } },
+  decorators: [
+    (Story: ComponentType) => (
+      <FullBleedUnderProductionClips>
+        <Story />
+      </FullBleedUnderProductionClips>
+    ),
+  ],
+  play: expectHoverOpensNoSidewaysScroll,
+});
+
+export const HoverOpensNoSidewaysScrollAt375: AnnouncementStory =
+  hoverStory("kcvvMobile");
+export const HoverOpensNoSidewaysScrollAt900: AnnouncementStory =
+  hoverStory("kcvvBreakout900");
+export const HoverOpensNoSidewaysScrollAt1440: AnnouncementStory = hoverStory(
+  "kcvvExplorerDesktop",
+);
 
 export const AnnouncementNoCategory: AnnouncementStory = {
   args: {

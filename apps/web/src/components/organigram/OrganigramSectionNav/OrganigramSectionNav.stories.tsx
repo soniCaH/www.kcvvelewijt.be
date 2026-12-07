@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { within, expect, waitFor } from "storybook/test";
+import { within, expect, userEvent, waitFor } from "storybook/test";
+import { expectTapTarget } from "@test-storybook/tapTarget";
 import { armColdLoadHash } from "@test-storybook/coldLoadHash";
 import { OrganigramSectionNav } from "./OrganigramSectionNav";
 import {
@@ -351,4 +352,39 @@ export const ColdLoadHashLandsBelowTheBar: Story = {
       );
     }
   },
+};
+
+/**
+ * The Tap Target Rule (DESIGN.md): the clear button of the search in the sticky section bar answers to a
+ * 44 x 44 hit area that never lands on a neighbouring chip. The control sits inside a `position: sticky`
+ * bar, so `measureHitArea` measures it where it stands: scrolling it into its in-flow position would bring
+ * the hero back into view and unmount this very search. Geometry, so a `play` against `RevealedSearch`'s
+ * fixture, never an E2E spec against `/hulp` (#4008). `!vr`: assertion-only.
+ */
+const expectBarClearIsATapTarget: Story["play"] = async ({ canvasElement }) => {
+  const nav = within(canvasElement).getByRole("navigation", {
+    name: "Secties van de hub",
+  });
+  const search = await within(nav).findByRole("combobox", {
+    name: "Zoek een persoon of hulpvraag",
+  });
+  await userEvent.type(search, "trainer");
+  await userEvent.keyboard("{Escape}");
+  const scrollBefore = window.scrollY;
+  expectTapTarget(await within(nav).findByRole("button", { name: "Wissen" }));
+  expect(window.scrollY, "the page never moves under the measurement").toBe(
+    scrollBefore,
+  );
+};
+
+export const ClearTapTargetMobile: Story = {
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvMobile" } },
+  decorators: RevealedSearch.decorators,
+  play: expectBarClearIsATapTarget,
+};
+
+export const ClearTapTargetDesktop: Story = {
+  ...ClearTapTargetMobile,
+  globals: { viewport: { value: "kcvvDesktop" } },
 };

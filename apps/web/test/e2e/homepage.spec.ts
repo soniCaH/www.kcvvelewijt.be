@@ -9,7 +9,11 @@ import { gotoBounded } from "./helpers/goto";
 // (a) page renders 200 with the new spine order, (b) sponsor-logo
 // greyscale/hover. UpcomingMatches expand-collapse lives in
 // `UpcomingMatches.test.tsx` only: it reads PSD matches, which staging cannot
-// pin, and a duplicate assertion is a defect (#3131 §0.4).
+// pin, and a duplicate assertion is a defect (#3131 §0.4). The hover-overflow
+// guard (#2912) is not here either: E2E asserts no geometry (R15, #4008). The
+// `overflow-x-clip` pair is held by `test/design/design-rules.test.ts` (R144),
+// the hover by the `HoverOpensNoSidewaysScroll*` plays of
+// `EditorialHero.stories.tsx` and the sticky header by `SiteHeader.stories.tsx`.
 //
 // The component-level Vitest + Storybook test-runner suites cover the
 // behaviour of each homepage section in isolation. This spec exercises

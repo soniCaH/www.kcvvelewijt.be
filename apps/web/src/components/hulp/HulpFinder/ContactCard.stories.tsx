@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
+import { expectTapTarget } from "@test-storybook/tapTarget";
 import { ContactCard } from "./ContactCard";
 
 const meta = {
@@ -68,4 +69,29 @@ export const TeamRole: Story = {
       organigramHref: "/ploegen",
     },
   },
+};
+
+/**
+ * The Tap Target Rule (DESIGN.md): the E-mail and Bel actions answer to a 44 x 44 hit area that never lands on
+ * the "Toon in structuur" link beside them. Geometry, so a `play` against this fixture, which always carries
+ * both actions, never an E2E spec against `/hulp` (#4008). `!vr`: assertion-only.
+ */
+const expectActionsAreTapTargets: Story["play"] = async ({ canvasElement }) => {
+  const actions = within(canvasElement).getAllByLabelText(/^(E-mail|Bel) /);
+  expect(actions).toHaveLength(2);
+  actions.forEach((action) => expectTapTarget(action));
+};
+
+export const TapTargetsMobile: Story = {
+  ...PositionWithStructuurLink,
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvMobile" } },
+  play: expectActionsAreTapTargets,
+};
+
+export const TapTargetsDesktop: Story = {
+  ...PositionWithStructuurLink,
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvDesktop" } },
+  play: expectActionsAreTapTargets,
 };

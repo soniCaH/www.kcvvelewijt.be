@@ -24,7 +24,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // 0 in CI too: a flake is a red run, never a green one that hid a retry.
   // #3150's tripwire held `1` until #3196 closed the last live class (class N,
-  // `tap-targets.spec.ts`); 0 flaky in every run since. A new flake reopens its
+  // the tap-target sweep, a Storybook `play` since #4008); 0 flaky in every run since. A new flake reopens its
   // class ticket (#3089) — never raise this back to cover one.
   retries: 0,
   workers: process.env.CI ? 2 : undefined,
