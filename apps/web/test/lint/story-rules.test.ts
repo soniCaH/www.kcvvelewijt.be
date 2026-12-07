@@ -82,10 +82,13 @@ const cases: RuleCase[] = [
     violations: [
       "type Story = StoryObj<typeof PullQuote>;",
       "type Story = StoryObj<typeof Component>;",
+      "type Story = StoryObj<typeof PullQuote & Extra>;",
+      "type Story = StoryObj<Omit<typeof Component, 'x'>>;",
     ],
     allowed: [
       "type Story = StoryObj<typeof meta>;",
       "type AvatarStory = StoryObj<AvatarStoryArgs>;",
+      "type Story = StoryObj<typeof meta & Extra>;",
       "type Other = Wrapper<typeof PullQuote>;",
     ],
     outOfScope: [NOT_A_STORY],
@@ -124,6 +127,36 @@ const cases: RuleCase[] = [
       'const note = "placehold.co is remote";',
     ],
     outOfScope: [NOT_A_STORY],
+  },
+  {
+    rule: "@typescript-eslint/no-non-null-assertion",
+    file: MOCKS,
+    violations: ["export const first = LIST[0]!;"],
+    allowed: ["export const first = LIST[0] ?? FALLBACK;"],
+  },
+  {
+    rule: "@typescript-eslint/no-non-null-assertion",
+    file: "test/fixtures/images/index.ts",
+    violations: ["export const first = LIST[0]!;"],
+    allowed: ["export const first = LIST[0] ?? FALLBACK;"],
+  },
+  {
+    rule: "kcvv/no-remote-placeholder-image",
+    file: "src/components/Fixture/fixture-mocks.ts",
+    violations: ['export const logo = "https://placehold.co/200x133";'],
+    allowed: ['export const logo = "/images/logo-flat.png";'],
+  },
+  {
+    rule: "kcvv/no-remote-placeholder-image",
+    file: "src/components/Fixture/Fixture.fixture.tsx",
+    violations: ['export const logo = "https://picsum.photos/200";'],
+    allowed: ['export const logo = "/images/logo-flat.png";'],
+  },
+  {
+    rule: "kcvv/no-remote-placeholder-image",
+    file: "test/storybook/helper.ts",
+    violations: ['export const logo = "https://placehold.co/200x133";'],
+    allowed: ['export const logo = "/images/logo-flat.png";'],
   },
   {
     rule: "kcvv/no-remote-placeholder-image",

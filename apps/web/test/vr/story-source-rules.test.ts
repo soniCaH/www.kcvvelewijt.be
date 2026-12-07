@@ -14,7 +14,7 @@ import { globSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { storyNameFromExport, toId } from "storybook/internal/csf";
 import {
-  COMMENT_OR_STRING,
+  blankComments,
   effectiveTagsAt,
   findTagsArrays,
   metaObject,
@@ -262,12 +262,6 @@ const vrDisableOnMetaBreaks = (path: string, code: string): string[] => {
 // several `//` lines. Gap: the text of each part is not judged, only that it is there.
 // ---------------------------------------------------------------------------
 
-/** `code` with every comment turned to spaces and the newlines kept: an offset or a line is the raw file's. */
-const blankComments = (code: string): string =>
-  code.replace(COMMENT_OR_STRING, (token) =>
-    token.startsWith("/") ? token.replace(/[^\n]/gu, " ") : token,
-  );
-
 const lineOf = (code: string, index: number): number =>
   code.slice(0, index).split("\n").length - 1;
 
@@ -331,8 +325,9 @@ const vrSkipReasonBreaks = (path: string, code: string): string[] => {
 };
 
 // ---------------------------------------------------------------------------
-// R183: a design-system component has a test: a `*.test.ts(x)` in its folder, or `tests/<Name>.test.tsx`
-// (the module's `tests/` folder is where a new test goes, docs/agents/module-borders.md).
+// R183: a design-system component has a `<Name>.test.ts(x)`, in its folder or in `tests/` (the module's
+// `tests/` folder is where a new test goes, docs/agents/module-borders.md). A test of a part of the
+// folder (`useStar.test.ts`) is not the component's.
 // ---------------------------------------------------------------------------
 
 const designSystemTestBreaks = ({
@@ -343,11 +338,12 @@ const designSystemTestBreaks = ({
   name: string;
   folderFiles: string[];
   testsFiles: string[];
-}): string[] =>
-  folderFiles.some((f) => /\.test\.tsx?$/u.test(f)) ||
-  testsFiles.includes(`${name}.test.tsx`)
+}): string[] => {
+  const own = [`${name}.test.ts`, `${name}.test.tsx`];
+  return [...folderFiles, ...testsFiles].some((f) => own.includes(f))
     ? []
-    : [`${name}: no test in its folder and no tests/${name}.test.tsx`];
+    : [`${name}: no ${name}.test.ts(x) in its folder or in tests/`];
+};
 
 // ---------------------------------------------------------------------------
 // R64: a narrowed story leaves no baseline PNG behind. Narrowing `vr.viewports` from three to one does
@@ -983,7 +979,7 @@ export const Plain = {};
     ).toEqual([]);
   });
 
-  it("R183 reports a design-system folder with no test, and reads a test in its folder or in tests/", () => {
+  it("R183 reports a design-system folder with no test of its own name, and reads one in its folder or in tests/", () => {
     expect(
       designSystemTestBreaks({
         name: "Star",
@@ -1008,10 +1004,17 @@ export const Plain = {};
     expect(
       designSystemTestBreaks({
         name: "Star",
-        folderFiles: ["Star.tsx", "useStar.test.ts"],
+        folderFiles: ["Star.tsx", "Star.test.ts"],
         testsFiles: [],
       }),
     ).toEqual([]);
+    expect(
+      designSystemTestBreaks({
+        name: "Star",
+        folderFiles: ["Star.tsx", "useStar.test.ts"],
+        testsFiles: [],
+      }),
+    ).toHaveLength(1);
     expect(
       designSystemTestBreaks({
         name: "Star",
@@ -1187,7 +1190,7 @@ describe("Storybook and VR source rules, on the real tree", () => {
     ).toEqual([]);
   });
 
-  it("every design-system component folder has a test in its folder or in tests/ (R183)", () => {
+  it("every design-system component has a test of its own name in its folder or in tests/ (R183)", () => {
     const folders = componentFolders(
       readdirSync(designSystemDir, { withFileTypes: true }),
     );

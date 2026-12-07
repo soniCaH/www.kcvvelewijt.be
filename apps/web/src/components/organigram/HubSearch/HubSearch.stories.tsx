@@ -273,12 +273,16 @@ export const ReSearching: Story = {
     );
     const listbox = await canvas.findByRole("listbox");
     await waitFor(() => expect(listbox).toHaveAttribute("aria-busy", "true"));
-    const stale = within(listbox)
-      .getByText("Wat moet ik doen bij een blessure?")
-      .closest("button") as HTMLElement;
-    const fresh = within(listbox)
-      .getByText("Inge De Wit")
-      .closest("button") as HTMLElement;
+    const stale = present(
+      within(listbox)
+        .getByText("Wat moet ik doen bij een blessure?")
+        .closest<HTMLElement>("button"),
+      "the stale row",
+    );
+    const fresh = present(
+      within(listbox).getByText("Inge De Wit").closest<HTMLElement>("button"),
+      "the fresh row",
+    );
     // 150 ms delay + 150 ms fade, then at rest at half opacity.
     await waitFor(() => expect(getComputedStyle(stale).opacity).toBe("0.5"), {
       timeout: 2000,
@@ -293,9 +297,12 @@ export const ReSearching: Story = {
       ).not.toBeNull(),
     );
     const float = present(
-      popup.querySelector(".kcvv-spinner-scarf--primary"),
-      "the scarf",
-    ).closest(".absolute") as HTMLElement;
+      present(
+        popup.querySelector(".kcvv-spinner-scarf--primary"),
+        "the scarf",
+      ).closest<HTMLElement>(".absolute"),
+      "the scarf's absolute wrapper",
+    );
     await expect(getComputedStyle(float).position).toBe("absolute");
     await expect(listbox.contains(float)).toBe(false);
   },
@@ -333,7 +340,7 @@ export const LateAnswerCard: Story = {
       {},
       { timeout: 5000 },
     );
-    const room = card.closest(".grid") as HTMLElement;
+    const room = present(card.closest<HTMLElement>(".grid"), "the card room");
     // The VR runner freezes every transition to 0s before `play`, so there is
     // no motion to measure there; `pnpm test:storybook` is where this runs.
     if (navigator.userAgent.includes("StorybookTestRunner")) return;

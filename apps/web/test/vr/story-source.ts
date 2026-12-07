@@ -22,6 +22,12 @@ export const stripComments = (code: string): string =>
     token.startsWith("/") ? "" : token,
   );
 
+/** `code` with every comment turned to spaces and the newlines kept: an offset or a line is the raw file's. */
+export const blankComments = (code: string): string =>
+  code.replace(COMMENT_OR_STRING, (token) =>
+    token.startsWith("/") ? token.replace(/[^\n]/gu, " ") : token,
+  );
+
 const STRING_LITERAL =
   /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`/g;
 

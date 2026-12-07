@@ -1,5 +1,6 @@
 import type { Sponsor } from "../Sponsors";
 import { fixtureImage } from "@test-fixtures/images";
+import { present } from "@test-storybook/present";
 
 const tile = (i: number) => fixtureImage("sponsor-logo", i);
 
@@ -105,13 +106,16 @@ export const mockSponsorsMixed: Sponsor[] = [
   ...mockSponsorsTier,
 ];
 
+const sponsorAt = (list: Sponsor[], index: number): Sponsor =>
+  present(list[index], `mock sponsor ${index}`);
+
 export const mockSponsorsMissingLogos: Sponsor[] = [
-  mockHoofdsponsors[0]!,
-  { ...mockHoofdsponsors[1]!, logo: "" },
-  mockHoofdsponsors[2]!,
-  mockSponsorsTier[0]!,
-  { ...mockSponsorsTier[1]!, logo: "" },
-  mockSponsorsTier[2]!,
-  mockSponsorsTier[3]!,
-  { ...mockSponsorsTier[4]!, logo: "" },
+  sponsorAt(mockHoofdsponsors, 0),
+  { ...sponsorAt(mockHoofdsponsors, 1), logo: "" },
+  sponsorAt(mockHoofdsponsors, 2),
+  sponsorAt(mockSponsorsTier, 0),
+  { ...sponsorAt(mockSponsorsTier, 1), logo: "" },
+  sponsorAt(mockSponsorsTier, 2),
+  sponsorAt(mockSponsorsTier, 3),
+  { ...sponsorAt(mockSponsorsTier, 4), logo: "" },
 ];

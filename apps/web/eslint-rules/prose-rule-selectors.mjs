@@ -370,11 +370,12 @@ export const NO_JEUGD_SPONSOR_IMPORT = [
   ),
 ];
 
-// R05: a story's type is `StoryObj<typeof meta>`. A `typeof <Component>` argument is the break; a
-// named args type (`StoryObj<AvatarStoryArgs>`) is not a `typeof` and stays free.
+// R05: a story's type is `StoryObj<typeof meta>`. A `typeof <Component>` anywhere inside the argument
+// (`StoryObj<typeof X & Extra>` too) is the break; a named args type (`StoryObj<AvatarStoryArgs>`) is
+// not a `typeof` and stays free.
 export const STORY_OBJ_TYPEOF_META = [
   rule(
-    'TSTypeReference[typeName.name="StoryObj"] > TSTypeParameterInstantiation > TSTypeQuery:not([exprName.name="meta"])',
+    'TSTypeReference[typeName.name="StoryObj"] TSTypeQuery:not([exprName.name="meta"])',
     "A story's type is `StoryObj<typeof meta>`, not `StoryObj<typeof Component>` (apps/web/CLAUDE.md → Story authoring rules). Rule: #4007.",
   ),
 ];

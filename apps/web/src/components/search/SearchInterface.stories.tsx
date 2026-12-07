@@ -424,9 +424,11 @@ export const ReSearching: Story = {
       { timeout: 5000 },
     );
     // The dimmed, busy wrapper around the list; the scarf floats beside it.
-    const region = present(count.closest("div.space-y-6"), "the result list")
-      .parentElement as HTMLElement;
-    const host = region.parentElement as HTMLElement;
+    const region = present(
+      present(count.closest("div.space-y-6"), "the result list").parentElement,
+      "the busy region",
+    );
+    const host = present(region.parentElement, "the region's host");
 
     await userEvent.type(canvas.getByRole("textbox"), " Mechelen{enter}");
 
@@ -488,7 +490,10 @@ export const LateAnswerCard: Story = {
       {},
       { timeout: 5000 },
     );
-    const room = card.closest("[class*='grid-rows-']") as HTMLElement;
+    const room = present(
+      card.closest<HTMLElement>("[class*='grid-rows-']"),
+      "the card room",
+    );
 
     // The page's 32px gap is spent inside the room, so it grows with it
     // instead of snapping in at the first frame.
