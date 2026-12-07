@@ -114,7 +114,7 @@ export const Default: Story = {
 
 /** One group only — the page holds whatever the repositories returned. */
 export const SingleGroup: Story = {
-  args: { groups: [GROUPS[0]!] },
+  args: { groups: GROUPS.slice(0, 1) },
 };
 
 /** Empty repositories, empty page: nothing is authored, so nothing renders. */

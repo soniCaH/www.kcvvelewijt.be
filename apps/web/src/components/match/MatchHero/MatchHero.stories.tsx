@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { MatchHero } from "./MatchHero";
 import { fixtureImage } from "@test-fixtures/images";
+import { present } from "@test-storybook/present";
 
 const meta = {
   title: "Features/Matches/MatchHero",
@@ -321,20 +322,30 @@ const assertStackedHero = ({ crests, names, labels, score }: HeroGeometry) => {
   // first line under each crest — chip or name — starts level, not the names.
   for (const label of labels) {
     const r = label.getBoundingClientRect();
-    const slot = label.parentElement!;
-    const name = slot.querySelector<HTMLElement>('[data-team-part="name"]')!;
-    const crest = slot.querySelector<HTMLElement>('[data-team-part="crest"]')!;
+    const slot = present(label.parentElement, "the label's slot");
+    const name = present(
+      slot.querySelector<HTMLElement>('[data-team-part="name"]'),
+      "the team name",
+    );
+    const crest = present(
+      slot.querySelector<HTMLElement>('[data-team-part="crest"]'),
+      "the team crest",
+    );
     expect(r.top).toBeGreaterThanOrEqual(crest.getBoundingClientRect().bottom);
     expect(name.getBoundingClientRect().top).toBeGreaterThanOrEqual(r.bottom);
   }
   const firstUnderCrest = names.map((name) => {
-    const label = name.parentElement!.querySelector<HTMLElement>(
-      '[data-team-part="label"]',
-    );
+    const label = present(
+      name.parentElement,
+      "the name's slot",
+    ).querySelector<HTMLElement>('[data-team-part="label"]');
     return (label ?? name).getBoundingClientRect().top;
   });
+  const [firstTop, secondTop] = firstUnderCrest;
   expect(
-    Math.abs(firstUnderCrest[0]! - firstUnderCrest[1]!),
+    Math.abs(
+      present(firstTop, "the home line") - present(secondTop, "the away line"),
+    ),
   ).toBeLessThanOrEqual(1);
   expect(
     Math.abs(mid(score.getBoundingClientRect()) - mid(c0)),

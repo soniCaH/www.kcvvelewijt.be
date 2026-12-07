@@ -10,6 +10,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { SearchInterface } from "./SearchInterface";
 import type { LexicalSearchResponse } from "@/types/search";
 import { fixtureImage } from "@test-fixtures/images";
+import { present } from "@test-storybook/present";
 import { forceSearchFocusRing } from "./search-form-vr-focus";
 
 const meta = {
@@ -423,7 +424,8 @@ export const ReSearching: Story = {
       { timeout: 5000 },
     );
     // The dimmed, busy wrapper around the list; the scarf floats beside it.
-    const region = count.closest("div.space-y-6")!.parentElement as HTMLElement;
+    const region = present(count.closest("div.space-y-6"), "the result list")
+      .parentElement as HTMLElement;
     const host = region.parentElement as HTMLElement;
 
     await userEvent.type(canvas.getByRole("textbox"), " Mechelen{enter}");
@@ -440,9 +442,10 @@ export const ReSearching: Story = {
     const scarf = await within(host).findByRole("status");
     await expect(region.contains(scarf)).toBe(false);
     await expect(getComputedStyle(host).opacity).toBe("1");
-    await expect(getComputedStyle(scarf.parentElement!).position).toBe(
-      "absolute",
-    );
+    await expect(
+      getComputedStyle(present(scarf.parentElement, "the scarf's wrapper"))
+        .position,
+    ).toBe("absolute");
   },
 };
 

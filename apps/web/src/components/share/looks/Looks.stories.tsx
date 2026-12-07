@@ -9,6 +9,7 @@ import {
 } from "./share-content";
 import type { ShareItem } from "./share-content";
 import { STORY_MATCHBAL, withMatchbal } from "../shared/share-sponsor.fixtures";
+import { present } from "@test-storybook/present";
 
 // Fits the whole 1080-wide canvas inside the narrowest VR viewport (375 px),
 // so a baseline shows the story, not its top-left corner.
@@ -16,7 +17,10 @@ const SCALE = 0.33;
 
 /** A news or event story in one of the four new looks (#3540). */
 const LookStory = ({ look, ...props }: LookProps & { look: LookId }) => {
-  const Look = LOOKS.find((l) => l.id === look)!.Component;
+  const Look = present(
+    LOOKS.find((l) => l.id === look),
+    `the ${look} look`,
+  ).Component;
   return (
     <div
       style={{

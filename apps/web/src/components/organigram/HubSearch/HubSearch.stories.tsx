@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { within, userEvent, waitFor, expect } from "storybook/test";
 import { useEffect, type ReactNode } from "react";
 import { expectTapTarget } from "@test-storybook/tapTarget";
+import { present } from "@test-storybook/present";
 import { HubSearch } from "./HubSearch";
 import {
   HUB_SEARCH_MEMBERS,
@@ -192,9 +193,10 @@ export const NavPopupOpensBelowTheBox: Story = {
   play: async (context) => {
     await typePlay("in")(context);
     const canvas = within(context.canvasElement);
-    const box = canvas.getByLabelText(
-      "Zoek een persoon of hulpvraag",
-    ).parentElement!;
+    const box = present(
+      canvas.getByLabelText("Zoek een persoon of hulpvraag").parentElement,
+      "the search box",
+    );
     const popup = canvas.getByTestId("hub-search-popup");
     await expect(popup.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       box.getBoundingClientRect().bottom,
@@ -290,9 +292,10 @@ export const ReSearching: Story = {
         popup.querySelector(".kcvv-spinner-scarf--primary"),
       ).not.toBeNull(),
     );
-    const float = popup
-      .querySelector(".kcvv-spinner-scarf--primary")!
-      .closest(".absolute") as HTMLElement;
+    const float = present(
+      popup.querySelector(".kcvv-spinner-scarf--primary"),
+      "the scarf",
+    ).closest(".absolute") as HTMLElement;
     await expect(getComputedStyle(float).position).toBe("absolute");
     await expect(listbox.contains(float)).toBe(false);
   },

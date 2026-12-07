@@ -280,6 +280,9 @@ const kcvvPlugin = {
     "story-title-group": builtinRules.get("no-restricted-syntax"),
     "no-story-a11y-override": builtinRules.get("no-restricted-syntax"),
     "no-story-vitest-browser": builtinRules.get("no-restricted-imports"),
+    "story-obj-typeof-meta": builtinRules.get("no-restricted-syntax"),
+    "no-story-unknown-cast": builtinRules.get("no-restricted-syntax"),
+    "no-remote-placeholder-image": builtinRules.get("no-restricted-syntax"),
     "no-unstable-cache": builtinRules.get("no-restricted-imports"),
     "link-new-tab-rel": builtinRules.get("no-restricted-syntax"),
     "no-parse-int": builtinRules.get("no-restricted-syntax"),
@@ -808,6 +811,10 @@ const eslintConfig = [
       "kcvv/no-story-argtypes-action": ["error", ...prose.NO_ARGTYPES_ACTION],
       "kcvv/story-title-group": ["error", ...prose.STORY_TITLE_GROUP],
       "kcvv/no-story-a11y-override": ["error", ...prose.NO_STORY_A11Y_OVERRIDE],
+      // R02, R05, R07 (#4007): the story type, no non-null assertion, no `as unknown as`.
+      "@typescript-eslint/no-non-null-assertion": "error",
+      "kcvv/story-obj-typeof-meta": ["error", ...prose.STORY_OBJ_TYPEOF_META],
+      "kcvv/no-story-unknown-cast": ["error", ...prose.NO_STORY_UNKNOWN_CAST],
       // R134: a story sets the viewport with `globals.viewport`, never by hand.
       "kcvv/no-story-vitest-browser": [
         "error",
@@ -820,6 +827,21 @@ const eslintConfig = [
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    // R104 (#4007): story and mock imagery is local. No allow list.
+    files: [
+      "**/*.stories.{ts,tsx}",
+      "**/*.{mocks,fixture,fixtures}.{ts,tsx}",
+      "**/*-mocks.{ts,tsx}",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-remote-placeholder-image": [
+        "error",
+        ...prose.NO_REMOTE_PLACEHOLDER_IMAGE,
       ],
     },
   },
