@@ -1,20 +1,24 @@
 // Run with `pnpm test:doc-paths` (node:test, no dependencies).
 //
 // The document and config rules of #4009, held by a script: R52 (turbo.json), R61 (the glossary), R158
-// and R159 (the GA4 guide), R169 (the Node floor). The checks are pure functions in `doc-rules.mjs`;
+// (the GA4 guide), R159 (a `file:line` reference in a checked document) and R169 (the Node floor). The checks are pure functions in `doc-rules.mjs`;
 // each is proven on a bad and a good sample, then run over the real tree, and the scan has to read
-// files, or it proves nothing. Dated and locked documents are not scanned (`isScanned`).
+// files, or it proves nothing. Dated and locked documents are not read (`check-doc-paths` skips them; R159 names three more).
 //
 // Gaps, one line each: R158 reads a name in backticks, so a name written without them is not read, and
-// "exists in the code" means a string literal in a non-test source file of `apps/web/src`; R159 reads
-// table rows only, and a row cites one name for all of its references.
+// "exists in the code" means a string literal in a non-test source file of `apps/web/src`; R159
+// takes every backticked name on the line of the reference as the claim, and one of them must be on the cited line.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { params } from "./analytics-taxonomy.mjs";
-import { listTracked } from "./check-doc-paths.mjs";
+import {
+  ga4OwnNames,
+  legacyDataLayerVariables,
+  params,
+} from "./analytics-taxonomy.mjs";
+import { isChecked, listTracked } from "./check-doc-paths.mjs";
 import {
   glossaryBreaks,
   glossaryEntries,
@@ -24,7 +28,7 @@ import {
   nodeFloorBreaks,
   turboTaskBreaks,
 } from "./doc-rules.mjs";
-import { isScanned, withoutJsComments, workspaceDirs } from "./repo-rules.mjs";
+import { withoutJsComments, workspaceDirs } from "./repo-rules.mjs";
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -34,6 +38,13 @@ const read = (relPath) => readFileSync(path.join(repoRoot, relPath), "utf8");
 const tracked = listTracked(repoRoot);
 const jsonc = (relPath) =>
   JSON.parse(withoutJsComments(read(relPath)).replace(/,(\s*[}\]])/gu, "$1"));
+
+// A script that is a task in one workspace and is never run through Turbo, with the reason. The keys are
+// the file `scripts/turbo-task-allow-list.json`, which the ratchet holds: a new one is red there.
+const NEVER_THROUGH_TURBO = {
+  deploy:
+    "never run through Turbo: CI runs `pnpm --filter … run deploy` for one workspace, and an unfiltered `turbo run deploy` would ship the production worker",
+};
 
 describe("R52 turbo.json has a task for every workspace script", () => {
   const web = {
@@ -70,6 +81,19 @@ describe("R52 turbo.json has a task for every workspace script", () => {
     );
   });
 
+  it("lets a script on the allow list be a task in one workspace only", () => {
+    const workspaces = [
+      { name: "@kcvv/api", scripts: { deploy: "wrangler deploy" } },
+      { name: "@kcvv/studio", scripts: { deploy: "sanity deploy" } },
+    ];
+    const rootTasks = { "@kcvv/studio#deploy": {} };
+    assert.equal(turboTaskBreaks({ workspaces, rootTasks }).length, 1);
+    assert.deepEqual(
+      turboTaskBreaks({ workspaces, rootTasks, allowed: ["deploy"] }),
+      [],
+    );
+  });
+
   it("reads a workspace's own turbo.json, and accepts a source-only build with empty outputs", () => {
     assert.deepEqual(
       turboTaskBreaks({
@@ -95,6 +119,13 @@ describe("R52 turbo.json has a task for every workspace script", () => {
     );
   });
 
+  it("the allow list of scripts never run through Turbo is the file the ratchet holds", () => {
+    const listed = Object.values(
+      JSON.parse(read("scripts/turbo-task-allow-list.json")),
+    ).flat();
+    assert.deepEqual(listed.sort(), Object.keys(NEVER_THROUGH_TURBO).sort());
+  });
+
   it("every workspace script that is a task somewhere has a task, and a source-only build has no outputs", () => {
     const dirs = workspaceDirs(read("pnpm-workspace.yaml"), tracked);
     const workspaces = dirs.map((dir) => ({
@@ -116,6 +147,7 @@ describe("R52 turbo.json has a task for every workspace script", () => {
         workspaces,
         rootTasks: jsonc("turbo.json").tasks,
         ownTasks,
+        allowed: Object.keys(NEVER_THROUGH_TURBO),
       }),
       [],
     );
@@ -202,6 +234,7 @@ describe("R158 every event and parameter the GA4 guide names exists", () => {
     { parameterName: "member_id", displayName: "Member ID hashed" },
   ];
   const literals = new Set(["organigram_view_changed"]);
+  const outside = [...ga4OwnNames, ...legacyDataLayerVariables];
 
   it("reports a name the code and the taxonomy lack, and a dimension label that is not the taxonomy's", () => {
     const guide = [
@@ -211,10 +244,13 @@ describe("R158 every event and parameter the GA4 guide names exists", () => {
       "| Member ID hashed | `member_id` | `homepage_match_widget_clicked` |",
       "",
     ].join("\n");
-    assert.deepEqual(guideBreaks({ guide, params: taxonomy, literals }), [
-      'guide labels `view` "Organigram view", the taxonomy says "View"',
-      "guide names `homepage_match_widget_clicked`, which neither the code nor the taxonomy has",
-    ]);
+    assert.deepEqual(
+      guideBreaks({ guide, params: taxonomy, literals, outside }),
+      [
+        'guide labels `view` "Organigram view", the taxonomy says "View"',
+        "guide names `homepage_match_widget_clicked`, which neither the code nor the taxonomy has",
+      ],
+    );
   });
 
   it("accepts a name the code or the taxonomy holds, a GA4 built-in and a legacy variable, and skips a code fence", () => {
@@ -225,7 +261,10 @@ describe("R158 every event and parameter the GA4 guide names exists", () => {
       "```",
       "",
     ].join("\n");
-    assert.deepEqual(guideBreaks({ guide, params: taxonomy, literals }), []);
+    assert.deepEqual(
+      guideBreaks({ guide, params: taxonomy, literals, outside }),
+      [],
+    );
   });
 
   it("the guide names only events and parameters that exist, with the taxonomy's labels", () => {
@@ -250,13 +289,23 @@ describe("R158 every event and parameter the GA4 guide names exists", () => {
         guide: read("docs/analytics-ga4-setup.md"),
         params,
         literals: literalsInCode,
+        outside: [...ga4OwnNames, ...legacyDataLayerVariables],
       }),
       [],
     );
   });
 });
 
-describe("R159 a file:line reference points at the line that holds what its row names", () => {
+// Not read: the ledger cites the line a rule came from, in a row that names no line of code, and two design maps
+// cite the code as it was on the day they were written, like the five records `check-doc-paths` skips (a
+// record is not edited, so its lines would be pointed at code that has moved).
+const LINE_REFS_NOT_READ = [
+  "docs/agents/prose-rules-ledger.md",
+  "docs/design/nieuws-detail-wayfinder-map.md",
+  "docs/design/typeset-wayfinder-map.md",
+];
+
+describe("R159 a file:line reference points at the line that holds what it names", () => {
   const files = {
     "apps/web/src/A.tsx": ["const a = 1;", 'trackEvent("a_click");', ""],
   };
@@ -268,37 +317,39 @@ describe("R159 a file:line reference points at the line that holds what its row 
       linesOf: (file) => files[file],
     });
 
-  it("reports a line that does not hold the name, a range that misses it and a file that is not tracked", () => {
+  it("reports a line that does not hold the name, a range that misses it, a line past the end and a file that is not tracked", () => {
     assert.deepEqual(check("| `a_click` | `A.tsx:1` |"), [
-      "docs/g.md:1: A.tsx:1 does not hold a_click",
+      "docs/g.md: `A.tsx:1` does not hold a_click",
     ]);
-    assert.deepEqual(check("| `a_click` | `apps/web/src/A.tsx:3-3` |"), [
-      "docs/g.md:1: apps/web/src/A.tsx:3 does not hold a_click",
-    ]);
-    assert.deepEqual(check("| `a_click` | `B.tsx:2` |"), [
-      "docs/g.md:1: B.tsx:2 names a file that is not tracked",
-    ]);
-  });
-
-  it("accepts the line that holds the name, a range that covers it, and a row or line it does not read", () => {
-    assert.deepEqual(check("| `a_click` | `A.tsx:2` |"), []);
-    assert.deepEqual(check("| `a_click` | `apps/web/src/A.tsx:1-2` |"), []);
-    // A row with no event name, and a sentence outside a table, are not claims this rule reads.
-    assert.deepEqual(check("| the size | `A.tsx:1` |"), []);
-    assert.deepEqual(check("`a_click` is sent at `A.tsx:1`"), []);
-  });
-
-  it("every table row of a scanned document that cites file:line cites the line of its event", () => {
-    const docs = tracked
-      .filter((file) => file.endsWith(".md") && isScanned(file))
-      // The ledger cites a rule's source line; a dated critique cites the code of its day.
-      .filter((file) => file !== "docs/agents/prose-rules-ledger.md")
-      .filter((file) => !file.startsWith("apps/web/.impeccable/"))
-      .map((file) => ({ file, text: read(file) }));
-    const cited = docs.filter(({ text }) =>
-      /^\|.*`[a-z0-9_]+_[a-z0-9_]+`.*\.tsx?:\d+/mu.test(text),
+    assert.deepEqual(
+      check("The click `a_click` is at `apps/web/src/A.tsx:3-3`."),
+      ["docs/g.md: `apps/web/src/A.tsx:3-3` does not hold a_click"],
     );
-    assert.ok(cited.length >= 1, "no document cites a line against an event");
+    assert.deepEqual(check("See `A.tsx:9`."), [
+      "docs/g.md: `A.tsx:9` is past the end of the file (3 lines)",
+    ]);
+    assert.deepEqual(check("See `B.tsx:2`."), [
+      "docs/g.md: `B.tsx:2` names a file that is not tracked",
+    ]);
+  });
+
+  it("accepts the line that holds the name, a range that covers it, a line that names nothing and a fenced block", () => {
+    assert.deepEqual(check("| `a_click` | `A.tsx:2` |"), []);
+    assert.deepEqual(
+      check("`a_click` is sent at `apps/web/src/A.tsx:1-2`"),
+      [],
+    );
+    assert.deepEqual(check("It is at `A.tsx:1`."), []);
+    assert.deepEqual(check("```text\n`a_click` at `A.tsx:1`\n```"), []);
+  });
+
+  it("every backticked file:line reference of a checked document points at a line that holds what its sentence names", () => {
+    const docs = tracked
+      .filter(isChecked)
+      .filter((file) => !LINE_REFS_NOT_READ.includes(file))
+      .map((file) => ({ file, text: read(file) }));
+    const refs = docs.filter(({ text }) => /`[^`\n]+\.[a-z]+:\d+/u.test(text));
+    assert.ok(refs.length >= 2, "no document cites a line");
     const cache = new Map();
     const linesOf = (file) => {
       if (!cache.has(file)) cache.set(file, read(file).split("\n"));

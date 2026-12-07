@@ -5,8 +5,10 @@
 //   R52  turbo.json has a task for every workspace script, and a source-only one has `outputs: []`
 //   R61  a glossary term has its section in the domain reference, or links to a parent section
 //   R158 every event and parameter the GA4 guide names exists, and its dimension label is the taxonomy's
-//   R159 a `file:line` reference in a table row points at the line that holds what the row names
+//   R159 a backticked `file:line` reference points at a line that exists and holds what its line of the doc names
 //   R169 the Node floor in the README equals `engines.node` and `.nvmrc`
+
+import { stripFences } from "./check-doc-paths.mjs";
 
 // --- R52 -----------------------------------------------------------------------------------------------
 
@@ -18,7 +20,12 @@ const SOURCE_ONLY_BUILD = /^(?:pnpm (?:run )?type-check|tsgo --noEmit)(?: |$)/u;
 // own `turbo.json` adds (`{ name, tasks }`). A script whose name is a task anywhere is a task in every
 // workspace that has it: Turbo runs a task only in a package that defines it, so a missing entry
 // skips that package without a word.
-export const turboTaskBreaks = ({ workspaces, rootTasks, ownTasks = [] }) => {
+export const turboTaskBreaks = ({
+  workspaces,
+  rootTasks,
+  ownTasks = [],
+  allowed = [],
+}) => {
   const qualified = new Map(Object.entries(rootTasks));
   for (const { name, tasks } of ownTasks) {
     for (const [task, definition] of Object.entries(tasks)) {
@@ -28,8 +35,11 @@ export const turboTaskBreaks = ({ workspaces, rootTasks, ownTasks = [] }) => {
   const generic = new Set(
     [...qualified.keys()].filter((key) => !key.includes("#")),
   );
+  // `allowed`: scripts that are never run through Turbo, so a task for one of them is not a task name.
   const taskNames = new Set(
-    [...qualified.keys()].map((key) => key.split("#").at(-1)),
+    [...qualified.keys()]
+      .map((key) => key.split("#").at(-1))
+      .filter((name) => !allowed.includes(name)),
   );
   const hasScript = (pkg, script) =>
     workspaces.some(({ name, scripts }) => name === pkg && script in scripts);
@@ -78,14 +88,13 @@ export const headingSlug = (heading) =>
     .replace(/\s/gu, "-");
 
 // Outside a code fence, a `##`..`####` line is a heading.
-export const headings = (markdown) => {
-  let fenced = false;
-  return markdown.split("\n").flatMap((line) => {
-    if (/^\s*(?:```|~~~)/u.test(line)) fenced = !fenced;
-    const match = fenced ? null : /^#{2,4} (.+)$/u.exec(line);
-    return match ? [match[1].trim()] : [];
-  });
-};
+export const headings = (markdown) =>
+  stripFences(markdown)
+    .split("\n")
+    .flatMap((line) => {
+      const match = /^#{2,4} (.+)$/u.exec(line);
+      return match ? [match[1].trim()] : [];
+    });
 
 export const glossaryEntries = (glossary) =>
   glossary
@@ -136,28 +145,14 @@ export const nodeFloorBreaks = ({ readme, engines, nvmrc }) => {
 
 // --- R158 ----------------------------------------------------------------------------------------------
 
-// Named in the guide and in neither the code nor the taxonomy, on purpose: what GA4 measures by itself
-// (Enhanced Measurement) and the legacy GTM Data Layer Variables the guide says are not GA4 dimensions.
-export const GA4_OWN = [
-  "page_location",
-  "session_id",
-  "page_view",
-  "file_download",
-  "file_name",
-  "file_extension",
-  "link_url",
-  "search_term",
-];
-export const LEGACY_DLVS = ["target_id", "match_status", "source_entity_type"];
-
 const SNAKE_NAME = /`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`/gu;
 
 // A `| Label | `param` | ... |` row of the dimensions table, and every snake_case name in backticks
 // outside a code fence. `literals` is every snake_case string literal in the app's non-test source.
-export const guideBreaks = ({ guide, params, literals }) => {
+export const guideBreaks = ({ guide, params, literals, outside }) => {
   const byName = new Map(params.map((param) => [param.parameterName, param]));
-  const prose = guide.replace(/^\s*(```|~~~)[\s\S]*?^\s*\1/gmu, "");
-  const known = new Set([...GA4_OWN, ...LEGACY_DLVS]);
+  const prose = stripFences(guide);
+  const known = new Set(outside);
   const unknown = [
     ...new Set(Array.from(prose.matchAll(SNAKE_NAME), (m) => m[1])),
   ]
@@ -182,30 +177,42 @@ export const guideBreaks = ({ guide, params, literals }) => {
 
 // --- R159 ----------------------------------------------------------------------------------------------
 
+const BACKTICKED = /`([^`\n]+)`/gu;
 const LINE_REF =
-  /`?((?:[\w.()[\]@-]+\/)*[\w.[\]-]+\.(?:tsx?|mjs|cjs|css|sh)):(\d+)(?:-(\d+))?`?/gu;
+  /^((?:[\w.()[\]@-]+\/)*[\w.[\]-]+\.[a-z]+):(\d+)(?:-(\d+))?(?:,\d+)*$/u;
+const NAME = /^[A-Za-z_][\w.]{2,}$/u;
 
-// A table row that names an event or parameter (snake_case, in backticks) and cites `file:line`: the
-// cited line holds one of the names. `tracked` lists the tracked paths and `linesOf` reads one; a
-// reference is a path that ends a tracked path, so `Foo.tsx:12` and `apps/web/src/Foo.tsx:12` resolve.
+// A backticked `file:line` (or `file:from-to`) in a document: the file is tracked, the line is in it, and
+// when the same line of the document backticks a name (an identifier, an event), the cited line holds one
+// of them. `tracked` lists the tracked paths and `linesOf` reads one; a reference is a path that ends a
+// tracked path, so `Foo.tsx:12` and `apps/web/src/Foo.tsx:12` both resolve. Fenced blocks are skipped.
 export const lineRefBreaks = ({ file, text, tracked, linesOf }) =>
-  text.split("\n").flatMap((line, index) => {
-    if (!line.startsWith("|")) return [];
-    const names = Array.from(line.matchAll(SNAKE_NAME), (m) => m[1]);
-    if (names.length === 0) return [];
-    return Array.from(line.matchAll(LINE_REF), (ref) => {
-      const where = `${file}:${index + 1}: ${ref[1]}:${ref[2]}`;
-      const target = tracked.find(
-        (path) => path === ref[1] || path.endsWith(`/${ref[1]}`),
-      );
-      if (target === undefined)
-        return `${where} names a file that is not tracked`;
-      const lines = linesOf(target);
-      const from = Number(ref[2]);
-      const to = Number(ref[3] ?? ref[2]);
-      const held = lines
-        .slice(from - 1, to)
-        .some((cited) => names.some((name) => cited.includes(name)));
-      return held ? null : `${where} does not hold ${names.join(", ")}`;
-    }).filter(Boolean);
-  });
+  stripFences(text)
+    .split("\n")
+    .flatMap((line) => {
+      const tokens = Array.from(line.matchAll(BACKTICKED), (m) => m[1]);
+      const names = tokens.filter((t) => !LINE_REF.test(t) && NAME.test(t));
+      return tokens.flatMap((token) => {
+        const ref = LINE_REF.exec(token);
+        if (!ref) return [];
+        const where = `${file}: \`${token}\``;
+        const target = tracked.find(
+          (path) => path === ref[1] || path.endsWith(`/${ref[1]}`),
+        );
+        if (target === undefined)
+          return [`${where} names a file that is not tracked`];
+        const lines = linesOf(target);
+        const from = Number(ref[2]);
+        const to = Number(ref[3] ?? ref[2]);
+        if (to > lines.length)
+          return [
+            `${where} is past the end of the file (${lines.length} lines)`,
+          ];
+        const held =
+          names.length === 0 ||
+          lines
+            .slice(from - 1, to)
+            .some((cited) => names.some((name) => cited.includes(name)));
+        return held ? [] : [`${where} does not hold ${names.join(", ")}`];
+      });
+    });

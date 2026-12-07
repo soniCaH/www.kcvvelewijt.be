@@ -594,6 +594,26 @@ describe("R151 a pull request that touches the fixture pool lists every chosen i
     );
   });
 
+  it("reads each value as a whole token, not as a part of a longer word", () => {
+    // `ab` is in "about", `player-portrait` in "player-portrait-extra", `player-psd-123` in "player-psd-1234".
+    assert.equal(
+      fixtureBodyBreaks(
+        changed,
+        manifest,
+        "about player-portrait-extra player-psd-1234",
+      ).length,
+      1,
+    );
+    assert.deepEqual(
+      fixtureBodyBreaks(
+        changed,
+        manifest,
+        "`player-portrait`, `ab`, `player-psd-123`.",
+      ),
+      [],
+    );
+  });
+
   it("passes a body that lists the three values, and a change that needs no entry", () => {
     assert.deepEqual(
       fixtureBodyBreaks(

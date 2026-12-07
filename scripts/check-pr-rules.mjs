@@ -208,6 +208,10 @@ export const POOL_MANIFEST = `${POOL_DIR}manifest.json`;
 
 // The club owner signs off the pictures before merge, so each image the pull request adds or changes is
 // in the body with its shape, its slug and its source `_id`. `manifest` is the head's manifest.
+// A value stands alone in the body: `ab` is not found in `about`, nor `shape` in `shape-x`.
+const hasValue = (text, value) =>
+  new RegExp(`(?<![\\w-])${escapeRegExp(value)}(?![\\w-])`, "u").test(text);
+
 export const fixtureBodyBreaks = (changedFiles, manifest, body) => {
   const seen = stripHtmlComments(body);
   return changedFiles
@@ -223,7 +227,7 @@ export const fixtureBodyBreaks = (changedFiles, manifest, body) => {
         ["shape", entry.shape],
         ["slug", entry.slug],
         ["source _id", entry.sourceId],
-      ].filter(([, value]) => !seen.includes(value));
+      ].filter(([, value]) => !hasValue(seen, value));
       return missing.length === 0
         ? []
         : [
