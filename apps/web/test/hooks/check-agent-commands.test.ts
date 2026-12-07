@@ -1,0 +1,287 @@
+/**
+ * `.claude/hooks/check-agent-commands.sh`: the `PreToolUse` hook that refuses the shell commands nine
+ * prose rules forbid an agent (#4009: R65, R71, R72, R178, R196, R197, R204, R205, R206). Each rule has
+ * a `describe` named after it, which the prose-rules ledger points at: the hook refuses a sample of the
+ * bad command and lets the safe commands an agent runs every day through.
+ *
+ * Like `check-branch.test.ts`, the script lives outside every workspace; this file is its only home
+ * and rides the `apps/web` vitest config. A refusal is exit 2 with the rule id on stderr.
+ */
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterAll, describe, expect, it } from "vitest";
+
+const repoRoot = spawnSync("git", ["rev-parse", "--show-toplevel"], {
+  encoding: "utf8",
+}).stdout.trim();
+const HOOK = join(repoRoot, ".claude", "hooks", "check-agent-commands.sh");
+
+// Written at module load, not in `beforeAll`: `it.each` builds its table at collect time.
+const dir = mkdtempSync(join(tmpdir(), "kcvv-agent-commands-"));
+const goodMessage = join(dir, "good.txt");
+const badMessage = join(dir, "bad.txt");
+writeFileSync(goodMessage, "feat(x): y\n\nIssue #12 says so.\nCloses #12\n");
+writeFileSync(badMessage, "feat(x): y\n\n#12 is the issue\n");
+
+afterAll(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+/** Pipe a Bash `PreToolUse` payload into the hook. */
+const run = (command: string, cwd?: string) => {
+  const result = spawnSync("bash", [HOOK], {
+    input: JSON.stringify({ tool_input: { command }, cwd }),
+    encoding: "utf8",
+  });
+  return { status: result.status, stderr: result.stderr };
+};
+
+/** Every command in `refused` is exit 2 naming `rule`; every command in `allowed` is exit 0 and silent. */
+const holds = (rule: string, refused: string[], allowed: string[]) => {
+  it.each(refused)(`refuses: %s`, (command) => {
+    const { status, stderr } = run(command);
+    expect(stderr).toContain(`BLOCKED (${rule})`);
+    expect(status).toBe(2);
+  });
+  it.each(allowed)(`lets through: %s`, (command) => {
+    const { status, stderr } = run(command);
+    expect(stderr).toBe("");
+    expect(status).toBe(0);
+  });
+};
+
+describe("R65 gh issue list and gh pr list always carry --limit", () => {
+  holds(
+    "R65",
+    [
+      "gh issue list",
+      "gh pr list --state open",
+      "gh issue list --label bug | head",
+      "gh issue ls --state all",
+      'bash -c "gh pr list"',
+      "cd /x && gh issue list --json number",
+    ],
+    [
+      "gh issue list --limit 5",
+      "gh pr list -L 20 --state open",
+      "gh issue list --limit=100 --json number",
+      "gh issue view 4009 --comments",
+      "gh pr create --draft --title x",
+      'echo "gh issue list"',
+      "git log --oneline",
+    ],
+  );
+});
+
+describe("R71 stage by path, never git add -A or git add .", () => {
+  holds(
+    "R71",
+    [
+      "git add -A",
+      "git add .",
+      "git add --all",
+      "git add -Av",
+      "git add -- .",
+      "git -C /x add -A",
+      "git add apps/web/src/a.ts && git add .",
+      "bash -c 'git add -A'",
+    ],
+    [
+      "git add path/to/file",
+      "git add apps/web/src/a.ts docs/b.md",
+      "git add ./path/to/file",
+      "git add -u apps/web",
+      "git add -p apps/web/src/a.ts",
+      "git status --short",
+      'git commit -m "feat(x): never git add -A"',
+    ],
+  );
+});
+
+describe("R72 an agent never sets ALLOW_MAIN_COMMIT=1 or VR_FULL_RUN=1", () => {
+  holds(
+    "R72",
+    [
+      "ALLOW_MAIN_COMMIT=1 git commit -m x",
+      "VR_FULL_RUN=1 pnpm --filter @kcvv/web run vr:update",
+      "export ALLOW_MAIN_COMMIT=1 && git commit -m x",
+      "env VR_FULL_RUN=1 pnpm run vr:update",
+      'ALLOW_MAIN_COMMIT="1" git commit -m x',
+      "cd /x && ALLOW_MAIN_COMMIT=1 git commit -m x",
+      "bash -c 'VR_FULL_RUN=1 pnpm run vr:update'",
+    ],
+    [
+      "git commit -m x",
+      "VR_FULL_RUN=0 pnpm run vr:update",
+      "echo ALLOW_MAIN_COMMIT=1",
+      "grep -rn ALLOW_MAIN_COMMIT docs",
+      'git commit -m "docs: ALLOW_MAIN_COMMIT=1 is a human escape hatch"',
+      "NODE_ENV=test pnpm test",
+    ],
+  );
+});
+
+describe("R178 a commit message line never starts with #", () => {
+  holds(
+    "R178",
+    [
+      `git commit -m "feat(x): y" -m "#12 is the issue"`,
+      `git commit -am $'feat(x): y\\n\\n#12 is the issue'`,
+      `git commit --message="#12"`,
+      `git commit -F ${badMessage}`,
+      `cd /x && git commit --file ${badMessage}`,
+      `git commit -F - <<'EOF'\nfeat(x): y\n\n#12 is the issue\nEOF`,
+      `git commit -m "$(cat <<'EOF'\nfeat(x): y\n\n# Heading\nEOF\n)"`,
+    ],
+    [
+      `git commit -m "feat(x): y" -m "Issue #12 says so"`,
+      `git commit -m "feat(x): y" -m "Closes #12"`,
+      `git commit -F ${goodMessage}`,
+      `git commit -F ${join(dir, "missing.txt")}`,
+      `git commit -F - <<'EOF'\nfeat(x): y\n\nIssue #12\nEOF`,
+      "git commit --amend --no-edit",
+      "gh pr create --body-file body.md",
+      `gh pr create --body "$(cat <<'EOF'\n## Changes\n- x\nEOF\n)"`,
+      "git log --format=%B",
+    ],
+  );
+});
+
+describe("R196 a VR scoping pattern never contains a pipe", () => {
+  holds(
+    "R196",
+    [
+      `pnpm --filter @kcvv/web run vr:update:story -- "features-a|features-b"`,
+      `pnpm --filter @kcvv/web run vr:update:single -- 'ui-a|ui-b'`,
+      `pnpm vr:update:story -- "(a|b)"`,
+      `node apps/web/scripts/vr-docker.mjs update:story "a|b"`,
+    ],
+    [
+      "pnpm --filter @kcvv/web run vr:update:story -- ui-button",
+      "pnpm --filter @kcvv/web run vr:update:story -- features-home-newsgrid features-home-featuredeventband",
+      "VR_UPDATE_PASSED=0 pnpm --filter @kcvv/web run vr:update:story -- ui-button",
+      "pnpm --filter @kcvv/web run vr:update:story -- ui-button | tail -20",
+      `grep -rn "vr:update:story" docs | head`,
+      `rg -e "vr:update:story" -g "*.md|*.mdx" docs`,
+    ],
+  );
+});
+
+describe("R197 never a blanket git checkout of the VR baselines", () => {
+  holds(
+    "R197",
+    [
+      "git checkout -- test/vr/__snapshots__/",
+      "git checkout -- apps/web/test/vr/__snapshots__",
+      "git restore apps/web/test/vr/__snapshots__/",
+      "git clean -f -- test/vr/__snapshots__/",
+      "cd apps/web && git checkout -- test/vr/__snapshots__/",
+    ],
+    [
+      `git checkout -- "test/vr/__snapshots__/ui-button--"*`,
+      `git clean -f -- "test/vr/__snapshots__/ui-button--"*`,
+      "git checkout -b feat/issue-1",
+      "git checkout -- apps/web/src/a.ts",
+      "git status --short test/vr/__snapshots__/",
+      "git diff --stat -- apps/web/test/vr/__snapshots__/",
+    ],
+  );
+});
+
+describe("R204 an agent never runs pkill and never kills or reuses a server on port 3000", () => {
+  holds(
+    "R204",
+    [
+      "pkill node",
+      "pkill -f next",
+      "killall node",
+      "ps aux | grep next | xargs pkill",
+      "lsof -ti:3000 | xargs kill -9",
+      "kill -9 $(lsof -ti :3000)",
+      "fuser -k 3000/tcp",
+      "npx kill-port 3000",
+      "pnpm --filter @kcvv/web dev -p 3000",
+      "next dev --port 3000",
+      "PORT=3000 pnpm dev",
+      "bash -c 'pkill node'",
+    ],
+    [
+      "kill 12345",
+      "kill $(lsof -ti:3100)",
+      "lsof -ti:3000",
+      "curl -I http://localhost:3000/",
+      "pnpm -C apps/web exec next start -p 3100",
+      "PORT=3100 pnpm dev",
+      "kill 12345 && echo done",
+      "ps aux | grep next",
+      "pnpm test -- --testTimeout 30000",
+    ],
+  );
+});
+
+describe("R205 an agent never runs a content migration against a dataset", () => {
+  holds(
+    "R205",
+    [
+      "npx sanity@latest migration run backfill-x --project p --dataset staging",
+      "npx sanity@latest migration run backfill-x --dataset staging --no-dry-run --no-confirm",
+      "pnpm exec sanity migration run backfill-x --dataset production",
+      "cd apps/studio && sanity migration run x",
+    ],
+    [
+      "npx sanity@latest migration run backfill-x --dataset staging --dry-run",
+      "sanity migration list",
+      "pnpm --filter @kcvv/studio typegen",
+      "sanity dataset list",
+      'echo "sanity migration run x"',
+    ],
+  );
+});
+
+describe("R206 never prettier --write on a wide glob over docs/design/mockups", () => {
+  holds(
+    "R206",
+    [
+      "pnpm exec prettier --write docs/design/mockups/",
+      "pnpm exec prettier --write docs/design/mockups",
+      'pnpm exec prettier --write "docs/design/mockups/**/*.md"',
+      'npx prettier -w "docs/design/mockups/*/index.html"',
+      'pnpm exec prettier --write "docs/**/*.md"',
+      "pnpm exec prettier --write .",
+      "pnpm exec prettier --write docs",
+      "git ls-files docs/design/mockups | xargs pnpm exec prettier --write",
+    ],
+    [
+      "pnpm exec prettier --write docs/design/mockups/2398-agenda-youth-path/index.html",
+      "pnpm exec prettier --write docs/design/mockups/a-locked.md docs/agents/ralph.md",
+      "pnpm exec prettier --check docs/design/mockups/",
+      "pnpm exec prettier --write docs/agents/ralph.md",
+      'pnpm exec prettier --write "docs/agents/*.md"',
+      "pnpm exec prettier --write apps/web/src/a.tsx",
+      "pnpm --filter @kcvv/web lint:fix",
+    ],
+  );
+});
+
+describe("the agent-command guard around the rules", () => {
+  it("lets a plain command through without reading it", () => {
+    expect(run("ls -la")).toEqual({ status: 0, stderr: "" });
+  });
+
+  it("lets a payload it cannot read through", () => {
+    const result = spawnSync("bash", [HOOK], {
+      input: "not json but it says git add -A",
+      encoding: "utf8",
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it("reads a commit message file next to the session cwd", () => {
+    writeFileSync(join(dir, "rel.txt"), "feat(x): y\n\n#1\n");
+    expect(run("git commit -F rel.txt", dir).status).toBe(2);
+    expect(run("git commit -F rel.txt", repoRoot).status).toBe(0);
+  });
+});
