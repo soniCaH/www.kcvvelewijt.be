@@ -5,6 +5,7 @@ import {
   noEmojiConfig,
 } from "../no-emoji-rule.mjs";
 import { noMockOwnModule } from "../no-mock-own-module.mjs";
+import { TEST_PLUGIN_RULES, testRulesConfig } from "../test-rules.mjs";
 
 // `no-restricted-syntax` registered under its own rule ID (as apps/web does),
 // so a later config block can never replace this rule's options (#3717).
@@ -14,6 +15,8 @@ const kcvvPlugin = {
     // R73: no emoji as an icon (#4000); the rule is in `scripts/no-emoji-rule.mjs`.
     ...NO_EMOJI_PLUGIN_RULES,
     "no-mock-own-module": noMockOwnModule,
+    // R129 and R16 (#4008): how a test sets env and its timeout; the rules are in `scripts/test-rules.mjs`.
+    ...TEST_PLUGIN_RULES,
     "no-default-function": builtinRules.get("no-restricted-syntax"),
     "no-sanity-client-build": builtinRules.get("no-restricted-imports"),
   },
@@ -40,6 +43,7 @@ export default tseslint.config(
   { linterOptions: { noInlineConfig: true } },
   // R73: no emoji as an icon, in any string, template text or JSX text (#4000). Tests are free.
   noEmojiConfig({ kcvv: kcvvPlugin }),
+  ...testRulesConfig({ kcvv: kcvvPlugin }),
   {
     plugins: { kcvv: kcvvPlugin },
     rules: {

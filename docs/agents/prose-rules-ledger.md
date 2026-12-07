@@ -42,8 +42,8 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R12 | A PSD id from a URL goes through `parsePsdId`, never `parseInt`. | `apps/web/CLAUDE.md:137` | check: kcvv/no-parse-int |
 | R13 | One function decides `kind`: `matchRowKind()`. Code that holds a raw match calls it; code that holds a view-model reads `.kind`. | `apps/web/CLAUDE.md:134`, `docs/domain-reference.md:65` | check: kcvv/no-match-row-kind-import |
 | R14 | No E2E spec skips on data (`test.skip` for a viewport is fine). | `docs/agents/testing-ops.md:129` | check: kcvv/no-e2e-data-skip |
-| R15 | E2E asserts no geometry. | `apps/web/CLAUDE.md:219` | ticket: #4008 |
-| R16 | Never raise a test's timeout to make room. | `apps/web/CLAUDE.md:233`, `.claude/CLAUDE.md:65` | ticket: #4008 |
+| R15 | E2E asserts no geometry. | `apps/web/CLAUDE.md:219` | check: kcvv/no-e2e-geometry |
+| R16 | Never raise a test's timeout to make room. | `apps/web/CLAUDE.md:233`, `.claude/CLAUDE.md:65` | check: kcvv/no-test-timeout |
 | R17 | No `S.Unknown` in api-contract or in PSD schemas (the `S.Array(S.Unknown)` wrapper is fine in `apps/api` only). | `packages/api-contract/CLAUDE.md:38`, `apps/api/CLAUDE.md:255`, `.claude/skills/kcvv-stack/SKILL.md:15` | check: kcvv/no-schema-unknown |
 | R18 | No `.js` extension in an api-contract import. | `packages/api-contract/CLAUDE.md:46`, `.claude/skills/kcvv-stack/SKILL.md:73` | check: kcvv/no-js-extension-import |
 | R19 | An HTTP error's status is never a bare third argument `{ status }`. | `packages/api-contract/CLAUDE.md:48` | check: kcvv/no-bare-status-third-arg |
@@ -77,7 +77,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R47 | Every path in `llms.txt` is a live route. | `.claude/CLAUDE.md:61`, `apps/web/PRODUCT.md:69` | check: apps/web/src/app/__tests__/route-rules.test.ts::every path in llms.txt is a live route (R47) |
 | R48 | Every page route exports `metadata` or `generateMetadata`. | `apps/web/CLAUDE.md:175` | check: apps/web/src/app/__tests__/route-rules.test.ts::every page route exports metadata or generateMetadata (R48) |
 | R49 | Every `trackEvent` name starts with a prefix in the analytics taxonomy. | `apps/web/CLAUDE.md:160`, `apps/web/CLAUDE.md:158`, `docs/analytics-ga4-setup.md:786` | check: apps/web/test/scripts/analytics-taxonomy.test.ts::every trackEvent and eventName literal starts with a prefix of the taxonomy (R49) |
-| R50 | A new top-level route gets an E2E smoke test. | `docs/agents/testing-ops.md:250` | ticket: #4008 |
+| R50 | A new top-level route gets an E2E smoke test. | `docs/agents/testing-ops.md:250` | check: apps/web/src/app/__tests__/route-rules.test.ts::every top-level route is visited by an E2E smoke spec (R50) |
 | R51 | `typescript` stays installed in every workspace. | `.claude/CLAUDE.md:84`, `README.md:77` | check: scripts/check-repo-rules.test.mjs::R51 typescript stays installed in every workspace |
 | R52 | `turbo.json` has a task for every workspace script, and a source-only one has `outputs: []`. | `.claude/CLAUDE.md:44` | ticket: #4009 |
 | R53 | The Playwright version is the same everywhere it is pinned. | `docs/agents/testing-ops.md:225`, `docs/agents/testing-ops.md:275` | check: scripts/check-repo-rules.test.mjs::R53 the Playwright version is the same everywhere it is pinned |
@@ -156,7 +156,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R126 | A `try/catch` around a read calls `unstable_rethrow` first and never tests for a `NEXT_` digest. | `apps/web/CLAUDE.md:122` | check: kcvv/unstable-rethrow-first |
 | R127 | Preview mode is decided in one place: `draftMode()` is read only in `apps/web/src/lib/sanity/fetch-groq.ts` and the root layout (the two preview endpoints toggle it). | `apps/web/CLAUDE.md:123` | ticket: #4006 |
 | R128 | A function expression exists only where the function reads `this` or `arguments`. No list of names. | `apps/web/CLAUDE.md:140` | ticket: #4006 |
-| R129 | A test sets env with `vi.stubEnv` + `vi.unstubAllEnvs`, never by writing `process.env`. | `apps/web/CLAUDE.md:141` | ticket: #4008 |
+| R129 | A test sets env with `vi.stubEnv` + `vi.unstubAllEnvs`, never by writing `process.env`. | `apps/web/CLAUDE.md:141` | check: kcvv/no-process-env-write |
 | R130 | The search decoders are loaded with `import()`, never statically. | `apps/web/CLAUDE.md:142` | check: kcvv/no-static-search-decoders |
 | R131 | `apps/web/src/lib/env/client.ts` imports no `effect`. | `apps/web/CLAUDE.md:141` | check: kcvv/no-effect-in-client-env |
 | R132 | JSON-LD renders only through `<JsonLd>`: no `application/ld+json` literal elsewhere. | `apps/web/CLAUDE.md:177`, `apps/web/CLAUDE.md:180` | check: kcvv/no-json-ld-literal |

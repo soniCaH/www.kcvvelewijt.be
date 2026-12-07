@@ -101,6 +101,34 @@ const TallPageUnderProductionClips = ({
   );
 };
 
+/**
+ * The sticky header stays pinned at the viewport top while the page scrolls (#2912, re-homed from the E2E
+ * layer by #4008). Under the production clips a `clip` keeps the header's scroll container the viewport,
+ * where `hidden` would park it at y:-1200. The page must really have scrolled before the header's position
+ * means anything: a header read at 0 passes whether it is sticky or not. `!vr`: assertion-only.
+ */
+export const StaysPinnedWhileTheLongPageScrolls: Story = {
+  args: { seniorTeams },
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvDesktop" } },
+  decorators: [
+    (Story) => (
+      <TallPageUnderProductionClips>
+        <Story />
+      </TallPageUnderProductionClips>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const header = canvasElement.querySelector("header");
+    window.scrollTo({ top: 1200, behavior: "instant" });
+    await waitFor(() => expect(window.scrollY).toBeGreaterThan(0));
+    expect(
+      header?.getBoundingClientRect().top,
+      "the sticky header stays pinned at the viewport top",
+    ).toBe(0);
+  },
+};
+
 /** `window.scrollY` read once per animation frame, `count` frames in a row. */
 const sampleScrollY = async (count: number): Promise<number[]> => {
   if (count === 0) return [];

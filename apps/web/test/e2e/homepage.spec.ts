@@ -9,7 +9,11 @@ import { gotoBounded } from "./helpers/goto";
 // (a) page renders 200 with the new spine order, (b) sponsor-logo
 // greyscale/hover. UpcomingMatches expand-collapse lives in
 // `UpcomingMatches.test.tsx` only: it reads PSD matches, which staging cannot
-// pin, and a duplicate assertion is a defect (#3131 §0.4).
+// pin, and a duplicate assertion is a defect (#3131 §0.4). The hover-overflow
+// guard (#2912) is not here either: E2E asserts no geometry (R15, #4008). The
+// `overflow-x-clip` pair is held by `test/design/design-rules.test.ts` (R144),
+// the hover by the `HoverOpensNoSidewaysScroll*` plays of
+// `EditorialHero.stories.tsx` and the sticky header by `SiteHeader.stories.tsx`.
 //
 // The component-level Vitest + Storybook test-runner suites cover the
 // behaviour of each homepage section in isolation. This spec exercises
@@ -66,84 +70,6 @@ test.describe("/ homepage integration (Phase 4.5.C.1)", () => {
     );
     expect(sponsorsIndex).toBeGreaterThanOrEqual(0);
     expect(clubshopIndex).toBeGreaterThan(sponsorsIndex);
-  });
-
-  test("hovering the hero never opens a horizontal scrollbar, at three widths, and the sticky header keeps sticking (#2912)", async ({
-    page,
-  }) => {
-    // Root cause: the homepage hero wraps in a full-bleed <Link> carrying
-    // the canonical press-down (translate +4px right/down on hover). A
-    // translated box still counts toward `scrollWidth`, so without
-    // containment the page grew 4px of horizontal scroll on every hover.
-    // Fix: `overflow-x: clip` on BOTH `<html>` and `<body>` in the root
-    // layout — `clip`, never `hidden` (a scroll container `hidden` creates
-    // would break the sticky <SiteHeader> positioning against it). Widths
-    // below are the ones measured live against production in the issue's
-    // own "Agent Brief" comment (885px, 1497px) plus one narrower case —
-    // the hero link is exactly viewport-width at every size, so there is
-    // no breakpoint threshold, any width reproduces the bug pre-fix.
-    for (const width of [400, 885, 1497]) {
-      await page.setViewportSize({ width, height: 900 });
-      await gotoBounded(page, "/");
-
-      // `[data-testid="homepage-hero-link"]` (set on the <Link> itself in
-      // EditorialHero.tsx), not `main a[href^="/nieuws/"]` + `.first()` —
-      // that selector also matches every <NewsCard>/<FeaturedUitgelichtRow>
-      // link on this page, and `.first()` staying accidentally correct
-      // depends entirely on today's spine ordering. If the hero ever
-      // stopped rendering as a <Link>, `count()` would still find a news
-      // card, the check below would pass anyway, and this test would hover a
-      // news card while claiming to test the hero.
-      const heroLink = page.locator('[data-testid="homepage-hero-link"]');
-      await expect(heroLink, "homepage hero article").toBeVisible();
-
-      await heroLink.hover();
-      await page.waitForTimeout(400); // let the 300ms press-down settle
-
-      // scrollWidth alone can look inflated even when an ancestor clips the
-      // overflow (clip doesn't shrink reported content extent, only what's
-      // reachable) — so also try to actually scroll sideways, which is
-      // what a real horizontal scrollbar would let a visitor do.
-      const scrollXAfterAttempt = await page.evaluate(() => {
-        const before = window.scrollX;
-        window.scrollTo({ left: 50, behavior: "instant" });
-        const after = window.scrollX;
-        window.scrollTo({ left: before, behavior: "instant" });
-        return after;
-      });
-      expect(scrollXAfterAttempt, `width ${width}px`).toBe(0);
-    }
-
-    // Sticky header: scroll the page and confirm the header stays pinned
-    // at the viewport top rather than scrolling away with the page — the
-    // regression `overflow: hidden` (instead of `clip`) would cause (it
-    // parks the header at y:-1200 here, not y:0).
-    //
-    // Read the scroll position and the header's position in the SAME
-    // evaluate, and assert the page really scrolled before trusting the
-    // header's position at all: a header read at y:0 passes whether it is
-    // sticky or not, which is exactly the failure this assertion exists to
-    // catch. This used to need a 20-attempt retry loop because
-    // `<ScrollToTop>` reset scrollY to 0 on hydration, and `page.goto()`'s
-    // default `waitUntil: "load"` resolves before an App Router page
-    // hydrates — that reset is gone (#2986), so one scroll holds.
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await gotoBounded(page, "/");
-    const { scrollY, headerTop } = await page.evaluate(() => {
-      window.scrollTo({ top: 1200, behavior: "instant" });
-      const header = document.querySelector("header");
-      return {
-        scrollY: window.scrollY,
-        headerTop: header ? header.getBoundingClientRect().top : null,
-      };
-    });
-    expect(scrollY, "the page should have actually scrolled").toBeGreaterThan(
-      0,
-    );
-    expect(
-      headerTop,
-      "sticky header should stay pinned at the viewport top",
-    ).toBe(0);
   });
 
   test("sponsors block: logo tiles greyscale by default and resolve to colour on hover", async ({

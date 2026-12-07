@@ -44,6 +44,7 @@
         "$TURBO_ROOT$/apps/web/eslint-suppressions.json",
         "$TURBO_ROOT$/apps/api/eslint-suppressions.json",
         "$TURBO_ROOT$/scripts/no-mock-own-module.mjs",
+        "$TURBO_ROOT$/scripts/test-rules.mjs",
         "$TURBO_ROOT$/scripts/effect-rules.mjs",
         "$TURBO_ROOT$/scripts/no-emoji-rule.mjs",
         "$TURBO_ROOT$/scripts/sanity-schema-rules.mjs",
@@ -178,7 +179,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/scripts/effect-rule*",
         "$TURBO_ROOT$/scripts/no-emoji*",
-        "$TURBO_ROOT$/scripts/no-mock-own-module.mjs"
+        "$TURBO_ROOT$/scripts/no-mock-own-module.mjs",
+        "$TURBO_ROOT$/scripts/test-rules.mjs"
       ]
     },
     "@kcvv/sanity-studio#test": {

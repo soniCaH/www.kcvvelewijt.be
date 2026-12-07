@@ -212,6 +212,48 @@ export const NO_E2E_DATA_SKIP = [
   ),
 ];
 
+// R15: E2E asserts no geometry (#4008). A size, a position or a scroll offset is read in a real browser
+// against live data, so it is red on a data change; a story's `play` reads it against a fixture that
+// guarantees the condition (apps/web/CLAUDE.md, docs/agents/testing-ops.md). The names are the DOM reads
+// of a box (`boundingBox`, `getBoundingClientRect`, `offset*`, `client*`, `scroll*`, `inner*`,
+// `elementFromPoint`) and a `toHaveCSS` on a size or a position property. The computed style of a
+// property that is no size or position (`filter`, `overflow-x`, `position`) is not geometry.
+const GEOMETRY_READS =
+  "boundingBox|getBoundingClientRect|getClientRects|elementFromPoint|offset(?:Top|Left|Width|Height|Parent)|client(?:Top|Left|Width|Height)|scroll(?:Top|Left|Width|Height|X|Y)|page[XY]Offset|inner(?:Width|Height)";
+// A bare global (`scrollY`, `innerWidth`) or a destructured one (`const { innerWidth } = window`) is read
+// without a member, so the first selector below cannot see it. A key of an object literal is no read.
+const GEOMETRY_GLOBALS = "scroll(?:X|Y)|inner(?:Width|Height)|page[XY]Offset";
+const GEOMETRY_CSS =
+  "(?:min-|max-)?(?:width|height|block-size|inline-size)|top|left|right|bottom|inset(?:-[a-z]+)*|(?:scroll-)?(?:margin|padding)(?:-[a-z]+)*|translate|transform|(?:row-|column-)?gap";
+// The same properties as `getComputedStyle(node).<name>` reads them: camelCase.
+const GEOMETRY_STYLE_MEMBERS =
+  "(?:min|max)?(?:Width|Height|BlockSize|InlineSize)|width|height|blockSize|inlineSize|top|left|right|bottom|inset[A-Za-z]*|(?:scroll)?(?:margin|padding|Margin|Padding)[A-Za-z]*|translate|transform|(?:row|column)?(?:Gap|gap)";
+// A `getComputedStyle(...)` or `window.getComputedStyle(...)` call, whatever it is called on.
+const COMPUTED_STYLE_CALL =
+  ':matches([callee.name="getComputedStyle"], [callee.property.name="getComputedStyle"])';
+export const NO_E2E_GEOMETRY = [
+  rule(
+    `MemberExpression[property.name=/^(?:${GEOMETRY_READS})$/]`,
+    "E2E asserts no geometry: a size, a position or a scroll offset belongs to a Storybook `play` against a fixture that guarantees the condition, never to a spec against live data (apps/web/CLAUDE.md, docs/agents/testing-ops.md). Rule: #4008.",
+  ),
+  rule(
+    `Identifier[name=/^(?:${GEOMETRY_GLOBALS})$/]:not(MemberExpression > Identifier.property):not(ObjectExpression > Property > Identifier.key)`,
+    "E2E asserts no geometry: a scroll offset or a viewport size belongs to a Storybook `play` against a fixture that guarantees the condition, never to a spec against live data (apps/web/CLAUDE.md, docs/agents/testing-ops.md). Rule: #4008.",
+  ),
+  rule(
+    `MemberExpression:has(> CallExpression.object${COMPUTED_STYLE_CALL}):matches([property.name=/^(?:${GEOMETRY_STYLE_MEMBERS})$/], [property.value=/^(?:${GEOMETRY_STYLE_MEMBERS})$/])`,
+    "E2E asserts no geometry: a size or a position read off `getComputedStyle(...)` belongs to a Storybook `play` against a fixture (apps/web/CLAUDE.md, docs/agents/testing-ops.md). Rule: #4008.",
+  ),
+  rule(
+    `CallExpression[callee.property.name="getPropertyValue"]:matches([callee.object.callee.name="getComputedStyle"], [callee.object.callee.property.name="getComputedStyle"]):matches([arguments.0.value=/^(?:${GEOMETRY_CSS})$/], [arguments.0.quasis.0.value.raw=/^(?:${GEOMETRY_CSS})$/])`,
+    "E2E asserts no geometry: a size or a position read off `getComputedStyle(...)` belongs to a Storybook `play` against a fixture (apps/web/CLAUDE.md, docs/agents/testing-ops.md). Rule: #4008.",
+  ),
+  rule(
+    `CallExpression[callee.property.name="toHaveCSS"]:matches([arguments.0.value=/^(?:${GEOMETRY_CSS})$/], [arguments.0.quasis.0.value.raw=/^(?:${GEOMETRY_CSS})$/])`,
+    "E2E asserts no geometry: `toHaveCSS` on a size or a position property belongs to a Storybook `play` against a fixture (apps/web/CLAUDE.md, docs/agents/testing-ops.md). Rule: #4008.",
+  ),
+];
+
 // R97: the table skin has two call sites.
 export const NO_TABLE_ELEMENT = [
   rule(

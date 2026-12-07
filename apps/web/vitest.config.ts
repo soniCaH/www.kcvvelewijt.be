@@ -24,6 +24,15 @@ export default defineConfig({
         },
       },
     },
+    // The env every test starts with. A test changes one with `vi.stubEnv` and `vi.unstubAllEnvs`, never
+    // by writing `process.env` (`kcvv/no-process-env-write`).
+    env: {
+      NEXT_PUBLIC_TYPEKIT_ID: "cvo5raz",
+      KCVV_API_URL: "http://localhost:8787",
+      BFF_SHARED_SECRET: "test-bff-shared-secret",
+      NEXT_PUBLIC_SANITY_PROJECT_ID: "test-project",
+      NEXT_PUBLIC_SANITY_DATASET: "production",
+    },
     setupFiles: ["./tests/setup.ts"],
     exclude: [
       "**/node_modules/**",

@@ -363,8 +363,7 @@ describe("MembershipForm", () => {
   // call this applicant 18, the BFF (UTC) calls them 17 and wants the parent
   // fields. apps/api's membership-rules.test.ts pins the same instant.
   it("shows the minor fields on the UTC day, like the BFF, around Brussels midnight", () => {
-    const tz = process.env.TZ;
-    process.env.TZ = "Europe/Brussels";
+    vi.stubEnv("TZ", "Europe/Brussels");
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-14T22:30:00Z"));
     try {
@@ -372,8 +371,7 @@ describe("MembershipForm", () => {
       expect(screen.getByLabelText(/E-mail ouder\/voogd/i)).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
-      if (tz === undefined) delete process.env.TZ;
-      else process.env.TZ = tz;
+      vi.unstubAllEnvs();
     }
   });
 

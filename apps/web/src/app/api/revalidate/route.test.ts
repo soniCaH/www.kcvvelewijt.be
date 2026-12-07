@@ -38,12 +38,9 @@ const post = async (body: unknown): Promise<Response> => {
 };
 
 describe("POST /api/revalidate", () => {
-  const saved: { value?: string } = {};
-
   beforeEach(() => {
     vi.useFakeTimers();
-    saved.value = process.env.SANITY_REVALIDATE_SECRET;
-    process.env.SANITY_REVALIDATE_SECRET = "test-secret";
+    vi.stubEnv("SANITY_REVALIDATE_SECRET", "test-secret");
     revalidatePath.mockReset();
     revalidateTag.mockReset();
     isValidSignature.mockReset();
@@ -55,15 +52,11 @@ describe("POST /api/revalidate", () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    if (saved.value !== undefined) {
-      process.env.SANITY_REVALIDATE_SECRET = saved.value;
-    } else {
-      delete process.env.SANITY_REVALIDATE_SECRET;
-    }
+    vi.unstubAllEnvs();
   });
 
   it("returns 503 when the secret is not configured", async () => {
-    delete process.env.SANITY_REVALIDATE_SECRET;
+    vi.stubEnv("SANITY_REVALIDATE_SECRET", undefined);
     const res = await POST(makeRequest({ _type: "article", slug: "x" }));
     expect(res.status).toBe(503);
     expect(after).not.toHaveBeenCalled();

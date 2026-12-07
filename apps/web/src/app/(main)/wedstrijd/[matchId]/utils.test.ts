@@ -2,7 +2,7 @@
  * Match Detail Page Utils Tests
  */
 
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import {
   transformHomeTeam,
   transformAwayTeam,
@@ -176,19 +176,14 @@ describe("extractMatchTime", () => {
   });
 
   describe("across runtime zones", () => {
-    const saved: { value?: string } = {};
-    beforeEach(() => {
-      saved.value = process.env.TZ;
-    });
     afterEach(() => {
-      if (saved.value !== undefined) process.env.TZ = saved.value;
-      else delete process.env.TZ;
+      vi.unstubAllEnvs();
     });
 
     it.each(["UTC", "Europe/Brussels", "America/New_York"])(
       "reads the kickoff off the date's own wall clock under TZ=%s",
       (tz) => {
-        process.env.TZ = tz;
+        vi.stubEnv("TZ", tz);
         const match = createMatchDetail({ date: at(15, 30), time: undefined });
         expect(extractMatchTime(match)).toBe("15:30");
       },
@@ -197,7 +192,7 @@ describe("extractMatchTime", () => {
     it.each(["UTC", "Europe/Brussels", "America/New_York"])(
       "still reads a timeless fixture as no kickoff under TZ=%s",
       (tz) => {
-        process.env.TZ = tz;
+        vi.stubEnv("TZ", tz);
         const match = createMatchDetail({ date: at(0, 0), time: undefined });
         expect(extractMatchTime(match)).toBeUndefined();
       },

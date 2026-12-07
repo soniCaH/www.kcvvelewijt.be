@@ -18,7 +18,8 @@
         "$TURBO_ROOT$/apps/web/src/data/darts.json",
         "$TURBO_ROOT$/scripts/effect-rule*",
         "$TURBO_ROOT$/scripts/no-emoji*",
-        "$TURBO_ROOT$/scripts/no-mock-own-module.mjs"
+        "$TURBO_ROOT$/scripts/no-mock-own-module.mjs",
+        "$TURBO_ROOT$/scripts/test-rules.mjs"
       ],
       "outputs": []
     },

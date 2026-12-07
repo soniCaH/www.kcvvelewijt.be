@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, within } from "storybook/test";
+import { expectTapTarget } from "@test-storybook/tapTarget";
 import { MatchStripView } from "./MatchStripView";
 import { stripDates } from "./strip-dates";
 import type { MatchStripData } from "@/lib/server/match-data";
@@ -211,4 +213,23 @@ export const WithoutOptionalFields: Story = {
       homeTeam: { id: 8888, name: "VK De Volharding" },
     },
   }),
+};
+
+/**
+ * The Tap Target Rule (DESIGN.md): the result and fixture toggles answer to a 44 x 44 hit area that never
+ * lands on another control. The strip renders its toggles from `lg` up only, so there is one width: desktop.
+ * Geometry, so a `play` against this fixture, which always holds a result and a fixture, never an E2E spec
+ * against `/` (#4008). `!vr`: assertion-only.
+ */
+export const ToggleTapTargetsDesktop: Story = {
+  ...ResultAndFixture,
+  tags: ["!vr"],
+  globals: { viewport: { value: "kcvvDesktop" } },
+  play: async ({ canvasElement }) => {
+    const toggles = await within(canvasElement).findAllByRole("button", {
+      name: /^Toon de (laatste uitslag|volgende wedstrijd)$/,
+    });
+    expect(toggles).toHaveLength(2);
+    toggles.forEach((toggle) => expectTapTarget(toggle));
+  },
 };

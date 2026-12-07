@@ -9,6 +9,10 @@ import {
   sanitySchemaRulesConfig,
 } from "../../scripts/sanity-schema-rules.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
+import {
+  TEST_PLUGIN_RULES,
+  testRulesConfig,
+} from "../../scripts/test-rules.mjs";
 
 // `no-restricted-syntax` registered under its own rule ID (as apps/web does),
 // so a later config block can never replace this rule's options (#3717).
@@ -20,6 +24,8 @@ const kcvvPlugin = {
     // R32, R123 and R34 (#4000): the rules are in `scripts/sanity-schema-rules.mjs`.
     ...SANITY_SCHEMA_PLUGIN_RULES,
     "no-mock-own-module": noMockOwnModule,
+    // R129 and R16 (#4008): how a test sets env and its timeout; the rules are in `scripts/test-rules.mjs`.
+    ...TEST_PLUGIN_RULES,
     "no-default-function": builtinRules.get("no-restricted-syntax"),
     // The zero-break prose rules of the Sanity packages (#3971). One id each.
     "no-mutating-validator": builtinRules.get("no-restricted-syntax"),
@@ -110,6 +116,7 @@ export default [
   { linterOptions: { noInlineConfig: true } },
   // R73: no emoji as an icon, in any string, template text or JSX text (#4000). Tests are free.
   noEmojiConfig({ kcvv: kcvvPlugin }),
+  ...testRulesConfig({ kcvv: kcvvPlugin }),
   {
     // ponytail: pinned instead of "detect" — eslint-plugin-react's version
     // sniffer calls the `context.getFilename()` API that ESLint 10 removed.

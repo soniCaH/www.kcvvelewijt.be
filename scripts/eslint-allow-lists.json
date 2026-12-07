@@ -18,10 +18,15 @@
   ],
   "apps/api: kcvv/no-or-die-in-handler": [],
   "apps/api: kcvv/no-own-error-class": [],
+  "apps/api: kcvv/no-process-env-write": [],
   "apps/api: kcvv/no-promise-in-effect-service": [],
   "apps/api: kcvv/no-raw-kv-access": ["src/cache/kv-cache.ts"],
   "apps/api: kcvv/no-schema-unknown": [],
   "apps/api: kcvv/no-service-yield-outside-group": [],
+  "apps/api: kcvv/no-test-timeout": [
+    "src/lint/eslint-rule-harness.ts",
+    "src/lint/no-json-cast-rule.test.ts"
+  ],
   "apps/api: kcvv/no-throw-in-effect-service": [],
   "apps/api: kcvv/no-timeout-override-in-get-or-fetch": [],
   "apps/api: kcvv/no-write-manifest-outside-sweep": [
@@ -75,6 +80,7 @@
   ],
   "apps/web: kcvv/no-default-function": [],
   "apps/web: kcvv/no-e2e-data-skip": [],
+  "apps/web: kcvv/no-e2e-geometry": [],
   "apps/web: kcvv/no-effect-in-client-env": [],
   "apps/web: kcvv/no-emoji": [],
   "apps/web: kcvv/no-free-jersey-seed": [
@@ -123,6 +129,7 @@
     "src/lib/env/client.ts",
     "src/lib/env/server.ts"
   ],
+  "apps/web: kcvv/no-process-env-write": [],
   "apps/web: kcvv/no-promise-in-effect-service": [],
   "apps/web: kcvv/no-raw-psd-shape": [],
   "apps/web: kcvv/no-retired-motto": [],
@@ -141,6 +148,18 @@
   "apps/web: kcvv/no-table-element": [
     "**/src/components/article/blocks/HtmlTableBlock/HtmlTableBlock.tsx",
     "**/src/components/team/StandingsTable/StandingsTable.tsx"
+  ],
+  "apps/web: kcvv/no-test-timeout": [
+    "test/hooks/pre-commit.test.ts",
+    "test/lint/eslint-rule-harness.ts",
+    "test/lint/focus-ring-rule.test.ts",
+    "test/lint/font-size-rule.test.ts",
+    "test/lint/leading-rule.test.ts",
+    "test/lint/no-json-cast-rule.test.ts",
+    "test/lint/no-process-env-rule.test.ts",
+    "test/lint/test-file-rules.test.ts",
+    "test/lint/tracking-rule.test.ts",
+    "test/lint/use-client-exports-rule.test.ts"
   ],
   "apps/web: kcvv/no-text-jersey": [],
   "apps/web: kcvv/no-throw-in-effect-service": [],
@@ -177,9 +196,13 @@
   "packages/api-contract: kcvv/no-live-layer-name": [],
   "packages/api-contract: kcvv/no-mock-own-module": [],
   "packages/api-contract: kcvv/no-own-error-class": [],
+  "packages/api-contract: kcvv/no-process-env-write": [],
   "packages/api-contract: kcvv/no-promise-in-effect-service": [],
   "packages/api-contract: kcvv/no-schema-class": [],
   "packages/api-contract: kcvv/no-schema-unknown": [],
+  "packages/api-contract: kcvv/no-test-timeout": [
+    "src/lint/eslint-rule-harness.ts"
+  ],
   "packages/api-contract: kcvv/no-throw-in-effect-service": [],
   "packages/api-contract: kcvv/schema-import-alias": [],
   "packages/api-contract: no-nested-ternary": [],
@@ -211,6 +234,8 @@
   "packages/sanity-studio: kcvv/no-let": [],
   "packages/sanity-studio: kcvv/no-mock-own-module": [],
   "packages/sanity-studio: kcvv/no-mutating-validator": [],
+  "packages/sanity-studio: kcvv/no-process-env-write": [],
+  "packages/sanity-studio: kcvv/no-test-timeout": [],
   "packages/sanity-studio: kcvv/prepare-at-most-three-statements": [],
   "packages/sanity-studio: kcvv/required-needs-message": [],
   "packages/sanity-studio: no-nested-ternary": [],
@@ -221,8 +246,10 @@
   "scripts/sanity-ops: kcvv/no-emoji": [],
   "scripts/sanity-ops: kcvv/no-let": [],
   "scripts/sanity-ops: kcvv/no-mock-own-module": [],
+  "scripts/sanity-ops: kcvv/no-process-env-write": [],
   "scripts/sanity-ops: kcvv/no-sanity-client-build": [
     "src/shared/sanity-client.ts"
   ],
+  "scripts/sanity-ops: kcvv/no-test-timeout": [],
   "scripts/sanity-ops: no-nested-ternary": []
 }

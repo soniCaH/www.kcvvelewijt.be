@@ -115,16 +115,20 @@ fixtures (#3087).
 
 Dynamic routes test **pinned subjects**, listed in
 `apps/web/test/e2e/helpers/fixtures.ts` (`FIXTURES`): the six fixture documents
-below, plus one real staging player (`/spelers/778`) and team
-(`/ploegen/eerste-elftallen-a`), pinned as they exist. The shared helper probes
-no pages at start-up.
+below, plus one real staging player (`/spelers/778`), staff member
+(`/staf/10049`) and team (`/ploegen/eerste-elftallen-a`), pinned as they exist.
+The shared helper probes no pages at start-up.
 
-**Matches stay discovered.** A match is a PSD record, not a Sanity document,
-so no match id can be pinned. `discoverMatchId()` reads one off the pinned
+**Matches and opponents stay discovered.** A match is a PSD record, not a
+Sanity document, so no match id can be pinned. `discoverMatchId()` reads one off the pinned
 team's season list (`/ploegen/eerste-elftallen-a/wedstrijden`) each run. That
 list keeps the whole season, past and future, so a week or a winter break
 without a match does not turn the test red. Not the sitemap: it lists only the
-last 7 days (#3625).
+last 7 days (#3625). An opponent club is a PSD record too:
+`discoverOpponentId()` opens up to five match pages of that list (those whose
+caption does not look like a cup or a friendly first) and takes the first one
+that links to `/tegenstander/<clubId>` (only a league match of a senior squad
+does).
 
 **A missing subject is a red, never a skip (#3149).** Against pinned data,
 missing data is a regression, so no spec in this suite uses a data-shaped
@@ -134,8 +138,8 @@ red, add the content to `staging` or delete the test (#3087 §6). A skip that
 depends on the viewport, not on data, is fine. Lint rule `kcvv/no-e2e-data-skip` holds it: a skip on `viewport`, `isMobile` or `browserName` passes.
 
 Two of these reds read PSD match data, which `staging` cannot pin: the match
-smoke test (a match in the first team's season list) and the MatchStrip toggle tap target
-(a result and a fixture). The homepage "expand" test was the third; it
+smoke test (a match in the first team's season list) and the opponent smoke test
+(a league match that links to its opponent). The homepage "expand" test was the third; it
 duplicated `UpcomingMatches.test.tsx`, so it was deleted instead (#3131 §0.4). In the summer break they can go red with no code change. That is
 the accepted cost of the ruling: the fix then is to rework or delete the
 test, never to put the skip back.
@@ -148,7 +152,10 @@ an app-side fix. They lived in `scroll-arrows.spec.ts` and
 whose section nav renders) — #3146 deleted both files and re-homed their
 geometry as Storybook `play` against a fixture, which needs no such sweep:
 the fixture guarantees the condition instead of hoping a live team happens
-to render it.
+to render it. The tap-target sweep (`tap-targets.spec.ts`) followed in #4008:
+its six checks are `play` functions on the stories of the controls
+(`expectTapTarget`, `apps/web/test/storybook/tapTarget.ts`), and
+`kcvv/no-e2e-geometry` fails a geometry read under `test/e2e/` with no allow list.
 
 ### Pinned fixture documents in `staging` (#3147)
 
@@ -249,7 +256,16 @@ screenshots, video) as artifacts with 14-day retention.
 
 Add a route smoke test when you ship a **new top-level route** under
 `apps/web/src/app/`. Don't add e2e tests for sub-page interactions or
-component variants — those are component-level concerns.
+component variants — those are component-level concerns. A check holds it
+(`apps/web/src/app/__tests__/route-rules.test.ts`, R50): every top-level route
+(the first segment of a `page.tsx` route, route groups looked through) must be
+the start of a `smokeTest(page, { path })` call in a spec under
+`apps/web/test/e2e/`, or the test fails. The exceptions are named in the test
+(`NO_SMOKE_ROUTES`) and pinned in `scripts/no-smoke-routes.json`, which the
+ratchet holds, each with its reason: the redirect-only routes
+`[shortLink]`, `/player`, `/players` and `/staff`. A full-screen tool that hides
+the site chrome by design (`/share`) passes `siteChrome: false` and asserts its
+own subject.
 
 The `smokeTest()` helper already covers the structural contract. New tests
 are typically two lines:

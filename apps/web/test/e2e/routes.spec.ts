@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { ARTICLE_TYPES, discoverMatchId, FIXTURES } from "./helpers/fixtures";
+import {
+  ARTICLE_TYPES,
+  discoverMatchId,
+  discoverOpponentId,
+  FIXTURES,
+} from "./helpers/fixtures";
 import { smokeTest } from "./helpers/smoke";
 
 // Page-level smoke contract per PRD `docs/prd/archive/2026/page-level-testing-rework.md`
@@ -93,6 +98,21 @@ test.describe("static routes", () => {
   test("/inhoud", async ({ page }) => {
     await smokeTest(page, { path: "/inhoud" });
   });
+
+  test("/darts", async ({ page }) => {
+    await smokeTest(page, { path: "/darts" });
+  });
+
+  test("/scheurkalender", async ({ page }) => {
+    await smokeTest(page, { path: "/scheurkalender" });
+  });
+
+  // A full-screen tool: `globals.css` hides the site chrome while `#share-tool`
+  // is on the page, so there is no <h1>, <nav> or <footer> to see.
+  test("/share", async ({ page }) => {
+    await smokeTest(page, { path: "/share", siteChrome: false });
+    await expect(page.locator("#share-tool")).toBeVisible();
+  });
 });
 
 test.describe("dynamic routes", () => {
@@ -110,6 +130,16 @@ test.describe("dynamic routes", () => {
 
   test("/ploegen/[slug]", async ({ page }) => {
     await smokeTest(page, { path: `/ploegen/${FIXTURES.teamSlug}` });
+  });
+
+  test("/staf/[slug]", async ({ page }) => {
+    await smokeTest(page, { path: `/staf/${FIXTURES.staffSlug}` });
+  });
+
+  test("/tegenstander/[clubId]", async ({ page, request }) => {
+    const id = await discoverOpponentId(request);
+    expect(id, "no match page links to an opponent").not.toBeNull();
+    await smokeTest(page, { path: `/tegenstander/${id}` });
   });
 
   test("/wedstrijd/[matchId]", async ({ page, request }) => {

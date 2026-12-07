@@ -693,7 +693,7 @@ export const HubSearch = ({
   // area reaches (44 − box) / 2 + 6px past the button's layout slot, of which
   // the row's `gap-2` absorbs 8px — 4px left for the 32px hero button (20px
   // icon), 6px for the 28px nav one (16px icon). Change `iconSize`, the gap or
-  // the pull-back and this must follow (tap-targets.spec.ts measures it).
+  // the pull-back and this must follow (the `ClearTapTarget*` stories measure it).
   const clearGiveBack = isHero ? "mr-1" : "mr-1.5";
   const dropdownWidth = isHero
     ? "w-full"

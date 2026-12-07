@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { Schema as S } from "effect";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 
 // Safe despite the env mutation below: `robots()` reads
 // `process.env.VERCEL_ENV` inside its body at call time, so nothing is captured
@@ -24,22 +24,12 @@ const VercelJson = S.fromJsonString(
 );
 
 describe("robots.ts", () => {
-  const saved: { value?: string } = {};
-
-  beforeEach(() => {
-    saved.value = process.env.VERCEL_ENV;
-  });
-
   afterEach(() => {
-    if (saved.value !== undefined) {
-      process.env.VERCEL_ENV = saved.value;
-    } else {
-      delete process.env.VERCEL_ENV;
-    }
+    vi.unstubAllEnvs();
   });
 
   it("allows the site and disallows the opponent pages in production", () => {
-    process.env.VERCEL_ENV = "production";
+    vi.stubEnv("VERCEL_ENV", "production");
     const result = robots();
 
     expect(result).toEqual({
@@ -63,7 +53,7 @@ describe("robots.ts", () => {
   });
 
   it("disallows crawl in non-production environments", () => {
-    process.env.VERCEL_ENV = "preview";
+    vi.stubEnv("VERCEL_ENV", "preview");
     const result = robots();
 
     expect(result).toEqual({
@@ -73,7 +63,7 @@ describe("robots.ts", () => {
   });
 
   it("explicitly allows /llms.txt in production", () => {
-    process.env.VERCEL_ENV = "production";
+    vi.stubEnv("VERCEL_ENV", "production");
     const result = robots();
     const rules = result.rules as { allow: string[] }[];
 
