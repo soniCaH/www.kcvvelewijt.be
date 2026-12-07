@@ -90,7 +90,7 @@ Every field whose purpose isn't self-evident gets a Dutch `description` of **1�
 
 ### 3. Teaching `.error(...)` on required rules
 
-Every `Rule.required()` carries an `.error('…')` written to teach, not to scold: state that it's required **and why** / what breaks on the site without it. Start with `Verplicht.` and follow with the consequence. Lint rules `kcvv/required-needs-message` and `kcvv/error-starts-with-verplicht` (#4000) fail a `required()` with no message, or with an `.error(...)` text that starts any other way (a string and the first chunk of a template are read). A required rule that must not block (an optional alt text) says `.warning('…')` instead.
+Every `Rule.required()` carries an `.error('…')` written to teach, not to scold: state that it's required **and why** / what breaks on the site without it. Start with `Verplicht.` and follow with the consequence. Lint rules `kcvv/required-needs-message` and `kcvv/error-starts-with-verplicht` (#4000) fail a `required()` with no message (an empty one counts as none), or whose last `.error(...)` text starts any other way (a string and the first chunk of a template are read). A rule holds one message and each `.error(...)` replaces it, so a constraint with its own message goes in its own rule of an array. A required rule that must not block (an optional alt text) says `.warning('…')` instead.
 
 ### Good / bad example pair
 

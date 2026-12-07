@@ -37,7 +37,19 @@ const isChainTop = (node) =>
 
 const isRequired = ({ name, call }) =>
   name === "required" && call.arguments.length === 0;
-const isMessage = ({ name }) => name === "error" || name === "warning";
+
+// A message call names a text: a string with characters in it, a template that is not empty, or any other
+// expression (a variable is not read, but it is a text). `.error()` and `.error("")` say nothing.
+const isMessage = ({ name, call }) => {
+  if (name !== "error" && name !== "warning") return false;
+  const [arg] = call.arguments;
+  if (!arg) return false;
+  if (arg.type === "Literal" && typeof arg.value === "string")
+    return arg.value.length > 0;
+  if (arg.type === "TemplateLiteral")
+    return arg.expressions.length > 0 || arg.quasis[0].value.cooked !== "";
+  return true;
+};
 
 // A string and the first chunk of a template are read; anything else is not text we can see.
 const messageText = (call) => {
@@ -71,16 +83,17 @@ export const requiredNeedsMessage = chainRule(REQUIRED_MESSAGE, (calls) => {
 });
 
 // R123 (packages/sanity-schemas/CLAUDE.md): the `.error(...)` text of a required rule starts with `Verplicht.`,
-// then the consequence. In a chain that holds a `required()`, the first `.error(...)` is that message, wherever
-// it sits; a later `.error(...)` of another constraint is that constraint's own.
+// then the consequence. A rule holds one message and each `.error(...)` replaces it, so in a chain that holds a
+// `required()` the last `.error(...)` is the message an empty value shows, wherever the `required()` sits.
+// A constraint with its own message goes in its own rule: `[r.required().error('Verplicht. …'), r.max(5).error('…')]`.
 const VERPLICHT_MESSAGE =
   "The `.error(...)` text of a required rule starts with `Verplicht.`, followed by what breaks on the site without the value (packages/sanity-schemas/CLAUDE.md). Rule: #4000, ledger row R123.";
 export const errorStartsWithVerplicht = chainRule(
   VERPLICHT_MESSAGE,
   (calls) => {
-    const first = calls.find(({ name }) => name === "error");
-    const text = first ? messageText(first.call) : null;
-    return text !== null && !text.startsWith("Verplicht.") ? [first.call] : [];
+    const last = calls.findLast(({ name }) => name === "error");
+    const text = last ? messageText(last.call) : null;
+    return text !== null && !text.startsWith("Verplicht.") ? [last.call] : [];
   },
 );
 

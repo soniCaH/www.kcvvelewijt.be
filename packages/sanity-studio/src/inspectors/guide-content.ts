@@ -177,7 +177,7 @@ export const guideContent: Record<string, GuideEntry> = {
     placement:
       'Op `/club/word-lid`: wie het formulier invult, krijgt een bevestigingsmail, en de melding voor de club gaat naar het adres van de gekozen rol. De contactpersoon van de rol wordt in die bevestigingsmail genoemd.',
     tips: [
-      'Laat een adres nooit leeg of ongeldig: dan ziet niemand de aanvraag.',
+      'Een leeg of ongeldig adres stuurt de melding naar het algemene clubadres (info@kcvvelewijt.be), niet naar de persoon van die rol.',
       'Kies bij de contactpersoon een organigram-positie, geen persoon: de naam in de mail volgt dan elke rolwissel.',
     ],
   },
@@ -185,7 +185,7 @@ export const guideContent: Record<string, GuideEntry> = {
     intro:
       'Een inschrijving van één ploeg voor het EK Darts. Ploegen schrijven zich meestal zelf in via het formulier op `/darts`; maak er hier enkel zelf een aan voor een ploeg die via-via inschrijft.',
     placement:
-      'Op `/darts` telt de site de gepubliceerde inschrijvingen zonder wachtlijst om het aantal vrije plaatsen te tonen. Een verwijderde inschrijving geeft haar plaats vrij.',
+      'Op `/darts` telt de site de gepubliceerde inschrijvingen zonder wachtlijst om het aantal vrije plaatsen te tonen. Zolang er een ploeg op de wachtlijst staat, zijn er geen vrije plaatsen. Een verwijderde inschrijving maakt dus enkel een plaats vrij als de wachtlijst leeg is; anders schuif je zelf een wachtlijstploeg op.',
     tips: [
       'Een ploeg op de wachtlijst schuift niet vanzelf op: vink "Wachtlijst" uit om ze toe te laten.',
     ],

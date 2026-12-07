@@ -170,6 +170,12 @@ const schemaRuleCases = (cwd: string): RuleCase[] => [
       // An `.error(...)` inside a callback is no message of the `required()` that holds the callback.
       'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().custom(async (v) => { try { return await check(v) } catch (e) { console.error(e); return true } }) });',
       'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().custom((v) => { log.warning("x"); return true }) });',
+      // A message call with no text says nothing.
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().warning("") });',
+      "const f = defineField({ name: 'a', type: 'string', validation: (r) => r.required().error('') });",
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().error() });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().warning() });',
+      "const f = defineField({ name: 'a', type: 'string', validation: (r) => r.required().error(``) });",
       // A message that comes before the `required()` is not its message.
       'const f = defineField({ name: "a", type: "string", validation: (r) => r.max(80).error("Maximaal 80").required() });',
       // A sibling rule in an array that has a message does not cover the bare one.
@@ -187,6 +193,9 @@ const schemaRuleCases = (cwd: string): RuleCase[] => [
       'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().warning("Geef een alt-tekst.") });',
       'const f = defineField({ name: "a", type: "string", validation: (r) => [r.required().error("Verplicht. Uitleg."), r.max(80)] });',
       "const f = defineField({ name: 'a', type: 'string', validation: (r) =>\n  r\n    .required()\n    .min(1)\n    .error('Verplicht. Uitleg.') });",
+      // A message held in a variable, or a template with a value in it, is a text.
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().error(MESSAGE) });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().warning(`${what}`) });',
       // No `required()`: not this rule's business.
       'const f = defineField({ name: "a", type: "string", validation: (r) => r.max(80) });',
       'const f = defineField({ name: "a", type: "string", validation: (r) => r.min(1).error("Minstens één.") });',
@@ -211,6 +220,9 @@ const schemaRuleCases = (cwd: string): RuleCase[] => [
       'const v = (r) => [r.required().min(1).error("Voeg een foto toe."), r.max(80).error("Maximaal 80.")];',
       "const v = (r) => r.required().error(`Zonder ${what} staat de pagina leeg.`);",
       'const v = (r) => r.required().error("").custom(check);',
+      // A rule holds one message and the last `.error(...)` replaces the rest: an empty value shows "Maximaal 5".
+      'const v = (r) => r.required().error("Verplicht. Uitleg.").max(5).error("Maximaal 5");',
+      'const v = (r) => r.required().min(1).error("Verplicht. Uitleg.").max(5).error("Maximaal 5.");',
       // An `.error(...)` earlier in a chain that holds a `required()` is its message too.
       'const v = (r) => r.max(80).error("Maximaal 80").required();',
     ],
@@ -223,9 +235,8 @@ const schemaRuleCases = (cwd: string): RuleCase[] => [
       'const v = (r) => r.max(80).error("Maximaal 80 foto\'s.");',
       'const v = (r) => r.min(1).error("Minstens één Q&A-paar vereist.");',
       'const v = (r) => [r.required().error("Verplicht. Uitleg."), r.max(80).error("Maximaal 80.")];',
-      // The first `.error(...)` of the chain is the required rule's: a later one is another constraint's own.
-      'const v = (r) => r.required().error("Verplicht. Uitleg.").max(5).error("Maximaal 5");',
-      'const v = (r) => r.required().min(1).error("Verplicht. Uitleg.").max(5).error("Maximaal 5.");',
+      // The last `.error(...)` of a chain holds the message: a message written before it is replaced.
+      'const v = (r) => r.min(1).error("Minstens één.").required().error("Verplicht. Uitleg.");',
       // A `.warning(...)` is not an `.error(...)`.
       'const v = (r) => r.required().warning("Geef een alt-tekst.");',
       // Known limit: a message held in a variable is not read.

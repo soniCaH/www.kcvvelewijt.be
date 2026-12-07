@@ -341,9 +341,12 @@ const migrationTestBreaks = (migrations, files) =>
   migrations.flatMap((name) => {
     const test = files.find((file) => file.path === `${name}.test.ts`);
     if (!test) return [`${name}: no ${name}.test.ts`];
-    return new RegExp(`from\\s*['"]\\./${name}['"]`, "u").test(
-      stripComments(test.code),
-    )
+    // An import statement, not any text: the string `"from './a'"` in an assertion is no import. Nothing
+    // between `import` and `from` holds a quote, so the match cannot run on into a later string.
+    return new RegExp(
+      `^\\s*import\\b[^'";]*?\\bfrom\\s*['"]\\./${name}['"]`,
+      "mu",
+    ).test(stripComments(test.code))
       ? []
       : [`${name}: ${name}.test.ts does not import ./${name}`];
   });
@@ -403,6 +406,9 @@ const studioStepBreaks = (production, staging) => {
 };
 
 // --- R173: one schema file per type -----------------------------------------------------------------
+
+// A schema file is a file with a `defineType(` in its code; a comment that names one does not make it a schema.
+const definesType = (code) => /\bdefineType\(/u.test(stripComments(code));
 
 // A schema file holds one `defineType` and its exported name is the file's name (`qaPair.ts` exports `qaPair`):
 // a second type in a file is found by nobody who looks for it by name.
@@ -993,6 +999,53 @@ describe("R56 every migration with logic has a test", () => {
       ),
       [],
     );
+
+    // The text of an import in a string or an assertion is no import, and neither is a later string after an
+    // import of another module.
+    assert.deepEqual(
+      migrationTestBreaks(
+        ["a"],
+        [
+          files[0],
+          { path: "a.test.ts", code: "expect(src).toContain(\"from './a'\")" },
+        ],
+      ),
+      ["a: a.test.ts does not import ./a"],
+    );
+    assert.deepEqual(
+      migrationTestBreaks(
+        ["a"],
+        [
+          files[0],
+          {
+            path: "a.test.ts",
+            code: "import {y} from './b'\nconst s = \"from './a'\"",
+          },
+        ],
+      ),
+      ["a: a.test.ts does not import ./a"],
+    );
+    // A wrapped import and the type-only form are still imports, in either quote style.
+    assert.deepEqual(
+      migrationTestBreaks(
+        ["a"],
+        [
+          files[0],
+          { path: "a.test.ts", code: "import type {\n  X,\n} from './a'" },
+        ],
+      ),
+      [],
+    );
+    assert.deepEqual(
+      migrationTestBreaks(
+        ["a"],
+        [
+          files[0],
+          { path: "a.test.ts", code: 'const x = 1\nimport m from "./a";' },
+        ],
+      ),
+      [],
+    );
   });
 
   it("every migration of the Studio package has a test that imports it", () => {
@@ -1133,6 +1186,16 @@ describe("R173 the schema package has one file per document or object type", () 
       }),
       [],
     );
+    // A schema file is picked by a `defineType(` in its code: a helper that names one in a comment is no schema.
+    assert.equal(
+      definesType("// see defineType(x)\nexport const helper = 1"),
+      false,
+    );
+    assert.equal(
+      definesType("/* defineType(x) */\nexport const helper = 1"),
+      false,
+    );
+    assert.equal(definesType(one), true);
     // A type kept in a variable is read too.
     assert.deepEqual(
       oneTypePerFileBreaks({
@@ -1146,7 +1209,7 @@ describe("R173 the schema package has one file per document or object type", () 
     const schemaFiles = Object.fromEntries(
       schemaSources()
         .map((name) => [name, read(`${SCHEMAS}/${name}`)])
-        .filter(([, code]) => /\bdefineType\(/u.test(code)),
+        .filter(([, code]) => definesType(code)),
     );
     assert.ok(
       Object.keys(schemaFiles).length > 25,
