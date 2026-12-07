@@ -109,9 +109,7 @@ describe("AlertBadge", () => {
       const badge = getBadgeRoot(container).children[0] as HTMLElement;
       expect(badge).toHaveClass("border-2");
       expect(badge).toHaveClass("border-ink");
-      expect(badge.className).toContain(
-        "shadow-[3px_3px_0_0_var(--color-ink)]",
-      );
+      expect(badge.className).toContain("shadow-paper-sm-hover");
     });
 
     it("badge uses mono caps with wide tracking", () => {

@@ -68,7 +68,7 @@ export const RegistrationFormShell: Story = {
         <span className="text-ink-muted font-mono text-[11px] tracking-[0.08em] uppercase">
           5 van 7 ingevuld
         </span>
-        <span className="border-ink bg-cream-soft inline-flex items-center gap-2 border-2 px-4 py-2 font-mono text-[12px] tracking-[0.08em] uppercase shadow-[4px_4px_0_0_var(--color-ink)]">
+        <span className="border-ink bg-cream-soft shadow-paper-sm inline-flex items-center gap-2 border-2 px-4 py-2 font-mono text-[12px] tracking-[0.08em] uppercase">
           Versturen <span aria-hidden>→</span>
         </span>
       </div>

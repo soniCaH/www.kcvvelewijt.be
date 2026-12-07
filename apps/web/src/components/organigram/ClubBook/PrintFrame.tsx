@@ -57,7 +57,7 @@ export const PrintHeader = ({ now }: { now: Date }) => {
     <div className="hidden print:block">
       <div className="flex items-start justify-between gap-[6mm]">
         <div className="min-w-0">
-          <span className="bg-jersey-deep text-cream text-label inline-block -rotate-1 px-[3.2mm] py-[2mm] font-mono uppercase shadow-[1.1mm_1.1mm_0_0_var(--color-ink)]">
+          <span className="bg-jersey-deep text-cream text-label shadow-paper-print inline-block -rotate-1 px-[3.2mm] py-[2mm] font-mono uppercase">
             Seizoen {deriveSeason(now).label}
           </span>
           <p className="font-display text-ink text-display-lg mt-[3mm] font-bold">

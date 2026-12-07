@@ -17,7 +17,7 @@ describe("SectionNavChip", () => {
     const link = screen.getByRole("link", { name: "Spelers" });
     expect(link).toHaveClass("border");
     expect(link).not.toHaveClass("border-2");
-    expect(link.className).toContain("shadow-[1px_1px_0_0_var(--color-ink)]");
+    expect(link.className).toContain("shadow-paper-2xs");
     expect(link).not.toHaveClass("hover:translate-x-1");
   });
 
@@ -26,9 +26,7 @@ describe("SectionNavChip", () => {
     const link = screen.getByRole("link", { name: "Spelers" });
     expect(link).toHaveAttribute("aria-current", "location");
     expect(link).toHaveClass("bg-jersey-deep");
-    expect(link.className).not.toContain(
-      "shadow-[1px_1px_0_0_var(--color-ink)]",
-    );
+    expect(link.className).not.toContain("shadow-paper-2xs");
   });
 
   it("moves focus into the target section on click", async () => {

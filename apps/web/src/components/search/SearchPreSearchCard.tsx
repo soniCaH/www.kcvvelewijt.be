@@ -40,7 +40,7 @@ export const SearchPreSearchCard = () => {
         {TYPE_HINTS.map((hint) => (
           <span
             key={hint}
-            className="border-ink bg-cream text-ink border-[1.5px] px-[11px] py-1.5 font-mono text-[11px] font-semibold tracking-[0.06em] uppercase shadow-[2px_2px_0_0_var(--color-ink)]"
+            className="border-ink bg-cream text-ink shadow-paper-xs border-[1.5px] px-[11px] py-1.5 font-mono text-[11px] font-semibold tracking-[0.06em] uppercase"
           >
             {hint}
           </span>

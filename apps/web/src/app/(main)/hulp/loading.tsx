@@ -92,15 +92,15 @@ const HulpLoading = () => {
               the nearest 4px token. */}
             <div
               aria-hidden
-              className="border-ink bg-cream h-14 border-2 shadow-[3px_3px_0_0_var(--color-ink)]"
+              className="border-ink bg-cream shadow-paper-sm-hover h-14 border-2"
             />
             <div
               aria-hidden
-              className="border-ink bg-cream h-14 border-2 shadow-[3px_3px_0_0_var(--color-ink)]"
+              className="border-ink bg-cream shadow-paper-sm-hover h-14 border-2"
             />
             <div
               aria-hidden
-              className="border-ink bg-cream h-14 border-2 shadow-[3px_3px_0_0_var(--color-ink)]"
+              className="border-ink bg-cream shadow-paper-sm-hover h-14 border-2"
             />
           </div>
         </div>

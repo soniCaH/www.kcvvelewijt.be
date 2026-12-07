@@ -115,8 +115,8 @@ export const TeamFlagship = ({
           PRESS_DOWN_TRANSITION,
           "group-hover:translate-x-1 group-hover:translate-y-1 group-hover:shadow-none",
           isA
-            ? "border-cream text-cream shadow-[3px_3px_0_0_var(--color-cream)]"
-            : "border-ink text-ink shadow-[3px_3px_0_0_var(--color-ink)]",
+            ? "border-cream text-cream shadow-paper-sm-hover-cream"
+            : "border-ink text-ink shadow-paper-sm-hover",
         )}
       >
         Bekijk ploeg →

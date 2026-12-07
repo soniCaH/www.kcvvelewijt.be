@@ -147,7 +147,7 @@ export const QuestionCard = ({
   return (
     <div
       ref={cardRef}
-      className={`border-ink bg-cream border-2 shadow-[3px_3px_0_0_var(--color-ink)] ${
+      className={`border-ink bg-cream shadow-paper-sm-hover border-2 ${
         open
           ? ""
           : `${PRESS_DOWN_TRANSITION} hover:translate-x-1 hover:translate-y-1 hover:shadow-none`

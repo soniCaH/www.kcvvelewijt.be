@@ -351,7 +351,7 @@ export const OrganigramExplorer = ({
         className="border-cream/10 border-b"
         ariaLabel="Rapporteringslijn"
         trackClassName="text-cream-quiet flex items-center gap-1 px-4 py-2 font-mono text-[11px]"
-        arrowClassName="shadow-[var(--shadow-paper-sm-soft)] hover:shadow-[3px_3px_0_0_var(--color-ink-muted)]"
+        arrowClassName="shadow-[var(--shadow-paper-sm-soft)] hover:shadow-paper-sm-soft-hover"
         fadeFromClassName="from-jersey-deep-dark"
       >
         {view.trail.map((node, i) => {

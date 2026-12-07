@@ -122,7 +122,7 @@ const sizeConfig: Record<
     container: "gap-[18px] py-2 pr-1",
     badge: cn(
       "border-2 px-3 py-[6px]",
-      "shadow-[3px_3px_0_0_var(--color-ink)]",
+      "shadow-paper-sm-hover",
       "text-[11px] tracking-[0.12em]",
       "-rotate-2",
     ),
@@ -133,7 +133,7 @@ const sizeConfig: Record<
     container: "gap-3 py-1",
     badge: cn(
       "border-[1.5px] px-2 py-[3px]",
-      "shadow-[3px_3px_0_0_var(--color-ink)]",
+      "shadow-paper-sm-hover",
       "text-[11px] tracking-[0.08em]",
       // Subtler tilt than md's -rotate-2 — keeps the hand-stamped vocabulary
       // visible in tight form-row context without dominating the field.

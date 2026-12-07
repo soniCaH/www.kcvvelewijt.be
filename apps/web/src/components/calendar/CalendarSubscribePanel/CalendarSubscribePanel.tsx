@@ -66,7 +66,7 @@ const computeInitialSelection = (
 /** The classes the iPhone link and the copy button share, so the equal-height
  * pair cannot drift apart. */
 const ACTION_BUTTON_CLASSES =
-  "border-ink bg-jersey-deep text-cream text-mono-sm min-h-11 border-2 px-3 py-1.5 font-mono font-semibold uppercase shadow-[2px_2px_0_0_var(--color-ink)] transition-[translate,box-shadow,opacity] duration-300";
+  "border-ink bg-jersey-deep text-cream text-mono-sm min-h-11 border-2 px-3 py-1.5 font-mono font-semibold uppercase shadow-paper-xs transition-[translate,box-shadow,opacity] duration-300";
 
 const subscribeNever = () => () => {};
 
@@ -351,7 +351,7 @@ export const CalendarSubscribePanel = ({
               disabled={!canSubscribe}
               className={cn(
                 ACTION_BUTTON_CLASSES,
-                "hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-[2px_2px_0_0_var(--color-ink)]",
+                "disabled:hover:shadow-paper-xs hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-x-0 disabled:hover:translate-y-0",
               )}
             >
               {copiedUrl === webcalUrl ? "Gekopieerd" : "Kopieer link"}
