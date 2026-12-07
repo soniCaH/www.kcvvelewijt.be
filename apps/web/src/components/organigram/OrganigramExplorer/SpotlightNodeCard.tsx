@@ -60,9 +60,7 @@ export const SpotlightNodeCard = ({
       className={cn(
         "border-ink flex min-h-16 w-36 flex-col items-center justify-center border-2 px-2.5 py-1 text-center",
         state === "vacant" ? "bg-warm" : "bg-cream",
-        isCenter
-          ? "shadow-[4px_4px_0_0_var(--color-warm)]"
-          : "shadow-[2px_2px_0_0_rgba(0,0,0,0.45)]",
+        isCenter ? "shadow-paper-sm-warm" : "shadow-paper-xs-dim",
         className,
       )}
     >

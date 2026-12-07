@@ -353,16 +353,16 @@ describe("StandingsTable", () => {
       mockScrollDimensions(500, 500);
       render(<StandingsTable entries={DIVISION} />);
       const region = screen.getByRole("region");
-      expect(region.className).not.toContain("shadow-[2px_0_4px");
-      expect(region.className).not.toContain("shadow-[-2px_0_4px");
+      expect(region.className).not.toContain("shadow-paper-edge-end");
+      expect(region.className).not.toContain("shadow-paper-edge-start");
     });
 
     it("shows the divider shadow and insets the arrow/fade past the pinned Ptn column once the table overflows (review finding 3)", () => {
       mockScrollDimensions(900, 500);
       render(<StandingsTable entries={DIVISION} />);
       const region = screen.getByRole("region");
-      expect(region.className).toContain("shadow-[2px_0_4px");
-      expect(region.className).toContain("shadow-[-2px_0_4px");
+      expect(region.className).toContain("shadow-paper-edge-end");
+      expect(region.className).toContain("shadow-paper-edge-start");
 
       const arrow = screen.getByLabelText("Scroll right");
       expect(arrow).toHaveClass("right-14");

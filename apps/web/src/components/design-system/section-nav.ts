@@ -27,8 +27,7 @@ export const SECTION_NAV_BAR_CLASSES =
 export const SECTION_NAV_CHIP_BASE_CLASSES =
   "border-ink inline-block border px-3 py-1.5";
 
-export const SECTION_NAV_CHIP_SHADOW_CLASS =
-  "shadow-[1px_1px_0_0_var(--color-ink)]";
+export const SECTION_NAV_CHIP_SHADOW_CLASS = "shadow-paper-2xs";
 
 /**
  * Box classes for the bar's **trailing slot** — today only `<HubSearch

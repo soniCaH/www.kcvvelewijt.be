@@ -177,7 +177,7 @@ const SelectedDayDetail = ({
                 data-testid="day-event-row"
                 onClick={() => trackKalenderItemClick(event.source)}
                 className={cn(
-                  "border-ink bg-cream text-ink shadow-[2px_2px_0_0_var(--color-ink)]",
+                  "border-ink bg-cream text-ink shadow-paper-xs",
                   "relative flex items-center gap-3 border-2 px-3 py-2 no-underline",
                   PRESS_DOWN_TRANSITION,
                   "hover:translate-x-1 hover:translate-y-1 hover:shadow-none",
@@ -268,13 +268,13 @@ export const CalendarMonth = ({
                 "[&:nth-child(7n)]:border-r-0",
                 // List Row Fill Rule's inset ring: the cells are gap-free
                 // inside the grid's `border-2`, so an outset ring would paint
-                // over the neighbours and the border. Selection is the inset
-                // jersey-deep box-shadow (not an outline, which focus would
+                // over the neighbours and the border. Selection is the
+                // jersey-deep `inset-ring` (not an outline, which focus would
                 // have to override); focus on the selected cell is an inset
                 // INK ring over it, so focus and selection read differently.
                 "focus-ring-inset",
                 isSelected
-                  ? "bg-jersey-deep/12 shadow-[inset_0_0_0_2px_var(--color-jersey-deep)] [--focus-ring:var(--color-ink)]"
+                  ? "bg-jersey-deep/12 inset-ring-jersey-deep inset-ring-2 [--focus-ring:var(--color-ink)]"
                   : "hover:bg-cream-soft/60",
               )}
             >

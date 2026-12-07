@@ -66,7 +66,7 @@ export const ContactCard = ({
 
   return (
     <div>
-      <div className="border-ink bg-cream-soft flex items-center gap-3 border-2 p-3 shadow-[2px_2px_0_0_var(--color-ink)]">
+      <div className="border-ink bg-cream-soft shadow-paper-xs flex items-center gap-3 border-2 p-3">
         <RoundAvatar
           size={40}
           name={contact.name}

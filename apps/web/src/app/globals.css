@@ -408,6 +408,13 @@
      consumers, and reintroducing a blur would break the paper idiom. */
   --shadow-*: initial;
   --shadow-none: none;
+  /* The other stock namespaces that blur or shade are reset too (#4002): `inset-shadow-*`,
+     `text-shadow-*`, `drop-shadow-*` and `blur-*` (which `backdrop-blur-*` reads). Each generated a
+     blurred utility Tailwind ships, with no consumer here; `kcvv/no-blur` fails them in source. */
+  --inset-shadow-*: initial;
+  --text-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
 
   /* ===== Redesign / Cream Surface (Phase 0) ===== */
 
@@ -805,6 +812,28 @@
      the paper-sm/paper-sm-hover pair for state-machine symmetry. */
   --shadow-paper-sm-alert: 4px 4px 0 0 var(--color-alert-soft);
   --shadow-paper-sm-alert-hover: 3px 3px 0 0 var(--color-alert-soft);
+
+  /* The smaller and the coloured offsets (#4002). Every shadow is a named token: a literal
+     `shadow-[...]` is a lint error (`kcvv/no-arbitrary-shadow`), so an offset a surface needs
+     lands here and in DESIGN.md → Shadow Vocabulary, never inline. The offset names the size
+     (`xs` 2px, `2xs` 1px), the suffix the colour; all of them have a `0` blur radius. */
+  --shadow-paper-xs: 2px 2px 0 0 var(--color-ink);
+  --shadow-paper-2xs: 1px 1px 0 0 var(--color-ink);
+  --shadow-paper-xs-jersey: 2px 2px 0 0 var(--color-jersey-deep);
+  --shadow-paper-xs-soft: 2px 2px 0 0 var(--color-ink-muted);
+  /* The inactive node of the organigram spotlight: black at 45%, on cream. */
+  --shadow-paper-xs-dim: 2px 2px 0 0 rgb(0 0 0 / 0.45);
+  --shadow-paper-sm-soft-hover: 3px 3px 0 0 var(--color-ink-muted);
+  --shadow-paper-sm-warm: 4px 4px 0 0 var(--color-warm);
+  --shadow-paper-sm-hover-cream: 3px 3px 0 0 var(--color-cream);
+  /* The print sheet's offsets are millimetres (the ClubBook page is a physical sheet). */
+  --shadow-paper-print: 1.1mm 1.1mm 0 0 var(--color-ink);
+  /* The hard edge of a pinned table column (`<StandingsTable>`): a 1px paper-edge line on the
+     side the scrolling columns slide under. It replaced a 4px blurred shadow. */
+  --shadow-paper-edge-end: 1px 0 0 0 var(--color-paper-edge);
+  --shadow-paper-edge-start: -1px 0 0 0 var(--color-paper-edge);
+  /* The 3px rule down the left edge of the highlighted standings row. */
+  --shadow-paper-accent-start: inset 3px 0 0 0 var(--color-jersey-deep);
 
   /* ===== Motion namespaces — the Namespace Rule (DESIGN.md → Motion) =====
      A Tailwind v4 theme namespace this project does not reset is Tailwind's

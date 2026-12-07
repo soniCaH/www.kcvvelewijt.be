@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cn, CUSTOM_SIZE_TOKENS } from "./cn";
+import { cn, CUSTOM_SIZE_TOKENS, PAPER_SHADOW_TOKENS } from "./cn";
 
 /**
  * The stock Tailwind scale, declared verbatim in the `@theme` block (see
@@ -91,5 +91,35 @@ describe("cn — the focus-ring variable survives a merge", () => {
     expect(cn("[--focus-ring:var(--color-ink)]", "bg-cream")).toBe(
       "[--focus-ring:var(--color-ink)] bg-cream",
     );
+  });
+});
+
+describe("PAPER_SHADOW_TOKENS — derived from globals.css, not hand-copied", () => {
+  it("matches every --shadow-paper-* token", () => {
+    const css = readFileSync(join(__dirname, "../../app/globals.css"), "utf8");
+    const declared = [
+      ...css.matchAll(/^\s*--shadow-(paper-[a-z0-9-]+)\s*:/gm),
+    ].map(([, name]) => name);
+    expect([...PAPER_SHADOW_TOKENS].sort()).toEqual(declared.sort());
+  });
+});
+
+describe("cn — shadow-paper-* tokens are shadow sizes", () => {
+  it("lets a caller's shadow-none replace a token", () => {
+    expect(cn("shadow-paper-xs", "shadow-none")).toBe("shadow-none");
+  });
+
+  it.each(PAPER_SHADOW_TOKENS)(
+    "replaces shadow-%s with shadow-none and keeps a shadow colour beside it",
+    (token) => {
+      expect(cn(`shadow-${token}`, "shadow-none")).toBe("shadow-none");
+      expect(cn(`shadow-${token}`, "shadow-ink")).toBe(
+        `shadow-${token} shadow-ink`,
+      );
+    },
+  );
+
+  it("collapses two tokens to the last one", () => {
+    expect(cn("shadow-paper-sm", "shadow-paper-md")).toBe("shadow-paper-md");
   });
 });

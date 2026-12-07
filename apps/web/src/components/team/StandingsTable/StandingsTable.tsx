@@ -26,7 +26,7 @@ const KCVV_TINT =
   "bg-[color-mix(in_srgb,var(--color-jersey-deep)_12%,var(--color-cream))]";
 /** The inset left rule that reads as "this is the row" — drawn once, at the
  * row's true left edge, so it never needs repeating on more than one cell. */
-const KCVV_ACCENT_RULE = "shadow-[inset_3px_0_0_var(--color-jersey-deep)]";
+const KCVV_ACCENT_RULE = "shadow-paper-accent-start";
 
 /**
  * The anchor group (#2476 rule 3): `#` + `Ploeg` pinned left, `Ptn` pinned
@@ -44,10 +44,10 @@ const KCVV_ACCENT_RULE = "shadow-[inset_3px_0_0_var(--color-jersey-deep)]";
  * exists only once the table actually overflows.
  */
 const ANCHOR_DIVIDER_CLASSES = [
-  "[&>table>thead>tr>th:nth-child(2)]:shadow-[2px_0_4px_-1px_rgba(0,0,0,0.12)]",
-  "[&>table>tbody>tr>td:nth-child(2)]:shadow-[2px_0_4px_-1px_rgba(0,0,0,0.12)]",
-  "[&>table>thead>tr>th:last-child]:shadow-[-2px_0_4px_-1px_rgba(0,0,0,0.12)]",
-  "[&>table>tbody>tr>td:last-child]:shadow-[-2px_0_4px_-1px_rgba(0,0,0,0.12)]",
+  "[&>table>thead>tr>th:nth-child(2)]:shadow-paper-edge-end",
+  "[&>table>tbody>tr>td:nth-child(2)]:shadow-paper-edge-end",
+  "[&>table>thead>tr>th:last-child]:shadow-paper-edge-start",
+  "[&>table>tbody>tr>td:last-child]:shadow-paper-edge-start",
 ].join(" ");
 
 /** The one KCVV-row predicate. The `undefined` guard is load-bearing:

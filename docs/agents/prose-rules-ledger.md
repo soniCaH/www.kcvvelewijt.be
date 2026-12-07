@@ -111,8 +111,8 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R81 | The one Vercel firewall rate-limit rule exists with its documented values. | `docs/agents/vercel-firewall.md:5` | cannot check: the rule lives in the Vercel dashboard; reading it needs a Vercel token. |
 | R82 | Dropped by #3959: no coverage floor; the README loses "target 80%+". | `README.md:198` | dropped: #3959 R82 (no coverage floor, #3941) |
 | R83 | A rectangle has radius 0: no `rounded-*` other than `rounded-none`/`rounded-full`, no non-zero `border-radius` in CSS (a circle is 50%). | `apps/web/DESIGN.md:433`, `apps/web/DESIGN.md:447`, `apps/web/DESIGN.md:605` | check: kcvv/no-rounded |
-| R84 | No blur anywhere: no blurred shadow, `blur-*`, `backdrop-blur-*`, `drop-shadow-*`. | `apps/web/DESIGN.md:378`, `apps/web/DESIGN.md:620` | ticket: #4002 |
-| R85 | A shadow is a named token. A new offset is a new token in `globals.css` and in `DESIGN.md`, never a literal. `DESIGN.md` states the real token count. | `apps/web/DESIGN.md:386`, `apps/web/src/stories/foundation/Colors.mdx:278` | ticket: #4002 |
+| R84 | No blur anywhere: no blurred shadow, `blur-*`, `backdrop-blur-*`, `drop-shadow-*`. | `apps/web/DESIGN.md:386`, `apps/web/DESIGN.md:628` | check: kcvv/no-blur |
+| R85 | A shadow is a named token. A new offset is a new token in `globals.css` and in `DESIGN.md`, never a literal. `DESIGN.md` states the real token count. | `apps/web/DESIGN.md:394`, `apps/web/src/stories/foundation/Colors.mdx:409` | check: kcvv/no-arbitrary-shadow |
 | R86 | White is a sheet of paper: `<ClippedCard>`, the "Wit" card of `<PackageExplainer>`, the scheurkalender print sheet. `bg-black` never. | `apps/web/DESIGN.md:235` | ticket: #4003 |
 | R87 | Every colour is a token: no hex or `rgb()` literal in component code (the seven `FILE_TYPES` values in DownloadButton are the one exception). | `apps/web/DESIGN.md:239`, `apps/web/DESIGN.md:241`, `.design-sync/conventions.md:24` | ticket: #4003 |
 | R88 | Alpha ink text only inside `apps/web/src/components/design-system/`. | `apps/web/DESIGN.md:231` | ticket: #4003 |

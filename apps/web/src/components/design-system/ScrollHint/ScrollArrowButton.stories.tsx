@@ -93,8 +93,7 @@ export const ControlDisabled: Story = {
 export const RightOnInk: Story = {
   args: {
     direction: "right",
-    className:
-      "shadow-[var(--shadow-paper-sm-soft)] hover:shadow-[3px_3px_0_0_var(--color-ink-muted)]",
+    className: "shadow-paper-sm-soft hover:shadow-paper-sm-soft-hover",
   },
   decorators: [
     (Story) => (
@@ -111,8 +110,7 @@ export const RightOnInk: Story = {
 export const LeftOnInk: Story = {
   args: {
     direction: "left",
-    className:
-      "shadow-[var(--shadow-paper-sm-soft)] hover:shadow-[3px_3px_0_0_var(--color-ink-muted)]",
+    className: "shadow-paper-sm-soft hover:shadow-paper-sm-soft-hover",
   },
   decorators: [
     (Story) => (
@@ -131,8 +129,7 @@ export const ControlOnInk: Story = {
   args: {
     register: "control",
     direction: "right",
-    className:
-      "shadow-[var(--shadow-paper-sm-soft)] hover:shadow-[3px_3px_0_0_var(--color-ink-muted)]",
+    className: "shadow-paper-sm-soft hover:shadow-paper-sm-soft-hover",
   },
   decorators: [
     (Story) => (

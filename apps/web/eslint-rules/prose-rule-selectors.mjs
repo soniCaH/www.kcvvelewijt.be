@@ -134,6 +134,41 @@ export const NO_GRADIENT_FILL = [
   ),
 ];
 
+// R85 (DESIGN.md → Elevation & Depth): a shadow is a named token. A class string is read for three
+// literal forms, whatever the variant or the utility (`inset-shadow-[`, `drop-shadow-[`, `[&>td]:shadow-[`):
+// `shadow-[...]` unless the whole bracket is one `var(--shadow-<name>)` (a list that starts with one and
+// goes on with a literal fails), `shadow-(...)` unless it is `shadow-(--shadow-<name>)`, and an arbitrary
+// `[box-shadow:...]` property. An inline `style={{ boxShadow }}` value is no class string and is not read.
+export const NO_ARBITRARY_SHADOW = [
+  rule(
+    classString(
+      "shadow-\\[(?!var\\(--shadow-[a-z0-9-]+\\)\\])|shadow-\\((?!--shadow-[a-z0-9-]+\\))|\\[(?:-webkit-)?box-shadow:",
+    ),
+    "A shadow is a named token — `shadow-paper-*` from globals.css, never a literal `shadow-[...]`, `shadow-(...)` or `[box-shadow:...]`. A new offset or colour is a new `--shadow-paper-*` token in globals.css and in apps/web/DESIGN.md → Shadow Vocabulary; a ring or an inset rule is `ring-*` / `inset-ring-*` / `border-*`. Rule: #4002.",
+  ),
+];
+
+// R84 (DESIGN.md → The No Blur Rule): nothing blurs. A class token is read when it stands whole in a
+// string: after the start, a space, a variant `:` or an important `!`, and before a space or the end.
+// The blurring utilities are `blur`, `backdrop-blur`, `drop-shadow`, `inset-shadow` and `text-shadow`
+// (each bare or with `-<anything>`), and an arbitrary `[filter:blur(...)]` property. Not read: a path or
+// a URL that holds the word (`/images/blur-bg.jpg`, the `/` is no boundary), an inline `style` value
+// (`filter: "blur(4px)"`, `"drop-shadow(...)"`: the word is followed by `(`), and a string by where it
+// sits in the tree: anything inside a JSX attribute whose name has no `class` in it (`placeholder="blur"`,
+// `placeholder={ok ? "blur" : "empty"}`, `data-testid="blur-toggle"`; `className`, `trackClassName` are read), an argument of a `new` expression (`new Event("blur")`) and of a method
+// call (`el.addEventListener("blur", fn)`). A class helper is a plain function call (`cn(...)`,
+// `cva(...)`), so its strings are read.
+const BLUR_TOKEN =
+  "(?<=^|[\\s:!])(?:(?:backdrop-)?blur|drop-shadow|inset-shadow|text-shadow)(?:-[^\\s]*)?!?(?=\\s|$)|\\[[^\\]]*filter:[^\\]]*blur\\(";
+const NOT_A_CLASS_POSITION =
+  ':not(:matches(JSXAttribute:not([name.name=/[Cc]lass/]) Literal, NewExpression > Literal, CallExpression[callee.type="MemberExpression"] > Literal))';
+export const NO_BLUR = [
+  rule(
+    `:matches(Literal[value=/${BLUR_TOKEN}/]${NOT_A_CLASS_POSITION}, TemplateElement[value.raw=/${BLUR_TOKEN}/])`,
+    "Nothing blurs — no `blur`, `backdrop-blur`, `drop-shadow`, `inset-shadow` or `text-shadow` utility and no `[filter:blur(…)]` (apps/web/DESIGN.md → The No Blur Rule). Depth is a hard `shadow-paper-*` offset. Rule: #4002.",
+  ),
+];
+
 // R132 (apps/web/CLAUDE.md → JSON-LD).
 export const NO_JSON_LD_LITERAL = [
   rule(

@@ -306,6 +306,8 @@ const kcvvPlugin = {
     "no-static-search-decoders": builtinRules.get("no-restricted-imports"),
     "no-json-ld-literal": builtinRules.get("no-restricted-syntax"),
     "no-gradient-fill": builtinRules.get("no-restricted-syntax"),
+    "no-arbitrary-shadow": builtinRules.get("no-restricted-syntax"),
+    "no-blur": builtinRules.get("no-restricted-syntax"),
     "no-suffixed-stamnummer": builtinRules.get("no-restricted-syntax"),
     "no-retired-motto": builtinRules.get("no-restricted-syntax"),
     "no-stray-sparkle": builtinRules.get("no-restricted-syntax"),
@@ -901,7 +903,7 @@ const eslintConfig = [
   },
   {
     // The design rules that read a class string (apps/web/DESIGN.md): R83 shape, R91 `jersey` text,
-    // R92 anchor offsets, R93 curve and loops, R94 hover lift, R98 black italic, R100 hover reveal.
+    // R92 anchor offsets, R93 curve and loops, R94 hover lift, R98 black italic, R100 hover reveal, R84 blur, R85 shadow literals.
     files: SRC_FILES,
     ignores: TEST_FILES,
     plugins: { kcvv: kcvvPlugin },
@@ -916,6 +918,9 @@ const eslintConfig = [
       "kcvv/no-hover-lift": ["error", ...prose.NO_HOVER_LIFT],
       "kcvv/no-black-italic-accent": ["error", ...prose.NO_BLACK_ITALIC_ACCENT],
       "kcvv/no-bare-hover-reveal": ["error", ...prose.NO_BARE_HOVER_REVEAL],
+      // R85 and R84 (#4002): a shadow is a named token, and nothing blurs. No allow list, no old sites.
+      "kcvv/no-arbitrary-shadow": ["error", ...prose.NO_ARBITRARY_SHADOW],
+      "kcvv/no-blur": ["error", ...prose.NO_BLUR],
     },
   },
   {

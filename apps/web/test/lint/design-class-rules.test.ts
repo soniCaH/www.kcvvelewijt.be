@@ -1,6 +1,6 @@
 /**
  * Proves the design rules of `eslint.config.mjs` that read a class string (#3970, ledger rows R83,
- * R91 to R95, R98, R100, R101, R111, R125 and R210): each must report a known-bad sample and leave
+ * R84, R85, R91 to R95, R98, R100, R101, R111, R125 and R210): each must report a known-bad sample and leave
  * the good form alone, and each allow list must hold. A selector that fails to parse fails
  * silently — the rule loads, `lint` exits 0 and nothing is checked — so the bad sample is the proof.
  */
@@ -187,6 +187,73 @@ const cases: RuleCase[] = [
     ],
     outOfScope: [TEST_FILE],
   },
+  {
+    rule: "kcvv/no-arbitrary-shadow",
+    file: FILE,
+    violations: [
+      'const a = "shadow-[2px_2px_0_0_var(--color-ink)]";',
+      'const a = "hover:shadow-[3px_3px_0_0_var(--color-ink)]";',
+      "const a = `border-2 shadow-[inset_3px_0_0_var(--color-jersey-deep)]`;",
+      'const a = "[&>table>td:last-child]:shadow-[-2px_0_4px_-1px_rgba(0,0,0,0.12)]";',
+      'const a = "inset-shadow-[0_0_0_2px_red]";',
+      'const a = "shadow-[var(--x)]";',
+      'const a = "shadow-[var(--shadow-paper-sm),0_0_8px_red]";',
+      'const a = "shadow-(--x-literal)";',
+      'const a = "hover:shadow-(color:--color-ink)";',
+      'const a = "[box-shadow:2px_2px_0_0_red]";',
+      'const a = "md:[-webkit-box-shadow:0_0_4px_red]";',
+    ],
+    allowed: [
+      'const a = "shadow-paper-sm";',
+      'const a = "shadow-[var(--shadow-paper-sm)]";',
+      'const a = "hover:shadow-[var(--shadow-paper-sm-hover)]";',
+      'const a = "shadow-none";',
+      'const a = "ring-4 ring-cream inset-ring-2";',
+      'const a = "shadow-(--shadow-paper-sm)";',
+      'const a = { boxShadow: "0 0 4px red" };',
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
+    rule: "kcvv/no-blur",
+    file: FILE,
+    violations: [
+      'const a = "object-cover blur-[2px]";',
+      'const a = "blur-sm";',
+      'const a = "p-4 blur";',
+      'const a = cn("a", x && "blur");',
+      'const a = "blur";',
+      'const a = <div className="blur" />;',
+      'const a = <Rail trackClassName="blur-sm" />;',
+      'const a = "md:blur-md";',
+      'const a = "!blur-sm";',
+      'const a = "backdrop-blur";',
+      'const a = "bg-cream/80 backdrop-blur-sm";',
+      'const a = "drop-shadow-md";',
+      'const a = "drop-shadow";',
+      'const a = "inset-shadow-sm";',
+      'const a = "text-shadow-lg";',
+      "const a = `hover:backdrop-blur-xl`;",
+      'const a = "[backdrop-filter:blur(4px)]";',
+    ],
+    allowed: [
+      'const a = "object-cover";',
+      'const a = "blurb-text";',
+      'const a = "shadow-paper-sm";',
+      'const a = <Image placeholder="blur" />;',
+      'const a = <Image placeholder={ok ? "blur" : "empty"} />;',
+      'const a = <input data-testid="blur-toggle" />;',
+      'const a = new Event("blur");',
+      'const a = el.addEventListener("blur", fn);',
+      'const a = "/images/blur-bg.jpg";',
+      'const a = "https://example.com/blur-up.png";',
+      'const a = "onBlur handler";',
+      'const a = "Thumbnails render with LQIP blur; the first row is priority";',
+      'const a = { filter: "blur(4px)" };',
+      'const a = { filter: "drop-shadow(0 0 4px red)" };',
+    ],
+    outOfScope: [TEST_FILE],
+  },
 ];
 
 proveRuleCases(cases);
@@ -204,5 +271,82 @@ describe("globals.css radius (R83)", () => {
 
   it("holds only 0 and 50% (a circle)", () => {
     expect(radii.filter((value) => !/^(0|0px|50%)$/.test(value))).toEqual([]);
+  });
+});
+
+// The CSS half of R84 and R85: ESLint does not lint a stylesheet or a markdown file, so the token list
+// is read here. Every `--shadow-paper-*` token has a blur radius of 0 in each of its shadows, and
+// DESIGN.md and Colors.mdx name every one of them and state how many there are.
+const splitShadowList = (value: string): string[] => {
+  // Each character moves the paren depth and, at depth 0, a comma ends a part.
+  const { parts, current } = [...value].reduce(
+    (acc, char) => {
+      const depth = acc.depth + Number(char === "(") - Number(char === ")");
+      return char === "," && depth === 0
+        ? { parts: [...acc.parts, acc.current.trim()], current: "", depth }
+        : { ...acc, current: acc.current + char, depth };
+    },
+    { parts: [] as string[], current: "", depth: 0 },
+  );
+  return [...parts, current.trim()];
+};
+
+/** One shadow: `[inset] x y 0 0 colour` (a blur radius of 0, and a spread of 0). */
+const isHardShadow = (shadow: string): boolean =>
+  /^(?:inset )?(?:-?[\d.]+(?:px|mm)|0) (?:-?[\d.]+(?:px|mm)|0) 0 0 \S.*$/.test(
+    shadow,
+  );
+
+const isHardShadowList = (value: string): boolean =>
+  splitShadowList(value).every(isHardShadow);
+
+describe("a shadow value of 0 blur (R84)", () => {
+  it("accepts a hard shadow and a list of hard shadows", () => {
+    expect(isHardShadowList("4px 4px 0 0 var(--color-ink)")).toBe(true);
+    expect(isHardShadowList("inset 3px 0 0 0 red")).toBe(true);
+    expect(
+      isHardShadowList("4px 4px 0 0 rgb(0 0 0 / 0.5), 2px 2px 0 0 red"),
+    ).toBe(true);
+  });
+
+  it("rejects a blur in any part of the list", () => {
+    expect(isHardShadowList("0 0 8px red")).toBe(false);
+    expect(isHardShadowList("4px 4px 0 0 x, 0 0 8px y")).toBe(false);
+    expect(isHardShadowList("0 0 8px y, 4px 4px 0 0 x")).toBe(false);
+  });
+});
+
+describe("globals.css shadow tokens (R84, R85)", () => {
+  const css = readFileSync(join(webDir, "src", "app", "globals.css"), "utf8");
+  const design = readFileSync(join(webDir, "DESIGN.md"), "utf8");
+  const colors = readFileSync(
+    join(webDir, "src", "stories", "foundation", "Colors.mdx"),
+    "utf8",
+  );
+  const tokens = [
+    ...css.matchAll(/^\s*(--shadow-paper-[a-z0-9-]+):\s*([^;]+);/gm),
+  ].map(([, name, value]) => ({ name, value: value.trim() }));
+
+  it("finds the declarations (the pattern is not blind)", () => {
+    expect(tokens.length).toBeGreaterThan(0);
+  });
+
+  it("gives every shadow of every token a blur radius of 0", () => {
+    expect(tokens.filter(({ value }) => !isHardShadowList(value))).toEqual([]);
+  });
+
+  it("is named in DESIGN.md and has a row in the Colors.mdx Paper Shadows table", () => {
+    expect(
+      tokens.filter(({ name }) => !design.includes(`\`${name}\``)),
+    ).toEqual([]);
+    expect(
+      tokens.filter(({ name }) => !colors.includes(`<code>${name}</code>`)),
+    ).toEqual([]);
+  });
+
+  it("states the real count in all three places", () => {
+    expect(design).toContain(`The ${tokens.length} tokens above`);
+    expect(design).toContain(`exactly the ${tokens.length} documented tokens`);
+    expect(colors).toContain(`The ${tokens.length} tokens above`);
   });
 });

@@ -190,7 +190,7 @@ describe("HubSearch", () => {
 
     expect(box).toHaveClass("border");
     expect(box).not.toHaveClass("border-2");
-    expect(box.className).toContain("shadow-[1px_1px_0_0_var(--color-ink)]");
+    expect(box.className).toContain("shadow-paper-2xs");
   });
 
   it("keeps the hero variant's 2px border and 4px shadow (the shared paper-sm token) unchanged", () => {

@@ -7,7 +7,7 @@ export const YouthBackdrop = () => (
         src="/images/youth-trainers.jpg"
         alt=""
         fill
-        className="object-cover object-top blur-[2px]"
+        className="object-cover object-top"
         sizes="100vw"
       />
     </div>

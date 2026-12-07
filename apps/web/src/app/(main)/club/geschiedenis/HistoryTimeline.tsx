@@ -96,7 +96,7 @@ export const TimelineItem = ({
           HIST-1: stays anchored and colours in (see globals.css timeline rules). */}
       <div
         data-timeline-bullet
-        className="bg-jersey-deep border-ink absolute top-2 left-1/2 hidden h-4 w-4 -translate-x-1/2 rounded-full border-2 shadow-[0_0_0_4px_var(--color-cream)] md:block"
+        className="bg-jersey-deep border-ink ring-cream absolute top-2 left-1/2 hidden h-4 w-4 -translate-x-1/2 rounded-full border-2 ring-4 md:block"
         aria-hidden="true"
       />
 

@@ -297,8 +297,8 @@ export const TeamAgendaRow = ({
       ? // Soft ink-muted offset (the design-system dark-card shadow, cf.
         // `--shadow-paper-sm-soft`) — a cream shadow vanished against the cream
         // page, and a dark-green one would blend into the jersey-deep body.
-        "bg-jersey-deep border-jersey-deep text-cream shadow-[2px_2px_0_0_var(--color-ink-muted)]"
-      : "bg-cream border-ink text-ink shadow-[2px_2px_0_0_var(--color-ink)]",
+        "bg-jersey-deep border-jersey-deep text-cream shadow-paper-xs-soft"
+      : "bg-cream border-ink text-ink shadow-paper-xs",
     className,
   );
 
