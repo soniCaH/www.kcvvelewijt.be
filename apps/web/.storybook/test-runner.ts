@@ -378,7 +378,21 @@ const waitForFontsSettled = async (timeoutMs: number) => {
 // is the story id plus the viewport, so no two stories share a resource. It
 // runs again after the scroll, because an image that mounts on scroll is new
 // to the first pass; an image already tagged is left alone.
+//
+// A new resource is not enough for a JPEG shown at less than half its size
+// (flake ledger row 38, #4059). The photo renders two ways there, depending on
+// whether its first raster comes before or after the `img.decode()` in
+// `waitForImagesSettled`: `BannerSlot › Tall Upload Is Not Clipped` gave two
+// PNGs, 3 and 4 runs in 24 at tablet and mobile. Desktop, where the same JPEG
+// is shown above half size, never flipped. So a swapped image is hidden until
+// that wait has decoded it: its first raster is then always after the decode,
+// and 24 runs gave one PNG at all three viewports.
 const freshImageDecodes = (tag: string) => {
+  const hideUntilDecoded = (img: HTMLImageElement) => {
+    if (img.dataset.vrVisibility !== undefined) return;
+    img.dataset.vrVisibility = img.style.visibility;
+    img.style.visibility = "hidden";
+  };
   const bust = (url: string) => {
     if (url.startsWith("data:") || url.startsWith("blob:")) return url;
     const next = new URL(url, location.href);
@@ -403,12 +417,18 @@ const freshImageDecodes = (tag: string) => {
   for (const img of Array.from(document.images)) {
     if (img.srcset) {
       const srcset = bustSrcset(img.srcset);
-      if (srcset !== img.srcset) img.srcset = srcset;
+      if (srcset !== img.srcset) {
+        hideUntilDecoded(img);
+        img.srcset = srcset;
+      }
     }
     const src = img.getAttribute("src");
     if (src) {
       const busted = bust(src);
-      if (busted !== img.src) img.src = busted;
+      if (busted !== img.src) {
+        hideUntilDecoded(img);
+        img.src = busted;
+      }
     }
   }
 };
@@ -513,6 +533,14 @@ const waitForImagesSettled = async (budgetMs: number) => {
       ),
     ),
   );
+  // Decoded: show the images `freshImageDecodes` hid, so their first raster
+  // comes after the decode. One still pending stays hidden for the retry pass.
+  for (const img of Array.from(document.images)) {
+    const previous = img.dataset.vrVisibility;
+    if (previous === undefined || undecoded.has(img)) continue;
+    img.style.visibility = previous;
+    delete img.dataset.vrVisibility;
+  }
   if (!decodesInTime) {
     console.warn(
       `[VR] image decode wait gave up after ${budgetMs} ms, still pending: ` +
