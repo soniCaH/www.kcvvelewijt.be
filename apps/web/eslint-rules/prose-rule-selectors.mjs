@@ -134,6 +134,31 @@ export const NO_GRADIENT_FILL = [
   ),
 ];
 
+// R85 (DESIGN.md → Elevation & Depth): a shadow is a named token. A `shadow-[` that does not open with
+// `var(--shadow-` is a literal offset, whatever the variant or the utility (`inset-shadow-[`,
+// `drop-shadow-[`, `[&>td]:shadow-[`).
+export const NO_ARBITRARY_SHADOW = [
+  rule(
+    classString("shadow-\\[(?!var\\(--shadow-)"),
+    "A shadow is a named token — `shadow-paper-*` from globals.css, never a literal `shadow-[...]`. A new offset or colour is a new `--shadow-paper-*` token in globals.css and in apps/web/DESIGN.md → Shadow Vocabulary; a ring or an inset rule is `ring-*` / `inset-ring-*` / `border-*`. Rule: #4002.",
+  ),
+];
+
+// R84 (DESIGN.md → The No Blur Rule): nothing blurs. The blur utilities: `blur-*`, `backdrop-blur-*`,
+// a bare `blur` or `backdrop-blur` (Tailwind's own sizes) behind any variant, `drop-shadow` and an
+// arbitrary `[filter:blur(...)]` property. A bare `blur` needs whitespace or a variant around it, and
+// the string is not the word alone: `placeholder="blur"`, `new Event("blur")` and a sentence about a
+// "blur placeholder;" are no class. An inline `filter: "blur(…)"` style value is no utility and is
+// not read.
+export const NO_BLUR = [
+  rule(
+    classString(
+      "(?<![\\w-])(?:backdrop-)?blur-|(?<![\\w-])backdrop-blur(?![\\w-])|^(?!blur$)(?=[\\s\\S]*(?:^|[\\s:])blur(?:\\s|$))|(?<![\\w-])drop-shadow(?!\\w)|\\[[^\\]]*filter:[^\\]]*blur\\(",
+    ),
+    "Nothing blurs — no `blur-*`, `backdrop-blur-*`, `drop-shadow-*` or `[filter:blur(…)]` (apps/web/DESIGN.md → The No Blur Rule). Depth is a hard `shadow-paper-*` offset. Rule: #4002.",
+  ),
+];
+
 // R132 (apps/web/CLAUDE.md → JSON-LD).
 export const NO_JSON_LD_LITERAL = [
   rule(
