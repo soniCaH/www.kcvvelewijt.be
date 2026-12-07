@@ -26,6 +26,7 @@ import {
   frozenResearchBreaks,
   headRefBreaks,
   baselineSectionBreaks,
+  visibleBody,
   fixtureBodyBreaks,
   isBot,
   parseCommitlint,
@@ -562,6 +563,28 @@ describe("R69 a pull request that changes VR baselines has a ## VR baselines sec
     assert.deepEqual(
       baselineSectionBreaks([png], "```text\nx\n```\n## VR baselines"),
       [],
+    );
+  });
+
+  it("reads a comment that only appears once another is cut out, and keeps the heading below it", () => {
+    // `<!<!-- a -->-- x -->` is one comment once the inner one is cut: nothing is left open.
+    assert.deepEqual(
+      baselineSectionBreaks(
+        [png],
+        "<!<!-- a -->-- x -->\n## VR baselines\n- x",
+      ),
+      [],
+    );
+    assert.equal(
+      visibleBody("<!<!-- a -->-- x -->\n## VR baselines"),
+      "\n## VR baselines",
+    );
+    // A comment closed and another opened on one line hides the next lines.
+    assert.deepEqual(
+      baselineSectionBreaks([png], "<!-- a --> <!-- b\n## VR baselines\n-->"),
+      [
+        "body: the pull request changes VR baselines and has no `## VR baselines` section listing them and why",
+      ],
     );
   });
 

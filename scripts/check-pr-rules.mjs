@@ -197,16 +197,33 @@ const BASELINES_SECTION = /^##[ \t]+VR baselines[ \t]*$/imu;
 // fence opens at three backticks or tildes and closes at a line of the same character at least as long;
 // one that never closes runs to the end, as on GitHub. A `<!--` inside a fence is code, not a comment, and
 // a fence inside a comment is not a fence.
+// A line without its HTML comments, and whether one is still open at its end. A scan with `indexOf`, not a
+// replace: the first `<!--` opens a comment and the first `-->` after it closes it, and the line is scanned
+// again after a cut, since the pieces around it can join into a new opener (`<!<!-- a -->-- x -->`).
+const cutComments = (line, inComment) => {
+  if (inComment) {
+    const end = line.indexOf("-->");
+    return end < 0
+      ? { text: "", comment: true }
+      : cutComments(line.slice(end + 3), false);
+  }
+  const start = line.indexOf("<!--");
+  if (start < 0) return { text: line, comment: false };
+  const end = line.indexOf("-->", start + 4);
+  return end < 0
+    ? { text: line.slice(0, start), comment: true }
+    : cutComments(line.slice(0, start) + line.slice(end + 3), false);
+};
+
 export const visibleBody = (body) => {
   const state = body.split("\n").reduce(
     (acc, line) => {
       if (acc.comment) {
-        const end = line.indexOf("-->");
-        if (end < 0) return acc;
+        const cut = cutComments(line, true);
         return {
           ...acc,
-          comment: false,
-          lines: [...acc.lines, line.slice(end + 3)],
+          comment: cut.comment,
+          lines: [...acc.lines, cut.text],
         };
       }
       const fence = /^ {0,3}(`{3,}|~{3,})/u.exec(line);
@@ -220,15 +237,8 @@ export const visibleBody = (body) => {
       }
       if (fence) return { ...acc, fence: fence[1] };
       // Comments that open and close on this line go; one that stays open hides the lines after it.
-      const open = line.replace(/<!--[\s\S]*?-->/gu, "");
-      const start = open.indexOf("<!--");
-      return start < 0
-        ? { ...acc, lines: [...acc.lines, open] }
-        : {
-            ...acc,
-            comment: true,
-            lines: [...acc.lines, open.slice(0, start)],
-          };
+      const cut = cutComments(line, false);
+      return { ...acc, comment: cut.comment, lines: [...acc.lines, cut.text] };
     },
     { lines: [], fence: null, comment: false },
   );
