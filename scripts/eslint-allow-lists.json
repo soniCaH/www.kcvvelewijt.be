@@ -70,8 +70,11 @@
   "apps/web: @typescript-eslint/no-unused-vars": [],
   "apps/web: func-style": [],
   "apps/web: jsx-a11y/alt-text": [],
+  "apps/web: kcvv/display-big-with-font-black": [],
   "apps/web: kcvv/effect-service-shape": [],
+  "apps/web: kcvv/hyphens-with-break-words": [],
   "apps/web: kcvv/link-new-tab-rel": [],
+  "apps/web: kcvv/no-alpha-ink-text": ["**/src/components/design-system/**"],
   "apps/web: kcvv/no-arbitrary-shadow": [],
   "apps/web: kcvv/no-bare-catch-to-empty": [],
   "apps/web: kcvv/no-bare-hover-reveal": [],
@@ -80,6 +83,13 @@
   "apps/web: kcvv/no-chrome-width": [
     "**/src/components/layout/SiteFooter/SiteFooter.tsx",
     "**/src/components/layout/SiteHeader/SiteHeader.tsx"
+  ],
+  "apps/web: kcvv/no-colour-literal": [
+    "**/src/components/design-system/DownloadButton/DownloadButton.tsx",
+    "**/src/components/design-system/storybook-mocks.tsx",
+    "**/src/components/share/**",
+    "**/src/lib/constants.ts",
+    "**/src/lib/og/**"
   ],
   "apps/web: kcvv/no-default-function": [],
   "apps/web: kcvv/no-e2e-data-skip": [],
@@ -103,6 +113,10 @@
   ],
   "apps/web: kcvv/no-hover-lift": [],
   "apps/web: kcvv/no-icon-library-import": ["src/lib/icons.redesign.ts"],
+  "apps/web: kcvv/no-inline-pattern": [
+    "**/src/components/share/**",
+    "**/src/lib/og/**"
+  ],
   "apps/web: kcvv/no-jeugd-sponsor-import": [],
   "apps/web: kcvv/no-json-cast": [],
   "apps/web: kcvv/no-json-ld-literal": ["**/src/components/seo/JsonLd.tsx"],
@@ -137,6 +151,7 @@
   "apps/web: kcvv/no-raw-psd-shape": [],
   "apps/web: kcvv/no-remote-placeholder-image": [],
   "apps/web: kcvv/no-retired-motto": [],
+  "apps/web: kcvv/no-retired-youth-name": [],
   "apps/web: kcvv/no-rounded": [],
   "apps/web: kcvv/no-scroll-margin-target": [],
   "apps/web: kcvv/no-soft-tint": ["**/src/components/design-system/Alert/**"],
@@ -183,6 +198,13 @@
     "src/app/api/calendar.ics/route.ts",
     "src/app/api/search/route.ts",
     "src/lib/server/short-links.ts"
+  ],
+  "apps/web: kcvv/no-white-black-surface": [
+    "**/src/app/(main)/scheurkalender/loading.tsx",
+    "**/src/components/design-system/ClippedCard/ClippedCard.tsx",
+    "**/src/components/scheurkalender/PrintButton.tsx",
+    "**/src/components/scheurkalender/ScheurkalenderPage.tsx",
+    "**/src/components/sponsors/PackageExplainer/PackageExplainer.tsx"
   ],
   "apps/web: kcvv/or-die-needs-reason": [],
   "apps/web: kcvv/server-only-env": [],

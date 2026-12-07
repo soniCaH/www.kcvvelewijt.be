@@ -134,6 +134,89 @@ export const NO_GRADIENT_FILL = [
   ),
 ];
 
+// R86 (DESIGN.md → The No-Grey-UI Rule): white is a sheet of paper, black is never a surface. A surface
+// is cream, a step of cream, or ink: `bg-white` stays in the files of the allow list (the cards that
+// are paper on purpose), `bg-black` (also `bg-black/20`) is `bg-ink`.
+export const NO_WHITE_BLACK_SURFACE = [
+  rule(
+    classString("(?<![\\w-])bg-(?:white|black)(?![\\w-])"),
+    "A surface is cream, a step of cream, or ink: `bg-white` is a sheet of paper and only the allow list in eslint.config.mjs sets it, `bg-black` never (use `bg-ink`, or `bg-ink/NN` for a shade over a dark field) (apps/web/DESIGN.md → The No-Grey-UI Rule). Rule: #4003.",
+  ),
+];
+
+// R87 (DESIGN.md → The Token-Only Colour Rule): every colour is a token. A hex (`#fff`, `#007c46`,
+// `#00000080`) or a colour function (`rgb(`, `rgba(`, `hsl(`, `oklch(` ...) in a string or a template is a
+// colour the design system does not have. Read: every string, template and class value, a `bg-[#fff]`
+// included. Not read: a comment, a regex literal, a URL fragment that is no hex (`#main`), and `color-mix(`
+// (a mix of tokens). An inline `style` value is a string, so it is read too.
+const COLOUR_LITERAL =
+  "(?<![\\w&\\x2F])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![\\w-])|(?<![\\w-])(?:rgba?|hsla?|oklab|oklch)\\(";
+export const NO_COLOUR_LITERAL = [
+  rule(
+    classString(COLOUR_LITERAL),
+    "Every colour is a token: no hex or `rgb()` literal in component code — use `var(--color-*)` or a utility (`bg-cream`, `text-ink`), or a `color-mix()` of tokens. The allow list is the seven `FILE_TYPES` values of `<DownloadButton>`, `BRAND` in `lib/constants.ts` and the satori renderers (`components/share/`, `lib/og/`) (apps/web/DESIGN.md → The Token-Only Colour Rule). Rule: #4003.",
+  ),
+];
+
+// R88 (DESIGN.md → The Two-Tier Text Rule): text has two tiers. `text-ink` is the voice, `text-ink-muted`
+// the quiet voice; an alpha of ink (`text-ink/60`, `placeholder:text-ink/40`, `hover:text-ink-muted/40`)
+// is a third tier. Controls take their tone from their own primitives, so `components/design-system/`
+// is the allow list.
+export const NO_ALPHA_INK_TEXT = [
+  rule(
+    classString("(?<![\\w-])text-ink(?:-muted)?\\x2F"),
+    "Text has two tiers: `text-ink` and `text-ink-muted`, never an alpha of ink (`text-ink/60`). Only the controls of `components/design-system/` take their tone from their own primitive (apps/web/DESIGN.md → The Two-Tier Text Rule). Rule: #4003.",
+  ),
+];
+
+// R90 (DESIGN.md → The Hyphenation Rule): a slot with `hyphens-auto` carries `break-words` (or
+// `wrap-break-word`) alongside it, behind the same variants or not. One class string is read: the pair is
+// written in the same string. A string with `hyphens-auto` and no break word is the break, so a pair
+// split over two strings of one `cn()` fails too.
+export const HYPHENS_WITH_BREAK_WORDS = [
+  rule(
+    classString(
+      "^(?=[\\s\\S]*(?<![\\w-])hyphens-auto(?![\\w-]))(?![\\s\\S]*(?<![\\w-])(?:break-words|wrap-break-word)(?![\\w-]))",
+    ),
+    "A slot with `hyphens-auto` carries `break-words` in the same class string: it hyphenates where it can and breaks anywhere else (a URL, an e-mail) (apps/web/DESIGN.md → The Hyphenation Rule). Rule: #4003.",
+  ),
+];
+
+// R102 (Patterns.mdx): a flat pattern fill reads `var(--pattern-*)`. A repeating gradient written in a
+// component is a pattern the system has no token for, and `--pattern-paper-grain` is wired into
+// `.taped-figure::after` in globals.css, never read by a component. The satori renderers (`components/share/`,
+// `lib/og/`) cannot read a CSS variable and are the allow list.
+export const NO_INLINE_PATTERN = [
+  rule(
+    `:matches(Literal[value=/repeating-(?:linear|radial|conic)-gradient\\(/], TemplateElement[value.raw=/repeating-(?:linear|radial|conic)-gradient\\(/])`,
+    "A flat pattern fill is a `--pattern-*` token of globals.css (`background: var(--pattern-jersey-stripes)`), never a repeating gradient written in a component: a new pattern is a new token there and in Foundation/Patterns (apps/web/src/stories/foundation/Patterns.mdx). Rule: #4003.",
+  ),
+  rule(
+    `:matches(Literal[value=/pattern-paper-grain/], TemplateElement[value.raw=/pattern-paper-grain/])`,
+    "`--pattern-paper-grain` is read by the `.taped-figure::after` rule of globals.css only; a component never reads it (apps/web/src/stories/foundation/Patterns.mdx). Rule: #4003.",
+  ),
+];
+
+// R103 (Typography.mdx): Freight Big Pro is the poster cut and is always set 900. One class string that
+// names `font-display-big` and no `font-black` is the break; the weight goes in the same string.
+export const DISPLAY_BIG_WITH_FONT_BLACK = [
+  rule(
+    classString(
+      "^(?=[\\s\\S]*(?<![\\w-])font-display-big(?![\\w-]))(?![\\s\\S]*(?<![\\w-])font-black(?![\\w-]))",
+    ),
+    "`font-display-big` is always set with `font-black`: Freight Big Pro is the poster cut and ships no lighter weight, so write the weight in the same class string (apps/web/src/stories/foundation/Typography.mdx). Rule: #4003.",
+  ),
+];
+
+// R110 (GLOSSARY.md, domain-reference.md): the youth divisions are Onderbouw, Middenbouw and Bovenbouw.
+// "Scholieren" and "duiveltjes" are the old words; they never reach a visitor or a story title.
+export const NO_RETIRED_YOUTH_NAME = [
+  rule(
+    visibleText("scholieren|duiveltje", "i"),
+    "The youth divisions are Onderbouw, Middenbouw and Bovenbouw — never \"scholieren\" or \"duiveltjes\" (GLOSSARY.md, docs/domain-reference.md). Rule: #4003.",
+  ),
+];
+
 // R85 (DESIGN.md → Elevation & Depth): a shadow is a named token. A class string is read for three
 // literal forms, whatever the variant or the utility (`inset-shadow-[`, `drop-shadow-[`, `[&>td]:shadow-[`):
 // `shadow-[...]` unless the whole bracket is one `var(--shadow-<name>)` (a list that starts with one and

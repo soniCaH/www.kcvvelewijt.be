@@ -1,6 +1,6 @@
 /**
  * Prose rules of `DESIGN.md` and the locked mock-ups that a script can hold
- * (#3972: R143, R144, R145, R146, R147, R224). Each rule is a pure check over
+ * (#3972: R143, R144, R145, R146, R147, R224; #4003: R41). Each rule is a pure check over
  * source text, tested twice: on an inline bad and good sample (the bad one is
  * reported), and on the real tree (zero breaks, and the scan read at least one
  * file). Source is read as text; the JSX tags by `jsx-tags.ts`.
@@ -389,6 +389,35 @@ const typeSamplePxBreaks = (path: string, mdx: string): string[] => {
 };
 
 // ---------------------------------------------------------------------------
+// R41: a colour or type token of `globals.css` is named in its Foundation MDX page.
+// ---------------------------------------------------------------------------
+
+/**
+ * Which Foundation page names which tokens: `--color-*` in Colors, `--text-*` and `--font-*` in
+ * Typography. A step's own sub-properties (`--text-label--line-height`) ride on the step.
+ */
+const FOUNDATION_PAGES: ReadonlyArray<readonly [token: RegExp, page: string]> =
+  [
+    [/^--color-/u, "Colors.mdx"],
+    [/^--(?:text|font)-/u, "Typography.mdx"],
+  ];
+
+/** A token counts as named when the page holds it whole: `--color-ink` is not named by `--color-ink-soft`. */
+const namesToken = (mdx: string, token: string): boolean =>
+  new RegExp(`${token}(?![\\w-])`, "u").test(mdx);
+
+/** `<page>: <token>` for each token of the stylesheet that its Foundation page does not name. */
+const unnamedTokens = (css: string, pages: Record<string, string>): string[] =>
+  [...cssTokens(css).keys()].flatMap((token) => {
+    const page = FOUNDATION_PAGES.find(([prefix]) => prefix.test(token))?.[1];
+    return page &&
+      !token.slice(2).includes("--") &&
+      !namesToken(pages[page] ?? "", token)
+      ? [`${page}: ${token}`]
+      : [];
+  });
+
+// ---------------------------------------------------------------------------
 // R224: the jersey torso path is drawn once.
 // ---------------------------------------------------------------------------
 
@@ -447,6 +476,45 @@ const manilaRenderBreaks = (
 // ===========================================================================
 
 describe("design rules, on known samples", () => {
+  it("R41 reports a colour or type token that its Foundation page does not name", () => {
+    const css = `@theme {
+      --color-ink: #0a0a0a;
+      --color-ink-soft: #1f1f1f;
+      --color-fresh: #123456;
+      --text-label: 0.6875rem;
+      --text-label--line-height: 1;
+      --text-fresh: 2rem;
+      --font-mono: x;
+      --font-weight-fresh: 800;
+      --shadow-paper-sm: 4px 4px 0 0 red;
+    }`;
+    const colors = "<code>--color-ink</code> <code>--color-ink-soft</code>";
+    const typography = "<code>--text-label</code> <code>--font-mono</code>";
+    expect(
+      unnamedTokens(css, {
+        "Colors.mdx": colors,
+        "Typography.mdx": typography,
+      }),
+    ).toEqual([
+      "Colors.mdx: --color-fresh",
+      "Typography.mdx: --text-fresh",
+      "Typography.mdx: --font-weight-fresh",
+    ]);
+    // `--color-ink` is not named by `--color-ink-soft`, a prefix is no mention.
+    expect(
+      unnamedTokens("--color-ink: #000;", {
+        "Colors.mdx": "<code>--color-ink-soft</code>",
+        "Typography.mdx": "",
+      }),
+    ).toEqual(["Colors.mdx: --color-ink"]);
+    expect(
+      unnamedTokens(css, {
+        "Colors.mdx": `${colors} --color-fresh`,
+        "Typography.mdx": `${typography} --text-fresh --font-weight-fresh`,
+      }),
+    ).toEqual([]);
+  });
+
   it("R143 reports manila outside the allow list and a count that is not the entry's", () => {
     const site = "components/club/SiteContents/SiteContents.tsx";
     const one = { path: site, code: '<section className="bg-manila">' };
@@ -1054,6 +1122,24 @@ describe("design rules, on the real tree", () => {
       claims.flatMap((c) => claimBreaks(c.path, c.claims, tokens)),
     ).toEqual([]);
     expect(pages.flatMap((p) => typeSamplePxBreaks(p, read(p)))).toEqual([]);
+  });
+
+  it("every colour and type token of globals.css is named in its Foundation page (R41)", () => {
+    const css = read("src/app/globals.css");
+    // A scan of nothing proves nothing: the stylesheet declares dozens of each.
+    const tokens = [...cssTokens(css).keys()];
+    expect(
+      tokens.filter((t) => t.startsWith("--color-")).length,
+    ).toBeGreaterThan(15);
+    expect(
+      tokens.filter((t) => t.startsWith("--text-")).length,
+    ).toBeGreaterThan(15);
+    expect(
+      unnamedTokens(css, {
+        "Colors.mdx": read("src/stories/foundation/Colors.mdx"),
+        "Typography.mdx": read("src/stories/foundation/Typography.mdx"),
+      }),
+    ).toEqual([]);
   });
 
   it("the jersey torso path is drawn once and every jersey imports it (R224)", () => {
