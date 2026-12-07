@@ -31,6 +31,15 @@ const cases: RuleCase[] = [
       "const BaseMatchFields = { id: S.Finite, home_team: S.String } as const;",
       "const BaseMatchFields = { id: S.Finite, home_team: S.String } satisfies Fields;",
       "const BaseMatchFields = { id: S.Finite, home_team: S.String } as const satisfies Fields;",
+      // An underscore run is still a snake_case word.
+      "export const A = S.Struct({ home__team: S.String });",
+      // The wrapper on an inline schema argument does not hide a key.
+      "export const A = S.Struct({ team_id: S.Finite } as const);",
+      "export const A = S.Struct({ team_id: S.Finite } satisfies Fields);",
+      "export const A = S.Struct({ team_id: S.Finite } as const satisfies Fields);",
+      'export const A = S.TaggedStruct("A", { team_id: S.Finite } as const);',
+      'export class E extends S.TaggedError<E>()("E", { retry_after: S.Finite } as const) {}',
+      'export class E extends S.TaggedClass<E>()("E", { retry_after: S.Finite } satisfies Fields) {}',
       // A bag with another name is found by its schema values.
       "const MatchBag = { id: S.Finite, home_team: S.String };",
       "const MatchBag = { id: S.optional(S.Finite), home_team: Team } as const;",
@@ -47,6 +56,10 @@ const cases: RuleCase[] = [
       'export class E extends S.TaggedError<E>()("E", { retryAfter: S.Finite }) {}',
       "const BaseMatchFields = { id: S.Finite, homeTeam: S.String } as const;",
       "const MatchBag = { id: S.Finite, homeTeam: S.String };",
+      // A computed key names a variable, not a field.
+      "export const A = S.Struct({ [field_name]: S.String });",
+      "export const A = S.Struct({ [field_name]: S.String } as const);",
+      "const BaseMatchFields = { [field_name]: S.String };",
       // A leading underscore is not a snake_case word.
       'export const A = S.Struct({ _tag: S.Literal("A"), id: S.Finite });',
       // Not a schema struct: a plain object keeps its keys.

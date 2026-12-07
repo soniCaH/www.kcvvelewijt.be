@@ -49,7 +49,13 @@ export const noStockTextSize = {
       Literal: (node) => {
         if (typeof node.value === "string") check(node, node.value);
       },
-      TemplateElement: (node) => check(node, node.value.raw),
+      // An untagged template is read as the string it makes (`cooked`): in `raw`, a `\n` before `text-sm` is the
+      // two characters `\` and `n`, and the `n` hides the class. A tagged template (`String.raw`, `css`) may mean
+      // its raw text.
+      TemplateElement: (node) => {
+        const tagged = node.parent.parent?.type === "TaggedTemplateExpression";
+        check(node, (tagged ? node.value.raw : node.value.cooked) ?? "");
+      },
     };
   },
 };

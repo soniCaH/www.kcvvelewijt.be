@@ -223,9 +223,12 @@ export const proveGuardedList = (
   cwd: string = webDir,
 ) => {
   const lint = {} as {
-    count: number;
-    asIs: ESLint.LintResult;
-    plusOne: ESLint.LintResult;
+    /** Absent once the last site is fixed and pruned: the listed-file probes are skipped. */
+    listed?: {
+      count: number;
+      asIs: ESLint.LintResult;
+      plusOne: ESLint.LintResult;
+    };
     off: ESLint.LintResult;
   };
 
@@ -238,38 +241,43 @@ export const proveGuardedList = (
     const suppressions = Object.entries<Record<string, { count: number }>>(
       JSON.parse(readFileSync(join(cwd, "eslint-suppressions.json"), "utf8")),
     );
-    const listed = suppressions.find(([, rules]) => rules[rule]);
-    if (!listed) throw new Error(`no file of the list holds ${rule}`);
-    const [file, rules] = listed;
+    const entry = suppressions.find(([, rules]) => rules[rule]);
+    const [off] = await eslint.lintText(`${newBreak}\n`, {
+      filePath: join(cwd, offFile),
+    });
+    lint.off = off as ESLint.LintResult;
+    if (!entry) return;
+    const [file, rules] = entry;
     const filePath = join(cwd, file);
     const source = readFileSync(filePath, "utf8");
     const [asIs] = await eslint.lintText(source, { filePath });
     const [plusOne] = await eslint.lintText(`${source}\n${newBreak}\n`, {
       filePath,
     });
-    const [off] = await eslint.lintText(`${newBreak}\n`, {
-      filePath: join(cwd, offFile),
-    });
-    Object.assign(lint, {
+    lint.listed = {
       count: rules[rule].count,
-      asIs,
-      plusOne,
-      off,
-    });
+      asIs: asIs as ESLint.LintResult,
+      plusOne: plusOne as ESLint.LintResult,
+    };
   }, 120_000);
 
   describe(`${rule}: the guarded list`, () => {
-    it("holds the old sites: a listed file reports nothing", () => {
-      expect(lint.asIs?.errorCount).toBe(0);
-      expect(lint.asIs?.suppressedMessages).toHaveLength(lint.count);
+    // With an empty list (the cleanup is finished) there is no listed file to probe.
+    it("holds the old sites: a listed file reports nothing", ({ skip }) => {
+      if (!lint.listed) skip();
+      expect(lint.listed?.asIs.errorCount).toBe(0);
+      expect(lint.listed?.asIs.suppressedMessages).toHaveLength(
+        lint.listed?.count ?? 0,
+      );
     });
 
-    it("is red for one more site in a listed file", () => {
-      expect(lint.plusOne?.errorCount).toBeGreaterThan(0);
+    it("is red for one more site in a listed file", ({ skip }) => {
+      if (!lint.listed) skip();
+      expect(lint.listed?.plusOne.errorCount).toBeGreaterThan(0);
     });
 
     it("is red for the same site in a file the list does not name", () => {
-      expect(lint.off?.errorCount).toBe(1);
+      expect(lint.off.errorCount).toBe(1);
     });
   });
 };

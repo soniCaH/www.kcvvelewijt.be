@@ -37,6 +37,11 @@ const cases: RuleCase[] = [
     violations: [
       ...STOCK_SIZES.map((size) => `const a = "text-${size}";`),
       "const a = `text-sm`;",
+      // An escape before the class: the template makes a newline or a tab, not the letter `n` or `t`.
+      "const a = `flex\\ntext-sm`;",
+      "const a = `flex\\ttext-sm`;",
+      "const a = `flex\\n\\ttext-sm ${b}`;",
+      "const a = `${b}\\ntext-lg`;",
       'const a = "text-base text-ink";',
       'const a = "md:text-lg";',
       'const a = "!text-xl";',
@@ -65,6 +70,8 @@ const cases: RuleCase[] = [
       'const a = "text-base-ink";',
       'const a = "context-xs";',
       'const a = "text-xsmall";',
+      // A tagged template keeps its raw text: `String.raw` means the backslash and the letter.
+      "const a = String.raw`flex\\ntext-sm`;",
     ],
     // One report per stock token, so a guarded list counts sites: three tokens in one string are three.
     counts: [
@@ -73,6 +80,7 @@ const cases: RuleCase[] = [
       ['const a = "text-sm text-sm";', 2],
       ["const a = `text-sm ${b} md:text-lg`;", 2],
       ['const a = cn("font-mono", "text-xs");', 1],
+      ["const a = `flex\\ntext-sm\\ttext-lg`;", 2],
     ],
     // The table skin: the two files with `font-mono text-xs` on purpose (DESIGN.md → The One Table Skin Rule).
     exempt: [
