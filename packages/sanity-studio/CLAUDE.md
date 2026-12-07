@@ -26,7 +26,7 @@ src/
 ├── structure/        ← Structure builder fragments (desk sidebar ordering)
 ├── templates/        ← LauncherTemplate manifests grouped per schema type
 ├── tools/            ← Studio Tools (top-nav tabs); one folder per Tool
-│   └── launcher/     ← LauncherTool — `✨ Create` card grid (#1499)
+│   └── launcher/     ← LauncherTool — `Create` card grid (a `ComposeSparklesIcon` tab) (#1499)
 ├── validation/       ← Custom Rule.custom() validators
 ├── schema-types.ts   ← Re-exports schemaTypes from @kcvv/sanity-schemas
 └── index.ts          ← Barrel: everything exported by name
@@ -50,7 +50,7 @@ Custom Studio Tools live under `src/tools/<name>/`. Each Tool exports:
 
 ### LauncherTool — `tools/launcher/`
 
-The `✨ Create` card grid in the top nav. Reads launcher-eligible templates from the workspace via `useTemplates()` and dispatches `router.navigateIntent('create', { type, template })` when an editor picks a card. Sanity routes the intent to a new draft seeded by the template's `value`.
+The `Create` card grid (a `ComposeSparklesIcon` tab) in the top nav. Reads launcher-eligible templates from the workspace via `useTemplates()` and dispatches `router.navigateIntent('create', { type, template })` when an editor picks a card. Sanity routes the intent to a new draft seeded by the template's `value`.
 
 **When a doc type earns a launcher card (IVT):** add one only when there is **shape variation worth seeding** — a field whose value changes which groups/fields the form shows (e.g. `article`'s `articleType` → 4 cards), or a single zero-prefill card that is the teaching on-ramp for a hand-created type (e.g. `responsibility`). **Skip** singletons (`homePage`, `jeugdLandingPage`) and rarely-created types (`matchPreview`/`matchRecap`: the editor picks the type and pastes the PSD match id) — those keep working through Sanity's default `+ Create` button.
 
@@ -84,6 +84,7 @@ The pure filter (`filterLauncherTemplates`) lives in its own file separate from 
 - One structure fragment per file in `src/structure/` (e.g. `staff.ts`, `responsibility.ts`)
 - Export a single named function per file (`staffStructure`, `responsibilityStructure`); `src/prose-rules.test.ts` fails a second export, a default export and a type beside it (R176)
 - Structure fragments are composed in `apps/studio/` and `apps/studio-staging/` — do not import studio-app internals here
+- A list item gets its icon with `.icon(...)` from `@sanity/icons` (`.icon(UsersIcon)`), never an emoji in the title: lint rule `kcvv/no-emoji` (#4000, R73) fails an emoji in any string of this package, tests aside. A filter table carries the icon in its rows (`{title, value, icon}`)
 
 ## Validators
 
@@ -93,10 +94,11 @@ The pure filter (`filterLauncherTemplates`) lives in its own file separate from 
 ## Preview Helpers
 
 - `previewSelect` + `prepare` pairs in `src/preview/` — mirrored from sanity-schemas for Studio UI consumers that need them outside a schema definition
+- An inline `prepare` has at most 3 statements (lint rule `kcvv/prepare-at-most-three-statements`, #4000, twin of the one in `packages/sanity-schemas`); the long ones live in that package's `src/preview/`
 
 ## Migrations
 
-- One script per migration in `src/migrations/`, with a test. **Every migration with logic lives here** — the facades in `apps/studio/migrations/` and `apps/studio-staging/migrations/` may only re-export it (#3153; `scripts/check-code-rules.test.mjs` holds it, R55)
+- One script per migration in `src/migrations/`, with a test beside it that imports it (`scripts/check-code-rules.test.mjs` fails a migration with no `<name>.test.ts`, R56). **Every migration with logic lives here** — the facades in `apps/studio/migrations/` and `apps/studio-staging/migrations/` may only re-export it (#3153; `scripts/check-code-rules.test.mjs` holds it, R55)
 - Export the logic as a pure function (`migrateX(doc)` returning patches, or `auditX(doc)` returning the log line) so the test needs no dataset
 - Migrations are one-off: run manually via `sanity migration run` against staging, then production, then **deleted** (module, test, both facades, barrel export) once done on every dataset — a spent migration is dead code that can damage production on a re-run (#3120, #3479). Not yet run everywhere, or kept for rollback, stays with its test; a rollback-only migration (`title-portable-text-to-string`) throws inside `migrate` unless `ALLOW_TITLE_ROLLBACK=yes` (never at module top level — that breaks the barrel) — see `apps/studio/CLAUDE.md` → Migrations
 - Export a default function and any helper types from the migration file
@@ -117,14 +119,14 @@ Used verbatim by the Phase 5+ propagation issues (#1503–#1511, #2181). Everyth
 
 **Schema** (`packages/sanity-schemas/src/<type>.ts` — see that package's CLAUDE.md "Editor-UX Convention"):
 
-1. [ ] Declare `groups` with exactly one `default: true`; assign every field a `group`.
+1. [ ] Declare `groups` with exactly one `default: true`; assign every field a `group` (`src/prose-rules.test.ts` fails a document type with none or two defaults, R60).
 2. [ ] Give every non-obvious field a 1–3 sentence Dutch teaching `description` (what + concrete example + public-site impact).
-3. [ ] Give every `Rule.required()` a teaching `.error('Verplicht. …')` stating what breaks on the site without it.
+3. [ ] Give every `Rule.required()` a teaching `.error('Verplicht. …')` stating what breaks on the site without it (lint rules `kcvv/required-needs-message` and `kcvv/error-starts-with-verplicht`, #4000).
 4. [ ] For person/contact references, leave the field plain — it gets the `RespondentPicker` graft (step 6), not a raw `reference` input.
 
 **Studio** (`packages/sanity-studio/`):
 
-5. [ ] **Guide entry (required for every editor-authored type):** add a `guideContent['<type>']` entry in `src/inspectors/guide-content.ts` with `intro` (intention), `placement` (where it surfaces on the site), and optional `tips` (config guidance for non-obvious choices). The guide panel then appears automatically at the top of the document form (always visible, no toggle — via the global `GuideFormInput` registered in `form.components.input`). It is a pure curation aid — it does **not** show a publish-readiness list; Sanity's native validation owns "what's still outstanding". Match the `responsibility` reference; plain Dutch. Skip only for system/non-editor types.
+5. [ ] **Guide entry (required for every editor-authored type; `src/prose-rules.test.ts` fails a document type with none, R59):** add a `guideContent['<type>']` entry in `src/inspectors/guide-content.ts` with `intro` (intention), `placement` (where it surfaces on the site), and optional `tips` (config guidance for non-obvious choices). The guide panel then appears automatically at the top of the document form (always visible, no toggle — via the global `GuideFormInput` registered in `form.components.input`). It is a pure curation aid — it does **not** show a publish-readiness list; Sanity's native validation owns "what's still outstanding". Match the `responsibility` reference; plain Dutch. Skip only for a type no editor authors, and then add it to `NOT_EDITOR_AUTHORED` in `src/prose-rules.test.ts` with its reason (today only `membershipApplication`: the public form creates it).
 6. [ ] **Launcher card (only if earned):** if the type has shape variation worth seeding (or is a hand-created singleton-on-ramp), add `src/templates/<type>-templates.ts`, re-export it from `src/templates/index.ts`, **append it to the `launcherTemplates` aggregate**, and re-export from the barrel. `value` seeds only form-shape fields (never editorial content); `ui.icon` is a Lucide name string. Skip for singletons / data-driven types.
 7. [ ] **Custom inputs (if any):** graft via an `apply-<input>.ts` helper composed in `src/schema-types.ts` (reuse `RespondentPicker` for contacts). Schema stays React-free.
 

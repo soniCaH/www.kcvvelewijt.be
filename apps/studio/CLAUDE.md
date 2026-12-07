@@ -81,7 +81,7 @@ Production: let CI deploy it, never from a laptop. CI deploys exactly what is on
 
 ## Sync With Staging
 
-`apps/studio-staging` is the staging counterpart. `sanity.config.ts` and `structure.ts` in both apps must stay in sync. When editing either file here, apply the equivalent change to `apps/studio-staging` in the same PR or a follow-up before merging.
+`apps/studio-staging` is the staging counterpart. `sanity.config.ts` and `structure.ts` in both apps must stay in sync: `scripts/check-code-rules.test.mjs` (R57) fails a `structure.ts` that is not identical and a `sanity.config.ts` that differs in anything but its comments, its `dataset` and the `webOrigin` of "Voorbeeld". When editing either file here, apply the equivalent change to `apps/studio-staging` in the same PR.
 
 **No `let`** — lint rule `kcvv/no-let` (`eslint.config.mjs`, #3717), tests included. A `let` + `try/catch` becomes a helper that returns; a counter becomes `reduce`/`map`; shared state in a test is a `const` holder object.
 

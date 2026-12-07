@@ -10,7 +10,7 @@ Editing any file here updates **both** `apps/studio` and `apps/studio-staging` s
 
 ```text
 src/
-├── <schema>.ts          ← one file per document/object type
+├── <schema>.ts          ← one file per document/object type, named like its type
 ├── preview/             ← previewSelect + prepare helpers (one file per schema that needs them)
 ├── validation/          ← custom Rule.custom() validators (one file per validator)
 └── index.ts             ← barrel: named exports + schemaTypes array
@@ -53,14 +53,15 @@ New schemas must adopt the closest semantic match from this list. Never invent a
 
 ## Validation Rules
 
-- Every required field carries `validation: (r) => r.required()`
+- Every required field carries `validation: (r) => r.required().error('Verplicht. …')`: lint rule `kcvv/required-needs-message` (#4000) fails a `required()` chain with no `.error(...)` and no `.warning(...)`. A `.warning(...)` is the same required rule that only warns (an alt text an editor may skip); everything else blocks, so it carries an `.error(...)`. A `required()` next to `max`, `uri` or another constraint goes in an array of rules, so its message is not the message of the other constraint: `(r) => [r.required().error('Verplicht. …'), r.max(240)]`. The message is read in the same chain, not through a variable that holds the rule.
 - Complex cross-field rules go in `src/validation/<name>.ts`, exported from `index.ts`, and imported where used
 - A validator never changes anything. It may be async only to read the dataset (`context.getClient().fetch(...)`). Lint rule `kcvv/no-mutating-validator` (`eslint.config.mjs`, #3971) fails a write on a client (`.create(`, `.createOrReplace(`, `.createIfNotExists(`, `.patch(`, `.commit(`, `.delete(`, `.transaction(`, `.mutate(` on a `getClient(...)` call or a `client` / `*Client` name) and a raw `fetch(` (also `globalThis.fetch`, `window.fetch`, `self.fetch`). It reads every file of `src/validation/` in both Sanity packages, and the function handed to `.custom(...)` or given as `validation:` anywhere else in `src/` (inline validators in a schema file too). `Object.create(null)` and `set.delete(x)` pass; a client held in a variable with another name is not seen.
 
 ## Preview Blocks
 
-- If a schema's preview requires a `prepare` transform, extract both `previewSelect` and `prepare` into `src/preview/<schema>-preview.ts`
-- Simple previews (select only, no transform) can be inlined directly in `defineType`
+- An inline `prepare` has at most 3 statements (ruled in #3959). A longer one moves, with its `select`, to `src/preview/<schema>-preview.ts` as `<schema>PreviewSelect` and `prepare<Schema>Preview`, exported by name from the barrel. Lint rule `kcvv/prepare-at-most-three-statements` (#4000) counts statements, not lines: an arrow that returns one tall object literal is one statement and stays inline (`jeugdLandingPage.ts`).
+- Simple previews (select only, or a `prepare` of up to 3 statements) can be inlined directly in `defineType`
+- A preview icon is a component of `@sanity/icons` (`media: SparklesIcon`), never an emoji in the title: lint rule `kcvv/no-emoji` (#4000, R73) fails an emoji in any string of this package.
 
 ## Descriptions
 
@@ -73,7 +74,7 @@ The editor-UX rework (`docs/prd/archive/2026/sanity-studio-editor-ux-rework.md`)
 
 ### 1. Field groups — one `default: true`
 
-Declare `groups` on the document and assign every field a `group`. Exactly one group is `default: true` — make it the tab the editor should land on first (often the one whose value drives `hidden:` conditions, e.g. `responsibility` defaults to `vraag`, `article` to `type`).
+Declare `groups` on the document and assign every field a `group`. Exactly one group is `default: true` (`packages/sanity-studio/src/prose-rules.test.ts` reads every document type of `schemaTypes` and fails one with no groups, no default or two) — make it the tab the editor should land on first (often the one whose value drives `hidden:` conditions, e.g. `responsibility` defaults to `vraag`, `article` to `type`).
 
 ```typescript
 groups: [
@@ -89,7 +90,7 @@ Every field whose purpose isn't self-evident gets a Dutch `description` of **1�
 
 ### 3. Teaching `.error(...)` on required rules
 
-Every `Rule.required()` carries an `.error('…')` written to teach, not to scold: state that it's required **and why** / what breaks on the site without it. Start with `Verplicht.` and follow with the consequence.
+Every `Rule.required()` carries an `.error('…')` written to teach, not to scold: state that it's required **and why** / what breaks on the site without it. Start with `Verplicht.` and follow with the consequence. Lint rules `kcvv/required-needs-message` and `kcvv/error-starts-with-verplicht` (#4000) fail a `required()` with no message, or with an `.error(...)` text that starts any other way (a string and the first chunk of a template are read). A required rule that must not block (an optional alt text) says `.warning('…')` instead.
 
 ### Good / bad example pair
 
@@ -135,7 +136,7 @@ When adding a new schema:
 2. Add the import below the exports block
 3. Append the schema to `schemaTypes`
 
-Keep `schemaTypes` order stable — reordering changes Studio sidebar ordering for editors. `scripts/check-code-rules.test.mjs` fails a schema that is not exported by name or not in `schemaTypes`, and a `validation/` or `preview/` file that no name of is exported from the barrel (R174).
+Keep `schemaTypes` order stable — reordering changes Studio sidebar ordering for editors. `scripts/check-code-rules.test.mjs` fails a schema that is not exported by name or not in `schemaTypes`, and a `validation/` or `preview/` file that no name of is exported from the barrel (R174); it also fails a schema file that holds two `defineType` calls or exports its type under another name than its file, so `qaPair` lives in `qaPair.ts`, not in `qaBlock.ts` (R173).
 
 ## Migrations
 
