@@ -207,7 +207,7 @@ const WedstrijdenPage = async ({ params }: WedstrijdenPageProps) => {
                     `text-display-xl` now carries its own -0.035em tracking
                     (D14/Y8, #2617); the hand-applied `tracking-tight` this
                     replaced was a duplicate of the ramp's own step. */}
-                <h2 className="font-display-big text-ink text-display-xl mb-4">
+                <h2 className="font-display-big text-ink text-display-xl mb-4 font-black">
                   {group.monthName}{" "}
                   <em className="text-jersey-deep italic">
                     {group.yearSuffix}

@@ -67,7 +67,7 @@ export const CardGlyph = ({
           width="10"
           height="14"
           rx="1"
-          fill="#f4c430"
+          fill="var(--color-card-yellow)"
           stroke={stroke}
           strokeWidth="1"
         />
@@ -85,7 +85,8 @@ export const CardGlyph = ({
     );
   }
 
-  const fill = type === "yellow" ? "#f4c430" : "var(--color-card-red)";
+  const fill =
+    type === "yellow" ? "var(--color-card-yellow)" : "var(--color-card-red)";
   const height = size * (16 / 12);
 
   return (

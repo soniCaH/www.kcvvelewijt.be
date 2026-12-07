@@ -28,7 +28,7 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {
   render: () => (
     <div
-      className="min-h-[80px] bg-white"
+      className="bg-cream min-h-[80px]"
       style={{ transform: "translateX(0)" }}
     >
       <AccentStrip />

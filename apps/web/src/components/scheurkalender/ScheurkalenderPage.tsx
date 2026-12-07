@@ -122,7 +122,7 @@ const POSTER_PRINT_CSS = `
     /* \`visibility: hidden\` below hides the site's boxes but not the page
        ground behind them, so the cream body background printed as a border
        around the artwork. */
-    background: #fff !important;
+    background: white !important;
   }
 
   /* Only the sheet prints. The site header, the site footer and the toolbar

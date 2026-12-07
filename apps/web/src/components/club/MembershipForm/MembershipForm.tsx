@@ -576,7 +576,9 @@ const MembershipFormFields = ({
               onChange={(e) => setField("gender", e.target.value)}
               // The empty option stays selectable (#3638): `Select`'s own
               // placeholder is disabled, so a mistaken pick could not be undone.
-              className={gender === "" ? "text-ink/40 [&>option]:text-ink" : ""}
+              className={
+                gender === "" ? "text-ink-muted [&>option]:text-ink" : ""
+              }
             >
               <option value="">Maak een keuze…</option>
               {GENDER_OPTIONS.map((option) => (

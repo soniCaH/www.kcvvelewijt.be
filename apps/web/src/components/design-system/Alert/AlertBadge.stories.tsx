@@ -104,7 +104,7 @@ export const InFormContext: Story = {
         defaultValue="abc"
         aria-invalid="true"
         aria-describedby="phone-error"
-        className="border-alert text-ink rounded-none border-2 bg-white px-3 py-2"
+        className="border-alert text-ink bg-cream rounded-none border-2 px-3 py-2"
       />
       <div id="phone-error">
         <AlertBadge variant="error">Geen geldig telefoonnummer.</AlertBadge>

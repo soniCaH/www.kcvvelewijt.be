@@ -86,7 +86,7 @@ export const OpponentSummaryCard = ({
           </dt>
           <dd
             className={cn(
-              "font-display-big text-[28px] leading-none",
+              "font-display-big text-[28px] leading-none font-black",
               cell.tone,
             )}
           >

@@ -281,8 +281,8 @@ export const CalendarMonth = ({
               <span
                 className={cn(
                   "font-mono text-[11px]",
-                  !isCurrentMonth && "text-ink-muted/40",
-                  isCurrentMonth && !isToday && "text-ink-muted",
+                  !isCurrentMonth && "text-ink-muted",
+                  isCurrentMonth && !isToday && "text-ink",
                   isToday && "text-ink font-bold",
                 )}
               >

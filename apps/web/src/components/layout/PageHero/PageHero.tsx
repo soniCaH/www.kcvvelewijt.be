@@ -287,11 +287,6 @@ const MinimalOpening = ({
       >
         {kicker ? <Kicker tone={tone}>{kicker}</Kicker> : null}
 
-        {/* `hyphens-auto` because this register is the one that runs in a prose
-            column: "Privacyverklaring" is 17 characters and needs ~400px at
-            display-xl, while `width="prose"` offers 328px on a 360px screen — it
-            overflowed and pushed horizontal scroll. `globals.css` already tunes
-            `hyphenate-limit-chars` for it. Alone, never with `break-words`. */}
         <EditorialHeading
           level={1}
           size="display-xl"
@@ -301,7 +296,10 @@ const MinimalOpening = ({
           // clear — otherwise it strands the h1 8px below the card's own
           // padding for nothing (a gap the kicker's absence should not
           // leave behind).
-          className={cn(kicker ? "mt-2" : undefined, "hyphens-auto")}
+          className={cn(
+            kicker ? "mt-2" : undefined,
+            "break-words hyphens-auto",
+          )}
         >
           {headline}
         </EditorialHeading>

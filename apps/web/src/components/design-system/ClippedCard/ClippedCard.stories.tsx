@@ -153,7 +153,7 @@ const PreviewField = ({
       </span>
       <span
         className={
-          "block w-full border bg-white px-3 py-2 font-mono text-[13px] " +
+          "bg-cream block w-full border px-3 py-2 font-mono text-[13px] " +
           fieldTone
         }
       >

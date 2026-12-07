@@ -22,7 +22,9 @@ export const LIGHTBOX_ANIMATION = {
 };
 
 /** Ink backdrop, matching the redesign chrome. */
-export const LIGHTBOX_BACKDROP = { backgroundColor: "rgba(20, 20, 20, 0.94)" };
+export const LIGHTBOX_BACKDROP = {
+  backgroundColor: "color-mix(in srgb, var(--color-ink) 94%, transparent)",
+};
 
 /**
  * A visitor-requested photo is loading: the site's waiting device.

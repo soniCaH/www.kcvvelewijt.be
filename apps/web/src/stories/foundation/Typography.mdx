@@ -107,7 +107,29 @@ The samples below render live from the CSS variables.
   <TypeSample token="--text-display-2xl" size="clamp(3.5rem, 1.5rem + 8vw, 6rem)" px="56–96px" weight={900} font="var(--font-display-big)" sample="Page-defining hero heading" />
 </div>
 
-Every token has a matching utility — `text-label`, `text-body-md`, `text-display-lg`. **Use the utility.** Writing `text-[length:var(--text-display-lg)]` sets font-size only and silently drops the step's line-height and tracking (#2417).
+### Stock steps (legacy)
+
+Tailwind's stock ramp stays in `@theme` while old sites use it. It is legacy: no new use
+(`kcvv/no-stock-text-size`, DESIGN.md → R89), and each step leaves `@theme` when its last
+site moves to a role step above.
+
+<table>
+  <thead><tr><th>Token</th><th>rem</th><th>px</th></tr></thead>
+  <tbody>
+    <tr><td><code>--text-xs</code></td><td>0.75rem</td><td>12px</td></tr>
+    <tr><td><code>--text-sm</code></td><td>0.875rem</td><td>14px</td></tr>
+    <tr><td><code>--text-base</code></td><td>1rem</td><td>16px</td></tr>
+    <tr><td><code>--text-lg</code></td><td>1.125rem</td><td>18px</td></tr>
+    <tr><td><code>--text-xl</code></td><td>1.25rem</td><td>20px</td></tr>
+    <tr><td><code>--text-2xl</code></td><td>1.5rem</td><td>24px</td></tr>
+    <tr><td><code>--text-3xl</code></td><td>1.875rem</td><td>30px</td></tr>
+    <tr><td><code>--text-4xl</code></td><td>2.25rem</td><td>36px</td></tr>
+    <tr><td><code>--text-5xl</code></td><td>3rem</td><td>48px</td></tr>
+    <tr><td><code>--text-6xl</code></td><td>3.75rem</td><td>60px</td></tr>
+  </tbody>
+</table>
+
+Every role token has a matching utility — `text-label`, `text-body-md`, `text-display-lg`. **Use the utility.** Writing `text-[length:var(--text-display-lg)]` sets font-size only and silently drops the step's line-height and tracking (#2417).
 
 ---
 
@@ -134,10 +156,10 @@ Headings are set globally in CSS — no per-component overrides needed. Since #2
 <table>
   <thead><tr><th>Token</th><th>Value</th><th>Usage</th></tr></thead>
   <tbody>
-    <tr><td><code>font-normal</code></td><td>400</td><td>Body text</td></tr>
-    <tr><td><code>font-medium</code></td><td>500</td><td>UI labels</td></tr>
+    <tr><td><code>font-normal</code> (<code>--font-weight-normal</code>)</td><td>400</td><td>Body text</td></tr>
+    <tr><td><code>font-medium</code> (<code>--font-weight-medium</code>)</td><td>500</td><td>UI labels</td></tr>
     <tr><td><code>font-semibold</code></td><td>600</td><td>Buttons, badges</td></tr>
-    <tr><td><code>font-bold</code></td><td>700</td><td>Headings, CTAs, scores</td></tr>
+    <tr><td><code>font-bold</code> (<code>--font-weight-bold</code>)</td><td>700</td><td>Headings, CTAs, scores</td></tr>
   </tbody>
 </table>
 
