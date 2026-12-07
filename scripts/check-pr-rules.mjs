@@ -8,6 +8,8 @@
 //   R66  no commit of the pull request has a `Co-Authored-By` or "Generated with Claude Code" line
 //   R70  no baseline commit of the pull request has a `[skip ci]` marker
 //   R166 the pull request touches no frozen research document
+//   R69  a pull request that changes VR baselines has a `## VR baselines` section in its body
+//   R151 a pull request that touches the fixture pool lists every changed image (shape, slug, source `_id`)
 //
 // A bot's pull request is exempt from the title and body rules (Renovate writes an emoji before the
 // type, ImgBot writes no scope). Only the commits of this pull request are read (the head commit and
@@ -21,7 +23,8 @@
 // fails a commit made with GitHub's "Commit suggestion" button (it adds a `Co-authored-by:` trailer),
 // on purpose, since the rule bans the line and this job is not required; R70 here reads older commits
 // only: GitHub skips every workflow when the head commit says `[skip ci]`, so that one is held by
-// `.husky/skip-ci-guard.sh`, and a head commit made outside the hooks stays a gap.
+// `.husky/skip-ci-guard.sh`, and a head commit made outside the hooks stays a gap; R151 asks for the three
+// values of each image in the body, not that they sit on one line, and a deleted image needs no entry.
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -183,6 +186,108 @@ export const bodyBreaks = (body, repo = "soniCaH/www.kcvvelewijt.be") => {
       ];
 };
 
+// --- R69: the VR baselines section -----------------------------------------------------------------
+
+const BASELINES_DIR = "apps/web/test/vr/__snapshots__/";
+const BASELINES_SECTION = /^##[ \t]+VR baselines[ \t]*$/imu;
+
+// The reviewer sees the intentional visual scope at a glance (`docs/agents/testing-ops.md`). A heading
+// in an HTML comment or a fenced example is not seen, so it does not count (`visibleBody`).
+// What a reader of the body sees as text: the lines outside a code fence and outside an HTML comment. A
+// fence opens at three backticks or tildes and closes at a line of the same character at least as long;
+// one that never closes runs to the end, as on GitHub. A `<!--` inside a fence is code, not a comment, and
+// a fence inside a comment is not a fence.
+// A line without its HTML comments, and whether one is still open at its end. A scan with `indexOf`, not a
+// replace: the first `<!--` opens a comment and the first `-->` after it closes it, and the line is scanned
+// again after a cut, since the pieces around it can join into a new opener (`<!<!-- a -->-- x -->`).
+const cutComments = (line, inComment) => {
+  if (inComment) {
+    const end = line.indexOf("-->");
+    return end < 0
+      ? { text: "", comment: true }
+      : cutComments(line.slice(end + 3), false);
+  }
+  const start = line.indexOf("<!--");
+  if (start < 0) return { text: line, comment: false };
+  const end = line.indexOf("-->", start + 4);
+  return end < 0
+    ? { text: line.slice(0, start), comment: true }
+    : cutComments(line.slice(0, start) + line.slice(end + 3), false);
+};
+
+export const visibleBody = (body) => {
+  const state = body.split("\n").reduce(
+    (acc, line) => {
+      if (acc.comment) {
+        const cut = cutComments(line, true);
+        return {
+          ...acc,
+          comment: cut.comment,
+          lines: [...acc.lines, cut.text],
+        };
+      }
+      const fence = /^ {0,3}(`{3,}|~{3,})/u.exec(line);
+      if (acc.fence) {
+        const closes =
+          fence !== null &&
+          fence[1][0] === acc.fence[0] &&
+          fence[1].length >= acc.fence.length &&
+          /^ {0,3}(`+|~+)\s*$/u.test(line);
+        return closes ? { ...acc, fence: null } : acc;
+      }
+      if (fence) return { ...acc, fence: fence[1] };
+      // Comments that open and close on this line go; one that stays open hides the lines after it.
+      const cut = cutComments(line, false);
+      return { ...acc, comment: cut.comment, lines: [...acc.lines, cut.text] };
+    },
+    { lines: [], fence: null, comment: false },
+  );
+  return state.lines.join("\n");
+};
+
+export const baselineSectionBreaks = (changedFiles, body) =>
+  changedFiles.some((file) => file.startsWith(BASELINES_DIR)) &&
+  !BASELINES_SECTION.test(visibleBody(body))
+    ? [
+        "body: the pull request changes VR baselines and has no `## VR baselines` section listing them and why",
+      ]
+    : [];
+
+// --- R151: the fixture pool -------------------------------------------------------------------------
+
+const POOL_DIR = "apps/web/test/fixtures/images/";
+export const POOL_MANIFEST = `${POOL_DIR}manifest.json`;
+
+// The club owner signs off the pictures before merge, so each image the pull request adds or changes is
+// in the body with its shape, its slug and its source `_id`. `manifest` is the head's manifest.
+// A value stands alone in the body: `ab` is not found in `about`, nor `shape` in `shape-x`.
+const hasValue = (text, value) =>
+  new RegExp(`(?<![\\w-])${escapeRegExp(value)}(?![\\w-])`, "u").test(text);
+
+export const fixtureBodyBreaks = (changedFiles, manifest, body) => {
+  const seen = stripHtmlComments(body);
+  return changedFiles
+    .filter((file) => file.startsWith(POOL_DIR) && file.endsWith(".webp"))
+    .map((file) =>
+      manifest.fixtures.find(
+        (entry) => entry.filename === file.slice(POOL_DIR.length),
+      ),
+    )
+    .filter(Boolean)
+    .flatMap((entry) => {
+      const missing = [
+        ["shape", entry.shape],
+        ["slug", entry.slug],
+        ["source _id", entry.sourceId],
+      ].filter(([, value]) => !hasValue(seen, value));
+      return missing.length === 0
+        ? []
+        : [
+            `body: the pull request touches the fixture ${entry.filename} and does not list its ${missing.map(([label]) => label).join(", ")}`,
+          ];
+    });
+};
+
 // --- R66, R70: the commits of the pull request ----------------------------------------------------
 
 const CO_AUTHORED = /^co-authored-by:/imu;
@@ -252,9 +357,20 @@ export const prBreaks = (
   ])
     .split("\n")
     .filter(Boolean);
+  const poolTouched = changed.some(
+    (file) => file.startsWith(POOL_DIR) && file.endsWith(".webp"),
+  );
   return [
     ...(bot ? [] : titleBreaks(title, number, lint)),
     ...(bot ? [] : bodyBreaks(body, repo)),
+    ...(bot ? [] : baselineSectionBreaks(changed, body)),
+    ...(bot || !poolTouched
+      ? []
+      : fixtureBodyBreaks(
+          changed,
+          JSON.parse(git(["show", `${headSha}:${POOL_MANIFEST}`])),
+          body,
+        )),
     ...headRefBreaks(headRef),
     ...commitBreaks(commits),
     ...frozenResearchBreaks(changed),

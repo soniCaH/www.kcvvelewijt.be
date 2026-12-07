@@ -8,7 +8,7 @@
 // directive, and every ESLint config refuses one with `noInlineConfig`), and the Studio rows of #4000:
 // R56 (a migration with logic has a test), R57 (both studios' `structure.ts` are identical and their
 // `sanity.config.ts` differ only in the dataset and the "Voorbeeld" origin) and R173 (one schema file per
-// type). Each rule is
+// type), and R155 (the PSD sync writes fields the Studio marks read-only, and no others). Each rule is
 // a pure check over file text, proven on a bad and a good sample, then run over the repo (and the
 // scan has to read files, or it proves nothing).
 //
@@ -773,6 +773,235 @@ describe("R58 a readOnly field has a named writer", () => {
       Object.keys(WRITERS).filter(
         (file) => !withFields.some(([name]) => name === file),
       ),
+      [],
+    );
+  });
+});
+
+// --- R155: the PSD sync writes PSD-owned fields only --------------------------------------------
+
+// The keys at the top of an object literal (`{ ... }`), nested braces, brackets, parentheses and
+// strings skipped. A spread has no key and reads as `...`.
+const topLevelKeys = (literal) => {
+  const inner = literal.slice(1, -1);
+  const parts = Array.from(
+    inner.matchAll(
+      /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|[{}[\]()]|,/gu,
+    ),
+  ).reduce(
+    (acc, m) => {
+      if (m[0].length > 1) return acc;
+      if ("{[(".includes(m[0])) return { ...acc, depth: acc.depth + 1 };
+      if ("}])".includes(m[0])) return { ...acc, depth: acc.depth - 1 };
+      return acc.depth === 0
+        ? {
+            ...acc,
+            parts: [...acc.parts, inner.slice(acc.from, m.index)],
+            from: m.index + 1,
+          }
+        : acc;
+    },
+    { depth: 0, parts: [], from: 0 },
+  );
+  return [...parts.parts, inner.slice(parts.from)]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => /^(\.\.\.)|^["']?(\w+)["']?\s*(?::|$)/u.exec(part))
+    .map((m) => (m?.[1] ? "..." : (m?.[2] ?? "?")));
+};
+
+// The `{...}` literal that opens at the first `{` at or after `from`.
+const literalFrom = (code, from) => {
+  const open = code.indexOf("{", from);
+  const range = objectRanges(code).find(([start]) => start === open);
+  return range ? code.slice(range[0], range[1]) : "";
+};
+
+// The fields the sync writes, by document type: the members of the document interfaces `upsertPlayer` and
+// `upsertStaff` take, the literal `upsertTeam` builds, and the literals of every `.set({...})` (the
+// archive flag and the portrait). A key the sync writes to a document it did not name is not read.
+const syncWrites = (mutationCode) => {
+  const code = stripComments(mutationCode);
+  const members = (name) => {
+    const at = code.indexOf(`export interface ${name} {`);
+    return at < 0
+      ? []
+      : Array.from(
+          literalFrom(code, at).matchAll(/^\s*(\w+)\??:/gmu),
+          (m) => m[1],
+        );
+  };
+  // The literal `upsertPlayer` and `upsertStaff` hand to the generic `upsert`, which `.set`s whatever it
+  // gets: a key there is written whether or not the document interface declares it.
+  const payload = (type) => {
+    const at = code.indexOf(`upsert("${type}"`);
+    return at < 0 ? [] : topLevelKeys(literalFrom(code, at));
+  };
+  const shared = Array.from(code.matchAll(/\.set\(\s*\{/gu)).flatMap((m) =>
+    topLevelKeys(literalFrom(code, m.index)),
+  );
+  const psdFields = code.search(/const psdFields = \{/u);
+  return {
+    "player.ts": [
+      ...members("SanityPlayerDoc"),
+      ...payload("player"),
+      ...shared,
+    ],
+    "staffMember.ts": [
+      ...members("SanityStaffDoc"),
+      ...payload("staffMember"),
+      ...shared,
+    ],
+    // The portrait literals are a member's: a team has no portrait.
+    "team.ts": psdFields < 0 ? [] : topLevelKeys(literalFrom(code, psdFields)),
+  };
+};
+
+// A field the sync writes is read-only in the Studio (R58 holds that something writes it; this holds the
+// other direction: nothing the sync writes is an editor's). One field is both: a team's `staff` is
+// PSD's membership and the editor's order, and the sync keeps that order (#2892).
+const SYNC_AND_EDITOR_FIELDS = { "team.ts": ["staff"] };
+
+const syncWriteBreaks = ({ written, schemas, allowed }) =>
+  Object.entries(written).flatMap(([file, fields]) => {
+    const readOnly = readOnlyFields(schemas[file] ?? "");
+    return [...new Set(fields)]
+      .filter(
+        (field) =>
+          !readOnly.includes(field) && !(allowed[file] ?? []).includes(field),
+      )
+      .map(
+        (field) => `${file}: the sync writes ${field}, which is not read-only`,
+      );
+  });
+
+// The `readOnly` arrow function of the field called `name`: the field's own object is found first (the smallest
+// object literal that holds its `name`), so a field with no callback never borrows the next field's.
+const readOnlyCallback = (code, name) => {
+  const at = code.search(new RegExp(`name:\\s*'${name}'`, "u"));
+  const [open, close] = objectRanges(code)
+    .filter(([start, end]) => start < at && at < end)
+    .sort((x, y) => x[1] - x[0] - (y[1] - y[0]))[0] ?? [0, 0];
+  const own = code.slice(open, close);
+  return (
+    /readOnly:\s*(\(\{document\}\)\s*=>[^,\n]+(?:\([^)]*\))?[^,\n]*?)(?:,|\s*\}$)/u.exec(
+      own,
+    )?.[1] ?? null
+  );
+};
+
+describe("R155 the PSD sync writes PSD-owned fields only", () => {
+  const mutation = `export interface SanityPlayerDoc {
+  psdId: string;
+  firstName: string | null;
+  bio: string | null; // an editorial field
+}
+export interface SanityStaffDoc {
+  psdId: string;
+}
+const x = tx.patch(id, (p) => p.set({ archived: true }));
+const live = {
+  upsertPlayer: (doc) =>
+    upsert("player", doc.psdId, { psdId: doc.psdId, notes: null }),
+};
+const psdFields = { psdId: doc.psdId, ...(a ? { tagline: 1 } : {}), players: [{ _key: id }], staff };`;
+
+  it("reads the written fields of each document, and a spread as a key of its own", () => {
+    assert.deepEqual(
+      topLevelKeys("{ a, b: { c: 1 }, 'd': [1, 2], ...e, f: g(1, 2) }"),
+      ["a", "b", "d", "...", "f"],
+    );
+    assert.deepEqual(syncWrites(mutation), {
+      "player.ts": ["psdId", "firstName", "bio", "psdId", "notes", "archived"],
+      "staffMember.ts": ["psdId", "archived"],
+      "team.ts": ["psdId", "...", "players", "staff"],
+    });
+  });
+
+  it("reports a written field that is not read-only, and a field the sync and an editor both own", () => {
+    const schemas = {
+      "player.ts":
+        "defineField({name: 'psdId', readOnly: true}), defineField({name: 'firstName', readOnly: true}), defineField({name: 'archived', readOnly: true}), defineField({name: 'bio'})",
+      "staffMember.ts":
+        "defineField({name: 'psdId', readOnly: true}), defineField({name: 'archived', readOnly: true})",
+      "team.ts":
+        "defineField({name: 'psdId', readOnly: true}), defineField({name: 'players', readOnly: true}), defineField({name: 'archived', readOnly: true}), defineField({name: 'staff'})",
+    };
+    assert.deepEqual(
+      syncWriteBreaks({ written: syncWrites(mutation), schemas, allowed: {} }),
+      [
+        "player.ts: the sync writes bio, which is not read-only",
+        "player.ts: the sync writes notes, which is not read-only",
+        "team.ts: the sync writes ..., which is not read-only",
+        "team.ts: the sync writes staff, which is not read-only",
+      ],
+    );
+    assert.deepEqual(
+      syncWriteBreaks({
+        written: { "team.ts": ["psdId", "staff"] },
+        schemas,
+        allowed: SYNC_AND_EDITOR_FIELDS,
+      }),
+      [],
+    );
+  });
+
+  it("counts a read-only function as read-only, and still reports a field with no readOnly key", () => {
+    const written = { "staffMember.ts": ["firstName"] };
+    const conditional =
+      "defineField({name: 'firstName', readOnly: ({document}) => Boolean(document?.psdId), validation: (r) => r.required()})";
+    assert.deepEqual(
+      syncWriteBreaks({
+        written,
+        schemas: { "staffMember.ts": conditional },
+        allowed: {},
+      }),
+      [],
+    );
+    assert.deepEqual(
+      syncWriteBreaks({
+        written,
+        schemas: { "staffMember.ts": "defineField({name: 'firstName'})" },
+        allowed: {},
+      }),
+      ["staffMember.ts: the sync writes firstName, which is not read-only"],
+    );
+  });
+
+  it("reads the readOnly callback of the named field only, never one of the field below", () => {
+    const code =
+      "defineField({name: 'a', type: 'string', validation: (r) => r.required()}),\n" +
+      "defineField({name: 'b', readOnly: ({document}) => Boolean(document?.psdId), description: 'x'}),";
+    assert.equal(readOnlyCallback(code, "a"), null);
+    assert.equal(
+      readOnlyCallback(code, "b"),
+      "({document}) => Boolean(document?.psdId)",
+    );
+  });
+
+  it("a staff member's name is read-only while the document has a psdId, and editable without one", () => {
+    const code = stripComments(read(`${SCHEMAS}/staffMember.ts`));
+    ["firstName", "lastName"].forEach((name) => {
+      const callback = readOnlyCallback(code, name);
+      assert.ok(callback, `${name} has no readOnly function`);
+      const readOnly = new Function(`return ${callback}`)();
+      assert.equal(readOnly({ document: { psdId: "1234" } }), true);
+      assert.equal(readOnly({ document: {} }), false);
+      assert.equal(readOnly({ document: undefined }), false);
+    });
+  });
+
+  it("every field the sync writes to a player, a staff member or a team is read-only in its schema", () => {
+    const written = syncWrites(read("apps/api/src/sanity/mutation.ts"));
+    assert.ok(
+      Object.values(written).every((fields) => fields.length >= 6),
+      `read ${JSON.stringify(written)}`,
+    );
+    const schemas = Object.fromEntries(
+      Object.keys(written).map((file) => [file, read(`${SCHEMAS}/${file}`)]),
+    );
+    assert.deepEqual(
+      syncWriteBreaks({ written, schemas, allowed: SYNC_AND_EDITOR_FIELDS }),
       [],
     );
   });

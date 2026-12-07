@@ -1,0 +1,19 @@
+{
+  "docs/design/nieuws-detail-wayfinder-map.md": [
+    "`ArticleMetadata.tsx:46` does not hold VerderLezenRow, generateStaticParams, null",
+    "`DownloadButton.tsx:49` does not hold VerderLezenRow, EndMark",
+    "`EditorialHero.tsx:98-102` does not hold priority, renderArticleHero",
+    "`VideoBlock.tsx:331` does not hold ArticleBodyMotion, matchMedia, VideoBlock",
+    "`VideoBlock.tsx:331` does not hold VerderLezenRow, EndMark",
+    "`globals.css:781-790` does not hold ArticleBodyMotion",
+    "`page.tsx:335-343` is ambiguous",
+    "`page.tsx:590-608` is ambiguous",
+    "`page.tsx:96-197` is ambiguous",
+    "`to-editorial-hero-props.ts:52` does not hold priority, renderArticleHero"
+  ],
+  "docs/design/typeset-wayfinder-map.md": [
+    "`globals.css:15-27` does not hold afterInteractive",
+    "`layout.tsx:101-103` is ambiguous",
+    "`layout.tsx:3` is ambiguous"
+  ]
+}

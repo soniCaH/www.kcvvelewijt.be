@@ -367,7 +367,7 @@ through `apps/web/scripts/vr-docker.mjs`, which refuses an unscoped local run
   `VR_UPDATE_PASSED=0`, so it rewrites only baselines that fail the gate, plus new ones. Locally,
   `VR_UPDATE_PASSED=0 pnpm --filter @kcvv/web run vr:update:story -- <prefix>` does the same. Discard **by prefix**, never the whole directory —
   a blanket `git checkout -- test/vr/__snapshots__/` also throws away baselines
-  you legitimately updated earlier on the branch:
+  you legitimately updated earlier on the branch (the agent-command guard refuses a checkout, restore or clean of the folder, a glob over it or a parent of it, and a `git clean` with no path in a directory that holds it; a one-word argument of `git checkout` is read as a branch, R197):
 
   ```bash
   git checkout -- "test/vr/__snapshots__/<story-id-prefix>--"*   # tracked
@@ -382,7 +382,7 @@ the same pin that costs the wall-clock, so no speed-up ever reopens the
 unscoped local run.
 
 `VR_FULL_RUN=1` is the only override, and a deliberate human one — when the
-guard blocks an agent the answer is a scoped run, never this variable:
+guard blocks an agent the answer is a scoped run, never this variable (`.claude/hooks/check-agent-commands.sh` refuses it in an agent's command, R72):
 
 ```bash
 VR_FULL_RUN=1 pnpm --filter @kcvv/web run vr:update
@@ -476,7 +476,7 @@ within a component. Anchor tightly — `ui-button` matches nothing else, but
 Several story files go as **separate words** after the update flag
 (`-- features-home-newsgrid features-home-featuredeventband`). Never an `a|b`
 pattern: the arguments end up inside a shell string in the container, `|` becomes
-a shell pipe, and the run dies with exit 127 after the Storybook build.
+a shell pipe, and the run dies with exit 127 after the Storybook build. The agent-command guard refuses a `|` in the scoping pattern (R196).
 
 To test a prefix before spending the capture, match it against the story index
 rather than the runner — no container, no rebuild, instant. Filter on the tags
@@ -613,7 +613,8 @@ per AC#3`). **`vr` is not a valid commitlint scope** — use `ui`, or the
    - Do **not** auto-update baselines to paper over the regression.
 5. **PR body** must include a `## VR baselines` section enumerating changed
    baselines and their justifications, so the reviewer sees the intentional
-   visual scope at a glance.
+   visual scope at a glance. `scripts/check-pr-rules.mjs` fails a pull request that changes a baseline
+   and has no such heading (R69).
 
 This loop is canonical for any Claude session — Ralph, `/spec`, ad-hoc — not
 Ralph-specific.
@@ -797,7 +798,8 @@ export const Mobile: Story = {
 **The stale-baseline trap:** narrowing a story from three viewports to one
 does not delete the tablet/desktop PNGs it already has — a green scoped `-u`
 run only writes the viewports it actually requests, so the other two stay on
-disk, untouched and uncompared, forever. Delete them by hand after narrowing:
+disk, untouched and uncompared, forever. `test/vr/story-source-rules.test.ts` fails a baseline whose
+story is narrowed past it, disabled, tagged `vr-skip` or gone (R64). Delete them by hand after narrowing:
 
 ```bash
 rm test/vr/__snapshots__/<story-id>--{desktop,tablet}.png
@@ -1016,6 +1018,10 @@ The workspace table in `.claude/CLAUDE.md` names each workspace's test layers. W
 ### Module borders (every workspace's `lint`)
 
 The Static layer of every workspace with a `lint` script also holds the module borders: `eslint .` is followed by `node ../../scripts/check-borders.mjs`, which runs dependency-cruiser over that workspace's folder, the two module rules that depcruise cannot express (`scripts/check-modules.mjs`: where a test sits, sibling modules) and then the ratchet over the known-breaks lists (#3966, #3967). It adds 0.1 s (packages, studios) to 0.8 s (`apps/web`, `apps/api`) per workspace and no task name. The rules, how to read a red check and how a list changes: `docs/agents/module-borders.md`.
+
+### `apps/web`: the hooks (`apps/web/test/hooks/`)
+
+The Claude Code hooks in `.claude/hooks/` and the git hooks in `.husky/` live outside every workspace, so their tests sit in `apps/web/test/hooks/` and run with the web Vitest layer (`pnpm --filter @kcvv/web test`). Each spawns the real script against a throwaway `git init` repo or a JSON payload and reads the exit code and stderr: `check-branch.test.ts` and `pre-commit.test.ts` for the branch guards, `check-agent-commands.test.ts` for the agent-command guard (a refused command and a safe one per rule, and the fail-open cases), `block-main-edits.test.ts`. `@kcvv/web#test` in `turbo.json` hashes `.claude/**` and `.husky/**`, so a hook edit never serves a cached green. A hook test that spawns a process costs about 0.2 s: keep the table of cases in one `it.each`, not one file per case.
 
 ### `apps/studio`
 

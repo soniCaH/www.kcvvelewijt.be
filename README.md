@@ -27,7 +27,7 @@ Club website for KCVV Elewijt, a Belgian football club. Built as a Turborepo mon
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 24+
 - pnpm 10+
 
 ### Installation

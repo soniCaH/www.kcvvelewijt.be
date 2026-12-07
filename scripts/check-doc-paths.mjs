@@ -70,7 +70,7 @@ const FILE_EXTENSION =
 // Fenced blocks hold trees, command output and samples, not claims about the tree.
 // A fence closes at a line of the same character at least as long as its opening, so a
 // four-backtick block may hold a three-backtick example.
-const stripFences = (markdown) =>
+export const stripFences = (markdown) =>
   markdown.replace(
     /^[ \t]*((`|~)\2{2,})[^\n]*\n[\s\S]*?^[ \t]*\1\2*[ \t]*$/gm,
     "",

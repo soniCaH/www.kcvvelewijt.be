@@ -90,6 +90,27 @@ export function buildTriggerRegex() {
 }
 
 /**
+ * Names `docs/analytics-ga4-setup.md` uses that are in neither `params` nor the app's code, on purpose:
+ * what GA4 measures by itself (Enhanced Measurement), and the legacy GTM Data Layer Variables the guide
+ * says are not GA4 dimensions. `scripts/check-doc-rules.test.mjs` lets the guide name them (R158).
+ */
+export const ga4OwnNames = [
+  "page_location",
+  "session_id",
+  "page_view",
+  "file_download",
+  "file_name",
+  "file_extension",
+  "link_url",
+  "search_term",
+];
+export const legacyDataLayerVariables = [
+  "target_id",
+  "match_status",
+  "source_entity_type",
+];
+
+/**
  * GA4 custom-dimension parameters (EVENT scope). `parameterName` is the
  * dataLayer key; `displayName` is the GA4 UI label. Grouped by event family
  * for review; order does not matter to either script.
@@ -99,6 +120,12 @@ export const params = [
   { parameterName: "role", displayName: "Role" },
   { parameterName: "query_text", displayName: "Query text" },
   { parameterName: "query_length", displayName: "Query length" },
+  // `search_failed` carries it (`useSearchAnalytics`): collected, not registered, the raw event count is the alarm.
+  {
+    parameterName: "answer_shown",
+    displayName: "Answer shown",
+    registered: false,
+  },
   { parameterName: "results_count", displayName: "Results count" },
   { parameterName: "had_results", displayName: "Had results" },
   { parameterName: "filter_type", displayName: "Filter type" },

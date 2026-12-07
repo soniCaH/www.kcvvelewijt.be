@@ -1,7 +1,8 @@
 // Run with `pnpm test:doc-paths` (node:test, no dependencies).
 //
 // The pull request job of #3973 (`.github/workflows/pr-rules.yml` calls `check-pr-rules.mjs`): R67 the
-// title, R68 the body, R179 the head ref, R66 and R70 the commits, R166 the frozen research documents.
+// title, R68 the body, R179 the head ref, R66 and R70 the commits, R166 the frozen research documents; and
+// of #4009: R69 the `## VR baselines` section and R151 the fixture images listed in the body.
 // Each rule is a pure function, proven on a bad and a good sample, then the job is run as a whole on
 // a bad pull request (red) and on a Renovate pull request (green). Live pull requests are not used.
 //
@@ -24,6 +25,9 @@ import {
   FROZEN_RESEARCH,
   frozenResearchBreaks,
   headRefBreaks,
+  baselineSectionBreaks,
+  visibleBody,
+  fixtureBodyBreaks,
   isBot,
   parseCommitlint,
   parseCommits,
@@ -67,10 +71,11 @@ const logOf = (commits) =>
     .map((c) => `\x1e${c.sha}\x1f${c.message}\x1f\n\n${c.files.join("\n")}\n`)
     .join("");
 const fakeGit =
-  ({ commits = [], changed = [] } = {}) =>
+  ({ commits = [], changed = [], manifest = { fixtures: [] } } = {}) =>
   (args) => {
     if (args[0] === "log") return logOf(commits);
     if (args[0] === "diff") return changed.join("\n");
+    if (args[0] === "show") return JSON.stringify(manifest);
     throw new Error(`unexpected git ${args.join(" ")}`);
   };
 
@@ -503,6 +508,211 @@ describe("R166 a pull request touches no frozen research document", () => {
       [],
     );
     assert.ok(!FROZEN_RESEARCH.includes("docs/research/README.md"));
+  });
+});
+
+describe("R69 a pull request that changes VR baselines has a ## VR baselines section", () => {
+  const png = "apps/web/test/vr/__snapshots__/ui-button--default--mobile.png";
+
+  it("reports a pull request that changes, adds or deletes a baseline and has no such section", () => {
+    const message =
+      "body: the pull request changes VR baselines and has no `## VR baselines` section listing them and why";
+    assert.deepEqual(baselineSectionBreaks([png], "Closes #1\n\n## Changes"), [
+      message,
+    ]);
+    // A heading in a comment is not seen, a level-3 heading is another heading, and a mention is not one.
+    assert.deepEqual(
+      baselineSectionBreaks([png], "<!--\n## VR baselines\n-->"),
+      [message],
+    );
+    assert.deepEqual(baselineSectionBreaks([png], "### VR baselines"), [
+      message,
+    ]);
+    assert.deepEqual(
+      baselineSectionBreaks([png], "```markdown\n## VR baselines\n- x\n```"),
+      [message],
+    );
+    // A fence that never closes hides the rest of the body, as on GitHub.
+    assert.deepEqual(
+      baselineSectionBreaks([png], "```markdown\n## VR baselines\n- x"),
+      [message],
+    );
+    // A comment that opens on one line and closes on a later one hides what is between.
+    assert.deepEqual(
+      baselineSectionBreaks([png], "<!--\nnote\n## VR baselines\n-->"),
+      [message],
+    );
+    assert.deepEqual(
+      baselineSectionBreaks([png], "See the VR baselines below."),
+      [message],
+    );
+  });
+
+  it("keeps a real heading after a fence that holds a comment opener, and after an ordinary comment", () => {
+    assert.deepEqual(
+      baselineSectionBreaks(
+        [png],
+        "```html\n<!-- not a comment\n```\n\n## VR baselines\n- x",
+      ),
+      [],
+    );
+    assert.deepEqual(
+      baselineSectionBreaks([png], "<!-- note -->\n## VR baselines\n- x"),
+      [],
+    );
+    assert.deepEqual(
+      baselineSectionBreaks([png], "```text\nx\n```\n## VR baselines"),
+      [],
+    );
+  });
+
+  it("reads a comment that only appears once another is cut out, and keeps the heading below it", () => {
+    // `<!<!-- a -->-- x -->` is one comment once the inner one is cut: nothing is left open.
+    assert.deepEqual(
+      baselineSectionBreaks(
+        [png],
+        "<!<!-- a -->-- x -->\n## VR baselines\n- x",
+      ),
+      [],
+    );
+    assert.equal(
+      visibleBody("<!<!-- a -->-- x -->\n## VR baselines"),
+      "\n## VR baselines",
+    );
+    // A comment closed and another opened on one line hides the next lines.
+    assert.deepEqual(
+      baselineSectionBreaks([png], "<!-- a --> <!-- b\n## VR baselines\n-->"),
+      [
+        "body: the pull request changes VR baselines and has no `## VR baselines` section listing them and why",
+      ],
+    );
+  });
+
+  it("passes a pull request with the section, and one that changes no baseline", () => {
+    assert.deepEqual(
+      baselineSectionBreaks(
+        [png],
+        "Closes #1\n\n## VR baselines\n- ui-button: x",
+      ),
+      [],
+    );
+    assert.deepEqual(baselineSectionBreaks([png], "## vr baselines \n- x"), []);
+    assert.deepEqual(
+      baselineSectionBreaks(
+        ["apps/web/test/vr/README.md", "a.ts"],
+        "no section",
+      ),
+      [],
+    );
+  });
+
+  it("fails the job on a baseline change with no section, and not on a bot's pull request", () => {
+    const git = fakeGit({ changed: [png] });
+    const lint = () => [];
+    assert.equal(prBreaks(GOOD, { git, lint }).length, 1);
+    assert.deepEqual(
+      prBreaks(
+        { ...GOOD, body: `${GOOD.body}\n\n## VR baselines\n- x` },
+        { git, lint },
+      ),
+      [],
+    );
+    assert.deepEqual(prBreaks(RENOVATE, { git, lint }), []);
+  });
+});
+
+describe("R151 a pull request that touches the fixture pool lists every chosen image", () => {
+  const entry = {
+    shape: "player-portrait",
+    filename: "player-portrait-ab-1a2b3c.webp",
+    sourceId: "player-psd-123",
+    slug: "ab",
+  };
+  const manifest = { fixtures: [entry] };
+  const changed = [
+    "apps/web/test/fixtures/images/player-portrait-ab-1a2b3c.webp",
+  ];
+
+  it("reports an image whose shape, slug or source id the body leaves out, each by name", () => {
+    assert.deepEqual(fixtureBodyBreaks(changed, manifest, "Closes #1"), [
+      "body: the pull request touches the fixture player-portrait-ab-1a2b3c.webp and does not list its shape, slug, source _id",
+    ]);
+    assert.deepEqual(
+      fixtureBodyBreaks(
+        changed,
+        manifest,
+        "player-portrait / ab / <!-- player-psd-123 -->",
+      ),
+      [
+        "body: the pull request touches the fixture player-portrait-ab-1a2b3c.webp and does not list its source _id",
+      ],
+    );
+  });
+
+  it("reads each value as a whole token, not as a part of a longer word", () => {
+    // `ab` is in "about", `player-portrait` in "player-portrait-extra", `player-psd-123` in "player-psd-1234".
+    assert.equal(
+      fixtureBodyBreaks(
+        changed,
+        manifest,
+        "about player-portrait-extra player-psd-1234",
+      ).length,
+      1,
+    );
+    assert.deepEqual(
+      fixtureBodyBreaks(
+        changed,
+        manifest,
+        "`player-portrait`, `ab`, `player-psd-123`.",
+      ),
+      [],
+    );
+  });
+
+  it("passes a body that lists the three values, and a change that needs no entry", () => {
+    assert.deepEqual(
+      fixtureBodyBreaks(
+        changed,
+        manifest,
+        "| player-portrait | ab | player-psd-123 |",
+      ),
+      [],
+    );
+    // A deleted image has no manifest entry, the README and the manifest are not images.
+    assert.deepEqual(
+      fixtureBodyBreaks(
+        [
+          "apps/web/test/fixtures/images/gone.webp",
+          "apps/web/test/fixtures/images/README.md",
+          "apps/web/test/fixtures/images/manifest.json",
+          "apps/web/src/a.ts",
+        ],
+        manifest,
+        "nothing",
+      ),
+      [],
+    );
+  });
+
+  it("fails the job on a touched pool with no listing, reads the manifest at the head, and reads it only then", () => {
+    const asked = [];
+    const git = (args) => {
+      asked.push(args.join(" "));
+      return fakeGit({ changed, manifest })(args);
+    };
+    const lint = () => [];
+    assert.equal(prBreaks(GOOD, { git, lint }).length, 1);
+    assert.ok(
+      asked.includes("show head:apps/web/test/fixtures/images/manifest.json"),
+    );
+    assert.deepEqual(
+      prBreaks(
+        { ...GOOD, body: `${GOOD.body}\nplayer-portrait ab player-psd-123` },
+        { git, lint },
+      ),
+      [],
+    );
+    assert.deepEqual(prBreaks(RENOVATE, { git, lint }), []);
   });
 });
 

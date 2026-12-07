@@ -155,6 +155,10 @@ The word is the **surface's** to add, never the helper's: only the opponent-hist
 
 **Removed:** `team` used to carry a `season` field (`readOnly`, "gesynchroniseerd vanuit PSD"). It never had a writer — absent from `PsdTeam`, never written by `psd-sanity-sync.ts` — so it went dark on all 26 production documents and stayed that way through an entire redesign. Deleted in #2567 along with every reader of it: a `TeamHero` meta pill, `TeamHero`'s decorative artefact-column stub, both `TeamFlagship` cards on `/ploegen`, `PlayerHero`'s ticket-stub on `/spelers/[slug]` (fed by `team.season` through the player query's `currentTeam` projection, not a player-owned field), and that GROQ projection itself. None of the five moved a pixel when the field went. If a future feature needs "what season is it right now" as a genuine input (not derived from a date already in hand), it needs a real writer — PSD's own `/seasons` endpoint is an internal id-resolver, not a display source — before the field comes back. See **The Writer Rule** in `apps/web/CLAUDE.md` for the general principle this follows.
 
+### Sportsite
+
+The club's grounds at Driesstraat 32, 1982 Elewijt (`apps/web/PRODUCT.md`, Brand Commitments). No document or contract type stands for it: the address is text on the contact, privacy and history pages.
+
 ---
 
 ## Team & Squad
@@ -306,6 +310,8 @@ The `positionPsd` row is PSD's own `bestPosition` value, measured live against p
 ### Staff Member
 
 A non-playing member of the club (coaches, board, admin). Synced from PSD, editorially enriched in Sanity.
+
+`firstName`, `lastName`, `birthDate`, `functionTitle`, `psdImage` (PSD's portrait; the editable `photo` field is the club's own and wins over it) and `archived` are PSD-owned and `readOnly` in the Studio: the sync writes them on every run, so an edit there would not survive. `firstName` and `lastName` are read-only only while the document has a `psdId`: a staff member who is not linked to PSD is named in the Studio.
 
 | Code                            | Dutch   | Notes                         |
 | ------------------------------- | ------- | ----------------------------- |
@@ -674,7 +680,7 @@ Legacy name for the PSD API integration layer in the BFF, now renamed to `PsdSer
 
 Nightly cron job that synchronises player, team, and staff data from PSD into Sanity documents. Cursor-based: one team per invocation, full rotation over N nights. `scheduled()` awaits the sync directly rather than firing it via `ctx.waitUntil()`, so an invocation's real budget is the Workers Paid plan's Cron Trigger wall-clock limit (15 minutes), not the ~30s grace `waitUntil()` grants after an invocation ends. Within a team, a KV checkpoint tracks which members are already committed this pass, so a run that still runs out of budget (e.g. a team whose photos all changed) resumes past already-committed members on the next invocation instead of re-walking the team (#2900).
 
-**Rule:** Sync only writes PSD-owned fields. Editorial fields (position, images, bio, training schedule, etc.) are never overwritten.
+**Rule:** Sync only writes PSD-owned fields. Editorial fields (position, images, bio, training schedule, etc.) are never overwritten. `scripts/check-code-rules.test.mjs` fails a field the sync writes that the schema leaves editable (R155); a team's `staff` is the one on purpose, since the sync owns who is on a team and keeps the editor's order.
 
 ### Permanent vs Transient Read Failure
 

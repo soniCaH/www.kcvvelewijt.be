@@ -56,6 +56,12 @@ const entriesOf = {
     Object.entries(JSON.parse(text)).flatMap(([group, paths]) =>
       paths.map((key) => ({ group, key, count: 1 })),
     ),
+  // The same file shape, for old breaks that go only when their file changes for another reason: every key
+  // is a group of kind `guarded` (`scripts/line-ref-breaks.json`, #4009).
+  "guarded-list": (text) =>
+    Object.entries(JSON.parse(text)).flatMap(([group, keys]) =>
+      keys.map((key) => ({ group, key, count: 1 })),
+    ),
 };
 export const FORMATS = Object.keys(entriesOf);
 
@@ -66,6 +72,10 @@ const groupsOf = {
   "eslint-allow-list": (text) =>
     Object.fromEntries(
       Object.keys(JSON.parse(text)).map((group) => [group, "allow"]),
+    ),
+  "guarded-list": (text) =>
+    Object.fromEntries(
+      Object.keys(JSON.parse(text)).map((group) => [group, "guarded"]),
     ),
 };
 

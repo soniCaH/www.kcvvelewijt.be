@@ -51,7 +51,7 @@ _Avoid_: return round
 The football year a match or team belongs to, written `’25/’26`. _Seizoen_.
 
 **Sportsite**:
-The club's grounds in the Driesstraat in Elewijt: the pitches, the kleedkamers and the kantine. _Sportsite_.
+The club's grounds in the Driesstraat in Elewijt: the pitches, the kleedkamers and the kantine. _Sportsite_. [Details](docs/domain-reference.md#sportsite).
 _Avoid_: stadion, complex
 
 ### Teams
@@ -103,7 +103,7 @@ The board a staff member belongs to. [Values](docs/domain-reference.md#departmen
 Who does the work day to day: the club's boxes and who holds them. The boards on `/club/bestuur` and `/club/jeugdbestuur` are the board on paper, a separate truth.
 
 **Box**:
-One position in the organigram, such as _Secretaris_ or _Kantinedienst_, held by zero, one or several staff members.
+One position in the organigram, such as _Secretaris_ or _Kantinedienst_, held by zero, one or several staff members. [Details](docs/domain-reference.md#organigram).
 
 **Pillar**:
 What a box is for, which decides where it is listed in the clubboek. _Pijler_. [Values](docs/domain-reference.md#pillar).
@@ -124,7 +124,7 @@ The initials a round avatar shows when a person has no photo.
 A news article on the website. _Artikel_ / _Nieuwsbericht_.
 
 **Call-to-Action**:
-The optional closing band an editor adds to an article: a question, a short lead and one button. _Oproep onderaan_.
+The optional closing band an editor adds to an article: a question, a short lead and one button. _Oproep onderaan_. [Details](docs/domain-reference.md#article).
 
 **Event**:
 A club event or announcement. _Evenement_.
@@ -169,7 +169,7 @@ The topic of a responsibility. [Values](docs/domain-reference.md#category).
 ### Share Tool
 
 **Share Tool**:
-The unlisted page at `/share` where the club makes Instagram stories and squares of a match moment, an article or an event.
+The unlisted page at `/share` where the club makes Instagram stories and squares of a match moment, an article or an event. [Details](docs/domain-reference.md#share-tool-share).
 
 **Share Look**:
 One of the visual styles a story is drawn in. [Values](docs/domain-reference.md#share-look).
@@ -195,7 +195,7 @@ A player's season numbers for one team. [Fields](docs/domain-reference.md#player
 A team's season numbers. [Fields](docs/domain-reference.md#team-stats).
 
 **Ranking**:
-The league standings table of one reeks. _Klassement_.
+The league standings table of one reeks. _Klassement_. [Details](docs/domain-reference.md#ranking-entry).
 
 **Ranking Entry**:
 One team's row in a ranking. [Fields](docs/domain-reference.md#ranking-entry).
@@ -206,24 +206,24 @@ The ranking and match list on a team page, shown or hidden together as one unit.
 ### Systems
 
 **BFF**:
-The club's own API between the website and its data sources (Backend For Frontend).
+The club's own API between the website and its data sources (Backend For Frontend). [Details](docs/domain-reference.md#bff-backend-for-frontend).
 _Avoid_: Footbalisto, Drupal API
 
 **PSD**:
-ProSoccerData, the outside provider that owns matches, rankings, statistics, players, teams and staff membership. For members and parents it is also the club's official channel: announcements, match and training schedules and their changes, and afmelden.
+ProSoccerData, the outside provider that owns matches, rankings, statistics, players, teams and staff membership. For members and parents it is also the club's official channel: announcements, match and training schedules and their changes, and afmelden. [Details](docs/domain-reference.md#psd-api-prosoccerdata).
 _Avoid_: Footbalisto
 
 **Sanity**:
-The content system that owns editorial content and the editorial details of players, teams and staff.
+The content system that owns editorial content and the editorial details of players, teams and staff. [Details](docs/domain-reference.md#sanity-cms).
 
 **PSD↔Sanity Sync**:
 The nightly job that copies PSD-owned player, team and staff data into Sanity.
 
 **Permanent Read Failure**:
-A failed read that will fail the same way on every retry.
+A failed read that will fail the same way on every retry. [Details](docs/domain-reference.md#permanent-vs-transient-read-failure).
 
 **Transient Read Failure**:
-A failed read that the next try will probably fix.
+A failed read that the next try will probably fix. [Details](docs/domain-reference.md#permanent-vs-transient-read-failure).
 
 ### Navigation
 
@@ -231,4 +231,4 @@ A failed read that the next try will probably fix.
 A group of pages about the club's organisation under `/club`; a navigation grouping, not a domain entity.
 
 **Youth**:
-The navigation section for youth teams, at `/jeugd`. _Jeugd_.
+The navigation section for youth teams, at `/jeugd`. _Jeugd_. [Details](docs/domain-reference.md#youth-jeugd).
