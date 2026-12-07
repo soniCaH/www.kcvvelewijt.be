@@ -8,6 +8,8 @@
 //   R66  no commit of the pull request has a `Co-Authored-By` or "Generated with Claude Code" line
 //   R70  no baseline commit of the pull request has a `[skip ci]` marker
 //   R166 the pull request touches no frozen research document
+//   R69  a pull request that changes VR baselines has a `## VR baselines` section in its body
+//   R151 a pull request that touches the fixture pool lists every changed image (shape, slug, source `_id`)
 //
 // A bot's pull request is exempt from the title and body rules (Renovate writes an emoji before the
 // type, ImgBot writes no scope). Only the commits of this pull request are read (the head commit and
@@ -21,7 +23,8 @@
 // fails a commit made with GitHub's "Commit suggestion" button (it adds a `Co-authored-by:` trailer),
 // on purpose, since the rule bans the line and this job is not required; R70 here reads older commits
 // only: GitHub skips every workflow when the head commit says `[skip ci]`, so that one is held by
-// `.husky/skip-ci-guard.sh`, and a head commit made outside the hooks stays a gap.
+// `.husky/skip-ci-guard.sh`, and a head commit made outside the hooks stays a gap; R151 asks for the three
+// values of each image in the body, not that they sit on one line, and a deleted image needs no entry.
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -183,6 +186,52 @@ export const bodyBreaks = (body, repo = "soniCaH/www.kcvvelewijt.be") => {
       ];
 };
 
+// --- R69: the VR baselines section -----------------------------------------------------------------
+
+const BASELINES_DIR = "apps/web/test/vr/__snapshots__/";
+const BASELINES_SECTION = /^##[ \t]+VR baselines[ \t]*$/imu;
+
+// The reviewer sees the intentional visual scope at a glance (`docs/agents/testing-ops.md`). A heading
+// in an HTML comment is not seen, so it does not count.
+export const baselineSectionBreaks = (changedFiles, body) =>
+  changedFiles.some((file) => file.startsWith(BASELINES_DIR)) &&
+  !BASELINES_SECTION.test(stripHtmlComments(body))
+    ? [
+        "body: the pull request changes VR baselines and has no `## VR baselines` section listing them and why",
+      ]
+    : [];
+
+// --- R151: the fixture pool -------------------------------------------------------------------------
+
+const POOL_DIR = "apps/web/test/fixtures/images/";
+export const POOL_MANIFEST = `${POOL_DIR}manifest.json`;
+
+// The club owner signs off the pictures before merge, so each image the pull request adds or changes is
+// in the body with its shape, its slug and its source `_id`. `manifest` is the head's manifest.
+export const fixtureBodyBreaks = (changedFiles, manifest, body) => {
+  const seen = stripHtmlComments(body);
+  return changedFiles
+    .filter((file) => file.startsWith(POOL_DIR) && file.endsWith(".webp"))
+    .map((file) =>
+      manifest.fixtures.find(
+        (entry) => entry.filename === file.slice(POOL_DIR.length),
+      ),
+    )
+    .filter(Boolean)
+    .flatMap((entry) => {
+      const missing = [
+        ["shape", entry.shape],
+        ["slug", entry.slug],
+        ["source _id", entry.sourceId],
+      ].filter(([, value]) => !seen.includes(value));
+      return missing.length === 0
+        ? []
+        : [
+            `body: the pull request touches the fixture ${entry.filename} and does not list its ${missing.map(([label]) => label).join(", ")}`,
+          ];
+    });
+};
+
 // --- R66, R70: the commits of the pull request ----------------------------------------------------
 
 const CO_AUTHORED = /^co-authored-by:/imu;
@@ -252,9 +301,20 @@ export const prBreaks = (
   ])
     .split("\n")
     .filter(Boolean);
+  const poolTouched = changed.some(
+    (file) => file.startsWith(POOL_DIR) && file.endsWith(".webp"),
+  );
   return [
     ...(bot ? [] : titleBreaks(title, number, lint)),
     ...(bot ? [] : bodyBreaks(body, repo)),
+    ...(bot ? [] : baselineSectionBreaks(changed, body)),
+    ...(bot || !poolTouched
+      ? []
+      : fixtureBodyBreaks(
+          changed,
+          JSON.parse(git(["show", `${headSha}:${POOL_MANIFEST}`])),
+          body,
+        )),
     ...headRefBreaks(headRef),
     ...commitBreaks(commits),
     ...frozenResearchBreaks(changed),
