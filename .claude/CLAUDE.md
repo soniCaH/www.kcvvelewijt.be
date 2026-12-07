@@ -4,17 +4,17 @@
 
 Turborepo monorepo (pnpm). TypeScript strict, Effect 4 (one `effect` package; HTTP from `effect/http` and `effect/http-api`, never `@effect/platform`; renames and traps: `.claude/skills/kcvv-stack/SKILL.md`), Tailwind v4.
 
-| App/Package         | Path                       | Host               | Test layers ([notes](../docs/agents/testing-ops.md#test-layers-per-workspace))                                 |
-| ------------------- | -------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Next.js web         | `apps/web/`                | Vercel             | Static, Build, Vitest, Storybook VR (owns accessibility, gates), E2E                                           |
-| Sanity Studio       | `apps/studio/`             | sanity.io          | Static, Build                                                                                                  |
-| Sanity Studio (stg) | `apps/studio-staging/`     | sanity.io          | Static, Build                                                                                                  |
-| Sanity schemas      | `packages/sanity-schemas/` | (library)          | Static                                                                                                         |
-| Sanity Studio UI    | `packages/sanity-studio/`  | (library)          | Static, Vitest                                                                                                 |
-| API contract        | `packages/api-contract/`   | (library)          | Static, Vitest, Build                                                                                          |
-| BFF (CF Workers)    | `apps/api/`                | Cloudflare Workers | Static, Vitest, Contract (real workerd)                                                                        |
-| Sanity ops scripts  | `scripts/sanity-ops/`      | (run by hand)      | Static, Vitest                                                                                                 |
-| Root scripts        | `scripts/*.mjs`            | (run by hand, CI)  | Static, node:test (`pnpm test:doc-paths`: check-doc-paths, check-prose-rules, check-ratchet, check-code-rules) |
+| App/Package         | Path                       | Host               | Test layers ([notes](../docs/agents/testing-ops.md#test-layers-per-workspace))                                                     |
+| ------------------- | -------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js web         | `apps/web/`                | Vercel             | Static, Build, Vitest, Storybook VR (owns accessibility, gates), E2E                                                               |
+| Sanity Studio       | `apps/studio/`             | sanity.io          | Static, Build                                                                                                                      |
+| Sanity Studio (stg) | `apps/studio-staging/`     | sanity.io          | Static, Build                                                                                                                      |
+| Sanity schemas      | `packages/sanity-schemas/` | (library)          | Static                                                                                                                             |
+| Sanity Studio UI    | `packages/sanity-studio/`  | (library)          | Static, Vitest                                                                                                                     |
+| API contract        | `packages/api-contract/`   | (library)          | Static, Vitest, Build                                                                                                              |
+| BFF (CF Workers)    | `apps/api/`                | Cloudflare Workers | Static, Vitest, Contract (real workerd)                                                                                            |
+| Sanity ops scripts  | `scripts/sanity-ops/`      | (run by hand)      | Static, Vitest                                                                                                                     |
+| Root scripts        | `scripts/*.mjs`            | (run by hand, CI)  | Static, node:test (`pnpm test:doc-paths`: check-doc-paths, check-prose-rules, check-ratchet, eslint-allow-lists, check-code-rules) |
 
 App-specific rules → `apps/web/CLAUDE.md` | api-contract conventions → `packages/api-contract/CLAUDE.md`
 
@@ -72,7 +72,7 @@ Run `pnpm lint:sh` after touching a `*.sh` or `.husky/` file; CI runs it with no
 
 ### Module Borders Are a `lint` Check
 
-Which file may import which is held by dependency-cruiser (`.dependency-cruiser.cjs`), run by every workspace's `lint`: a package is imported only through its `exports`, no app imports another app, `apps/web/src/lib` never imports `components` or `app`, no cycles (type-only included), test-only code is imported by tests and stories only, and the folders of `apps/web/src/components`, `apps/web/src/lib` and `apps/api/src` are modules: only their root files are public, every sub-folder is private, a new test lives in `<module>/tests/` and imports root files only, and two sibling modules of `lib` or `apps/api/src` never import each other. A red check is fixed at the import; the old breaks sit on `.dependency-cruiser-known-violations.json` and `.module-borders-known-violations.json`, lists that may only shrink (`scripts/check-ratchet.mjs` fails a PR whose list gained an entry). Never add a break to the list to get green. Rules, how to read a red check and how a list changes: `docs/agents/module-borders.md`.
+Which file may import which is held by dependency-cruiser (`.dependency-cruiser.cjs`), run by every workspace's `lint`: a package is imported only through its `exports`, no app imports another app, `apps/web/src/lib` never imports `components` or `app`, no cycles (type-only included), test-only code is imported by tests and stories only, and the folders of `apps/web/src/components`, `apps/web/src/lib` and `apps/api/src` are modules: only their root files are public, every sub-folder is private, a new test lives in `<module>/tests/` and imports root files only, and two sibling modules of `lib` or `apps/api/src` never import each other. A red check is fixed at the import; the old breaks sit on `.dependency-cruiser-known-violations.json` and `.module-borders-known-violations.json`, lists that may only shrink (`scripts/check-ratchet.mjs` fails a PR whose list gained an entry; the allow lists kept as `ignores` arrays in the ESLint configs are pinned in `scripts/eslint-allow-lists.json` and held the same way). Never add a break to the list to get green. Rules, how to read a red check and how a list changes: `docs/agents/module-borders.md`.
 
 ### Effect Code Has One Shape — a `lint` Check
 

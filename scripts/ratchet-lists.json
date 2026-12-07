@@ -69,6 +69,11 @@
         "kcvv/no-service-yield-outside-group": "short",
         "kcvv/no-or-die-in-handler": "short"
       }
+    },
+    {
+      "file": "scripts/eslint-allow-lists.json",
+      "format": "eslint-allow-list",
+      "groups": {}
     }
   ]
 }

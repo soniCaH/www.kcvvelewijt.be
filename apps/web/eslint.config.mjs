@@ -744,8 +744,8 @@ const eslintConfig = [
   },
   // ---- The zero-break prose rules (#3970). One own rule ID each, like `kcvv/no-let` above, so no
   // other `no-restricted-*` block can replace one and a suppression counts one rule. An allow list
-  // is a named file list in `ignores`: a new entry is a deliberate edit in review, never a line in
-  // `eslint-suppressions.json`.
+  // is a named file list in `ignores`, pinned in `scripts/eslint-allow-lists.json`: a new entry is red in
+  // the ratchet (docs/agents/module-borders.md), never a line in `eslint-suppressions.json`.
   {
     // R04: the server env module is `server-only` (apps/api/CLAUDE.md). Vitest and Storybook alias the
     // package to an empty module (vitest.config.ts, .storybook/main.ts).
@@ -1081,8 +1081,8 @@ const eslintConfig = [
       ...EFFECT_NOT_SOURCE,
       "**/src/app/**/route.ts",
       // The allow list of the rule: the named exception of apps/web/CLAUDE.md. These four wrap `runPromise` because
-      // `AppLayer` construction can fail outside the effect, where no in-effect guard sees it. A new entry is a
-      // deliberate edit of this file, never a suppression.
+      // `AppLayer` construction can fail outside the effect, where no in-effect guard sees it. A new entry is red
+      // in the ratchet (`scripts/eslint-allow-lists.json`, #4053), never a suppression.
       "**/src/app/layout.tsx",
       "**/src/app/(landing)/jeugd/(index)/page.tsx",
       "**/src/app/(main)/club/word-lid/page.tsx",
