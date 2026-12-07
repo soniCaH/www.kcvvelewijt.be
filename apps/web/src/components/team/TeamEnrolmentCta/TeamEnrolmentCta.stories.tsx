@@ -35,7 +35,7 @@ export const Youth: Story = {
 
 /**
  * Youth team whose age string yields no normalised age group (e.g. age =
- * "jeugd"). The jersey renders without a chest letter. VR disabled — the only
+ * "jeugd"). The jersey renders without a chest letter. `vr-skip`: the only
  * delta from `Youth` is the absent overlay; one visible baseline is enough.
  */
 export const YouthNoChestLetter: Story = {
@@ -44,12 +44,13 @@ export const YouthNoChestLetter: Story = {
     teamSlug: "kcvv-elewijt-jeugd",
     ageGroup: undefined,
   },
-  parameters: { vr: { disable: true } },
+  // vr-skip: the only delta from `Youth` is the absent chest letter; one baseline is enough.
+  tags: ["vr-skip"],
 };
 
 /**
  * Senior team (A/B-ploeg) — renders nothing. Senior recruitment runs via
- * trials/contact. VR disabled (nothing to snapshot).
+ * trials/contact. `vr-skip`: nothing to snapshot.
  */
 export const Senior: Story = {
   args: {
@@ -57,5 +58,6 @@ export const Senior: Story = {
     teamSlug: "kcvv-elewijt-a",
     ageGroup: undefined,
   },
-  parameters: { vr: { disable: true } },
+  // vr-skip: the component renders nothing, so there are no pixels to compare.
+  tags: ["vr-skip"],
 };

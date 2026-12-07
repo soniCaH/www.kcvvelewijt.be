@@ -91,6 +91,7 @@ export const OnMatchHeroCornerStamp: Story = {
 };
 
 export const HiddenForScheduledStatus: Story = {
+  // vr-skip: a scheduled match shows no badge, so the story renders nothing to compare.
   tags: ["vr-skip"],
   args: { status: "scheduled" },
 };

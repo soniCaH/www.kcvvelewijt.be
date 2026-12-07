@@ -1,6 +1,6 @@
 /**
  * Prose rules about Storybook and the VR baselines that a script can hold
- * (#3972: R38, R39, R44, R45, R148, R150, R188, R189, R202; #4009: R64). Each rule is a pure
+ * (#3972: R38, R39, R44, R45, R148, R150, R188, R189, R202; #4009: R64; #4007: R42, R43, R183). Each rule is a pure
  * check over file names and text, tested twice: on an inline bad and good
  * sample (the bad one is reported, by rule), and on the real tree (zero
  * breaks, and the scan read at least one file). Stories are read as text by
@@ -14,7 +14,9 @@ import { globSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { storyNameFromExport, toId } from "storybook/internal/csf";
 import {
+  COMMENT_OR_STRING,
   effectiveTagsAt,
+  findTagsArrays,
   metaObject,
   metaTags,
   metaTitle,
@@ -252,6 +254,100 @@ const vrDisableOnMetaBreaks = (path: string, code: string): string[] => {
     ? [`${path}: vr: { disable: true } on the meta disables every story`]
     : [];
 };
+
+// ---------------------------------------------------------------------------
+// R42: `vr: { disable: true }` carries a comment block of four parts right above it: the reason
+// (`vr.disable:`), the steps to reproduce (`Repro:`), who approved it (`Approved by:`) and the date to
+// look again (`Re-evaluate:`). The template is in docs/agents/testing-ops.md. A part may run over
+// several `//` lines. Gap: the text of each part is not judged, only that it is there.
+// ---------------------------------------------------------------------------
+
+/** `code` with every comment turned to spaces and the newlines kept: an offset or a line is the raw file's. */
+const blankComments = (code: string): string =>
+  code.replace(COMMENT_OR_STRING, (token) =>
+    token.startsWith("/") ? token.replace(/[^\n]/gu, " ") : token,
+  );
+
+const lineOf = (code: string, index: number): number =>
+  code.slice(0, index).split("\n").length - 1;
+
+const COMMENT_LINE = /^\s*(?:\/\/|\/?\*)/u;
+
+/** The comment lines that run unbroken right above line `index` (0-based). */
+const commentBlockAbove = (lines: string[], index: number): string[] => {
+  const before = lines.slice(0, index);
+  return before.slice(before.findLastIndex((l) => !COMMENT_LINE.test(l)) + 1);
+};
+
+const VR_DISABLE_PARTS = [
+  ["a reason (vr.disable:)", /\bvr\.disable:\s*\S/u],
+  ["the steps (Repro:)", /\bRepro:\s*\S/u],
+  ["the approver (Approved by:)", /\bApproved by:\s*\S/u],
+  ["the date (Re-evaluate:)", /\bRe-evaluate:\s*\S/u],
+] as const;
+
+const vrDisableCommentBreaks = (path: string, code: string): string[] => {
+  const lines = code.split("\n");
+  const blanked = blankComments(code);
+  return Array.from(
+    blanked.matchAll(new RegExp(VR_DISABLE.source, "gu")),
+    ({ index }) => {
+      const line = lineOf(blanked, index);
+      const block = commentBlockAbove(lines, line).join("\n");
+      const missing = VR_DISABLE_PARTS.filter(([, part]) => !part.test(block));
+      return missing.length === 0
+        ? null
+        : `${path}:${line + 1}: vr: { disable: true } has no ${missing.map(([name]) => name).join(", ")} in the comment above it`;
+    },
+  ).filter((found) => found !== null);
+};
+
+// ---------------------------------------------------------------------------
+// R43: a `vr-skip` tag has its reason on a comment line: a comment right above the tag, or right above the
+// story export (or meta) that holds it. Gap: the text of the comment is not judged.
+// ---------------------------------------------------------------------------
+
+const vrSkipReasonBreaks = (path: string, code: string): string[] => {
+  const lines = code.split("\n");
+  const blanked = blankComments(code);
+  return findTagsArrays(blanked)
+    .filter(({ tags }) => tags.includes("vr-skip"))
+    .flatMap(({ index }) => {
+      const line = lineOf(blanked, index);
+      const declaration = lines
+        .slice(0, line + 1)
+        .findLastIndex((l) =>
+          /^(?:export\s+)?const\s|^export\s+default\s/u.test(l),
+        );
+      const reasoned =
+        commentBlockAbove(lines, line).length > 0 ||
+        (declaration >= 0 && commentBlockAbove(lines, declaration).length > 0);
+      return reasoned
+        ? []
+        : [
+            `${path}:${line + 1}: a vr-skip tag has no reason on a comment line`,
+          ];
+    });
+};
+
+// ---------------------------------------------------------------------------
+// R183: a design-system component has a test: a `*.test.ts(x)` in its folder, or `tests/<Name>.test.tsx`
+// (the module's `tests/` folder is where a new test goes, docs/agents/module-borders.md).
+// ---------------------------------------------------------------------------
+
+const designSystemTestBreaks = ({
+  name,
+  folderFiles,
+  testsFiles,
+}: {
+  name: string;
+  folderFiles: string[];
+  testsFiles: string[];
+}): string[] =>
+  folderFiles.some((f) => /\.test\.tsx?$/u.test(f)) ||
+  testsFiles.includes(`${name}.test.tsx`)
+    ? []
+    : [`${name}: no test in its folder and no tests/${name}.test.tsx`];
 
 // ---------------------------------------------------------------------------
 // R64: a narrowed story leaves no baseline PNG behind. Narrowing `vr.viewports` from three to one does
@@ -802,6 +898,128 @@ export const Plain = {};
       ),
     ).toEqual([]);
   });
+
+  it("R42 reports a vr disable with no comment block of four parts above it", () => {
+    const full = `  // vr.disable: a live clock in the frame.
+  // Repro: open the story twice; the minutes differ.
+  // Approved by: @someone / #123
+  // Re-evaluate: 2027-01-01
+  `;
+    const story = (above: string) =>
+      `${BAD_STORY}export const S = {\n  parameters: {\n${above}    vr: { disable: true },\n  },\n};\n`;
+    expect(vrDisableCommentBreaks("a.stories.tsx", story(""))).toHaveLength(1);
+    expect(
+      vrDisableCommentBreaks(
+        "a.stories.tsx",
+        story(full.replace(/.*Approved by.*\n/u, "")),
+      ),
+    ).toEqual([expect.stringContaining("Approved by:")]);
+    expect(
+      vrDisableCommentBreaks(
+        "a.stories.tsx",
+        story(full.replace(/.*Re-evaluate.*\n/u, "")),
+      ),
+    ).toEqual([expect.stringContaining("Re-evaluate:")]);
+    // A one-line `parameters: { vr: { disable: true } }` with a reason only above is red too.
+    expect(
+      vrDisableCommentBreaks(
+        "a.stories.tsx",
+        `${BAD_STORY}// vr.disable: x\nexport const S = { parameters: { vr: { disable: true } } };\n`,
+      ),
+    ).toHaveLength(1);
+    expect(vrDisableCommentBreaks("a.stories.tsx", story(full))).toEqual([]);
+    // A part that runs over several lines, and a mention inside a comment, are not breaks.
+    expect(
+      vrDisableCommentBreaks(
+        "a.stories.tsx",
+        story(full.replace("a live clock", "a live\n  // clock")),
+      ),
+    ).toEqual([]);
+    expect(
+      vrDisableCommentBreaks(
+        "a.stories.tsx",
+        `${BAD_STORY}// vr: { disable: true }\n`,
+      ),
+    ).toEqual([]);
+  });
+
+  it("R43 reports a vr-skip tag with no comment on it and reads a comment above the tag or the export", () => {
+    const bare = `${BAD_STORY}export const S = { tags: ["vr-skip"] };\n`;
+    expect(vrSkipReasonBreaks("a.stories.tsx", bare)).toHaveLength(1);
+    expect(
+      vrSkipReasonBreaks(
+        "a.stories.tsx",
+        `${BAD_STORY}export const S = {\n  args: {},\n  tags: ["vr-skip"],\n};\n`,
+      ),
+    ).toHaveLength(1);
+    // A comment that is not attached (a blank line between) is no reason.
+    expect(
+      vrSkipReasonBreaks(
+        "a.stories.tsx",
+        `${BAD_STORY}// about something else\n\nexport const S = { tags: ["vr-skip"] };\n`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      vrSkipReasonBreaks(
+        "a.stories.tsx",
+        `${BAD_STORY}export const S = {\n  // vr-skip: renders nothing.\n  tags: ["vr-skip"],\n};\n`,
+      ),
+    ).toEqual([]);
+    expect(
+      vrSkipReasonBreaks(
+        "a.stories.tsx",
+        `${BAD_STORY}/** Renders nothing.\n * Tagged vr-skip. */\nexport const S = {\n  args: {},\n  tags: ["vr-skip"],\n};\n`,
+      ),
+    ).toEqual([]);
+    expect(
+      vrSkipReasonBreaks(
+        "a.stories.tsx",
+        `/** Docs only. */\nconst meta = { title: "UI/X", tags: ["vr-skip"] };\nexport default meta;\n`,
+      ),
+    ).toEqual([]);
+    // A tag in a comment is no tag, and a story with no vr-skip is not read.
+    expect(
+      vrSkipReasonBreaks("a.stories.tsx", `${BAD_STORY}// tags: ["vr-skip"]\n`),
+    ).toEqual([]);
+  });
+
+  it("R183 reports a design-system folder with no test, and reads a test in its folder or in tests/", () => {
+    expect(
+      designSystemTestBreaks({
+        name: "Star",
+        folderFiles: ["Star.tsx", "Star.stories.tsx"],
+        testsFiles: [],
+      }),
+    ).toHaveLength(1);
+    expect(
+      designSystemTestBreaks({
+        name: "Star",
+        folderFiles: ["Star.tsx"],
+        testsFiles: ["Other.test.tsx"],
+      }),
+    ).toHaveLength(1);
+    expect(
+      designSystemTestBreaks({
+        name: "Star",
+        folderFiles: ["Star.tsx", "Star.test.tsx"],
+        testsFiles: [],
+      }),
+    ).toEqual([]);
+    expect(
+      designSystemTestBreaks({
+        name: "Star",
+        folderFiles: ["Star.tsx", "useStar.test.ts"],
+        testsFiles: [],
+      }),
+    ).toEqual([]);
+    expect(
+      designSystemTestBreaks({
+        name: "Star",
+        folderFiles: ["Star.tsx"],
+        testsFiles: ["Star.test.tsx"],
+      }),
+    ).toEqual([]);
+  });
 });
 
 describe("Storybook and VR source rules, on the real tree", () => {
@@ -942,6 +1160,47 @@ describe("Storybook and VR source rules, on the real tree", () => {
     expect(users.length).toBeGreaterThan(0);
     expect(
       storyFiles.flatMap(({ path, code }) => vrDisableOnMetaBreaks(path, code)),
+    ).toEqual([]);
+  });
+
+  it("every vr: { disable: true } has the four-part comment above it (R42)", () => {
+    const users = storyFiles.filter(({ code }) =>
+      VR_DISABLE.test(stripComments(code)),
+    );
+    expect(users.length).toBeGreaterThan(0);
+    expect(
+      storyFiles.flatMap(({ path, code }) =>
+        vrDisableCommentBreaks(path, code),
+      ),
+    ).toEqual([]);
+  });
+
+  it("every vr-skip tag has its reason on a comment line (R43)", () => {
+    const users = storyFiles.filter(({ code }) =>
+      findTagsArrays(stripComments(code)).some(({ tags }) =>
+        tags.includes("vr-skip"),
+      ),
+    );
+    expect(users.length).toBeGreaterThan(5);
+    expect(
+      storyFiles.flatMap(({ path, code }) => vrSkipReasonBreaks(path, code)),
+    ).toEqual([]);
+  });
+
+  it("every design-system component folder has a test in its folder or in tests/ (R183)", () => {
+    const folders = componentFolders(
+      readdirSync(designSystemDir, { withFileTypes: true }),
+    );
+    const testsFiles = readdirSync(resolve(designSystemDir, "tests"));
+    expect(folders.length).toBeGreaterThan(50);
+    expect(
+      folders.flatMap((name) =>
+        designSystemTestBreaks({
+          name,
+          folderFiles: readdirSync(resolve(designSystemDir, name)),
+          testsFiles,
+        }),
+      ),
     ).toEqual([]);
   });
 });
