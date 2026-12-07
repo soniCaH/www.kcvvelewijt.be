@@ -31,6 +31,32 @@ export const CUSTOM_SIZE_TOKENS = [
 ] as const;
 
 /**
+ * Every `--shadow-paper-*` token declared in `src/app/globals.css` (#4002), written as the utility
+ * name after `shadow-`. `cn.test.ts` re-derives the list from `globals.css` and fails on a drift.
+ */
+export const PAPER_SHADOW_TOKENS = [
+  "paper-sm",
+  "paper-sm-hover",
+  "paper-md",
+  "paper-lift",
+  "paper-sm-soft",
+  "paper-sm-soft-hover",
+  "paper-sm-alert",
+  "paper-sm-alert-hover",
+  "paper-sm-warm",
+  "paper-sm-hover-cream",
+  "paper-xs",
+  "paper-xs-jersey",
+  "paper-xs-soft",
+  "paper-xs-dim",
+  "paper-2xs",
+  "paper-print",
+  "paper-edge-end",
+  "paper-edge-start",
+  "paper-accent-start",
+] as const;
+
+/**
  * The stock `twMerge` has no idea these tokens exist, so it can't file
  * `text-body-sm` etc. under its `font-size` conflict group — it falls
  * through to a looser `text-*` pattern shared with the `text-color` group
@@ -50,8 +76,19 @@ export const CUSTOM_SIZE_TOKENS = [
  * but the next one that does will hit it silently — worth knowing before
  * debugging it from scratch.
  */
+/**
+ * The same goes for `shadow-paper-*`: unregistered, tailwind-merge files it under shadow *colour*,
+ * so a caller's `shadow-none` no longer replaced it and a later `shadow-ink` dropped it (#4002).
+ * Registered under the shadow size group, a `shadow-paper-*` conflicts with `shadow-none` and with
+ * another token, and sits beside a shadow colour.
+ */
 const twMerge = extendTailwindMerge({
-  extend: { classGroups: { "font-size": [{ text: [...CUSTOM_SIZE_TOKENS] }] } },
+  extend: {
+    classGroups: {
+      "font-size": [{ text: [...CUSTOM_SIZE_TOKENS] }],
+      shadow: [{ shadow: [...PAPER_SHADOW_TOKENS] }],
+    },
+  },
 });
 
 /**
