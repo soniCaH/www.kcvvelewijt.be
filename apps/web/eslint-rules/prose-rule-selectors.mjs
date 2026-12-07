@@ -224,7 +224,13 @@ const GEOMETRY_READS =
 // without a member, so the first selector below cannot see it. A key of an object literal is no read.
 const GEOMETRY_GLOBALS = "scroll(?:X|Y)|inner(?:Width|Height)|page[XY]Offset";
 const GEOMETRY_CSS =
-  "(?:min-|max-)?(?:width|height)|top|left|right|bottom|inset(?:-[a-z]+)*|(?:margin|padding)(?:-[a-z]+)?|translate|transform|gap";
+  "(?:min-|max-)?(?:width|height|block-size|inline-size)|top|left|right|bottom|inset(?:-[a-z]+)*|(?:scroll-)?(?:margin|padding)(?:-[a-z]+)*|translate|transform|(?:row-|column-)?gap";
+// The same properties as `getComputedStyle(node).<name>` reads them: camelCase.
+const GEOMETRY_STYLE_MEMBERS =
+  "(?:min|max)?(?:Width|Height|BlockSize|InlineSize)|width|height|blockSize|inlineSize|top|left|right|bottom|inset[A-Za-z]*|(?:scroll)?(?:margin|padding|Margin|Padding)[A-Za-z]*|translate|transform|(?:row|column)?(?:Gap|gap)";
+// A `getComputedStyle(...)` or `window.getComputedStyle(...)` call, whatever it is called on.
+const COMPUTED_STYLE_CALL =
+  ':matches([callee.name="getComputedStyle"], [callee.property.name="getComputedStyle"])';
 export const NO_E2E_GEOMETRY = [
   rule(
     `MemberExpression[property.name=/^(?:${GEOMETRY_READS})$/]`,
@@ -233,6 +239,14 @@ export const NO_E2E_GEOMETRY = [
   rule(
     `Identifier[name=/^(?:${GEOMETRY_GLOBALS})$/]:not(MemberExpression > Identifier.property):not(ObjectExpression > Property > Identifier.key)`,
     "E2E asserts no geometry: a scroll offset or a viewport size belongs to a Storybook `play` against a fixture that guarantees the condition, never to a spec against live data (apps/web/CLAUDE.md, docs/agents/testing-ops.md). Rule: #4008.",
+  ),
+  rule(
+    `MemberExpression:has(> CallExpression.object${COMPUTED_STYLE_CALL}):matches([property.name=/^(?:${GEOMETRY_STYLE_MEMBERS})$/], [property.value=/^(?:${GEOMETRY_STYLE_MEMBERS})$/])`,
+    "E2E asserts no geometry: a size or a position read off `getComputedStyle(...)` belongs to a Storybook `play` against a fixture (apps/web/CLAUDE.md, docs/agents/testing-ops.md). Rule: #4008.",
+  ),
+  rule(
+    `CallExpression[callee.property.name="getPropertyValue"]:matches([callee.object.callee.name="getComputedStyle"], [callee.object.callee.property.name="getComputedStyle"]):matches([arguments.0.value=/^(?:${GEOMETRY_CSS})$/], [arguments.0.quasis.0.value.raw=/^(?:${GEOMETRY_CSS})$/])`,
+    "E2E asserts no geometry: a size or a position read off `getComputedStyle(...)` belongs to a Storybook `play` against a fixture (apps/web/CLAUDE.md, docs/agents/testing-ops.md). Rule: #4008.",
   ),
   rule(
     `CallExpression[callee.property.name="toHaveCSS"]:matches([arguments.0.value=/^(?:${GEOMETRY_CSS})$/], [arguments.0.quasis.0.value.raw=/^(?:${GEOMETRY_CSS})$/])`,
