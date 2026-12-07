@@ -116,7 +116,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R86 | White is a sheet of paper: `<ClippedCard>`, the "Wit" card of `<PackageExplainer>`, the scheurkalender print sheet. `bg-black` never. | `apps/web/DESIGN.md:235`, `apps/web/DESIGN.md:625` | ticket: #4003 |
 | R87 | Every colour is a token: no hex or `rgb()` literal in component code (the seven `FILE_TYPES` values in DownloadButton are the one exception). | `apps/web/DESIGN.md:239`, `apps/web/DESIGN.md:241`, `.design-sync/conventions.md:24` | ticket: #4003 |
 | R88 | Alpha ink text only inside `apps/web/src/components/design-system/`. | `apps/web/DESIGN.md:231` | ticket: #4003 |
-| R89 | The twelve role steps are the ramp. `text-xs` to `text-6xl` are legacy: no new use. The table skin (`font-mono text-xs`) is the one named use. | `apps/web/DESIGN.md:256`, `apps/web/DESIGN.md:276` | ticket: #4004 |
+| R89 | The twelve role steps are the ramp. `text-xs` to `text-6xl` are legacy: no new use. The table skin (`font-mono text-xs`) is the one named use. | `apps/web/DESIGN.md:258`, `apps/web/DESIGN.md:286` | check: kcvv/no-stock-text-size |
 | R90 | Every slot with `hyphens-auto` also carries `break-words`. | `apps/web/DESIGN.md:306` | ticket: #4003 |
 | R91 | `jersey` (the bright green) is never a text colour. | `apps/web/DESIGN.md:195`, `apps/web/DESIGN.md:617`, `apps/web/src/stories/foundation/Colors.mdx:82` | check: kcvv/no-text-jersey |
 | R92 | An anchor target never carries a hand-written `scroll-mt-*`; the offset is `scroll-padding-top`. | `apps/web/DESIGN.md:343` | check: kcvv/no-scroll-margin-target |
@@ -134,7 +134,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R104 | Story and mock imagery is local (`fixtureImage(...)` or `/images/*`), never a remote placeholder service. | `apps/web/test/fixtures/images/README.md:3`, `apps/web/test/fixtures/images/README.md:9`, `apps/web/CLAUDE.md:45` | ticket: #4007 |
 | R105 | A raw `Psd*` shape is a BFF implementation detail and never appears outside `apps/api`. | `docs/domain-reference.md:22`, `docs/domain-reference.md:728` | check: kcvv/no-raw-psd-shape |
 | R106 | The domain word is Match: no `game` in an identifier outside the raw PSD layer. | `docs/domain-reference.md:13`, `GLOSSARY.md:13` | ticket: #4006 |
-| R107 | API contract fields are `camelCase`. | `docs/domain-reference.md:718` | ticket: #4004 |
+| R107 | API contract fields are `camelCase`. | `docs/domain-reference.md:736` | check: kcvv/no-snake-case-key |
 | R108 | A Sanity field name is `camelCase`. | `docs/domain-reference.md:720`, `packages/sanity-schemas/CLAUDE.md:31` | check: kcvv/field-name-camel-case |
 | R109 | No "Footbalisto" in new code: say PSD or BFF. | `docs/domain-reference.md:659`, `GLOSSARY.md:206`, `GLOSSARY.md:210` | ticket: #4005 |
 | R110 | Youth divisions are Onderbouw/Middenbouw/Bovenbouw: never "scholieren" or "duiveltjes". | `docs/domain-reference.md:254`, `GLOSSARY.md:77`, `docs/plans/2026-04-27-redesign-master-design.md:525` | ticket: #4003 |

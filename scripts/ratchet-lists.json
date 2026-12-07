@@ -46,6 +46,7 @@
         "kcvv/no-off-ramp-font-size": "guarded",
         "kcvv/no-off-ramp-leading": "guarded",
         "kcvv/no-off-ramp-tracking": "guarded",
+        "kcvv/no-stock-text-size": "guarded",
         "kcvv/effect-service-shape": "short",
         "kcvv/no-live-layer-name": "short",
         "kcvv/no-own-error-class": "short",
@@ -68,6 +69,13 @@
         "kcvv/no-global-fetch": "short",
         "kcvv/no-service-yield-outside-group": "short",
         "kcvv/no-or-die-in-handler": "short"
+      }
+    },
+    {
+      "file": "packages/api-contract/eslint-suppressions.json",
+      "format": "eslint-suppressions",
+      "groups": {
+        "kcvv/no-snake-case-key": "guarded"
       }
     },
     {

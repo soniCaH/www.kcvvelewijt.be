@@ -591,13 +591,19 @@ The one browser-storage record (`localStorage`, key `kcvv-share-session`) that l
 
 Season-level statistics for a player within a team.
 
-| Field                        | Meaning                |
-| ---------------------------- | ---------------------- |
-| `matches_played`             | Total appearances      |
-| `goals`                      | Goals scored           |
-| `assists`                    | Assists (if available) |
-| `yellow_cards` / `red_cards` | Disciplinary record    |
-| `minutes_played`             | Total minutes on pitch |
+| Field                                   | Meaning                                   |
+| --------------------------------------- | ----------------------------------------- |
+| `memberId`                              | The player's PSD member id (season level) |
+| `teams`                                 | One row per team the player played for    |
+| `team`                                  | The team of a row                         |
+| `gamesPlayed`                           | Total appearances                         |
+| `gamesWon` / `gamesEqual` / `gamesLost` | Result of the team in those appearances   |
+| `goals`                                 | Goals scored                              |
+| `assists`                               | Assists (if available)                    |
+| `yellowCards` / `redCards`              | Disciplinary record                       |
+| `minutes`                               | Total minutes on pitch                    |
+
+The names are `PlayerSeasonStats` and `PlayerTeamStats` in `packages/api-contract/src/schemas/player-stats.ts`.
 
 ### Team Stats
 
@@ -719,13 +725,15 @@ Each content type has its own visibility logic. There is no universal "published
 
 ### Casing
 
-| Context                  | Convention          | Example                         |
-| ------------------------ | ------------------- | ------------------------------- |
-| API contract fields      | `snake_case`        | `home_team`, `goals_for`        |
-| TypeScript types/classes | `PascalCase`        | `MatchDetail`, `RankingEntry`   |
-| Sanity document fields   | `camelCase`         | `firstName`, `showInNavigation` |
-| URL slugs                | `kebab-case`, Dutch | `/wedstrijd/`, `/nieuws/`       |
-| Effect Schema structs    | `PascalCase`        | `Match`, `PlayerSeasonStats`    |
+| Context                  | Convention          | Example                          |
+| ------------------------ | ------------------- | -------------------------------- |
+| API contract fields      | `camelCase`         | `gamesPlayed`, `competitionType` |
+| TypeScript types/classes | `PascalCase`        | `MatchDetail`, `RankingEntry`    |
+| Sanity document fields   | `camelCase`         | `firstName`, `showInNavigation`  |
+| URL slugs                | `kebab-case`, Dutch | `/wedstrijd/`, `/nieuws/`        |
+| Effect Schema structs    | `PascalCase`        | `Match`, `PlayerSeasonStats`     |
+
+A contract key with an `_` inside an `S.Struct` is held by lint rule `kcvv/no-snake-case-key` (`packages/api-contract/eslint.config.mjs`, R107, #4004). The 16 snake_case keys that exist (7 in `schemas/match.ts`: `team_label`, `home_team`, `away_team`, `kcvv_team_id`, `kcvv_team_label`, `is_placeholder`, `is_home`; 9 in `schemas/ranking.ts`: `team_id`, `club_id`, `team_name`, `team_logo`, `goals_for`, `goals_against`, `goal_difference`, `competition_id`, `competition_name`) are a guarded list in `packages/api-contract/eslint-suppressions.json`. Renaming one is a wire change with a cache-version bump, so it is a ticket of its own: the Ranking Entry table above names the keys as they are on the wire.
 
 A Sanity field name is held by lint rule `kcvv/field-name-camel-case` (`packages/sanity-schemas/eslint.config.mjs`, #3971). A route segment under `apps/web/src/app` is held by `apps/web/src/app/__tests__/route-rules.test.ts` (R152; `api/calendar.ics` is its one named exception).
 

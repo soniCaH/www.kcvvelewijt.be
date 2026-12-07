@@ -137,6 +137,7 @@
   "apps/web: kcvv/no-scroll-margin-target": [],
   "apps/web: kcvv/no-soft-tint": ["**/src/components/design-system/Alert/**"],
   "apps/web: kcvv/no-static-search-decoders": [],
+  "apps/web: kcvv/no-stock-text-size": [],
   "apps/web: kcvv/no-story-a11y-override": [],
   "apps/web: kcvv/no-story-argtypes-action": [],
   "apps/web: kcvv/no-story-vitest-browser": [],
@@ -200,6 +201,7 @@
   "packages/api-contract: kcvv/no-promise-in-effect-service": [],
   "packages/api-contract: kcvv/no-schema-class": [],
   "packages/api-contract: kcvv/no-schema-unknown": [],
+  "packages/api-contract: kcvv/no-snake-case-key": [],
   "packages/api-contract: kcvv/no-test-timeout": [
     "src/lint/eslint-rule-harness.ts"
   ],
