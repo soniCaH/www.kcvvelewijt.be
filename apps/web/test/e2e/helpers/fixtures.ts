@@ -14,9 +14,9 @@ export type ArticleType = (typeof ARTICLE_TYPES)[number];
  *
  * The first six are the fixture documents that
  * `apps/studio/scripts/seed-e2e-fixtures.ts` writes (#3147). If one is
- * missing, re-run that script. The player and the team are real staging
- * documents, pinned as they exist ("pin what exists", #3087 §3): nothing
- * syncs staging, so they do not move.
+ * missing, re-run that script. The player, the staff member and the team are
+ * real staging documents, pinned as they exist ("pin what exists", #3087 §3):
+ * nothing syncs staging, so they do not move.
  */
 export const FIXTURES = {
   articleSlugByType: {
@@ -29,6 +29,8 @@ export const FIXTURES = {
   gallerySlug: "e2e-photo-gallery",
   /** Glenn Breugelmans, first team — `/spelers/[psdId]`. */
   playerSlug: "778",
+  /** Dennis Thyssens, a staff member with a PSD id in `staging` — `/staf/[psdId]`. */
+  staffSlug: "10049",
   teamSlug: "eerste-elftallen-a",
 } as const;
 
@@ -52,5 +54,36 @@ export const discoverMatchId = async (
 
 /** The first `/wedstrijd/<id>` link in an HTML body, or `null`. */
 export const matchIdIn = (html: string): string | null => {
-  return html.match(/href="\/wedstrijd\/([^/"?#]+)/)?.[1] ?? null;
+  return matchIdsIn(html)[0] ?? null;
+};
+
+/** Every `/wedstrijd/<id>` link in an HTML body, in page order. */
+export const matchIdsIn = (html: string): string[] => {
+  return [...html.matchAll(/href="\/wedstrijd\/([^/"?#]+)/g)].map((m) => m[1]);
+};
+
+/** The first `/tegenstander/<clubId>` link in an HTML body, or `null`. */
+export const opponentIdIn = (html: string): string | null => {
+  return html.match(/href="\/tegenstander\/([^/"?#]+)/)?.[1] ?? null;
+};
+
+/**
+ * The opponent page cannot be pinned either: a club id is a PSD record. A
+ * match page links to its opponent only for a league match of a senior squad
+ * (`hasOpponentPage`), so this reads the pinned team's season list and walks
+ * its first matches until one carries the link.
+ */
+export const discoverOpponentId = async (
+  request: APIRequestContext,
+): Promise<string | null> => {
+  const list = await request.get(`/ploegen/${FIXTURES.teamSlug}/wedstrijden`);
+  if (!list.ok()) {
+    throw new Error(`Failed to fetch the season list: ${list.status()}`);
+  }
+  for (const id of matchIdsIn(await list.text()).slice(0, 10)) {
+    const match = await request.get(`/wedstrijd/${id}`);
+    const opponent = match.ok() ? opponentIdIn(await match.text()) : null;
+    if (opponent) return opponent;
+  }
+  return null;
 };

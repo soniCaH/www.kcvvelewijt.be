@@ -1,6 +1,6 @@
 /**
  * Prose rules about the route tree that a script can hold (#3972: R46, R47,
- * R48, R152, R153, R185, R201, R222). Each rule is a pure check over file
+ * R48, R152, R153, R185, R201, R222; R50 from #4008). Each rule is a pure check over file
  * paths and source text, tested twice: on an inline bad and good sample (the
  * bad one is reported), and on the real `src/app` tree (zero breaks, and the
  * scan read at least one file). Like `isr-route-config.test.ts` beside it, it
@@ -296,6 +296,44 @@ const playerIndexBreaks = (routes: string[]): string[] =>
         `${route}: a player index page (players are reached through team pages)`,
     );
 
+// ---------------------------------------------------------------------------
+// R50: every top-level route is visited by an E2E smoke spec.
+// ---------------------------------------------------------------------------
+
+/**
+ * Top-level routes no smoke spec visits, on purpose: each one answers a redirect or a 404 and renders
+ * no document. A new entry is a deliberate edit with its reason.
+ */
+const NO_SMOKE_ROUTES: Record<string, string> = {
+  "/[shortLink]":
+    "307 to the target the board set, or the 404 the unknown-route spec visits",
+  "/player": "legacy URL, 308 to /spelers/<psdId>",
+  "/players": "legacy URL, same redirect as /player/",
+  "/staff": "legacy URL, 308 to /staf/<psdId>",
+};
+
+/** `/club` for `/club/bestuur`, `/` for the home page: the first segment of a route, route groups looked through. */
+const topLevelOf = (route: string): string => `/${route.split("/")[1] ?? ""}`;
+
+/** The first segment of every path a spec hands to `smokeTest(page, { path })`, as a string or a template. */
+const smokedTopLevels = (specs: string[]): string[] => {
+  const call = /smokeTest\(\s*\w+\s*,\s*\{\s*path:\s*[`'"](\/[^`'"$]*)/gu;
+  return specs.flatMap((spec) =>
+    Array.from(stripComments(spec).matchAll(call), (m) => topLevelOf(m[1]!)),
+  );
+};
+
+const unsmokedRoutes = (
+  routes: string[],
+  specs: string[],
+  allowed: string[] = Object.keys(NO_SMOKE_ROUTES),
+): string[] => {
+  const smoked = new Set(smokedTopLevels(specs));
+  return [...new Set(routes.map(topLevelOf))]
+    .filter((top) => !smoked.has(top) && !allowed.includes(top))
+    .sort();
+};
+
 // ===========================================================================
 
 describe("route rules, on known samples", () => {
@@ -541,6 +579,43 @@ describe("route rules, on known samples", () => {
     expect(firewallRegex("no rule here")).toBeNull();
   });
 
+  it("R50 reports a top-level route no smoke spec visits, in every call shape", () => {
+    const routes = [
+      "/",
+      "/darts",
+      "/club/[slug]",
+      "/club/bestuur",
+      "/nieuws/[slug]",
+    ];
+    expect(unsmokedRoutes(routes, [], [])).toEqual([
+      "/",
+      "/club",
+      "/darts",
+      "/nieuws",
+    ]);
+    const specs = [
+      'await smokeTest(page, { path: "/" });',
+      'await smokeTest(page, { path: "/darts" });',
+      "await smokeTest(page, {\n  path: `/club/${slug}`,\n});",
+      "await smokeTest(page, { path: `/nieuws/${FIXTURES.slug}` });",
+    ];
+    expect(unsmokedRoutes(routes, specs, [])).toEqual([]);
+    // A call in a comment, a plain `goto` and a `path` that is not a smoke call do not count.
+    expect(
+      unsmokedRoutes(
+        ["/darts"],
+        [
+          '// await smokeTest(page, { path: "/darts" });',
+          'await gotoBounded(page, "/darts");',
+          'await other(page, { path: "/darts" });',
+        ],
+        [],
+      ),
+    ).toEqual(["/darts"]);
+    // An allowed route is not reported.
+    expect(unsmokedRoutes(["/player/[slug]"], [], ["/player"])).toEqual([]);
+  });
+
   it("R222 reports a player index route", () => {
     expect(playerIndexBreaks(["/spelers/[slug]", "/ploegen"])).toEqual([]);
     expect(playerIndexBreaks(["/spelers"])).toHaveLength(1);
@@ -666,6 +741,20 @@ describe("route rules, on the real route tree", () => {
       "/wedstrijd/[matchId]",
     ]);
     expect(psdSegmentBreaks(files, rule!)).toEqual([]);
+  });
+
+  it("every top-level route is visited by an E2E smoke spec (R50)", () => {
+    const specs = globSync("test/e2e/**/*.spec.ts", { cwd: webDir }).map((p) =>
+      readFileSync(resolve(webDir, p), "utf8"),
+    );
+    const routes = pages.map(routeOf);
+    expect(smokedTopLevels(specs).length).toBeGreaterThan(20);
+    expect(unsmokedRoutes(routes, specs)).toEqual([]);
+    // Each exception is needed: without it the route is a break.
+    for (const entry of Object.keys(NO_SMOKE_ROUTES)) {
+      expect(routes.map(topLevelOf), entry).toContain(entry);
+      expect(unsmokedRoutes(routes, specs, []), entry).toContain(entry);
+    }
   });
 
   it("there is no player index page (R222)", () => {

@@ -18,6 +18,12 @@ export interface SmokeOptions {
    * analytics) that is not actionable from the page-level smoke layer.
    */
   ignoreConsoleErrors?: Array<string | RegExp>;
+  /**
+   * Whether the page shows the site chrome (an `<h1>`, a `<nav>` and a `<footer>`). Defaults to `true`.
+   * `false` is for a full-screen tool that hides the chrome by design (`/share`): the caller then
+   * asserts its own subject.
+   */
+  siteChrome?: boolean;
 }
 
 const DEFAULT_IGNORE_CONSOLE_ERRORS: Array<string | RegExp> = [
@@ -53,7 +59,7 @@ export const smokeTest = async (
   page: Page,
   options: SmokeOptions,
 ): Promise<void> => {
-  const { path, expectedStatus = 200 } = options;
+  const { path, expectedStatus = 200, siteChrome = true } = options;
   const ignoreConsoleErrors = [
     ...DEFAULT_IGNORE_CONSOLE_ERRORS,
     ...(options.ignoreConsoleErrors ?? []),
@@ -135,12 +141,14 @@ export const smokeTest = async (
     // not yet checkable (`complete` is false for those, so the filter
     // below already skips them rather than reporting them as broken).
 
-    await expect(page.locator("h1").first(), `${path} <h1>`).toBeVisible();
-    await expect(page.locator("nav").first(), `${path} <nav>`).toBeVisible();
-    await expect(
-      page.locator("footer").first(),
-      `${path} <footer>`,
-    ).toBeVisible();
+    if (siteChrome) {
+      await expect(page.locator("h1").first(), `${path} <h1>`).toBeVisible();
+      await expect(page.locator("nav").first(), `${path} <nav>`).toBeVisible();
+      await expect(
+        page.locator("footer").first(),
+        `${path} <footer>`,
+      ).toBeVisible();
+    }
 
     const brokenImages = await page.evaluate(() => {
       const imgs = Array.from(document.querySelectorAll("img"));
