@@ -193,8 +193,10 @@ const prefixBreaks = (names: string[], known: readonly string[]): string[] =>
   names.filter((n) => !known.some((p) => n.startsWith(p)));
 
 /**
- * R157: the parameter keys a file's `trackEvent(name, { ... })` calls push: every key of every object
- * literal inside the second argument, so `...(x ? { subject_kind } : {})` is read too. A gap: a second
+ * R157: the parameter keys a file's `trackEvent(name, { ... })` calls push: the keys of the object literal
+ * in the second argument, and of the object literals a spread or a conditional puts in it
+ * (`...(x ? { subject_kind } : {})`). The value of a property is not read, so a lookup table written inline
+ * for one value is no key. A computed name that is a string literal reads as that string. A gap: a second
  * argument that is not written at the call (`subscribeParams()`, a `params` prop) is not read.
  */
 const trackEventParamKeys = (code: string): string[] => {
@@ -206,23 +208,38 @@ const trackEventParamKeys = (code: string): string[] => {
     true,
     ts.ScriptKind.TSX,
   );
-  const keys: string[] = [];
-  const collect = (node: ts.Node): void => {
-    if (
-      ts.isPropertyAssignment(node) ||
-      ts.isShorthandPropertyAssignment(node)
-    ) {
-      keys.push(node.name.getText().replace(/^["']|["']$/gu, ""));
+  const keysOf = (node: ts.Node): string[] => {
+    if (ts.isParenthesizedExpression(node)) return keysOf(node.expression);
+    if (ts.isConditionalExpression(node)) {
+      return [...keysOf(node.whenTrue), ...keysOf(node.whenFalse)];
     }
-    ts.forEachChild(node, collect);
+    if (ts.isBinaryExpression(node)) {
+      return [...keysOf(node.left), ...keysOf(node.right)];
+    }
+    if (!ts.isObjectLiteralExpression(node)) return [];
+    return node.properties.flatMap((property) => {
+      if (ts.isSpreadAssignment(property)) return keysOf(property.expression);
+      if (ts.isShorthandPropertyAssignment(property)) {
+        return [property.name.text];
+      }
+      const name = property.name;
+      if (!name) return [];
+      if (ts.isComputedPropertyName(name)) {
+        return ts.isStringLiteralLike(name.expression)
+          ? [name.expression.text]
+          : [];
+      }
+      return [name.getText().replace(/^["']|["']$/gu, "")];
+    });
   };
+  const keys: string[] = [];
   const visit = (node: ts.Node): void => {
     if (
       ts.isCallExpression(node) &&
       node.expression.getText() === "trackEvent" &&
       node.arguments[1]
     ) {
-      collect(node.arguments[1]);
+      keys.push(...keysOf(node.arguments[1]));
     }
     ts.forEachChild(node, visit);
   };
@@ -291,6 +308,12 @@ describe("analytics names, on known samples", () => {
         `trackEvent("a_x", { role, "query_text": q, ...(ok ? { tier } : {}) });\ntrackEvent("b_x");\nconst other = { not_a_param: 1 };`,
       ),
     ).toEqual(["role", "query_text", "tier"]);
+    // A lookup inside a value is no key; a computed string name is that string.
+    expect(
+      trackEventParamKeys(
+        `trackEvent("a_x", { filter_type: ({ all: "all", teams: "team" })[mode], ["answer_shown"]: false });`,
+      ),
+    ).toEqual(["filter_type", "answer_shown"]);
     expect(trackEventParamKeys("const a = { role: 1 };")).toEqual([]);
     expect(trackEventParamKeys("trackEvent(name, params);")).toEqual([]);
   });

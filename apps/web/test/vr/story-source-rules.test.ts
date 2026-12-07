@@ -268,10 +268,23 @@ interface StoryCapture {
   skipped: boolean;
 }
 
-/** The viewports of a `viewports: [...]` list in `region`; `null` for a spread of the full set, `undefined` for no list. */
+/** `region` with the contents of every string blanked, so a sentence in a `description` holds no key. */
+const withoutStringContents = (region: string): string =>
+  region.replace(
+    /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`/gu,
+    (token) => token[0]! + " ".repeat(token.length - 2) + token.at(-1)!,
+  );
+
+/**
+ * The viewports of `parameters.vr.viewports` in `region`; `null` for a spread of the full set, `undefined` for
+ * none. Only a `viewports` key inside a `vr: { ... }` object is read, and never one in a string.
+ */
 const viewportsIn = (region: string): readonly string[] | null | undefined => {
-  const list = /\bviewports\s*:\s*\[([^\]]*)\]/u.exec(region)?.[1];
-  if (list === undefined) return undefined;
+  const masked = withoutStringContents(region);
+  const key = /\bvr\s*:\s*\{[^{}]*?\bviewports\s*:\s*\[/u.exec(masked);
+  if (!key) return undefined;
+  const open = key.index + key[0].length;
+  const list = region.slice(open, masked.indexOf("]", open));
   return list.includes("...")
     ? null
     : Array.from(list.matchAll(/["'](\w+)["']/gu), (m) => m[1]!);
@@ -612,6 +625,19 @@ export const Skipped = { tags: ["vr-skip"] };
 export const Full = { parameters: { vr: { viewports: [...VR_VIEWPORT_NAMES] } } };
 export const NotThis = { tags: ["!vr"] };
 `);
+    // A sentence in a description is not a setting, nor is a `viewports` key outside `vr`.
+    const prose = storyCaptures(`
+const meta = { title: "UI/Prose", component: Thing, tags: ["vr"] };
+export default meta;
+export const Default = { parameters: { docs: { description: { story: 'Use viewports: ["mobile"] for the phone case' } } } };
+export const Odd = { args: { viewports: ["tablet"] } };
+`);
+    expect(
+      staleBaselineBreaks(prose, [
+        "ui-prose--default--desktop.png",
+        "ui-prose--odd--desktop.png",
+      ]),
+    ).toEqual([]);
     const noVr = storyCaptures(`
 const meta = { title: "UI/Plain", component: Thing };
 export default meta;

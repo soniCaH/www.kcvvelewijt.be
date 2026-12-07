@@ -81,6 +81,38 @@ describe("R52 turbo.json has a task for every workspace script", () => {
     );
   });
 
+  it("reads the whole build: a type-check followed by an emitting step is not source-only, and a generic empty outputs counts", () => {
+    const emitting = {
+      name: "@kcvv/emit",
+      scripts: { build: "tsgo --noEmit && vite build" },
+    };
+    assert.deepEqual(
+      turboTaskBreaks({
+        workspaces: [emitting],
+        rootTasks: { build: { outputs: ["dist/**"] } },
+      }),
+      [],
+    );
+    const typeOnly = {
+      name: "@kcvv/types",
+      scripts: { build: "tsgo --noEmit" },
+    };
+    assert.deepEqual(
+      turboTaskBreaks({
+        workspaces: [typeOnly],
+        rootTasks: { build: { outputs: [] } },
+      }),
+      [],
+    );
+    assert.equal(
+      turboTaskBreaks({
+        workspaces: [typeOnly],
+        rootTasks: { build: { outputs: ["dist/**"] } },
+      }).length,
+      1,
+    );
+  });
+
   it("lets a script on the allow list be a task in one workspace only", () => {
     const workspaces = [
       { name: "@kcvv/api", scripts: { deploy: "wrangler deploy" } },
@@ -185,7 +217,7 @@ describe("R61 a glossary term has its section in the domain reference", () => {
     ]);
   });
 
-  it("every term of GLOSSARY.md has a section or a link to a parent section", () => {
+  it("every term of GLOSSARY.md has a section or a link to a section of the domain reference", () => {
     assert.ok(glossaryEntries(read("GLOSSARY.md")).length >= 50);
     assert.deepEqual(
       glossaryBreaks(read("GLOSSARY.md"), read("docs/domain-reference.md")),
@@ -205,6 +237,10 @@ describe("R169 the Node floor in the README equals engines.node and .nvmrc", () 
     assert.deepEqual(nodeFloorBreaks({ ...ok, readme: "- Node.js 20+\n" }), [
       "README.md says Node.js 20+, engines.node says >=24",
     ]);
+    assert.deepEqual(nodeFloorBreaks({ ...ok, nvmrc: "22\n" }), [
+      ".nvmrc pins Node 22, engines.node says >=24",
+    ]);
+    assert.deepEqual(nodeFloorBreaks({ ...ok, nvmrc: "v24" }), []);
     assert.deepEqual(nodeFloorBreaks({ ...ok, nvmrc: "22.1.0" }), [
       ".nvmrc pins Node 22, engines.node says >=24",
     ]);
@@ -330,6 +366,39 @@ describe("R159 a file:line reference points at the line that holds what it names
     ]);
     assert.deepEqual(check("See `B.tsx:2`."), [
       "docs/g.md: `B.tsx:2` names a file that is not tracked",
+    ]);
+  });
+
+  it("reports line 0, a backwards range, a comma list with a line past the end, and a path that ends two tracked files", () => {
+    assert.deepEqual(check("See `A.tsx:0`."), [
+      "docs/g.md: `A.tsx:0` is not a line range",
+    ]);
+    assert.deepEqual(check("See `A.tsx:3-1`."), [
+      "docs/g.md: `A.tsx:3-1` is not a line range",
+    ]);
+    assert.deepEqual(check("The click `a_click` is on `A.tsx:2,99`."), [
+      "docs/g.md: `A.tsx:2,99` is past the end of the file (3 lines)",
+    ]);
+    const two = lineRefBreaks({
+      file: "docs/g.md",
+      text: "See `page.tsx:1`.",
+      tracked: ["apps/web/src/a/page.tsx", "apps/web/src/b/page.tsx"],
+      linesOf: () => ["x"],
+    });
+    assert.deepEqual(two, [
+      "docs/g.md: `page.tsx:1` is ambiguous: apps/web/src/a/page.tsx, apps/web/src/b/page.tsx",
+    ]);
+  });
+
+  it("takes the event names as the claim and a file name as none", () => {
+    // `A.tsx` is a file name, and `kalender` is a word on the line: only `a_click` is the claim.
+    assert.deepEqual(check("See `A.tsx` at `A.tsx:2`."), []);
+    assert.deepEqual(
+      check("The `kalender` panel sends `a_click` at `A.tsx:2`."),
+      [],
+    );
+    assert.deepEqual(check("The `const` panel sends `a_click` at `A.tsx:1`."), [
+      "docs/g.md: `A.tsx:1` does not hold a_click",
     ]);
   });
 

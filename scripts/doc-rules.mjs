@@ -3,7 +3,7 @@
 // and is proven on a bad and a good sample in the test before it runs over the real tree.
 //
 //   R52  turbo.json has a task for every workspace script, and a source-only one has `outputs: []`
-//   R61  a glossary term has its section in the domain reference, or links to a parent section
+//   R61  a glossary term has its section in the domain reference, or links to a section of it
 //   R158 every event and parameter the GA4 guide names exists, and its dimension label is the taxonomy's
 //   R159 a backticked `file:line` reference points at a line that exists and holds what its line of the doc names
 //   R169 the Node floor in the README equals `engines.node` and `.nvmrc`
@@ -13,7 +13,12 @@ import { stripFences } from "./check-doc-paths.mjs";
 // --- R52 -----------------------------------------------------------------------------------------------
 
 // The build of a package that only type-checks writes nothing, so Turbo must not look for `dist/**`.
-const SOURCE_ONLY_BUILD = /^(?:pnpm (?:run )?type-check|tsgo --noEmit)(?: |$)/u;
+// Every `&&` step of the build must only type-check: `tsgo --noEmit && vite build` still emits.
+const TYPE_CHECK_STEP =
+  /^(?:pnpm (?:run )?type-check|tsgo\b(?=.*--noEmit)(?!.*--build))(?: |$)/u;
+const isSourceOnlyBuild = (build) =>
+  build !== "" &&
+  build.split("&&").every((step) => TYPE_CHECK_STEP.test(step.trim()));
 
 // `workspaces`: `{ name, scripts }` of every workspace. `tasks`: the keys of the root `turbo.json`
 // (`build`, or `@kcvv/web#build` for one package) with their definitions, and the tasks a workspace's
@@ -64,10 +69,12 @@ export const turboTaskBreaks = ({
         (key) => `turbo.json: \`${key}\` names a script that does not exist`,
       ),
     ...workspaces
-      .filter(({ scripts }) => SOURCE_ONLY_BUILD.test(scripts.build ?? ""))
+      .filter(({ scripts }) => isSourceOnlyBuild(scripts.build ?? ""))
       .filter(
         ({ name }) =>
-          JSON.stringify(qualified.get(`${name}#build`)?.outputs) !== "[]",
+          JSON.stringify(
+            (qualified.get(`${name}#build`) ?? qualified.get("build"))?.outputs,
+          ) !== "[]",
       )
       .map(
         ({ name }) =>
@@ -130,7 +137,7 @@ export const glossaryBreaks = (glossary, reference) => {
 export const nodeFloorBreaks = ({ readme, engines, nvmrc }) => {
   const floor = /^>=\s*(\d+)/u.exec(engines)?.[1];
   const named = /Node(?:\.js)?\s+(\d+)\+/u.exec(readme)?.[1];
-  const pinned = /^v?(\d+)\./u.exec(nvmrc.trim())?.[1];
+  const pinned = /^v?(\d+)(?:\.|$)/u.exec(nvmrc.trim())?.[1];
   return [
     ...(floor === undefined ? [`engines.node "${engines}" is not ">=N"`] : []),
     ...(named === undefined ? ["README.md names no `Node.js N+` floor"] : []),
@@ -179,40 +186,56 @@ export const guideBreaks = ({ guide, params, literals, outside }) => {
 
 const BACKTICKED = /`([^`\n]+)`/gu;
 const LINE_REF =
-  /^((?:[\w.()[\]@-]+\/)*[\w.[\]-]+\.[a-z]+):(\d+)(?:-(\d+))?(?:,\d+)*$/u;
+  /^((?:[\w.()[\]@-]+\/)*[\w.[\]-]+\.[a-z]+):(\d+)(?:-(\d+)|((?:,\d+)+))?$/u;
 const NAME = /^[A-Za-z_][\w.]{2,}$/u;
+const EVENT_NAME = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/u;
+const FILE_NAME = /\.[a-z]+$/u;
 
-// A backticked `file:line` (or `file:from-to`) in a document: the file is tracked, the line is in it, and
-// when the same line of the document backticks a name (an identifier, an event), the cited line holds one
-// of them. `tracked` lists the tracked paths and `linesOf` reads one; a reference is a path that ends a
-// tracked path, so `Foo.tsx:12` and `apps/web/src/Foo.tsx:12` both resolve. Fenced blocks are skipped.
+// A backticked `file:line`, `file:from-to` or `file:a,b` in a document: the file is tracked (one file, not
+// every path that ends the same way), every cited line is in it, and when the same line of the document
+// backticks names, the cited lines hold one of them. The names are the event and parameter names
+// (snake_case) when the line has any, else its identifiers; a file name is no name. `tracked` lists the
+// tracked paths and `linesOf` reads one; a reference is a path that ends a tracked path, so `Foo.tsx:12`
+// and `apps/web/src/Foo.tsx:12` both resolve. Fenced blocks are skipped.
 export const lineRefBreaks = ({ file, text, tracked, linesOf }) =>
   stripFences(text)
     .split("\n")
     .flatMap((line) => {
       const tokens = Array.from(line.matchAll(BACKTICKED), (m) => m[1]);
-      const names = tokens.filter((t) => !LINE_REF.test(t) && NAME.test(t));
+      const identifiers = tokens.filter(
+        (t) => !LINE_REF.test(t) && NAME.test(t) && !FILE_NAME.test(t),
+      );
+      const events = identifiers.filter((t) => EVENT_NAME.test(t));
+      const names = events.length > 0 ? events : identifiers;
       return tokens.flatMap((token) => {
         const ref = LINE_REF.exec(token);
         if (!ref) return [];
         const where = `${file}: \`${token}\``;
-        const target = tracked.find(
-          (path) => path === ref[1] || path.endsWith(`/${ref[1]}`),
-        );
-        if (target === undefined)
+        const exact = tracked.includes(ref[1]);
+        const matches = exact
+          ? [ref[1]]
+          : tracked.filter((path) => path.endsWith(`/${ref[1]}`));
+        if (matches.length === 0)
           return [`${where} names a file that is not tracked`];
-        const lines = linesOf(target);
-        const from = Number(ref[2]);
-        const to = Number(ref[3] ?? ref[2]);
-        if (to > lines.length)
+        if (matches.length > 1)
+          return [`${where} is ambiguous: ${matches.join(", ")}`];
+        const lines = linesOf(matches[0]);
+        const cited = ref[4]
+          ? [ref[2], ...ref[4].slice(1).split(",")].map(Number)
+          : [Number(ref[2]), ...(ref[3] ? [Number(ref[3])] : [])];
+        const [from, to] = [cited[0], cited.at(-1)];
+        if (cited.some((n) => n < 1) || (ref[3] && from > to))
+          return [`${where} is not a line range`];
+        if (Math.max(...cited) > lines.length)
           return [
             `${where} is past the end of the file (${lines.length} lines)`,
           ];
-        const held =
-          names.length === 0 ||
-          lines
-            .slice(from - 1, to)
-            .some((cited) => names.some((name) => cited.includes(name)));
-        return held ? [] : [`${where} does not hold ${names.join(", ")}`];
+        const read = ref[4]
+          ? cited.map((n) => lines[n - 1])
+          : lines.slice(from - 1, to);
+        return names.length === 0 ||
+          read.some((held) => names.some((name) => held.includes(name)))
+          ? []
+          : [`${where} does not hold ${names.join(", ")}`];
       });
     });

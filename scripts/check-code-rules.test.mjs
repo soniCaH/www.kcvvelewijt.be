@@ -831,13 +831,27 @@ const syncWrites = (mutationCode) => {
           (m) => m[1],
         );
   };
+  // The literal `upsertPlayer` and `upsertStaff` hand to the generic `upsert`, which `.set`s whatever it
+  // gets: a key there is written whether or not the document interface declares it.
+  const payload = (type) => {
+    const at = code.indexOf(`upsert("${type}"`);
+    return at < 0 ? [] : topLevelKeys(literalFrom(code, at));
+  };
   const shared = Array.from(code.matchAll(/\.set\(\s*\{/gu)).flatMap((m) =>
     topLevelKeys(literalFrom(code, m.index)),
   );
   const psdFields = code.search(/const psdFields = \{/u);
   return {
-    "player.ts": [...members("SanityPlayerDoc"), ...shared],
-    "staffMember.ts": [...members("SanityStaffDoc"), ...shared],
+    "player.ts": [
+      ...members("SanityPlayerDoc"),
+      ...payload("player"),
+      ...shared,
+    ],
+    "staffMember.ts": [
+      ...members("SanityStaffDoc"),
+      ...payload("staffMember"),
+      ...shared,
+    ],
     // The portrait literals are a member's: a team has no portrait.
     "team.ts": psdFields < 0 ? [] : topLevelKeys(literalFrom(code, psdFields)),
   };
@@ -871,6 +885,10 @@ export interface SanityStaffDoc {
   psdId: string;
 }
 const x = tx.patch(id, (p) => p.set({ archived: true }));
+const live = {
+  upsertPlayer: (doc) =>
+    upsert("player", doc.psdId, { psdId: doc.psdId, notes: null }),
+};
 const psdFields = { psdId: doc.psdId, ...(a ? { tagline: 1 } : {}), players: [{ _key: id }], staff };`;
 
   it("reads the written fields of each document, and a spread as a key of its own", () => {
@@ -879,7 +897,7 @@ const psdFields = { psdId: doc.psdId, ...(a ? { tagline: 1 } : {}), players: [{ 
       ["a", "b", "d", "...", "f"],
     );
     assert.deepEqual(syncWrites(mutation), {
-      "player.ts": ["psdId", "firstName", "bio", "archived"],
+      "player.ts": ["psdId", "firstName", "bio", "psdId", "notes", "archived"],
       "staffMember.ts": ["psdId", "archived"],
       "team.ts": ["psdId", "...", "players", "staff"],
     });
@@ -898,6 +916,7 @@ const psdFields = { psdId: doc.psdId, ...(a ? { tagline: 1 } : {}), players: [{ 
       syncWriteBreaks({ written: syncWrites(mutation), schemas, allowed: {} }),
       [
         "player.ts: the sync writes bio, which is not read-only",
+        "player.ts: the sync writes notes, which is not read-only",
         "team.ts: the sync writes ..., which is not read-only",
         "team.ts: the sync writes staff, which is not read-only",
       ],
@@ -932,6 +951,21 @@ const psdFields = { psdId: doc.psdId, ...(a ? { tagline: 1 } : {}), players: [{ 
       }),
       ["staffMember.ts: the sync writes firstName, which is not read-only"],
     );
+  });
+
+  it("a staff member's name is read-only while the document has a psdId, and editable without one", () => {
+    const code = stripComments(read(`${SCHEMAS}/staffMember.ts`));
+    ["firstName", "lastName"].forEach((name) => {
+      const field = new RegExp(
+        `name:\\s*'${name}'[\\s\\S]*?readOnly:\\s*(\\(\\{document\\}\\)\\s*=>\\s*[^\\n]+?),\\n`,
+        "u",
+      ).exec(code);
+      assert.ok(field, `${name} has no readOnly function`);
+      const readOnly = new Function(`return ${field[1]}`)();
+      assert.equal(readOnly({ document: { psdId: "1234" } }), true);
+      assert.equal(readOnly({ document: {} }), false);
+      assert.equal(readOnly({ document: undefined }), false);
+    });
   });
 
   it("every field the sync writes to a player, a staff member or a team is read-only in its schema", () => {

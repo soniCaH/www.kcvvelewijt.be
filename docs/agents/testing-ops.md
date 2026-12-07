@@ -367,7 +367,7 @@ through `apps/web/scripts/vr-docker.mjs`, which refuses an unscoped local run
   `VR_UPDATE_PASSED=0`, so it rewrites only baselines that fail the gate, plus new ones. Locally,
   `VR_UPDATE_PASSED=0 pnpm --filter @kcvv/web run vr:update:story -- <prefix>` does the same. Discard **by prefix**, never the whole directory —
   a blanket `git checkout -- test/vr/__snapshots__/` also throws away baselines
-  you legitimately updated earlier on the branch (the agent-command guard refuses it, R197):
+  you legitimately updated earlier on the branch (the agent-command guard refuses a checkout, restore or clean of the folder, a glob over it or a parent of it, and a `git clean` with no path in a directory that holds it; a one-word argument of `git checkout` is read as a branch, R197):
 
   ```bash
   git checkout -- "test/vr/__snapshots__/<story-id-prefix>--"*   # tracked

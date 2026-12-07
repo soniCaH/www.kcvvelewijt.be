@@ -192,10 +192,10 @@ const BASELINES_DIR = "apps/web/test/vr/__snapshots__/";
 const BASELINES_SECTION = /^##[ \t]+VR baselines[ \t]*$/imu;
 
 // The reviewer sees the intentional visual scope at a glance (`docs/agents/testing-ops.md`). A heading
-// in an HTML comment is not seen, so it does not count.
+// in an HTML comment or a fenced example is not seen, so it does not count.
 export const baselineSectionBreaks = (changedFiles, body) =>
   changedFiles.some((file) => file.startsWith(BASELINES_DIR)) &&
-  !BASELINES_SECTION.test(stripHtmlComments(body))
+  !BASELINES_SECTION.test(stripHtmlComments(body).replace(FENCE, ""))
     ? [
         "body: the pull request changes VR baselines and has no `## VR baselines` section listing them and why",
       ]

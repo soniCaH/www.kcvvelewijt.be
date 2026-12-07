@@ -528,6 +528,10 @@ describe("R69 a pull request that changes VR baselines has a ## VR baselines sec
       message,
     ]);
     assert.deepEqual(
+      baselineSectionBreaks([png], "```markdown\n## VR baselines\n- x\n```"),
+      [message],
+    );
+    assert.deepEqual(
       baselineSectionBreaks([png], "See the VR baselines below."),
       [message],
     );

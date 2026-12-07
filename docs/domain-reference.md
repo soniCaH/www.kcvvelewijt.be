@@ -311,7 +311,7 @@ The `positionPsd` row is PSD's own `bestPosition` value, measured live against p
 
 A non-playing member of the club (coaches, board, admin). Synced from PSD, editorially enriched in Sanity.
 
-`firstName`, `lastName`, `birthDate`, `functionTitle`, the portrait and `archived` are PSD-owned and `readOnly` in the Studio: the sync writes them on every run, so an edit there would not survive. `firstName` and `lastName` are read-only only while the document has a `psdId`: a staff member who is not linked to PSD is named in the Studio.
+`firstName`, `lastName`, `birthDate`, `functionTitle`, `psdImage` (PSD's portrait; the editable `photo` field is the club's own and wins over it) and `archived` are PSD-owned and `readOnly` in the Studio: the sync writes them on every run, so an edit there would not survive. `firstName` and `lastName` are read-only only while the document has a `psdId`: a staff member who is not linked to PSD is named in the Studio.
 
 | Code                            | Dutch   | Notes                         |
 | ------------------------------- | ------- | ----------------------------- |
