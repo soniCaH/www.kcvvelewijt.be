@@ -408,6 +408,13 @@
      consumers, and reintroducing a blur would break the paper idiom. */
   --shadow-*: initial;
   --shadow-none: none;
+  /* The other stock namespaces that blur or shade are reset too (#4002): `inset-shadow-*`,
+     `text-shadow-*`, `drop-shadow-*` and `blur-*` (which `backdrop-blur-*` reads). Each generated a
+     blurred utility Tailwind ships, with no consumer here; `kcvv/no-blur` fails them in source. */
+  --inset-shadow-*: initial;
+  --text-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
 
   /* ===== Redesign / Cream Surface (Phase 0) ===== */
 
