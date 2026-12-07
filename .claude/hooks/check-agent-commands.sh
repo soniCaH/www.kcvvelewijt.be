@@ -11,9 +11,12 @@ set -uo pipefail
 IFS= read -r -d '' INPUT
 
 # Fast path: a command that holds none of the words any rule reads. A word must stand alone, so `github` or
-# `light` do not count. The raw JSON writes a newline as `\n`, so a letter right after a backslash is no word.
+# `light` do not count. The raw JSON writes a newline as `\n`: that and the quote characters are cleared first.
 WORD='(gh|git|kill|kill-port|pkill|killall|fuser|prettier|sanity|next|turbo|pnpm|npm|npx|yarn|corepack|node|vr-docker|ALLOW_MAIN_COMMIT|VR_FULL_RUN)'
-[[ $INPUT =~ (^|[^[:alnum:]_]|\\[nrt])${WORD}([^[:alnum:]_-]|$) || $INPUT =~ vr: || $INPUT =~ (^|[^0-9])3000([^0-9]|$) ]] || exit 0
+# Quotes and backslashes are dropped first, as the shell would drop them: `g''it` runs `git`.
+SEEN=${INPUT//\\[nrt]/ }
+SEEN=${SEEN//[\'\"\\]/}
+[[ $SEEN =~ (^|[^[:alnum:]_])${WORD}([^[:alnum:]_-]|$) || $SEEN =~ vr: || $SEEN =~ (^|[^0-9])3000([^0-9]|$) ]] || exit 0
 
 if ! command -v python3 >/dev/null 2>&1; then
   echo 'warning: the agent-command guard could not run (python3 not found); the command was not checked.' >&2
