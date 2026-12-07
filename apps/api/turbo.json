@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     // A script that is a task in another workspace is a task here, or `turbo run deploy` skips this
-    // package without a word (R52, #4009). Deploys are run by hand or by CI with `pnpm --filter ... run deploy`.
+    // package without a word (R52, #4009). A deploy itself is run by hand or by CI, never through Turbo.
     "deploy": {
       "cache": false
     },

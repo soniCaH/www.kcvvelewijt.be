@@ -28,7 +28,7 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
 
 When your output names a domain concept (an issue title, a refactor proposal, a hypothesis, a test name), use the term as defined in `GLOSSARY.md`. Don't drift to synonyms the glossary explicitly avoids.
 
-**Adding a term:** the definition goes in `GLOSSARY.md`, in its `**Term**:` format and with no implementation detail. An entry has an `_Avoid_:` line only when a competing word exists. Code names, value lists, rules and history go in a matching `###` section of `docs/domain-reference.md`. A term that only refines a broader one (e.g. **Box** and **Chapter** under Organigram and Pillar, **Ranking** under Ranking Entry) may keep its detail in that parent section instead; the glossary entry then links there.
+**Adding a term:** the definition goes in `GLOSSARY.md`, in its `**Term**:` format and with no implementation detail. An entry has an `_Avoid_:` line only when a competing word exists. Code names, value lists, rules and history go in a matching `###` section of `docs/domain-reference.md`. A term that only refines a broader one (e.g. **Box** and **Chapter** under Organigram and Pillar, **Ranking** under Ranking Entry) may keep its detail in that parent section instead; the glossary entry then links there. `scripts/check-doc-rules.test.mjs` fails a term with neither a section nor a link to one (R61).
 
 If the concept you need isn't in the glossary yet, that's a signal — either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
 

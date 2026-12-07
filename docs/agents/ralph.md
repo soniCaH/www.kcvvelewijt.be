@@ -44,7 +44,7 @@ git status --short pnpm-lock.yaml                              # lockfile guard:
 - Type-check shows TS6305 ("has not been built from source"): a Turbo cache replay from another worktree. Re-run once with `--force`.
 - Wrong pnpm, the symptom: `pnpm --filter @kcvv/studio typegen` dies with `getWorkspace is not a function` (pnpm 8 bumps `@sanity/cli`). `head -1 pnpm-lock.yaml` must print `lockfileVersion: '9.0'`. `scripts/check-repo-rules.test.mjs` fails a lockfile that does not (R203).
 - A worktree with no `pnpm install` has no husky hooks: lint-staged does not run, so `.md` and `.html` commits land unformatted. Install first, or run `pnpm exec prettier --check <file>` from the main checkout before you push.
-- Never run `prettier --write` on a wide glob over `docs/design/mockups/`. Those files are not prettier-clean on `main`, and one run rewrote about 250 tracked files. Pass an explicit list of the files you added.
+- Never run `prettier --write` on a wide glob over `docs/design/mockups/`. Those files are not prettier-clean on `main`, and one run rewrote about 250 tracked files. Pass an explicit list of the files you added (the agent-command guard refuses a glob or a folder over that path, R206).
 
 ## Checks
 
@@ -56,7 +56,7 @@ The gate is `.claude/CLAUDE.md` → Git Workflow 3. `CHECK_CMD` (§ Config) is i
 
 ## Dev server
 
-- Port **3000** is Kevin's. Never kill or reuse a server on it.
+- Port **3000** is Kevin's. Never kill or reuse a server on it (`.claude/hooks/check-agent-commands.sh` refuses `pkill`, a kill aimed at port 3000 and a server started on it, R204).
 - To look at a page: `pnpm -C <worktree>/apps/web build && pnpm -C <worktree>/apps/web exec next start -p 3100`, then stop only that PID (`kill <pid>`), never `pkill`.
 - Pages that call the BFF need it on **:8787** (`KCVV_API_URL` in `.env.local`). Without it they 500 — not a bug in your change. Never point a worktree at the production BFF: it needs the production secret (#3485).
 - Playwright e2e derives its own dev port per worktree (`apps/web/scripts/e2e-dev-port.mjs`) with `reuseExistingServer: false`; never hard-code one.
@@ -78,7 +78,7 @@ source ~/.nvm/nvm.sh && nvm use --silent && corepack pnpm --filter @kcvv/web run
 
 ## Migrations
 
-None. The site has no database. Sanity schema changes need no data step; a content migration under `packages/sanity-studio/src/migrations/` is run against a dataset by Kevin, never by an agent, so an agent that writes one says so in the PR body and files the run as a `ready-for-human` issue before its branch closes.
+None. The site has no database. Sanity schema changes need no data step; a content migration under `packages/sanity-studio/src/migrations/` is run against a dataset by Kevin, never by an agent (the agent-command guard refuses `sanity migration run` unless it says `--dry-run`, R205), so an agent that writes one says so in the PR body and files the run as a `ready-for-human` issue before its branch closes.
 
 ## Collision classes
 
@@ -117,12 +117,12 @@ Separate worktrees isolate the filesystem and nothing else. A wave stays at **4*
 
 ## PR
 
-Title: `<type>(<scope>): <description> (#<N>)`, a conventional commit with a scope from `commitlint.config.js` — the squash merge makes it the commit on `main`. Body: the core's sections only. The pull request job (`.github/workflows/pr-rules.yml`) fails a title that commitlint refuses or has no scope, a body with neither `Closes #N` nor `Part of #N`, and a head ref that is not `feat/issue-<N>` (R67, R68, R179). A bot pull request (author `…[bot]`) is exempt from the title and body rules, and a `renovate/`, `imgbot` or `dependabot/` branch is a legal head ref.
+Title: `<type>(<scope>): <description> (#<N>)`, a conventional commit with a scope from `commitlint.config.js` — the squash merge makes it the commit on `main`. Body: the core's sections only. The pull request job (`.github/workflows/pr-rules.yml`) fails a title that commitlint refuses or has no scope, a body with neither `Closes #N` nor `Part of #N`, a head ref that is not `feat/issue-<N>` (R67, R68, R179), a body with no `## VR baselines` section when the pull request changes baselines, and a fixture image it touches that the body does not list (R69, R151). A bot pull request (author `…[bot]`) is exempt from the title and body rules, and a `renovate/`, `imgbot` or `dependabot/` branch is a legal head ref.
 
 ## Hard rules
 
 - No `eslint-disable` comments, nor any other inline lint directive; fix the site. Every ESLint config sets `linterOptions.noInlineConfig`, and `scripts/check-code-rules.test.mjs` (R01, `pnpm test:doc-paths`) fails on a directive comment or a config without it.
-- The rest: `.claude/CLAUDE.md` → Git Workflow 6 (`ALLOW_MAIN_COMMIT`) and § Migrations above (Sanity writes).
+- The rest: `.claude/CLAUDE.md` → Git Workflow 6 (`ALLOW_MAIN_COMMIT`) and § Migrations above (Sanity writes). Git Workflow 4 lists what `.claude/hooks/check-agent-commands.sh` refuses (R65, R71, R72, R178, R196, R197, R204, R205, R206).
 
 ## Loop
 

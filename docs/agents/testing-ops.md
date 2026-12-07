@@ -367,7 +367,7 @@ through `apps/web/scripts/vr-docker.mjs`, which refuses an unscoped local run
   `VR_UPDATE_PASSED=0`, so it rewrites only baselines that fail the gate, plus new ones. Locally,
   `VR_UPDATE_PASSED=0 pnpm --filter @kcvv/web run vr:update:story -- <prefix>` does the same. Discard **by prefix**, never the whole directory —
   a blanket `git checkout -- test/vr/__snapshots__/` also throws away baselines
-  you legitimately updated earlier on the branch:
+  you legitimately updated earlier on the branch (the agent-command guard refuses it, R197):
 
   ```bash
   git checkout -- "test/vr/__snapshots__/<story-id-prefix>--"*   # tracked
@@ -382,7 +382,7 @@ the same pin that costs the wall-clock, so no speed-up ever reopens the
 unscoped local run.
 
 `VR_FULL_RUN=1` is the only override, and a deliberate human one — when the
-guard blocks an agent the answer is a scoped run, never this variable:
+guard blocks an agent the answer is a scoped run, never this variable (`.claude/hooks/check-agent-commands.sh` refuses it in an agent's command, R72):
 
 ```bash
 VR_FULL_RUN=1 pnpm --filter @kcvv/web run vr:update
@@ -476,7 +476,7 @@ within a component. Anchor tightly — `ui-button` matches nothing else, but
 Several story files go as **separate words** after the update flag
 (`-- features-home-newsgrid features-home-featuredeventband`). Never an `a|b`
 pattern: the arguments end up inside a shell string in the container, `|` becomes
-a shell pipe, and the run dies with exit 127 after the Storybook build.
+a shell pipe, and the run dies with exit 127 after the Storybook build. The agent-command guard refuses a `|` in the scoping pattern (R196).
 
 To test a prefix before spending the capture, match it against the story index
 rather than the runner — no container, no rebuild, instant. Filter on the tags
@@ -613,7 +613,8 @@ per AC#3`). **`vr` is not a valid commitlint scope** — use `ui`, or the
    - Do **not** auto-update baselines to paper over the regression.
 5. **PR body** must include a `## VR baselines` section enumerating changed
    baselines and their justifications, so the reviewer sees the intentional
-   visual scope at a glance.
+   visual scope at a glance. `scripts/check-pr-rules.mjs` fails a pull request that changes a baseline
+   and has no such heading (R69).
 
 This loop is canonical for any Claude session — Ralph, `/spec`, ad-hoc — not
 Ralph-specific.

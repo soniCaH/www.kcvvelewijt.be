@@ -105,7 +105,8 @@ A hand-placed `.jpg` sits outside the synced pool (sync only cleans up
 
 Each PR that touches the fixture pool must list every chosen image in
 the PR body (shape + slug + source `_id`) so the club owner can sign
-off before merge.
+off before merge. `scripts/check-pr-rules.mjs` fails a pull request that adds or changes an
+image the body does not list (R151).
 
 ## Regeneration tips
 
