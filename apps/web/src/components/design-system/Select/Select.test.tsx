@@ -42,6 +42,17 @@ describe("Select", () => {
       expect(screen.getAllByRole("option")[0]).toBe(option);
     });
 
+    it("keeps the placeholder option selectable when clearable", () => {
+      render(
+        <Select aria-label="Test" placeholder="Kies een optie" clearable>
+          <option value="a">Optie A</option>
+        </Select>,
+      );
+      expect(
+        screen.getByRole("option", { name: "Kies een optie" }),
+      ).toBeEnabled();
+    });
+
     it("forwards ref", () => {
       const ref = { current: null };
       render(<Select aria-label="Test" ref={ref} />);

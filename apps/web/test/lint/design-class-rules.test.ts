@@ -294,6 +294,15 @@ const cases: RuleCase[] = [
       'const a = { backgroundColor: "rgba(20, 20, 20, 0.94)" };',
       'const a = "radial-gradient(circle, hsl(120 50% 50%), red)";',
       'const a = "oklch(66.7% 0.295 322.15)";',
+      'const a = "hsla(120, 50%, 50%, 0.5)";',
+      'const a = "hwb(120 0% 0%)";',
+      'const a = "lab(50% 40 59.5)";',
+      'const a = "lch(50% 80 30)";',
+      'const a = "oklab(59% 0.1 0.1)";',
+      'const a = "color(display-p3 1 0 0)";',
+      // A 3- or 6-digit `#` word that is valid hex counts as a colour, even when it is a word: `#add`.
+      'const a = "#add";',
+      'const a = "#bed";',
     ],
     allowed: [
       'const a = "var(--color-ink)";',
@@ -301,6 +310,9 @@ const cases: RuleCase[] = [
       'const a = "white";',
       'const a = <a href="#main-content" />;',
       'const a = "see issue #2531";',
+      // The 4-digit hex form is not read: a comment in a GROQ template writes an issue that way.
+      'const a = "#abcd";',
+      'const a = "color-scheme(x) colorful(1)";',
       'const a = "https://example.com/#fff";',
       'const a = "bg-cream text-ink";',
       "// a comment about #fff and rgb(0 0 0)\nconst a = 1;",
@@ -308,6 +320,7 @@ const cases: RuleCase[] = [
     exempt: [
       "src/components/design-system/DownloadButton/DownloadButton.tsx",
       "src/lib/constants.ts",
+      "src/components/scheurkalender/ScheurkalenderPage.tsx",
       "src/components/design-system/storybook-mocks.tsx",
       "src/components/share/shared/ShareElements.tsx",
       "src/lib/og/share-card.tsx",
@@ -343,12 +356,16 @@ const cases: RuleCase[] = [
       'const a = "md:hyphens-auto text-sm";',
       'const a = cn("mt-2", "hyphens-auto");',
       'const a = cn("hyphens-auto", "break-words");',
+      "const a = `hyphens-auto ${x}`;",
     ],
     allowed: [
       'const a = "break-words hyphens-auto";',
       'const a = "hyphens-auto wrap-break-word";',
       'const a = "max-md:wrap-break-word max-md:hyphens-auto";',
       "const a = `${className} hyphens-auto break-words`;",
+      // A template literal is one class string: the pair may sit on either side of a hole.
+      "const a = `hyphens-auto ${x} break-words`;",
+      "const a = `break-words ${x} hyphens-auto`;",
       'const a = "hyphens-manual";',
       'const a = "break-words";',
     ],
@@ -384,10 +401,12 @@ const cases: RuleCase[] = [
       'const a = "font-display-big text-ink text-display-xl";',
       'const a = "md:font-display-big text-xl";',
       'const a = cn("font-display-big text-[28px]", cell.tone);',
+      "const a = `font-display-big ${x}`;",
     ],
     allowed: [
       'const a = "font-display-big font-black";',
       'const a = "font-black font-display-big text-xl";',
+      "const a = `font-display-big ${x} font-black`;",
       'const a = "font-display text-xl";',
       'const a = "font-bold";',
     ],

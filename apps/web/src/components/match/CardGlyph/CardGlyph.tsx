@@ -5,7 +5,7 @@ import type { CardType } from "@kcvv/api-contract";
  * glyph cell on `<MatchEventsSection>`. Single source of truth for the
  * Phase 6.B redesign card palette:
  *
- *   - **yellow**         → fill `#f4c430`, ink stroke
+ *   - **yellow**         → fill `--color-card-yellow`, ink stroke
  *   - **red**            → fill `var(--color-card-red)` (Phase 6.B.d5), ink stroke
  *   - **double_yellow**  → yellow rect with a red rect offset 6px right
  *                          (matches the legacy lineup-row stacked layout)

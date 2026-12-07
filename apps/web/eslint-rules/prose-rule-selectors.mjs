@@ -14,6 +14,16 @@ const classString = (pattern) =>
 const visibleText = (pattern, flags = "") =>
   `:matches(Literal[value=/${pattern}/${flags}], TemplateElement[value.raw=/${pattern}/${flags}], JSXText[value=/${pattern}/${flags}])`;
 
+/**
+ * A class string that holds `need` and no `want`. A template literal is one class string: a `want` in
+ * another static part of the same template (`hyphens-auto ${x} break-words`) counts. A pair split over
+ * two strings of one `cn()` is two class strings, and fails.
+ */
+const classStringMissing = (need, want) => {
+  const lacks = `^(?=[\\s\\S]*${need})(?![\\s\\S]*${want})`;
+  return `:matches(Literal[value=/${lacks}/], TemplateElement[value.raw=/${lacks}/]:not(TemplateLiteral:has(> TemplateElement[value.raw=/${want}/]) > TemplateElement))`;
+};
+
 /** One class string that holds every token (each a whole class: no `-` or word char around it). */
 const allTokens = (...tokens) =>
   `^${tokens.map((token) => `(?=[\\s\\S]*(?<![\\w-])${token}(?![\\w-]))`).join("")}`;
@@ -145,16 +155,18 @@ export const NO_WHITE_BLACK_SURFACE = [
 ];
 
 // R87 (DESIGN.md → The Token-Only Colour Rule): every colour is a token. A hex (`#fff`, `#007c46`,
-// `#00000080`) or a colour function (`rgb(`, `rgba(`, `hsl(`, `oklch(` ...) in a string or a template is a
-// colour the design system does not have. Read: every string, template and class value, a `bg-[#fff]`
-// included. Not read: a comment, a regex literal, a URL fragment that is no hex (`#main`), and `color-mix(`
-// (a mix of tokens). An inline `style` value is a string, so it is read too.
+// `#00000080`) or a colour function (`rgb(`, `rgba(`, `hsl(`, `hsla(`, `hwb(`, `lab(`, `lch(`, `oklab(`,
+// `oklch(`, `color(`) in a string or a template is a colour the design system does not have. Read: every
+// string, template and class value, a `bg-[#fff]` included. An inline `style` value is a string, so it is
+// read too. Not read: a comment, a regex literal, a URL fragment that is no hex (`#main`), and `color-mix(`
+// (a mix of tokens). Limits: a 4-digit hex is not read (a comment in a GROQ template writes an issue as
+// `#2517`), and a 3- or 6-digit `#` word that happens to be hex (`#add`, `#bed`) counts as a colour.
 const COLOUR_LITERAL =
-  "(?<![\\w&\\x2F])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![\\w-])|(?<![\\w-])(?:rgba?|hsla?|oklab|oklch)\\(";
+  "(?<![\\w&\\x2F])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![\\w-])|(?<![\\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\\(";
 export const NO_COLOUR_LITERAL = [
   rule(
     classString(COLOUR_LITERAL),
-    "Every colour is a token: no hex or `rgb()` literal in component code — use `var(--color-*)` or a utility (`bg-cream`, `text-ink`), or a `color-mix()` of tokens. The allow list is the seven `FILE_TYPES` values of `<DownloadButton>`, `BRAND` in `lib/constants.ts` and the satori renderers (`components/share/`, `lib/og/`) (apps/web/DESIGN.md → The Token-Only Colour Rule). Rule: #4003.",
+    "Every colour is a token: no hex or `rgb()` literal in component code — use `var(--color-*)` or a utility (`bg-cream`, `text-ink`), or a `color-mix()` of tokens. The allow list is the seven `FILE_TYPES` values of `<DownloadButton>`, `BRAND` in `lib/constants.ts` (the manifest and `themeColor` need a literal), the print CSS of `ScheurkalenderPage` (white paper on purpose, #3959), the satori renderers (`components/share/`, `lib/og/`) and the one mock that only stories import (`design-system/storybook-mocks.tsx`, a gradient standing in for a photo) (apps/web/DESIGN.md → The Token-Only Colour Rule). Rule: #4003.",
   ),
 ];
 
@@ -171,12 +183,13 @@ export const NO_ALPHA_INK_TEXT = [
 
 // R90 (DESIGN.md → The Hyphenation Rule): a slot with `hyphens-auto` carries `break-words` (or
 // `wrap-break-word`) alongside it, behind the same variants or not. One class string is read: the pair is
-// written in the same string. A string with `hyphens-auto` and no break word is the break, so a pair
-// split over two strings of one `cn()` fails too.
+// written in the same string (a template literal counts as one string, across its `${}` holes). A string
+// with `hyphens-auto` and no break word is the break, so a pair split over two strings of one `cn()` fails too.
 export const HYPHENS_WITH_BREAK_WORDS = [
   rule(
-    classString(
-      "^(?=[\\s\\S]*(?<![\\w-])hyphens-auto(?![\\w-]))(?![\\s\\S]*(?<![\\w-])(?:break-words|wrap-break-word)(?![\\w-]))",
+    classStringMissing(
+      "(?<![\\w-])hyphens-auto(?![\\w-])",
+      "(?<![\\w-])(?:break-words|wrap-break-word)(?![\\w-])",
     ),
     "A slot with `hyphens-auto` carries `break-words` in the same class string: it hyphenates where it can and breaks anywhere else (a URL, an e-mail) (apps/web/DESIGN.md → The Hyphenation Rule). Rule: #4003.",
   ),
@@ -198,13 +211,15 @@ export const NO_INLINE_PATTERN = [
 ];
 
 // R103 (Typography.mdx): Freight Big Pro is the poster cut and is always set 900. One class string that
-// names `font-display-big` and no `font-black` is the break; the weight goes in the same string.
+// names `font-display-big` and no `font-black` is the break; the weight goes in the same string (a template
+// literal counts as one string, across its `${}` holes). A weight in another string of one `cn()` is not seen.
 export const DISPLAY_BIG_WITH_FONT_BLACK = [
   rule(
-    classString(
-      "^(?=[\\s\\S]*(?<![\\w-])font-display-big(?![\\w-]))(?![\\s\\S]*(?<![\\w-])font-black(?![\\w-]))",
+    classStringMissing(
+      "(?<![\\w-])font-display-big(?![\\w-])",
+      "(?<![\\w-])font-black(?![\\w-])",
     ),
-    "`font-display-big` is always set with `font-black`: Freight Big Pro is the poster cut and ships no lighter weight, so write the weight in the same class string (apps/web/src/stories/foundation/Typography.mdx). Rule: #4003.",
+    "`font-display-big` is always set with `font-black`: that is a house rule (Freight Big Pro ships italic at 400 and 700, but the poster cut is 900), and an italic accent uses `font-display`. Write the weight in the same class string (apps/web/src/stories/foundation/Typography.mdx). Rule: #4003.",
   ),
 ];
 
@@ -213,7 +228,7 @@ export const DISPLAY_BIG_WITH_FONT_BLACK = [
 export const NO_RETIRED_YOUTH_NAME = [
   rule(
     visibleText("scholieren|duiveltje", "i"),
-    "The youth divisions are Onderbouw, Middenbouw and Bovenbouw — never \"scholieren\" or \"duiveltjes\" (GLOSSARY.md, docs/domain-reference.md). Rule: #4003.",
+    'The youth divisions are Onderbouw, Middenbouw and Bovenbouw — never "scholieren" or "duiveltjes" (GLOSSARY.md, docs/domain-reference.md). Rule: #4003.',
   ),
 ];
 

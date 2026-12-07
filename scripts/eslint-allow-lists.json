@@ -87,6 +87,7 @@
   "apps/web: kcvv/no-colour-literal": [
     "**/src/components/design-system/DownloadButton/DownloadButton.tsx",
     "**/src/components/design-system/storybook-mocks.tsx",
+    "**/src/components/scheurkalender/ScheurkalenderPage.tsx",
     "**/src/components/share/**",
     "**/src/lib/constants.ts",
     "**/src/lib/og/**"

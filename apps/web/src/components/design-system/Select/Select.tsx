@@ -45,8 +45,13 @@ export interface SelectProps extends Omit<
   error?: string;
   /** Hint text rendered below when no error. */
   hint?: string;
-  /** Placeholder option text — rendered as the first disabled option. */
+  /** Placeholder option text — rendered as the first option, disabled unless `clearable`. */
   placeholder?: string;
+  /**
+   * Keep the placeholder option selectable, so a pick can be taken back to "not given" (an optional
+   * field). Off by default: a required field's placeholder is disabled.
+   */
+  clearable?: boolean;
   className?: string;
 }
 
@@ -57,6 +62,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       error,
       hint,
       placeholder,
+      clearable,
       className,
       disabled,
       children,
@@ -91,15 +97,15 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             className={cn(
               fieldChrome(!!error),
               "cursor-pointer appearance-none pr-10",
-              // Placeholder text dim
-              "[&[data-placeholder=true]]:text-ink/40",
+              // Placeholder text dim; the options of the open list stay full ink
+              "[&[data-placeholder=true]]:text-ink/40 [&[data-placeholder=true]>option]:text-ink",
               sizeClasses[size],
               className,
             )}
             {...props}
           >
             {placeholder && (
-              <option value="" disabled>
+              <option value="" disabled={!clearable}>
                 {placeholder}
               </option>
             )}

@@ -1054,7 +1054,8 @@ const eslintConfig = [
   {
     // R87: every colour is a token. The allow list is the seven `FILE_TYPES` values of `<DownloadButton>`
     // (DESIGN.md → The File-Type Stamp Exception), `BRAND` in `lib/constants.ts` (read by the manifest and
-    // the viewport `themeColor`, where a CSS variable cannot be) and the two satori renderers, which cannot
+    // the viewport `themeColor`, where a CSS variable cannot be), the print CSS of the scheurkalender (white
+    // paper on purpose, #3959) and the two satori renderers, which cannot
     // read a CSS variable either: the `/share` cards (`components/share/`) and the OG card (`lib/og/`). A story holds the
     // Storybook `backgrounds` values and prose, so a story file is out of scope (like a test); the one mock
     // that only stories import, a gradient standing in for a photo, is on the list.
@@ -1065,6 +1066,7 @@ const eslintConfig = [
       "**/src/components/design-system/storybook-mocks.tsx",
       "**/src/components/design-system/DownloadButton/DownloadButton.tsx",
       "**/src/lib/constants.ts",
+      "**/src/components/scheurkalender/ScheurkalenderPage.tsx",
       "**/src/components/share/**",
       "**/src/lib/og/**",
     ],

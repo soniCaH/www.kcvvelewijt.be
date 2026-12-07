@@ -287,6 +287,7 @@ const MinimalOpening = ({
       >
         {kicker ? <Kicker tone={tone}>{kicker}</Kicker> : null}
 
+        {/* `hyphens-auto`: "Privacyverklaring" needs ~400px at display-xl and a prose column offers 328px on a 360px screen. */}
         <EditorialHeading
           level={1}
           size="display-xl"

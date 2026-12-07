@@ -283,7 +283,7 @@ export const CalendarMonth = ({
                   "font-mono text-[11px]",
                   !isCurrentMonth && "text-ink-muted",
                   isCurrentMonth && !isToday && "text-ink",
-                  isToday && "text-ink font-bold",
+                  isToday && "text-jersey-deep font-bold",
                 )}
               >
                 {dt.day}
