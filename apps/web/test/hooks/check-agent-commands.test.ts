@@ -103,6 +103,10 @@ describe("R71 stage by path, never git add -A or git add .", () => {
       "git add ..",
       "if true; then git add -A; fi",
       "g''it add .",
+      "g$'i't add .",
+      "git add -u",
+      "git add --update",
+      "gi\\\nt add .",
       'g"i"t add -A',
     ],
     [
@@ -110,6 +114,8 @@ describe("R71 stage by path, never git add -A or git add .", () => {
       "git add apps/web/src/a.ts docs/b.md",
       "git add ./path/to/file",
       "git add .gitignore",
+      "git add -u apps/web",
+      "git add \\\n  apps/web/src/a.ts",
       "git add -u apps/web",
       "git add -p apps/web/src/a.ts",
       "git status --short",
@@ -132,6 +138,8 @@ describe("R72 an agent never sets ALLOW_MAIN_COMMIT=1 or VR_FULL_RUN=1", () => {
       "bash -c 'VR_FULL_RUN=1 pnpm run vr:update'",
       "VR_FULL_RUN=1; export VR_FULL_RUN; pnpm run vr:check",
       "ALLOW_MAIN_COMMIT=1 bash -c 'git commit -m fix'",
+      "env -u FOO ALLOW_MAIN_COMMIT=1 git commit -m x",
+      "env -i -- VR_FULL_RUN=1 pnpm run vr:check",
     ],
     [
       "git commit -m x",
@@ -140,6 +148,7 @@ describe("R72 an agent never sets ALLOW_MAIN_COMMIT=1 or VR_FULL_RUN=1", () => {
       "grep -rn ALLOW_MAIN_COMMIT docs",
       'git commit -m "docs: ALLOW_MAIN_COMMIT=1 is a human escape hatch"',
       "NODE_ENV=test pnpm test",
+      "env -u FOO git status",
     ],
   );
 });
@@ -154,6 +163,8 @@ describe("R178 a commit message line never starts with #", () => {
       `git commit -F ${badMessage}`,
       `cd /x && git commit --file ${badMessage}`,
       `git -C ${dir} commit -F bad.txt`,
+      `git commit -F${badMessage}`,
+      `git commit -aF${badMessage}`,
       `git commit -F - <<'EOF'\nfeat(x): y\n\n#12 is the issue\nEOF`,
       `git commit -m "$(cat <<'EOF'\nfeat(x): y\n\n# Heading\nEOF\n)"`,
     ],
@@ -161,6 +172,7 @@ describe("R178 a commit message line never starts with #", () => {
       `git commit -m "feat(x): y" -m "Issue #12 says so"`,
       `git commit -m "feat(x): y" -m "Closes #12"`,
       `git commit -F ${goodMessage}`,
+      `git commit -F${goodMessage}`,
       `git commit -F ${join(dir, "missing.txt")}`,
       `cd ${dir} && printf 'feat: y\\n' > ./bad.txt && git commit -F bad.txt`,
       `git commit -m 'Describe <<HEREDOC_0 in a message'`,
@@ -211,6 +223,7 @@ describe("R197 never a blanket git checkout of the VR baselines", () => {
       "git restore apps/web/test/vr",
       "git checkout main -- apps/web/test/vr/__snapshots__",
       "git clean -fd",
+      "git checkout .",
       "cd apps/web && git clean -fd",
     ],
     [
@@ -262,6 +275,9 @@ describe("R204 an agent never runs pkill and never kills or reuses a server on p
       "/usr/bin/pkill node",
       "command pkill node",
       "git commit -m 'Describe <<HEREDOC_0'; pkill node",
+      "pnpm -C apps/web dev",
+      "n\\ext dev",
+      "\\next dev",
     ],
     [
       "kill 12345",
@@ -279,6 +295,10 @@ describe("R204 an agent never runs pkill and never kills or reuses a server on p
       "next start -p 3100",
       "echo github light",
       "xargs -n 1 grep kill",
+      "pnpm -C apps/api dev",
+      "pnpm --dir apps/web exec next start -p 3100",
+      "cd apps/api && true || cd apps/web && pnpm dev",
+      "n\\ext start -p 3100",
       "cd apps/api && pnpm dev",
       "PORT=3000 pnpm exec next dev --port 3100",
       "git commit -m 'feat: x' && cat <<'EOF'\npkill node\nEOF",
@@ -324,6 +344,7 @@ describe("R206 never prettier --write on a wide glob over docs/design/mockups", 
       `pnpm exec prettier --write 'docs/design/mockups/phase-5-article-detail/*.md'`,
       `pnpm exec prettier --write "docs/design/mockups/**/[a-zA-Z0-9]*"`,
       "pnpm exec prettier --write docs/design/*",
+      `pnpm exec prettier --write "docs/design/{mock*,*ups}"`,
     ],
     [
       "pnpm exec prettier --write docs/design/mockups/2398-agenda-youth-path/index.html",
@@ -378,6 +399,22 @@ describe("the agent-command guard around the rules", () => {
     // The same payload with a word no rule reads never reaches the Python, so it cannot warn.
     const skipped = crash('["github", "light"]');
     expect(skipped).toMatchObject({ status: 0, stderr: "" });
+  });
+
+  it("never waits on a commit message that is a FIFO or the hook's own stdin", () => {
+    const fifo = join(dir, "msg.fifo");
+    expect(spawnSync("mkfifo", [fifo]).status).toBe(0);
+    const input = (command: string) =>
+      JSON.stringify({ tool_input: { command }, cwd: repoRoot });
+    ["git commit -F " + fifo, "git commit -F /dev/stdin"].forEach((command) => {
+      const result = spawnSync("bash", [HOOK], {
+        input: input(command),
+        encoding: "utf8",
+        timeout: 4000,
+      });
+      expect(result.signal, command).toBeNull();
+      expect(result.status, command).toBe(0);
+    });
   });
 
   it("reads a commit message file next to the session cwd", () => {

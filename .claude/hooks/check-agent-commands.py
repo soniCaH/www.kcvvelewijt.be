@@ -27,6 +27,7 @@ import json
 import os
 import re
 import shlex
+import stat
 import subprocess
 import sys
 
@@ -173,9 +174,11 @@ def strip_comments(text):
     return "".join(out)
 
 
-def split_quoted(text, seps, pipe_needs_pair=False):
-    """Split on unquoted separator characters. `>|` and `&>` are redirects, not separators."""
-    parts, current, quote, i = [], [], None, 0
+def split_quoted(text, seps, pipe_needs_pair=False, with_sep=False):
+    """Split on unquoted separator characters. `>|` and `&>` are redirects, not separators.
+
+    With `with_sep`, each part comes with the separator characters that stood before it (`||`, `&&`, ...)."""
+    parts, current, quote, i, sep = [], [], None, 0, ""
     while i < len(text):
         c = text[i]
         nxt = text[i + 1] if i + 1 < len(text) else ""
@@ -198,18 +201,24 @@ def split_quoted(text, seps, pipe_needs_pair=False):
         elif c == "&" and (prev == ">" or nxt == ">"):
             current.append(c)
         elif c in seps:
-            parts.append("".join(current))
+            part = "".join(current).strip()
+            if part:
+                parts.append((part, sep))
+                sep = ""
             current = []
+            sep += c
         else:
             current.append(c)
         i += 1
-    parts.append("".join(current))
-    return [p.strip() for p in parts if p.strip()]
+    part = "".join(current).strip()
+    if part:
+        parts.append((part, sep))
+    return parts if with_sep else [p for p, _ in parts]
 
 
 def units(text):
-    """The commands joined by ; && || & or a newline: the pipelines, which keep their pipes."""
-    return split_quoted(text, ";&|\n", pipe_needs_pair=True)
+    """The commands joined by ; && || & or a newline, with the separator before each: the pipelines keep their pipes."""
+    return split_quoted(text, ";&|\n", pipe_needs_pair=True, with_sep=True)
 
 
 def segments(unit):
@@ -225,12 +234,18 @@ def tokenize(segment):
 
 def lead(tokens):
     """(VAR=x assignments before the command, the command and its arguments)."""
-    env, i = [], 0
+    env, i, after_env = [], 0, False
     while i < len(tokens):
-        if ASSIGNMENT.match(tokens[i]):
-            env.append(tokens[i])
-        elif tokens[i] not in WRAPPERS + CONTROL:
+        t = tokens[i]
+        if after_env and t.startswith("-") and not ASSIGNMENT.match(t):
+            # `env -u NAME`, `env -i`, `env --`: its options are not the command
+            i += 2 if t in ("-u", "--unset", "-C", "--chdir", "-S", "--split-string") else 1
+            continue
+        if ASSIGNMENT.match(t):
+            env.append(t)
+        elif t not in WRAPPERS + CONTROL:
             break
+        after_env = t == "env"
         i += 1
     return env, tokens[i:]
 
@@ -337,6 +352,12 @@ def rule_r65(word, cmd):
 
 
 def rule_r71(sub, args):
+    if sub == "add" and any(a in ("-u", "--update") or re.fullmatch(r"-[A-Za-z]*u[A-Za-z]*", a) for a in args) and not [
+        a for a in args if not a.startswith("-")
+    ]:
+        # `git add -u` with no path stages every tracked change in the tree
+        refuse("R71", "never `git add -u` with no path: it stages every tracked change, other sessions' included. "
+               "Stage by path: `git add -u path/to/dir` or `git add path/to/file`.")
     if sub == "add" and any(a in ("-A", "--all", ".", "./", "./.", "*", "./*", ":/", "..", "../") or re.fullmatch(r"-[A-Za-z]*A[A-Za-z]*", a) for a in args):
         refuse("R71", "never `git add -A` or `git add .`: other sessions share the clone and a sweep "
                "commits their files. Stage by path: `git add path/to/file`.")
@@ -366,7 +387,7 @@ def rule_r197(sub, args, cwd):
         paths = [a for a in args if not a.startswith("-")]
         if sub == "checkout":
             # Without `--` a bare word is a branch (`git checkout web`); only a path-shaped argument is read.
-            paths = [a for a in paths if "/" in a or re.search(r"[*?\[{]", a)]
+            paths = [a for a in paths if a in (".", "./") or "/" in a or re.search(r"[*?\[{]", a)]
     blanket = any(covers_snapshots(a) for a in paths)
     if sub == "clean" and not paths and not any(a in ("-n", "--dry-run") or re.fullmatch(r"-[A-Za-z]*n[A-Za-z]*", a) for a in args):
         # `git clean -fd` with no path cleans the whole directory it runs in.
@@ -389,6 +410,7 @@ def rule_r178_collect(sub, args, cwd, state, bodies):  # cwd: where git runs (-C
     i = 0
     while i < len(args):
         a, value, is_file = args[i], None, False
+        attached = re.fullmatch(r"-([A-Za-z]*?)([mF])(.+)", a)
         if a in ("-m", "--message", "-F", "--file") or re.fullmatch(r"-[A-Za-z]*[mF]", a):
             value = args[i + 1] if i + 1 < len(args) else None
             is_file = a.endswith("F") or a == "--file"
@@ -397,19 +419,34 @@ def rule_r178_collect(sub, args, cwd, state, bodies):  # cwd: where git runs (-C
             value = a.split("=", 1)[1]
         elif a.startswith("--file="):
             value, is_file = a.split("=", 1)[1], True
-        elif re.fullmatch(r"-[A-Za-z]*m.+", a):
-            value = a[a.index("m") + 1:]
+        elif attached:  # `-mtext` and `-Ffile`: whichever of m and F comes first in the bundle
+            value, is_file = attached.group(3), attached.group(2) == "F"
         i += 1
         if value is None:
             continue
         if not is_file:
             state.messages.append(value)
         elif absolute(value, cwd) not in state.written:  # a file this call writes first is not on disk to read yet
-            try:
-                with open(os.path.join(cwd, os.path.expanduser(value))) as handle:
-                    state.messages.append(handle.read())
-            except OSError:
-                pass  # `-F -` (stdin) or a missing file: nothing to read
+            text = read_regular_file(absolute(value, cwd))
+            if text is not None:
+                state.messages.append(text)
+
+
+def read_regular_file(path):
+    """The text of a regular file, or None. Opened without blocking and checked after: a FIFO, a device or
+    `/dev/stdin` must never hold the hook, which runs before every Bash call."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+    except OSError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return None
+        return os.read(fd, 1 << 20).decode("utf-8", errors="replace")
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
 
 
 def rule_r178_check(state):
@@ -487,7 +524,8 @@ def starts_web_server(cmd, cwd):
         return starts_web_server(cmd[1:], cwd)
     if word not in ("pnpm", "npm", "yarn", "npx", "next", "turbo"):
         return False
-    positional, filters = skip_flags(cmd, 1, ("--filter", "-F"))
+    positional, _ = skip_flags(cmd, 1, ("--filter", "-F", "-C", "--dir"))
+    _, filters = skip_flags(cmd, 1, ("--filter", "-F"))
     _, dirs = skip_flags(cmd, 1, ("-C", "--dir"))
     if word in ("next", "turbo"):
         positional = [word] + positional
@@ -527,8 +565,7 @@ def rule_r205(cmd):
                    "with an explicit `--dry-run`, and file the real run as a `ready-for-human` issue.")
 
 
-def glob_regex(pattern):
-    """A glob as a regex over repo-relative paths: `*` stays in a folder, `**` crosses, `[a-z]` and `[!x]` are classes."""
+def glob_body(pattern):
     out, i = "", 0
     while i < len(pattern):
         c = pattern[i]
@@ -549,12 +586,18 @@ def glob_regex(pattern):
             i = end
         elif c == "{" and pattern.find("}", i) > 0:
             end = pattern.find("}", i)
-            out += "(?:" + "|".join(re.escape(p) for p in pattern[i + 1:end].split(",")) + ")"
+            out += "(?:" + "|".join(glob_body(p) for p in pattern[i + 1:end].split(",")) + ")"
             i = end
         else:
             out += re.escape(c)
         i += 1
-    return re.compile("^" + out + "$")
+    return out
+
+
+def glob_regex(pattern):
+    """A glob as a regex over repo-relative paths: `*` stays in a folder, `**` crosses, `[a-z]` and `[!x]` are
+    classes, `{a*,*b}` alternatives keep their operators."""
+    return re.compile("^" + glob_body(pattern) + "$")
 
 
 _MOCKUP_NODES = {}
@@ -619,8 +662,8 @@ def rule_r206(word, cmd, command, cwd):
 
 def analyze(command, cwd, state, depth=0):
     text, bodies = pull_heredocs(command)
-    text = strip_comments(ANSI_C.sub(decode_ansi_c, text.replace("\\\n", " ")))
-    for unit in units(text):
+    text = strip_comments(ANSI_C.sub(decode_ansi_c, text.replace("\\\n", "")))
+    for unit, before in units(text):
         kills = sources = False
         for segment in segments(unit):
             env, cmd = lead(tokenize(segment))
@@ -629,7 +672,8 @@ def analyze(command, cwd, state, depth=0):
                 continue
             word = os.path.basename(cmd[0])
             if word == "cd" and len(cmd) > 1:
-                cwd = os.path.join(cwd, os.path.expanduser(cmd[1]))
+                if not before.endswith("||"):  # after `||` the cd runs only when the left side failed
+                    cwd = os.path.join(cwd, os.path.expanduser(cmd[1]))
                 continue
             if word in SHELLS and depth < 3:
                 flags = [k for k, t in enumerate(cmd[1:], 1) if re.fullmatch(r"-[A-Za-z]*c", t)]

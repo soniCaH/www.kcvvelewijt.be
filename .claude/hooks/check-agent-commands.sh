@@ -13,9 +13,14 @@ IFS= read -r -d '' INPUT
 # Fast path: a command that holds none of the words any rule reads. A word must stand alone, so `github` or
 # `light` do not count. The raw JSON writes a newline as `\n`: that and the quote characters are cleared first.
 WORD='(gh|git|kill|kill-port|pkill|killall|fuser|prettier|sanity|next|turbo|pnpm|npm|npx|yarn|corepack|node|vr-docker|ALLOW_MAIN_COMMIT|VR_FULL_RUN)'
-# Quotes and backslashes are dropped first, as the shell would drop them: `g''it` runs `git`.
-SEEN=${INPUT//\\[nrt]/ }
-SEEN=${SEEN//[\'\"\\]/}
+# The payload is JSON: `\\` is one backslash the shell reads, `\n` a newline. Both are set apart first, then the
+# characters the shell drops are cleared (quotes, backslashes, `$` of `$'x'`), so `g''it`, `g$'i't` and `n\ext`
+# read as the words they run, and a backslash before a newline joins the lines.
+BS=$'\001'
+SEEN=${INPUT//\\\\/$BS}
+SEEN=${SEEN//"$BS"\\n/}
+SEEN=${SEEN//\\[nrt]/ }
+SEEN=${SEEN//[\'\"\\\$$BS]/}
 [[ $SEEN =~ (^|[^[:alnum:]_])${WORD}([^[:alnum:]_-]|$) || $SEEN =~ vr: || $SEEN =~ (^|[^0-9])3000([^0-9]|$) ]] || exit 0
 
 if ! command -v python3 >/dev/null 2>&1; then
