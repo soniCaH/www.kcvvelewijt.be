@@ -2,9 +2,9 @@
 // R129 and R16, check 3 of #3941): each `eslint.config.mjs` imports this file, like
 // `scripts/no-mock-own-module.mjs`.
 //
-// shortcut: both rules read the syntax, not the values. `process.env` held in a variable
-// (`const env = process.env; env.X = 1`) is not seen, and a timeout held in a variable is judged by where it
-// sits (the third argument of a test call), not by its number. Upgrade with scope analysis when a site needs it.
+// shortcut: both rules read the syntax. `process.env` held in a variable (`const env = process.env;
+// env.X = 1`) is not seen, and a timeout constant that is imported (not declared in the file) is not
+// resolved to its number. Upgrade with type information when a site needs it.
 
 const TEST_CALLEES = new Set([
   "it",
@@ -17,7 +17,15 @@ const TEST_CALLEES = new Set([
   "afterAll",
   "afterEach",
 ]);
-const HOOKS = new Set(["beforeAll", "beforeEach", "afterAll", "afterEach"]);
+// Objects whose `setTimeout()` and `slow()` change a test's own timeout.
+const TIMEOUT_OWNERS = new Set([
+  "test",
+  "it",
+  "vi",
+  "vitest",
+  "jest",
+  "testInfo",
+]);
 const TIMEOUT_CONFIG_KEYS = new Set([
   "testTimeout",
   "hookTimeout",
@@ -27,15 +35,25 @@ const TIMEOUT_CONFIG_KEYS = new Set([
 const isNamed = (node, name) =>
   node?.type === "Identifier" && node.name === name;
 
-// `process.env`, `globalThis.process.env` or `global.process.env`.
-const isProcessEnv = (node) =>
+/** The name a property or member is read by: `env` for `.env` and for `["env"]`, else `null`. */
+const nameOf = (node) => {
+  if (node.type === "Identifier") return node.name;
+  return node.type === "Literal" && typeof node.value === "string"
+    ? node.value
+    : null;
+};
+
+/** A member read `<object>.<name>` or `<object>["<name>"]`, whatever the object. */
+const isMemberNamed = (node, name) =>
   node?.type === "MemberExpression" &&
-  !node.computed &&
-  isNamed(node.property, "env") &&
+  (node.computed ? node.property.type === "Literal" : true) &&
+  nameOf(node.property) === name;
+
+// `process.env`, `process["env"]`, `globalThis.process.env` or `global.process.env`.
+const isProcessEnv = (node) =>
+  isMemberNamed(node, "env") &&
   (isNamed(node.object, "process") ||
-    (node.object.type === "MemberExpression" &&
-      !node.object.computed &&
-      isNamed(node.object.property, "process") &&
+    (isMemberNamed(node.object, "process") &&
       (isNamed(node.object.object, "globalThis") ||
         isNamed(node.object.object, "global"))));
 
@@ -43,6 +61,11 @@ const isProcessEnv = (node) =>
 const isInsideProcessEnv = (node) =>
   isProcessEnv(node) ||
   (node?.type === "MemberExpression" && isProcessEnv(node.object));
+
+const WRITERS = {
+  Object: ["assign", "defineProperty", "defineProperties"],
+  Reflect: ["set", "deleteProperty", "defineProperty"],
+};
 
 /** @type {import("eslint").Rule.RuleModule} */
 export const noProcessEnvWrite = {
@@ -71,10 +94,8 @@ export const noProcessEnvWrite = {
         const { callee } = node;
         if (
           callee.type === "MemberExpression" &&
-          isNamed(callee.object, "Object") &&
-          ["assign", "defineProperty", "defineProperties"].includes(
-            callee.property.name,
-          ) &&
+          callee.object.type === "Identifier" &&
+          WRITERS[callee.object.name]?.includes(nameOf(callee.property)) &&
           isProcessEnv(node.arguments[0])
         )
           report(node);
@@ -91,20 +112,41 @@ const rootName = (callee) => {
   return null;
 };
 
-const isFunction = (node) =>
-  node?.type === "ArrowFunctionExpression" ||
-  node?.type === "FunctionExpression";
+/** The name of a non-computed property key (`timeout` and `"timeout"` are one key), else `null`. */
+const keyOf = (property) =>
+  property.type === "Property" && !property.computed
+    ? nameOf(property.key)
+    : null;
 
 const hasTimeoutKey = (node) =>
   node?.type === "ObjectExpression" &&
-  node.properties.some(
-    (property) =>
-      property.type === "Property" &&
-      (isNamed(property.key, "timeout") ||
-        (property.key.type === "Literal" && property.key.value === "timeout")),
-  );
+  node.properties.some((property) => keyOf(property) === "timeout");
 
-const keyName = ({ key }) => (key.type === "Identifier" ? key.name : key.value);
+/** Whether reading the file alone shows a number: a literal, arithmetic on them, or a `const` of those. */
+const isNumeric = (node, scope, depth = 0) => {
+  if (!node || depth > 5) return false;
+  if (node.type === "Literal") return typeof node.value === "number";
+  if (node.type === "UnaryExpression")
+    return isNumeric(node.argument, scope, depth + 1);
+  if (node.type === "BinaryExpression")
+    return (
+      isNumeric(node.left, scope, depth + 1) &&
+      isNumeric(node.right, scope, depth + 1)
+    );
+  if (node.type !== "Identifier") return false;
+  for (let s = scope; s; s = s.upper) {
+    const variable = s.set.get(node.name);
+    if (variable) {
+      const [definition] = variable.defs;
+      return (
+        definition?.node.type === "VariableDeclarator" &&
+        definition.node.id === definition.name &&
+        isNumeric(definition.node.init, s, depth + 1)
+      );
+    }
+  }
+  return false;
+};
 
 /** @type {import("eslint").Rule.RuleModule} */
 export const noTestTimeout = {
@@ -122,25 +164,30 @@ export const noTestTimeout = {
       CallExpression: (node) => {
         const { callee, arguments: args } = node;
         const root = rootName(callee);
-        if (
-          callee.type === "MemberExpression" &&
-          !callee.computed &&
-          ["setTimeout", "slow"].includes(callee.property.name) &&
-          ["test", "it", "vi", "vitest", "jest"].includes(root)
-        ) {
-          report(node);
-          return;
-        }
+        const method =
+          callee.type === "MemberExpression" && !callee.computed
+            ? nameOf(callee.property)
+            : null;
+        if (TIMEOUT_OWNERS.has(root) && ["setTimeout", "slow"].includes(method))
+          return report(node);
         if (!TEST_CALLEES.has(root)) return;
-        // `test(name, fn, timeout)`, `test(name, { timeout }, fn)`; a hook is `beforeAll(fn, timeout)`.
-        const extra = HOOKS.has(root)
-          ? args.slice(1).filter((arg) => !isFunction(arg))
-          : args.slice(2).filter((arg) => !isFunction(arg));
-        if (extra.length > 0 || hasTimeoutKey(args[1])) report(node);
+        // `test.describe.configure({ timeout })`.
+        if (method === "configure" && hasTimeoutKey(args[0]))
+          return report(node);
+        // `test(name, fn, timeout)`, `test(name, { timeout }, fn)`, `beforeAll(fn, timeout)`: a number (or
+        // a `const` of one) or an options object with a `timeout` key, after the name. Any other argument
+        // is the body or an option that is no timeout (`{ retry: 2 }`, `{ box: true }`).
+        const sawTimeout = args
+          .slice(1)
+          .some(
+            (arg) =>
+              hasTimeoutKey(arg) ||
+              isNumeric(arg, context.sourceCode.getScope(node)),
+          );
+        if (sawTimeout) report(node);
       },
       Property: (node) => {
-        if (!node.computed && TIMEOUT_CONFIG_KEYS.has(keyName(node)))
-          report(node);
+        if (TIMEOUT_CONFIG_KEYS.has(keyOf(node))) report(node);
       },
     };
   },

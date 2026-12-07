@@ -9,7 +9,10 @@ import {
   sanitySchemaRulesConfig,
 } from "../../scripts/sanity-schema-rules.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
-import { TEST_PLUGIN_RULES, testRulesConfig } from "../../scripts/test-rules.mjs";
+import {
+  TEST_PLUGIN_RULES,
+  testRulesConfig,
+} from "../../scripts/test-rules.mjs";
 
 // `no-restricted-syntax` registered under its own rule ID (as apps/web does),
 // so a later config block can never replace this rule's options (#3717).
