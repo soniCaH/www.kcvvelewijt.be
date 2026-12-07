@@ -1,6 +1,7 @@
 import { fileURLToPath } from "url";
 import path from "path";
 import { builtinRules } from "eslint/use-at-your-own-risk";
+import { EMOJI_FREE, NO_EMOJI } from "../../scripts/no-emoji-rule.mjs";
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 import storybook from "eslint-plugin-storybook";
@@ -251,6 +252,8 @@ const kcvvPlugin = {
     "no-off-ramp-tracking": builtinRules.get("no-restricted-syntax"),
     "no-per-component-focus-ring": builtinRules.get("no-restricted-syntax"),
     "no-let": builtinRules.get("no-restricted-syntax"),
+    // R73: no emoji as an icon (#4000); the selectors are in `scripts/no-emoji-rule.mjs`.
+    "no-emoji": builtinRules.get("no-restricted-syntax"),
     // `func-style` skips `export default function`, so that shape gets its own selector.
     "no-default-function": builtinRules.get("no-restricted-syntax"),
     // `process.env` is read in the two env modules only (#3879).
@@ -349,6 +352,13 @@ const eslintConfig = [
   // R01 (docs/agents/prose-rules-ledger.md): no `eslint-disable` or other inline directive; fix the
   // site. ESLint only warns on a leftover one, so `scripts/check-code-rules.test.mjs` holds it red.
   { linterOptions: { noInlineConfig: true } },
+  {
+    // R73: no emoji as an icon, in any string, template text or JSX text (#4000). Tests are free.
+    files: ["**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}"],
+    ignores: EMOJI_FREE,
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-emoji": ["error", ...NO_EMOJI] },
+  },
   {
     settings: {
       next: {

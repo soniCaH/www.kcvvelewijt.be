@@ -87,7 +87,7 @@ export const DontMixWithTapedCard: Story = {
     docs: {
       description: {
         story:
-          "❌ Anti-pattern. ClippedCard and TapedCard express different moods (archival vs. casual notice). Their prop surfaces are deliberately non-overlapping — corner-clips on a rotated, shadowed, taped card violates the master design.",
+          "Anti-pattern. ClippedCard and TapedCard express different moods (archival vs. casual notice). Their prop surfaces are deliberately non-overlapping — corner-clips on a rotated, shadowed, taped card violates the master design.",
       },
     },
   },

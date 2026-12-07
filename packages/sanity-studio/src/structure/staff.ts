@@ -1,3 +1,10 @@
+import {ClipboardImageIcon} from '@sanity/icons/ClipboardImage'
+import {ComponentIcon} from '@sanity/icons/Component'
+import {ImageRemoveIcon} from '@sanity/icons/ImageRemove'
+import {SyncIcon} from '@sanity/icons/Sync'
+import {UnlinkIcon} from '@sanity/icons/Unlink'
+import {UsersIcon} from '@sanity/icons/Users'
+import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import type {StructureBuilder} from 'sanity/structure'
 
 /**
@@ -12,7 +19,8 @@ export const staffStructure = (S: StructureBuilder) => {
         .title('Staff')
         .items([
           S.listItem()
-            .title('📋 Alle leden')
+            .title('Alle leden')
+            .icon(UsersIcon)
             .child(
               S.documentList()
                 .title('Alle leden')
@@ -20,7 +28,8 @@ export const staffStructure = (S: StructureBuilder) => {
                 .defaultOrdering([{field: 'lastName', direction: 'asc'}]),
             ),
           S.listItem()
-            .title('🏛️ Organigram beheer')
+            .title('Organigram beheer')
+            .icon(ComponentIcon)
             .child(
               S.list()
                 .title('Organigram beheer')
@@ -52,7 +61,8 @@ export const staffStructure = (S: StructureBuilder) => {
                 ]),
             ),
           S.listItem()
-            .title('⚠️ Vacante posities')
+            .title('Vacante posities')
+            .icon(WarningOutlineIcon)
             .child(
               S.documentList()
                 .title('Vacante posities')
@@ -60,7 +70,8 @@ export const staffStructure = (S: StructureBuilder) => {
                 .defaultOrdering([{field: 'sortOrder', direction: 'asc'}]),
             ),
           S.listItem()
-            .title('🔗 Niet gekoppeld aan PSD')
+            .title('Niet gekoppeld aan PSD')
+            .icon(UnlinkIcon)
             .child(
               S.documentList()
                 .title('Niet gekoppeld aan PSD')
@@ -68,7 +79,8 @@ export const staffStructure = (S: StructureBuilder) => {
                 .defaultOrdering([{field: 'lastName', direction: 'asc'}]),
             ),
           S.listItem()
-            .title('📷 Geen foto')
+            .title('Geen foto')
+            .icon(ImageRemoveIcon)
             .child(
               S.documentList()
                 .title('Geen foto')
@@ -76,7 +88,8 @@ export const staffStructure = (S: StructureBuilder) => {
                 .defaultOrdering([{field: 'lastName', direction: 'asc'}]),
             ),
           S.listItem()
-            .title('📷 In organigram maar geen foto')
+            .title('In organigram maar geen foto')
+            .icon(ClipboardImageIcon)
             .child(
               S.documentList()
                 .title('In organigram maar geen foto')
@@ -86,7 +99,8 @@ export const staffStructure = (S: StructureBuilder) => {
                 .defaultOrdering([{field: 'lastName', direction: 'asc'}]),
             ),
           S.listItem()
-            .title('🔄 PSD gesynchroniseerd')
+            .title('PSD gesynchroniseerd')
+            .icon(SyncIcon)
             .child(
               S.documentList()
                 .title('PSD gesynchroniseerd')

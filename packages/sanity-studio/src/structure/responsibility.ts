@@ -1,3 +1,5 @@
+import {DocumentsIcon} from '@sanity/icons/Documents'
+import {WarningOutlineIcon} from '@sanity/icons/WarningOutline'
 import type {StructureBuilder} from 'sanity/structure'
 
 const CATEGORIES = [
@@ -22,7 +24,8 @@ export const responsibilityStructure = (S: StructureBuilder) => {
         .title('Hulp & Contact')
         .items([
           S.listItem()
-            .title('📋 Alle verantwoordelijkheden')
+            .title('Alle verantwoordelijkheden')
+            .icon(DocumentsIcon)
             .child(
               S.documentTypeList('responsibility')
                 .title('Alle verantwoordelijkheden')
@@ -41,7 +44,8 @@ export const responsibilityStructure = (S: StructureBuilder) => {
           ),
           S.divider(),
           S.listItem()
-            .title('⚠️ Zonder contactpersoon')
+            .title('Zonder contactpersoon')
+            .icon(WarningOutlineIcon)
             .child(
               S.documentList()
                 .title('Zonder contactpersoon')
