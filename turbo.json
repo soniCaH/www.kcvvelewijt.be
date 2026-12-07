@@ -109,6 +109,10 @@
       "dependsOn": ["build"],
       "cache": false
     },
+    "@kcvv/studio-staging#deploy": {
+      "dependsOn": ["build"],
+      "cache": false
+    },
     "@kcvv/sanity-schemas#build": {
       "outputs": []
     },
