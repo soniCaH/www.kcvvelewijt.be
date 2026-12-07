@@ -286,6 +286,8 @@ const kcvvPlugin = {
     "no-e2e-data-skip": builtinRules.get("no-restricted-syntax"),
     "no-e2e-geometry": builtinRules.get("no-restricted-syntax"),
     "no-rounded": builtinRules.get("no-restricted-syntax"),
+    // R89 (#4004): a guarded list, so a rule id of its own (the count per file is per rule id).
+    "no-stock-text-size": builtinRules.get("no-restricted-syntax"),
     "no-text-jersey": builtinRules.get("no-restricted-syntax"),
     "no-scroll-margin-target": builtinRules.get("no-restricted-syntax"),
     "no-off-curve-motion": builtinRules.get("no-restricted-syntax"),
@@ -913,6 +915,16 @@ const eslintConfig = [
       "kcvv/no-hover-lift": ["error", ...prose.NO_HOVER_LIFT],
       "kcvv/no-black-italic-accent": ["error", ...prose.NO_BLACK_ITALIC_ACCENT],
       "kcvv/no-bare-hover-reveal": ["error", ...prose.NO_BARE_HOVER_REVEAL],
+    },
+  },
+  {
+    // R89 (#4004): the twelve role steps are the ramp; a stock size utility is legacy, no new use. Own
+    // rule id: the old sites are a guarded list in `eslint-suppressions.json`, counted per rule id.
+    files: SRC_FILES,
+    ignores: TEST_FILES,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-stock-text-size": ["error", ...prose.NO_STOCK_TEXT_SIZE],
     },
   },
   {
