@@ -125,8 +125,10 @@ team's season list (`/ploegen/eerste-elftallen-a/wedstrijden`) each run. That
 list keeps the whole season, past and future, so a week or a winter break
 without a match does not turn the test red. Not the sitemap: it lists only the
 last 7 days (#3625). An opponent club is a PSD record too:
-`discoverOpponentId()` walks the first matches of that list until a match page
-links to `/tegenstander/<clubId>` (only a league match of a senior squad does).
+`discoverOpponentId()` opens up to five match pages of that list (those whose
+caption does not look like a cup or a friendly first) and takes the first one
+that links to `/tegenstander/<clubId>` (only a league match of a senior squad
+does).
 
 **A missing subject is a red, never a skip (#3149).** Against pinned data,
 missing data is a regression, so no spec in this suite uses a data-shaped
@@ -259,7 +261,8 @@ component variants — those are component-level concerns. A check holds it
 (the first segment of a `page.tsx` route, route groups looked through) must be
 the start of a `smokeTest(page, { path })` call in a spec under
 `apps/web/test/e2e/`, or the test fails. The exceptions are named in the test
-(`NO_SMOKE_ROUTES`), each with its reason: the redirect-only routes
+(`NO_SMOKE_ROUTES`) and pinned in `scripts/no-smoke-routes.json`, which the
+ratchet holds, each with its reason: the redirect-only routes
 `[shortLink]`, `/player`, `/players` and `/staff`. A full-screen tool that hides
 the site chrome by design (`/share`) passes `siteChrome: false` and asserts its
 own subject.
