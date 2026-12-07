@@ -315,12 +315,59 @@ const NO_SMOKE_ROUTES: Record<string, string> = {
 /** `/club` for `/club/bestuur`, `/` for the home page: the first segment of a route, route groups looked through. */
 const topLevelOf = (route: string): string => `/${route.split("/")[1] ?? ""}`;
 
-/** The first segment of every path a spec hands to `smokeTest(page, { path })`, as a string or a template. */
-const smokedTopLevels = (specs: string[]): string[] => {
-  const call = /smokeTest\(\s*\w+\s*,\s*\{\s*path:\s*[`'"](\/[^`'"$]*)/gu;
-  return specs.flatMap((spec) =>
-    Array.from(stripComments(spec).matchAll(call), (m) => topLevelOf(m[1]!)),
-  );
+/** `/nieuws` for `"/nieuws"` and for `` `/nieuws/${id}` ``; `null` when a substitution can be part of the first segment. */
+const firstSegment = (path: ts.Expression | undefined): string | null => {
+  if (!path) return null;
+  const whole = ts.isStringLiteralLike(path);
+  if (!whole && !ts.isTemplateExpression(path)) return null;
+  const head = whole ? path.text : path.head.text;
+  if (!head.startsWith("/")) return null;
+  const [segment, ...rest] = head.slice(1).split("/");
+  // A substitution right after the segment (`/${slug}`, `/nieuws${x}`) may extend or be it.
+  return whole || rest.length > 0 ? `/${segment}` : null;
+};
+
+/**
+ * The top-level route each `smokeTest(page, { path })` call in a spec visits, read from the syntax tree:
+ * `path` may be any key of the options. A call whose first segment is not written out (`path: \`/${slug}\``,
+ * a variable, a loop value) cannot say which route it visits, so it is listed apart: it counts for no
+ * route, and a real spec must hold none.
+ */
+const smokeCalls = (
+  specs: string[],
+): { smoked: string[]; unresolved: string[] } => {
+  const calls = specs.flatMap((spec) => {
+    const file = ts.createSourceFile(
+      "spec.ts",
+      spec,
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    const found: { call: string; path: string | null }[] = [];
+    const visit = (node: ts.Node): void => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "smokeTest"
+      ) {
+        const options = node.arguments[1];
+        const path = ts.isObjectLiteralExpression(options ?? node)
+          ? (options as ts.ObjectLiteralExpression).properties.find(
+              (p): p is ts.PropertyAssignment =>
+                ts.isPropertyAssignment(p) && p.name.getText() === "path",
+            )?.initializer
+          : undefined;
+        found.push({ call: node.getText(file), path: firstSegment(path) });
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(file);
+    return found;
+  });
+  return {
+    smoked: calls.flatMap(({ path }) => (path === null ? [] : [path])),
+    unresolved: calls.filter(({ path }) => path === null).map((c) => c.call),
+  };
 };
 
 const unsmokedRoutes = (
@@ -328,7 +375,7 @@ const unsmokedRoutes = (
   specs: string[],
   allowed: string[] = Object.keys(NO_SMOKE_ROUTES),
 ): string[] => {
-  const smoked = new Set(smokedTopLevels(specs));
+  const smoked = new Set(smokeCalls(specs).smoked);
   return [...new Set(routes.map(topLevelOf))]
     .filter((top) => !smoked.has(top) && !allowed.includes(top))
     .sort();
@@ -600,6 +647,14 @@ describe("route rules, on known samples", () => {
       "await smokeTest(page, { path: `/nieuws/${FIXTURES.slug}` });",
     ];
     expect(unsmokedRoutes(routes, specs, [])).toEqual([]);
+    // `path` is not the first key.
+    expect(
+      unsmokedRoutes(
+        ["/darts"],
+        ['await smokeTest(page, { expectedStatus: 404, path: "/darts" });'],
+        [],
+      ),
+    ).toEqual([]);
     // A call in a comment, a plain `goto` and a `path` that is not a smoke call do not count.
     expect(
       unsmokedRoutes(
@@ -614,6 +669,26 @@ describe("route rules, on known samples", () => {
     ).toEqual(["/darts"]);
     // An allowed route is not reported.
     expect(unsmokedRoutes(["/player/[slug]"], [], ["/player"])).toEqual([]);
+  });
+
+  it("R50 does not read a dynamic first segment as the home page, nor a variable as a route", () => {
+    // `/${slug}` is cut to `/` by a naive read, which would count as the home page.
+    const dynamic = "await smokeTest(page, { path: `/${slug}` });";
+    expect(smokeCalls([dynamic])).toEqual({
+      smoked: [],
+      unresolved: [dynamic.replace(/^await /u, "").replace(/;$/u, "")],
+    });
+    expect(unsmokedRoutes(["/"], [dynamic], [])).toEqual(["/"]);
+    // A segment glued to a substitution, a variable and a loop value name no route either.
+    for (const call of [
+      "smokeTest(page, { path: `/nieuws${suffix}` })",
+      "smokeTest(page, { path: route })",
+      "paths.forEach((p) => smokeTest(page, { path: p }))",
+      "smokeTest(page, options)",
+    ]) {
+      expect(smokeCalls([`${call};`]).smoked, call).toEqual([]);
+      expect(smokeCalls([`${call};`]).unresolved, call).toHaveLength(1);
+    }
   });
 
   it("R222 reports a player index route", () => {
@@ -748,7 +823,10 @@ describe("route rules, on the real route tree", () => {
       readFileSync(resolve(webDir, p), "utf8"),
     );
     const routes = pages.map(routeOf);
-    expect(smokedTopLevels(specs).length).toBeGreaterThan(20);
+    const { smoked, unresolved } = smokeCalls(specs);
+    expect(smoked.length).toBeGreaterThan(20);
+    // A call that names no route leaves the check blind to what it visits.
+    expect(unresolved).toEqual([]);
     expect(unsmokedRoutes(routes, specs)).toEqual([]);
     // Each exception is needed: without it the route is a break.
     for (const entry of Object.keys(NO_SMOKE_ROUTES)) {

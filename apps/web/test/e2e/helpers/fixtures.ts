@@ -54,12 +54,7 @@ export const discoverMatchId = async (
 
 /** The first `/wedstrijd/<id>` link in an HTML body, or `null`. */
 export const matchIdIn = (html: string): string | null => {
-  return matchIdsIn(html)[0] ?? null;
-};
-
-/** Every `/wedstrijd/<id>` link in an HTML body, in page order. */
-export const matchIdsIn = (html: string): string[] => {
-  return [...html.matchAll(/href="\/wedstrijd\/([^/"?#]+)/g)].map((m) => m[1]);
+  return html.match(/href="\/wedstrijd\/([^/"?#]+)/)?.[1] ?? null;
 };
 
 /** The first `/tegenstander/<clubId>` link in an HTML body, or `null`. */
@@ -68,10 +63,31 @@ export const opponentIdIn = (html: string): string | null => {
 };
 
 /**
- * The opponent page cannot be pinned either: a club id is a PSD record. A
- * match page links to its opponent only for a league match of a senior squad
- * (`hasOpponentPage`), so this reads the pinned team's season list and walks
- * its first matches until one carries the link.
+ * The competition captions of a match that is no league match: a cup, a friendly, a tournament. PSD's own
+ * fallback labels (`mapCompetitionLabel` in `apps/api/src/psd/transforms.ts`) and the words a cup's own name
+ * carries. Everything else a row of the season list prints is a league name ("Tweede Provinciale A").
+ */
+const NOT_A_LEAGUE_CAPTION =
+  /beker|cup|vriendschappelijk|oefen|tornooi|tournooi|internationaal/i;
+
+/**
+ * The id of the first league match of a season list (`/ploegen/<slug>/wedstrijden`), or `null`: a row is the
+ * `<a href="/wedstrijd/<id>">` that wraps its text, and its caption names the competition.
+ */
+export const leagueMatchIdIn = (html: string): string | null => {
+  const rows = html.matchAll(
+    /<a\b[^>]*href="\/wedstrijd\/([^/"?#]+)"[^>]*>([\s\S]*?)<\/a>/g,
+  );
+  for (const [, id, inner] of rows) {
+    if (!NOT_A_LEAGUE_CAPTION.test(inner.replace(/<[^>]+>/g, " "))) return id;
+  }
+  return null;
+};
+
+/**
+ * The opponent page cannot be pinned either: a club id is a PSD record. A match page links to its opponent
+ * only for a league match of a senior squad (`hasOpponentPage`), so this picks a league match off the pinned
+ * team's season list by its caption, then reads the link off that one match page.
  */
 export const discoverOpponentId = async (
   request: APIRequestContext,
@@ -80,10 +96,11 @@ export const discoverOpponentId = async (
   if (!list.ok()) {
     throw new Error(`Failed to fetch the season list: ${list.status()}`);
   }
-  for (const id of matchIdsIn(await list.text()).slice(0, 10)) {
-    const match = await request.get(`/wedstrijd/${id}`);
-    const opponent = match.ok() ? opponentIdIn(await match.text()) : null;
-    if (opponent) return opponent;
+  const matchId = leagueMatchIdIn(await list.text());
+  if (!matchId) return null;
+  const match = await request.get(`/wedstrijd/${matchId}`);
+  if (!match.ok()) {
+    throw new Error(`Failed to fetch /wedstrijd/${matchId}: ${match.status()}`);
   }
-  return null;
+  return opponentIdIn(await match.text());
 };

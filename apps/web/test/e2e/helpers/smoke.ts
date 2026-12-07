@@ -153,7 +153,7 @@ export const smokeTest = async (
     const brokenImages = await page.evaluate(() => {
       const imgs = Array.from(document.querySelectorAll("img"));
       return imgs
-        .filter((img) => img.checkVisibility({ visibilityProperty: true }))
+        .filter((img) => img.width > 0 && img.height > 0)
         .filter((img) => img.complete && img.naturalWidth === 0)
         .map((img) => img.currentSrc || img.src);
     });
