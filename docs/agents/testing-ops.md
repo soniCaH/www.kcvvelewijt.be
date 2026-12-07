@@ -686,7 +686,12 @@ the following stubs before any story renders:
   different optimized variant after the resize fires. Each viewport waits
   (capped at 1500ms) for any in-flight `<img>` to finish loading before the
   screenshot. Broken images log a `[VR] image failed to load: <url>` warning
-  to the runner output so the cause is grep-able from CI logs.
+  to the runner output so the cause is grep-able from CI logs. An image whose
+  URL `freshImageDecodes` swaps carries `data-vr-hidden` (hidden by one rule in
+  `DETERMINISM_STYLESHEET`) until that wait has decoded it, so its first raster
+  is after the decode; a JPEG shown at under half size otherwise renders two
+  ways (flake ledger row 38, #4059). The attribute is removed before the image
+  check, so a slow image still fails as "not painted" instead of capturing blank.
 
 If a story remains non-deterministic after these stubs, fix the story's
 fixtures rather than reaching for `parameters.vr.disable = true`. The escape
