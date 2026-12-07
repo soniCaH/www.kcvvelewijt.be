@@ -1,6 +1,7 @@
 import {
   expect,
   type ConsoleMessage,
+  type Locator,
   type Page,
   type Request,
   type Response,
@@ -21,10 +22,22 @@ export interface SmokeOptions {
   /**
    * Whether the page shows the site chrome (an `<h1>`, a `<nav>` and a `<footer>`). Defaults to `true`.
    * `false` is for a full-screen tool that hides the chrome by design (`/share`): the caller then
-   * asserts its own subject.
+   * passes its own subject as `ready`.
    */
   siteChrome?: boolean;
+  /**
+   * The route's real subject, which only the hydrated page has (`/share`: its save button; the
+   * route's skeleton has none). Awaited before the image and console checks, so a slow load does
+   * not leave them checking the skeleton and missing what the tool logs once it mounts (#4069).
+   * Once it shows, the helper also waits (bounded) for every image on the page to finish loading,
+   * so the tool's own images are checked rather than skipped as still in flight. A soft check: a
+   * `ready` that never shows still fails the test, after the console check has printed why.
+   */
+  ready?: Locator;
 }
+
+/** Bound on the wait for every image to finish once `ready` shows; a stuck image is skipped, not a hang. */
+const IMAGES_SETTLE_TIMEOUT_MS = 5_000;
 
 const DEFAULT_IGNORE_CONSOLE_ERRORS: Array<string | RegExp> = [
   // Next/Image priority hints — informational, not a regression signal.
@@ -52,6 +65,8 @@ const DEFAULT_IGNORE_CONSOLE_ERRORS: Array<string | RegExp> = [
  *   - `<h1>` rendered and visible
  *   - primary `<nav>` visible
  *   - `<footer>` visible
+ *   - the `ready` subject visible, when the caller names one (soft, so the console check below
+ *     still runs and reports a hydration error)
  *   - no broken images (`naturalWidth > 0` for all visible `<img>`s)
  *   - no `console.error` (modulo the default + caller-supplied ignore-list)
  */
@@ -59,7 +74,7 @@ export const smokeTest = async (
   page: Page,
   options: SmokeOptions,
 ): Promise<void> => {
-  const { path, expectedStatus = 200, siteChrome = true } = options;
+  const { path, expectedStatus = 200, siteChrome = true, ready } = options;
   const ignoreConsoleErrors = [
     ...DEFAULT_IGNORE_CONSOLE_ERRORS,
     ...(options.ignoreConsoleErrors ?? []),
@@ -140,6 +155,22 @@ export const smokeTest = async (
     // that has already resolved broken; images still in flight are just
     // not yet checkable (`complete` is false for those, so the filter
     // below already skips them rather than reporting them as broken).
+    // A caller that passes `ready` is exempt: the checks wait for that subject
+    // and for the page's images to settle, so they never see a half-loaded page.
+
+    if (ready) {
+      await expect.soft(ready, `${path} ready`).toBeVisible();
+      // The hydrated tool's own <img>s are usually still loading when `ready` shows, and the
+      // broken-image check below skips an image that is not `complete`. Bounded and best-effort,
+      // like `gotoBounded`: an image that never settles is skipped, not a hang.
+      await page
+        .waitForFunction(
+          () => Array.from(document.images).every((img) => img.complete),
+          null,
+          { timeout: IMAGES_SETTLE_TIMEOUT_MS },
+        )
+        .catch(() => undefined);
+    }
 
     if (siteChrome) {
       await expect(page.locator("h1").first(), `${path} <h1>`).toBeVisible();

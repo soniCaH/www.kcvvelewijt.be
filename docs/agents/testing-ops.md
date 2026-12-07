@@ -96,6 +96,9 @@ the same contract on every route:
   `sr-only` h1 — see `apps/web/src/app/(landing)/(home)/page.tsx` and
   `apps/web/src/app/(landing)/nieuws/page.tsx`.
 - Primary `<nav>` and `<footer>` are visible.
+- The `ready` subject is visible, when the route passes one: its checks then run
+  against the hydrated page, not the skeleton, and wait for the page's images to
+  settle (bounded).
 - No visible `<img>` is broken (`naturalWidth > 0`).
 - No `console.error` was emitted during page load (modulo a small known-noise
   ignore-list in the helper).
@@ -264,8 +267,8 @@ the start of a `smokeTest(page, { path })` call in a spec under
 (`NO_SMOKE_ROUTES`) and pinned in `scripts/no-smoke-routes.json`, which the
 ratchet holds, each with its reason: the redirect-only routes
 `[shortLink]`, `/player`, `/players` and `/staff`. A full-screen tool that hides
-the site chrome by design (`/share`) passes `siteChrome: false` and asserts its
-own subject.
+the site chrome by design (`/share`) passes `siteChrome: false` and its own
+subject as `ready`.
 
 The `smokeTest()` helper already covers the structural contract. New tests
 are typically two lines:
