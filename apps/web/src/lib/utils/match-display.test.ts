@@ -9,6 +9,7 @@ import {
   type MatchRowKindSource,
   isSettledMatch,
   otherClubSide,
+  OUTCOME_TINT,
   OUTCOME_UNDERLINE,
   reservationView,
   reservationRowLabel,
@@ -427,7 +428,8 @@ describe("reservationRowLabel", () => {
  * `<MatchStripView>`'s match-day ground reads `OUTCOME_UNDERLINE.dark`
  * (#2616) and the cream ground reads `.light`. Each value is a
  * `--shadow-paper-underline-*` token (#4071), never a literal; the colour
- * itself is checked against `OUTCOME_TINT` in `design-class-rules.test.ts`.
+ * itself is `OUTCOME_TINT`, pinned below and checked against `globals.css` in
+ * `design-class-rules.test.ts`.
  */
 describe("OUTCOME_UNDERLINE (light/dark)", () => {
   it("carries exactly the win/draw/loss keys on both grounds", () => {
@@ -449,6 +451,30 @@ describe("OUTCOME_UNDERLINE (light/dark)", () => {
         loss: "var(--shadow-paper-underline-loss-dark)",
       },
     });
+  });
+
+  it("gives a draw its own ink-muted tint on both grounds (#2512)", () => {
+    // `--color-jersey-deep-dark` (the dark ground var itself) contains
+    // `--color-jersey-deep` as a substring, so the "not the win hue" check
+    // looks for the win mix's closing paren, not the bare fragment.
+    for (const ground of ["light", "dark"] as const) {
+      expect(OUTCOME_TINT[ground].draw).toContain("--color-ink-muted");
+      expect(OUTCOME_TINT[ground].draw).not.toContain("--color-jersey-deep)");
+      expect(OUTCOME_TINT[ground].draw).not.toContain("--color-alert");
+    }
+  });
+
+  it("mixes the light ground's win/loss/draw toward cream", () => {
+    for (const outcome of ["win", "loss", "draw"] as const) {
+      expect(OUTCOME_TINT.light[outcome]).toContain("--color-cream");
+    }
+  });
+
+  it("mixes the dark ground's win/loss/draw toward jersey-deep-dark rather than cream (#2616)", () => {
+    for (const outcome of ["win", "loss", "draw"] as const) {
+      expect(OUTCOME_TINT.dark[outcome]).toContain("--color-jersey-deep-dark");
+      expect(OUTCOME_TINT.dark[outcome]).not.toContain("--color-cream");
+    }
   });
 
   it("holds no literal box-shadow value (a token, never inset geometry or a colour mix)", () => {

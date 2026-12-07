@@ -243,6 +243,9 @@ export const OUTCOME_TINT: Record<
  * reads this export directly, so the "outcome colour can't drift between
  * them" claim above is enforced, not aspirational.
  */
+// Write each token name out in full: Tailwind keeps a `@theme` variable only when its whole name
+// appears in the source, so one built from a template (`var(--shadow-paper-underline-${outcome})`)
+// is dropped from the CSS with no error (#4071).
 export const OUTCOME_UNDERLINE: Record<
   "light" | "dark",
   Record<MatchOutcome, string>

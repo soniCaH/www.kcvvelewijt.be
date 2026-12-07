@@ -185,7 +185,7 @@ describe("MatchStripView", () => {
     render(<MatchStripView data={{ result, fixture: null }} />);
     const score = screen.getAllByText("3–1")[0];
     expect(score?.getAttribute("style") ?? "").toContain(
-      "--shadow-paper-underline-win",
+      "--shadow-paper-underline-win)",
     );
   });
 
@@ -194,7 +194,7 @@ describe("MatchStripView", () => {
     render(<MatchStripView data={{ result: draw, fixture: null }} />);
     const score = screen.getAllByText("2–2")[0];
     expect(score?.getAttribute("style") ?? "").toContain(
-      "--shadow-paper-underline-draw",
+      "--shadow-paper-underline-draw)",
     );
   });
 
@@ -574,6 +574,16 @@ describe("matchDay ground (#2616)", () => {
     const row = screen.getByRole("link", { name: /^Uitslag/ });
     expect(within(row).getByText("Uitslag")).toBeInTheDocument();
     expect(within(row).queryByText("Winst")).toBeNull();
+  });
+
+  it("underlines a settled result with the dark-ground token on the match-day ground (#4071)", () => {
+    render(
+      <MatchStripView data={{ result, fixture: todaysFixture }} matchDay />,
+    );
+    const score = screen.getAllByText("3–1")[0];
+    expect(score?.getAttribute("style") ?? "").toContain(
+      "--shadow-paper-underline-win-dark)",
+    );
   });
 
   // Regression (#2656 review): the visible stub and the accessible name used

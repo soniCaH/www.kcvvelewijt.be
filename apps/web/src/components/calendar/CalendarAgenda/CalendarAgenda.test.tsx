@@ -370,7 +370,7 @@ describe("CalendarAgenda", () => {
     );
     const score = screen.getByText("3 – 1");
     expect(score.getAttribute("style") ?? "").toContain(
-      "--shadow-paper-underline-win",
+      "--shadow-paper-underline-win)",
     );
   });
 
@@ -392,7 +392,7 @@ describe("CalendarAgenda", () => {
     );
     const score = screen.getByText("1 – 1");
     expect(score.getAttribute("style") ?? "").toContain(
-      "--shadow-paper-underline-draw",
+      "--shadow-paper-underline-draw)",
     );
   });
 
