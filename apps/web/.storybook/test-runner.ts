@@ -133,7 +133,8 @@ const PRNG_SEED = 0x1234abcd;
 // misses a tight cap. Stage 1: `IMAGE_LOAD_TIMEOUT_MS` caps each wait (load,
 // then decode) of the first `waitForImagesSettled` — long enough for a real
 // srcset swap to settle on a quiet machine. Then `collectImageSamples` checks
-// every visible image; any still unpainted gets stage 2,
+// every visible image (`waitForImagesSettled` first shows the ones
+// `freshImageDecodes` hid, decoded or not); any still unpainted gets stage 2,
 // `IMAGE_PAINT_RETRY_TIMEOUT_MS`, per wait, for those images only. A visible
 // image still unpainted after both stages FAILS the story before
 // `page.screenshot()` — a capped wait never falls through to a half-loaded
@@ -246,6 +247,9 @@ const DETERMINISM_STYLESHEET = `
 }
 input, textarea {
   caret-color: transparent !important;
+}
+img[data-vr-hidden] {
+  visibility: hidden !important;
 }
 `;
 
@@ -378,6 +382,16 @@ const waitForFontsSettled = async (timeoutMs: number) => {
 // is the story id plus the viewport, so no two stories share a resource. It
 // runs again after the scroll, because an image that mounts on scroll is new
 // to the first pass; an image already tagged is left alone.
+//
+// A new resource is not enough for a JPEG shown at less than half its size
+// (flake ledger row 38, #4059). The photo renders two ways there, depending on
+// whether its first raster comes before or after the `img.decode()` in
+// `waitForImagesSettled`: `BannerSlot › Tall Upload Is Not Clipped` gave two
+// PNGs, 3 and 4 runs in 24 at tablet and mobile. Desktop, where the same JPEG
+// is shown above half size, never flipped. So an image whose URL is swapped
+// gets `data-vr-hidden` (one rule in DETERMINISM_STYLESHEET hides it) and
+// `waitForImagesSettled` removes it before the image check: the first raster
+// is then after the decode, and 24 runs gave one PNG at all three viewports.
 const freshImageDecodes = (tag: string) => {
   const bust = (url: string) => {
     if (url.startsWith("data:") || url.startsWith("blob:")) return url;
@@ -398,18 +412,20 @@ const freshImageDecodes = (tag: string) => {
   )) {
     const el = source as HTMLSourceElement;
     const srcset = bustSrcset(el.srcset);
-    if (srcset !== el.srcset) el.srcset = srcset;
+    if (srcset === el.srcset) continue;
+    // The `<img>` of a `<picture>` is what paints a swapped `<source>`.
+    el.parentElement?.querySelector("img")?.setAttribute("data-vr-hidden", "");
+    el.srcset = srcset;
   }
   for (const img of Array.from(document.images)) {
-    if (img.srcset) {
-      const srcset = bustSrcset(img.srcset);
-      if (srcset !== img.srcset) img.srcset = srcset;
-    }
+    const srcset = bustSrcset(img.srcset);
     const src = img.getAttribute("src");
-    if (src) {
-      const busted = bust(src);
-      if (busted !== img.src) img.src = busted;
-    }
+    const busted = src ? bust(src) : undefined;
+    const srcsetChanged = img.srcset !== "" && srcset !== img.srcset;
+    const srcChanged = busted !== undefined && busted !== img.src;
+    if (srcsetChanged || srcChanged) img.setAttribute("data-vr-hidden", "");
+    if (srcsetChanged) img.srcset = srcset;
+    if (srcChanged) img.src = busted;
   }
 };
 
@@ -513,6 +529,12 @@ const waitForImagesSettled = async (budgetMs: number) => {
       ),
     ),
   );
+  // Show every image `freshImageDecodes` hid, decoded or not: a slow one must
+  // count as visible to `collectImageSamples`, so the retry stage and the
+  // "not painted" failure below still see it (#3466).
+  for (const img of Array.from(document.images)) {
+    img.removeAttribute("data-vr-hidden");
+  }
   if (!decodesInTime) {
     console.warn(
       `[VR] image decode wait gave up after ${budgetMs} ms, still pending: ` +
