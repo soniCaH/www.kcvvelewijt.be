@@ -274,8 +274,10 @@ shadow on form-field error states).
 ## Redesign / Paper Shadows
 
 Sharp 0-blur offset shadows used by Track B chrome to hint at a paper-card
-sitting above the surface. Every paper-pressed component uses the same token
-trio so hover/focus presses stay in lockstep — never inline these values.
+sitting above the surface. Every paper-pressed component uses a token from this
+table so hover/focus presses stay in lockstep — never inline these values: a
+literal `shadow-[...]` is a lint error (`kcvv/no-arbitrary-shadow`), and so is
+anything that blurs (`kcvv/no-blur`).
 
 <table>
   <thead>
@@ -329,10 +331,82 @@ trio so hover/focus presses stay in lockstep — never inline these values.
       <td><div style={{ background: '#fff', height: '2.5rem', width: '5rem', border: '2px solid var(--color-alert)', boxShadow: 'var(--shadow-paper-sm-alert-hover)', transform: 'translate(1px, 1px)' }} /></td>
       <td>Form-field error hover — same press idiom, alert-soft tint.</td>
     </tr>
+    <tr>
+      <td><code>--shadow-paper-sm-soft-hover</code></td>
+      <td><code>3px 3px 0 0 ink-muted</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-ink)', boxShadow: 'var(--shadow-paper-sm-soft-hover)', transform: 'translate(1px, 1px)' }} /></td>
+      <td>Hover compression of the soft shadow (the scroll arrows).</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-sm-warm</code></td>
+      <td><code>4px 4px 0 0 warm</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-ink)', boxShadow: 'var(--shadow-paper-sm-warm)' }} /></td>
+      <td>The centre node of the organigram spotlight.</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-sm-hover-cream</code></td>
+      <td><code>3px 3px 0 0 cream</code></td>
+      <td><div style={{ background: 'var(--color-ink)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-cream)', boxShadow: 'var(--shadow-paper-sm-hover-cream)' }} /></td>
+      <td>A 3px offset on an ink or dark-green panel (the team flagship link there).</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-xs</code></td>
+      <td><code>2px 2px 0 0 ink</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-ink)', boxShadow: 'var(--shadow-paper-xs)' }} /></td>
+      <td>Small chips, pressed-in controls and calendar tiles, where 4px would swallow the object.</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-xs-jersey</code></td>
+      <td><code>2px 2px 0 0 jersey-deep</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-jersey-deep)', boxShadow: 'var(--shadow-paper-xs-jersey)' }} /></td>
+      <td>A jersey-deep link (the /hulp finder).</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-xs-soft</code></td>
+      <td><code>2px 2px 0 0 ink-muted</code></td>
+      <td><div style={{ background: 'var(--color-jersey-deep)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-jersey-deep)', boxShadow: 'var(--shadow-paper-xs-soft)' }} /></td>
+      <td>The team agenda tile on its jersey-deep fill.</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-xs-dim</code></td>
+      <td><code>2px 2px 0 0 black at 45%</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-ink)', boxShadow: 'var(--shadow-paper-xs-dim)' }} /></td>
+      <td>An inactive organigram spotlight node.</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-2xs</code></td>
+      <td><code>1px 1px 0 0 ink</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-ink)', boxShadow: 'var(--shadow-paper-2xs)' }} /></td>
+      <td>The in-page section-nav chip: the quietest shadow on the site.</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-print</code></td>
+      <td><code>1.1mm 1.1mm 0 0 ink</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-ink)', boxShadow: 'var(--shadow-paper-print)' }} /></td>
+      <td>The one print-sheet offset, in millimetres (the club book frame stamp).</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-edge-end</code></td>
+      <td><code>1px 0 0 0 paper-edge</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-ink)', boxShadow: 'var(--shadow-paper-edge-end)' }} /></td>
+      <td>The right edge of a pinned table column (StandingsTable Ploeg), shown once the table overflows.</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-edge-start</code></td>
+      <td><code>-1px 0 0 0 paper-edge</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-ink)', boxShadow: 'var(--shadow-paper-edge-start)' }} /></td>
+      <td>The left edge of a pinned table column (StandingsTable Ptn), shown once the table overflows.</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-accent-start</code></td>
+      <td><code>inset 3px 0 0 0 jersey-deep</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-ink)', boxShadow: 'var(--shadow-paper-accent-start)' }} /></td>
+      <td>The rule down the left edge of the highlighted standings row.</td>
+    </tr>
   </tbody>
 </table>
 
-The table above is the complete shadow vocabulary. Every entry has a `0` blur
+The 19 tokens above are the complete shadow vocabulary. Every entry has a `0` blur
 radius — depth in this system is drawn, not simulated. The pre-redesign blurred
 family (`--shadow-sm`, `--shadow-DEFAULT`, `--shadow-md`, `--shadow-lg`,
 `--shadow-card-hover`, `--shadow-input`, `--shadow-input-focus`, `--shadow-soft`)

@@ -33,7 +33,8 @@ Audit/spec generators sometimes flag features as "missing" because no top-level 
 
 - **New color token** in `src/app/globals.css` `@theme {}` → add a swatch to `src/stories/foundation/Colors.mdx`.
 - **New font/type token** → add to `src/stories/foundation/Typography.mdx`.
-- **New spacing / breakpoint / shadow token** → add to `src/stories/foundation/SpacingAndIcons.mdx`.
+- **New spacing / breakpoint token** → add to `src/stories/foundation/SpacingAndIcons.mdx`.
+- **New shadow token** → add a `--shadow-paper-*` token to `globals.css`, a line to DESIGN.md → Shadow Vocabulary and a row to the Paper Shadows table of `src/stories/foundation/Colors.mdx`; a literal `shadow-[...]` is a lint error (`kcvv/no-arbitrary-shadow`) and `test/lint/design-class-rules.test.ts` fails a token DESIGN.md does not name or a count that is not the real one (R85). Nothing blurs (`kcvv/no-blur`, R84).
 - **A value a Foundation page prints** (a hex, a shadow offset, a rotation, a container width, a letter-spacing) must equal its token in `globals.css`: `apps/web/test/design/design-rules.test.ts` fails a printed value that differs, or a token name that no longer exists (R147).
 - **No 3-D.** No `three` or `@react-three/*` dependency, and `d3-org-chart` stays retired: `scripts/check-code-rules.test.mjs` fails any of them in a `package.json`, in `pnpm-workspace.yaml` or in an import (R225).
 
