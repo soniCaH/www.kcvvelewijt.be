@@ -44,7 +44,15 @@ import { describe, expect, it } from "vitest";
 import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { STRUCTURAL_ASSERTIONS } from "./structural-assertions";
-import { effectiveTagsAt, findTagsArrays, stripComments } from "./story-source";
+import {
+  effectiveTagsAt,
+  findTagsArrays,
+  metaTags,
+  metaTitle,
+  storyBlocks,
+  storyTags,
+  stripComments,
+} from "./story-source";
 
 const srcDir = resolve(__dirname, "../../src");
 // Mirrors `.storybook/main.ts`'s own `stories` glob exactly — see class 3
@@ -98,4 +106,137 @@ describe("structural VR assertion tags stay wired to a story the VR run actually
       ).toBeGreaterThan(0);
     },
   );
+});
+
+// ---------------------------------------------------------------------------
+// R187 + R223 (#3959): every `UI/*`, `Foundation/*`, `Layout/*` and `Features/*` story file carries the
+// `vr` tag, on its meta or on at least one story, unless it is on the exception list below with its
+// reason. `Pages/*` is free (R188 keeps the tag off it). The list only shrinks: a file that gains
+// the tag leaves it (the last test below fails on a stale entry).
+// ---------------------------------------------------------------------------
+
+/** Story files with no `vr` tag on purpose, by path under `src`, each with its written reason. */
+const VR_TAG_EXCEPTIONS: Readonly<Record<string, string>> = {
+  "components/design-system/Skeleton/SkeletonBars.stories.tsx":
+    "A loading skeleton, introduced with no baseline of its own (#2642); every call site renders through the four loading.tsx files, which have their own tests.",
+  "components/design-system/SectionNavChip/SectionNavChip.stories.tsx":
+    "A chrome chip whose pixels the vr-tagged OrganigramSectionNav story already pins in context; its resting and active states are asserted in SectionNavChip.test.tsx.",
+  "components/design-system/LoadingAnnouncement/LoadingAnnouncement.stories.tsx":
+    "Renders sr-only: visually empty in every story, so a screenshot has nothing to compare.",
+  "components/club/ContactPage/MapEmbed.stories.tsx":
+    "Embeds a third-party OpenStreetMap tile whose pixels the club does not control: non-deterministic.",
+};
+
+/** The `vr` tag, on the meta or on at least one story, in comment-stripped source. */
+const carriesVr = (clean: string): boolean =>
+  metaTags(clean).includes("vr") ||
+  storyBlocks(clean).some((block) => storyTags(block.code).includes("vr"));
+
+const VR_GROUP = /^(?:UI|Foundation|Layout|Features)\//u;
+
+/** One break per story file in a `vr` group that carries no `vr` tag and is not an exception. */
+const missingVrTagBreaks = (
+  path: string,
+  code: string,
+  exceptions: Readonly<Record<string, string>> = VR_TAG_EXCEPTIONS,
+): string[] => {
+  const clean = stripComments(code);
+  if (!VR_GROUP.test(metaTitle(clean) ?? "") || path in exceptions) return [];
+  return carriesVr(clean)
+    ? []
+    : [`${path}: a ${metaTitle(clean)} story file has no vr tag`];
+};
+
+const STORY_WITHOUT_VR = `const meta = { title: "UI/Thing", tags: ["autodocs"] };
+export default meta;
+export const Default = {};
+`;
+
+describe("every story file in a vr group carries the vr tag, or is an exception with a reason (R187)", () => {
+  it("reports a UI/, Foundation/, Layout/ or Features/ file with no vr tag", () => {
+    for (const group of [
+      "UI/Thing",
+      "Foundation/Thing",
+      "Layout/Thing",
+      "Features/Club/Thing",
+    ]) {
+      expect(
+        missingVrTagBreaks(
+          "a.stories.tsx",
+          STORY_WITHOUT_VR.replace("UI/Thing", group),
+          {},
+        ),
+      ).toHaveLength(1);
+    }
+  });
+
+  it("accepts the tag on the meta, on one story, or a Pages/ file, and does not read a comment as the tag", () => {
+    expect(
+      missingVrTagBreaks(
+        "a.stories.tsx",
+        STORY_WITHOUT_VR.replace('"autodocs"', '"autodocs", "vr"'),
+        {},
+      ),
+    ).toEqual([]);
+    expect(
+      missingVrTagBreaks(
+        "a.stories.tsx",
+        `${STORY_WITHOUT_VR}export const Tagged = { tags: ["vr"] };\n`,
+        {},
+      ),
+    ).toEqual([]);
+    expect(
+      missingVrTagBreaks(
+        "a.stories.tsx",
+        STORY_WITHOUT_VR.replace("UI/Thing", "Pages/Thing"),
+        {},
+      ),
+    ).toEqual([]);
+    expect(
+      missingVrTagBreaks(
+        "a.stories.tsx",
+        `// tags: ["vr"]\n${STORY_WITHOUT_VR}`,
+        {},
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("lets an exception file through, and only that file", () => {
+    expect(
+      missingVrTagBreaks("a.stories.tsx", STORY_WITHOUT_VR, {
+        "a.stories.tsx": "why",
+      }),
+    ).toEqual([]);
+    expect(
+      missingVrTagBreaks("b.stories.tsx", STORY_WITHOUT_VR, {
+        "a.stories.tsx": "why",
+      }),
+    ).toHaveLength(1);
+  });
+
+  it("holds on the real tree: every UI/, Foundation/, Layout/ and Features/ story file carries vr or is on the exception list", () => {
+    expect(storyFiles.length).toBeGreaterThan(100);
+    expect(
+      storyFiles.flatMap((relPath) =>
+        missingVrTagBreaks(
+          relPath,
+          readFileSync(resolve(srcDir, relPath), "utf8"),
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps the exception list honest: each entry is a story file with no vr tag and a written reason", () => {
+    for (const [relPath, reason] of Object.entries(VR_TAG_EXCEPTIONS)) {
+      expect(reason.length, `${relPath} has no reason`).toBeGreaterThan(20);
+      expect(storyFiles, `${relPath} is not a story file`).toContain(relPath);
+      const clean = stripComments(
+        readFileSync(resolve(srcDir, relPath), "utf8"),
+      );
+      expect(
+        carriesVr(clean),
+        `${relPath} carries the vr tag now: remove it from the list`,
+      ).toBe(false);
+    }
+  });
 });
