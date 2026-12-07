@@ -1,0 +1,12 @@
+{
+  "src/schemas/match.ts": {
+    "kcvv/no-snake-case-key": {
+      "count": 7
+    }
+  },
+  "src/schemas/ranking.ts": {
+    "kcvv/no-snake-case-key": {
+      "count": 9
+    }
+  }
+}

@@ -8,6 +8,7 @@
  * Mirrors `apps/api/src/lint/eslint-rule-harness.ts`: the contract proves its own rules, so a
  * `--filter=@kcvv/api-contract` run and its turbo cache cover them.
  */
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { ESLint } from "eslint";
@@ -152,6 +153,70 @@ export const proveCleanTarget = (
   describe(title, () => {
     it.each(samples.map(([file]) => file))("%s passes every ban", (file) => {
       expect(messages.get(file)).toEqual([]);
+    });
+  });
+};
+
+/**
+ * A guarded list (`eslint-suppressions.json`, written by `eslint --suppress-rule <id>`) holds the old sites of one
+ * rule. A listed file reports nothing, one more site in it is red, and the same site in a file the list does not
+ * name is red. `newBreak` is one source line that breaks the rule; `offFile` is a path the list does not name.
+ * `applySuppressions` is what `eslint --suppress-rule` and the lint script turn on.
+ */
+export const proveGuardedList = (
+  rule: string,
+  newBreak: string,
+  offFile: string,
+  cwd: string = contractDir,
+) => {
+  const lint = {} as {
+    count: number;
+    asIs: ESLint.LintResult;
+    plusOne: ESLint.LintResult;
+    off: ESLint.LintResult;
+  };
+
+  beforeAll(async () => {
+    const eslint = new ESLint({
+      cwd,
+      applySuppressions: true,
+      ruleFilter: ({ ruleId }) => ruleId === rule,
+    });
+    const suppressions = Object.entries<Record<string, { count: number }>>(
+      JSON.parse(readFileSync(join(cwd, "eslint-suppressions.json"), "utf8")),
+    );
+    const listed = suppressions.find(([, rules]) => rules[rule]);
+    if (!listed) throw new Error(`no file of the list holds ${rule}`);
+    const [file, rules] = listed;
+    const filePath = join(cwd, file);
+    const source = readFileSync(filePath, "utf8");
+    const [asIs] = await eslint.lintText(source, { filePath });
+    const [plusOne] = await eslint.lintText(`${source}\n${newBreak}\n`, {
+      filePath,
+    });
+    const [off] = await eslint.lintText(`${newBreak}\n`, {
+      filePath: join(cwd, offFile),
+    });
+    Object.assign(lint, {
+      count: rules[rule].count,
+      asIs,
+      plusOne,
+      off,
+    });
+  }, 120_000);
+
+  describe(`${rule}: the guarded list`, () => {
+    it("holds the old sites: a listed file reports nothing", () => {
+      expect(lint.asIs?.errorCount).toBe(0);
+      expect(lint.asIs?.suppressedMessages).toHaveLength(lint.count);
+    });
+
+    it("is red for one more site in a listed file", () => {
+      expect(lint.plusOne?.errorCount).toBeGreaterThan(0);
+    });
+
+    it("is red for the same site in a file the list does not name", () => {
+      expect(lint.off?.errorCount).toBe(1);
     });
   });
 };

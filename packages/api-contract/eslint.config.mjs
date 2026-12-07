@@ -35,6 +35,8 @@ const kcvvPlugin = {
     "no-bare-status-third-arg": builtinRules.get("no-restricted-syntax"),
     "no-schema-class": builtinRules.get("no-restricted-syntax"),
     "http-api-group-in-api-folder": builtinRules.get("no-restricted-syntax"),
+    // R107 (#4004): a guarded list, so a rule id of its own (the count per file is per rule id).
+    "no-snake-case-key": builtinRules.get("no-restricted-syntax"),
   },
 };
 
@@ -79,6 +81,27 @@ const HTTP_API_GROUP_SELECTORS = [
   rule(
     "CallExpression[callee.object.name='HttpApiGroup'][callee.property.name='make']",
     "An HttpApi group lives in `packages/api-contract/src/api/`: declare it there and merge it into `PsdApi` (packages/api-contract/CLAUDE.md). Rule: #3977, ledger row R20.",
+  ),
+];
+
+// R107 (docs/domain-reference.md, #3959): a contract field is `camelCase`. A key with an `_` between two letters or
+// digits is reported in an `S.Struct` / `S.TaggedStruct`, and in a shared field bag that is spread into one: a
+// `const <Name>Fields = { ... }` (`BaseMatchFields` in `match.ts`; esquery has no sibling lookup, so the bag is
+// found by its name). `_tag` (a leading underscore) is not a snake_case word. The 16 old keys of `match.ts` and
+// `ranking.ts` are a guarded list in `eslint-suppressions.json`: renaming one is a wire change with a
+// cache-version bump.
+const SNAKE_CASE_KEY = "[A-Za-z0-9]_[A-Za-z0-9]";
+const SNAKE_CASE_PROPERTY = `Property:matches([key.name=/${SNAKE_CASE_KEY}/], [key.value=/${SNAKE_CASE_KEY}/])`;
+const SNAKE_CASE_MESSAGE =
+  "A contract field is `camelCase`, never `snake_case` (docs/domain-reference.md). The 16 old keys are a guarded list in eslint-suppressions.json: renaming one is a wire change with a cache-version bump, so a new key is named in camelCase from the start. Rule: #4004, ledger row R107.";
+const NO_SNAKE_CASE_KEY_SELECTORS = [
+  rule(
+    `CallExpression[callee.object.name='S'][callee.property.name=/^(?:Struct|TaggedStruct)$/] > ObjectExpression > ${SNAKE_CASE_PROPERTY}`,
+    SNAKE_CASE_MESSAGE,
+  ),
+  rule(
+    `VariableDeclarator[id.name=/Fields$/] > ObjectExpression > ${SNAKE_CASE_PROPERTY}`,
+    SNAKE_CASE_MESSAGE,
   ),
 ];
 
@@ -156,6 +179,14 @@ export default tseslint.config(
       "kcvv/no-js-extension-import": ["error", ...JS_EXTENSION_SELECTORS],
       "kcvv/no-bare-status-third-arg": ["error", ...BARE_STATUS_SELECTORS],
       "kcvv/no-schema-class": ["error", ...NO_SCHEMA_CLASS_SELECTORS],
+    },
+  },
+  {
+    files: CONTRACT_SOURCE,
+    ignores: EFFECT_NOT_SOURCE,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-snake-case-key": ["error", ...NO_SNAKE_CASE_KEY_SELECTORS],
     },
   },
   {
