@@ -185,14 +185,13 @@ export const matchRowKind = (
 };
 
 /**
- * The raw win/draw/loss tint colour — the same `color-mix()` expression
- * `OUTCOME_UNDERLINE` below wraps into a 9px inset underline. Split out
- * (#2599) so a consumer that wants a *solid* tint instead of an underline
- * (`<CalendarAgenda>`'s mobile score box, which fills the whole box behind
- * both stacked numbers rather than drawing a line under one) can reuse the
- * exact colour without hand-copying the mix a second time. `OUTCOME_UNDERLINE`
- * is derived from this record, not the other way round, so the two can never
- * disagree on what "win" looks like.
+ * The raw win/draw/loss tint colour — the `color-mix()` expression inside each
+ * `--shadow-paper-underline-*` token in `globals.css` (#4071). Kept for a
+ * consumer that wants a *solid* tint instead of an underline
+ * (`<CalendarAgenda>`'s mobile score box, #2599, fills the whole box behind
+ * both stacked numbers rather than drawing a line under one). A stylesheet
+ * cannot import this, so the tokens restate the mix and
+ * `design-class-rules.test.ts` fails a token that disagrees with this record.
  */
 export const OUTCOME_TINT: Record<
   "light" | "dark",
@@ -218,12 +217,11 @@ export const OUTCOME_TINT: Record<
  * pages, `/kalender`, and the homepage `<FirstTeamsBlock>` (#2301) — so the
  * outcome colour can't drift between them.
  *
+ * Each value is a `var(--shadow-paper-underline-*)` token, never a literal
+ * (#4071): the geometry (`inset 0 -9px 0 0`) and the tint live in
+ * `globals.css`, so the no-blur and complete-vocabulary tests read them.
  * Nested by ground rather than forked into a second top-level export
- * (#2616 review): a `OUTCOME_UNDERLINE_DARK` sibling would restate the whole
- * geometry — the `inset 0 -9px 0`, the hue triple — as a second
- * hand-maintained literal, with nothing enforcing the two stay in step.
- * `OUTCOME_UNDERLINE[ground][outcome]` keeps the shape in one place; only the
- * colour the mix is pulled toward differs by ground.
+ * (#2616 review); only the colour the mix is pulled toward differs by ground.
  *
  * `light` is `<TeamAgendaRow>`'s own ground (including its `featured`
  * jersey-deep card — that treatment predates this split and isn't
@@ -250,14 +248,14 @@ export const OUTCOME_UNDERLINE: Record<
   Record<MatchOutcome, string>
 > = {
   light: {
-    win: `inset 0 -9px 0 ${OUTCOME_TINT.light.win}`,
-    draw: `inset 0 -9px 0 ${OUTCOME_TINT.light.draw}`,
-    loss: `inset 0 -9px 0 ${OUTCOME_TINT.light.loss}`,
+    win: "var(--shadow-paper-underline-win)",
+    draw: "var(--shadow-paper-underline-draw)",
+    loss: "var(--shadow-paper-underline-loss)",
   },
   dark: {
-    win: `inset 0 -9px 0 ${OUTCOME_TINT.dark.win}`,
-    draw: `inset 0 -9px 0 ${OUTCOME_TINT.dark.draw}`,
-    loss: `inset 0 -9px 0 ${OUTCOME_TINT.dark.loss}`,
+    win: "var(--shadow-paper-underline-win-dark)",
+    draw: "var(--shadow-paper-underline-draw-dark)",
+    loss: "var(--shadow-paper-underline-loss-dark)",
   },
 };
 

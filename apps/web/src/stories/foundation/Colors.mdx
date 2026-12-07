@@ -403,10 +403,46 @@ anything that blurs (`kcvv/no-blur`).
       <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', border: '2px solid var(--color-ink)', boxShadow: 'var(--shadow-paper-accent-start)' }} /></td>
       <td>The rule down the left edge of the highlighted standings row.</td>
     </tr>
+    <tr>
+      <td><code>--shadow-paper-underline-win</code></td>
+      <td><code>inset 0 -9px 0 0 jersey-deep 34% into cream</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', boxShadow: 'var(--shadow-paper-underline-win)' }} /></td>
+      <td>The underline under a settled match's score when KCVV wins, on the cream ground (TeamAgendaRow, CalendarAgenda, MatchStripView by day).</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-underline-draw</code></td>
+      <td><code>inset 0 -9px 0 0 ink-muted 34% into cream</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', boxShadow: 'var(--shadow-paper-underline-draw)' }} /></td>
+      <td>The underline under a settled match's score when KCVV draws, on the cream ground (TeamAgendaRow, CalendarAgenda, MatchStripView by day).</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-underline-loss</code></td>
+      <td><code>inset 0 -9px 0 0 alert 38% into cream</code></td>
+      <td><div style={{ background: 'var(--color-cream)', height: '2.5rem', width: '5rem', boxShadow: 'var(--shadow-paper-underline-loss)' }} /></td>
+      <td>The underline under a settled match's score when KCVV loses, on the cream ground (TeamAgendaRow, CalendarAgenda, MatchStripView by day).</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-underline-win-dark</code></td>
+      <td><code>inset 0 -9px 0 0 jersey-deep 55% into jersey-deep-dark</code></td>
+      <td><div style={{ background: 'var(--color-jersey-deep-dark)', height: '2.5rem', width: '5rem', boxShadow: 'var(--shadow-paper-underline-win-dark)' }} /></td>
+      <td>The underline under a settled match's score when KCVV wins, on the match-day ground (MatchStripView).</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-underline-draw-dark</code></td>
+      <td><code>inset 0 -9px 0 0 ink-muted 55% into jersey-deep-dark</code></td>
+      <td><div style={{ background: 'var(--color-jersey-deep-dark)', height: '2.5rem', width: '5rem', boxShadow: 'var(--shadow-paper-underline-draw-dark)' }} /></td>
+      <td>The underline under a settled match's score when KCVV draws, on the match-day ground (MatchStripView).</td>
+    </tr>
+    <tr>
+      <td><code>--shadow-paper-underline-loss-dark</code></td>
+      <td><code>inset 0 -9px 0 0 alert 55% into jersey-deep-dark</code></td>
+      <td><div style={{ background: 'var(--color-jersey-deep-dark)', height: '2.5rem', width: '5rem', boxShadow: 'var(--shadow-paper-underline-loss-dark)' }} /></td>
+      <td>The underline under a settled match's score when KCVV loses, on the match-day ground (MatchStripView).</td>
+    </tr>
   </tbody>
 </table>
 
-The 19 tokens above are the complete shadow vocabulary. Every entry has a `0` blur
+The 25 tokens above are the complete shadow vocabulary. Every entry has a `0` blur
 radius — depth in this system is drawn, not simulated. The pre-redesign blurred
 family (`--shadow-sm`, `--shadow-DEFAULT`, `--shadow-md`, `--shadow-lg`,
 `--shadow-card-hover`, `--shadow-input`, `--shadow-input-focus`, `--shadow-soft`)

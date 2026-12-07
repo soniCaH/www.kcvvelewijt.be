@@ -425,13 +425,9 @@ describe("reservationRowLabel", () => {
 
 /**
  * `<MatchStripView>`'s match-day ground reads `OUTCOME_UNDERLINE.dark`
- * (#2616): the light mix reads as a pastel highlighter behind ink text on
- * cream, which disappears behind cream text on that ground. Same keys, same
- * three-outcome tint, mixed toward the dark ground instead of cream.
- *
- * The draw stop is `--color-ink-muted` (#2512/#2656) — the neutral that
- * lands at the same strength as the win/loss mixes either side of it,
- * rather than the win green or the loss brick.
+ * (#2616) and the cream ground reads `.light`. Each value is a
+ * `--shadow-paper-underline-*` token (#4071), never a literal; the colour
+ * itself is checked against `OUTCOME_TINT` in `design-class-rules.test.ts`.
  */
 describe("OUTCOME_UNDERLINE (light/dark)", () => {
   it("carries exactly the win/draw/loss keys on both grounds", () => {
@@ -440,30 +436,27 @@ describe("OUTCOME_UNDERLINE (light/dark)", () => {
     );
   });
 
-  it("gives a draw its own ink-muted tint on both grounds", () => {
-    // `--color-jersey-deep-dark` (the dark ground var itself) contains
-    // `--color-jersey-deep` as a substring, so the "not the win hue" check
-    // looks for the win mix's closing paren, not the bare fragment.
-    expect(OUTCOME_UNDERLINE.light.draw).toContain("--color-ink-muted");
-    expect(OUTCOME_UNDERLINE.light.draw).not.toContain("--color-jersey-deep)");
-    expect(OUTCOME_UNDERLINE.light.draw).not.toContain("--color-alert");
-    expect(OUTCOME_UNDERLINE.dark.draw).toContain("--color-ink-muted");
-    expect(OUTCOME_UNDERLINE.dark.draw).not.toContain("--color-jersey-deep)");
-    expect(OUTCOME_UNDERLINE.dark.draw).not.toContain("--color-alert");
+  it("names one token per ground and outcome", () => {
+    expect(OUTCOME_UNDERLINE).toEqual({
+      light: {
+        win: "var(--shadow-paper-underline-win)",
+        draw: "var(--shadow-paper-underline-draw)",
+        loss: "var(--shadow-paper-underline-loss)",
+      },
+      dark: {
+        win: "var(--shadow-paper-underline-win-dark)",
+        draw: "var(--shadow-paper-underline-draw-dark)",
+        loss: "var(--shadow-paper-underline-loss-dark)",
+      },
+    });
   });
 
-  it("mixes the light ground's win/loss/draw toward cream", () => {
-    expect(OUTCOME_UNDERLINE.light.win).toContain("--color-cream");
-    expect(OUTCOME_UNDERLINE.light.loss).toContain("--color-cream");
-    expect(OUTCOME_UNDERLINE.light.draw).toContain("--color-cream");
-  });
-
-  it("mixes the dark ground's win/loss/draw toward jersey-deep-dark rather than cream", () => {
-    expect(OUTCOME_UNDERLINE.dark.win).toContain("--color-jersey-deep-dark");
-    expect(OUTCOME_UNDERLINE.dark.win).not.toContain("--color-cream");
-    expect(OUTCOME_UNDERLINE.dark.loss).toContain("--color-jersey-deep-dark");
-    expect(OUTCOME_UNDERLINE.dark.loss).not.toContain("--color-cream");
-    expect(OUTCOME_UNDERLINE.dark.draw).toContain("--color-jersey-deep-dark");
-    expect(OUTCOME_UNDERLINE.dark.draw).not.toContain("--color-cream");
+  it("holds no literal box-shadow value (a token, never inset geometry or a colour mix)", () => {
+    const values = Object.values(OUTCOME_UNDERLINE).flatMap((ground) =>
+      Object.values(ground),
+    );
+    expect(
+      values.filter((value) => !/^var\(--shadow-paper-[a-z-]+\)$/.test(value)),
+    ).toEqual([]);
   });
 });

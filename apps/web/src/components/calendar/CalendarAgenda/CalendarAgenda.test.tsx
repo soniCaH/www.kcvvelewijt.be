@@ -369,7 +369,9 @@ describe("CalendarAgenda", () => {
       />,
     );
     const score = screen.getByText("3 – 1");
-    expect(score.getAttribute("style") ?? "").toContain("jersey-deep");
+    expect(score.getAttribute("style") ?? "").toContain(
+      "--shadow-paper-underline-win",
+    );
   });
 
   it("tints a draw with the shared ink-muted band, not the old solid alert copy", () => {
@@ -389,7 +391,9 @@ describe("CalendarAgenda", () => {
       />,
     );
     const score = screen.getByText("1 – 1");
-    expect(score.getAttribute("style") ?? "").toContain("ink-muted");
+    expect(score.getAttribute("style") ?? "").toContain(
+      "--shadow-paper-underline-draw",
+    );
   });
 
   // `isPlayedMatch` (which `<TeamAgendaRow>`'s own scoreline gate also uses)

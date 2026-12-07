@@ -184,14 +184,18 @@ describe("MatchStripView", () => {
   it("marks a win with the outcome sweep", () => {
     render(<MatchStripView data={{ result, fixture: null }} />);
     const score = screen.getAllByText("3–1")[0];
-    expect(score?.getAttribute("style") ?? "").toContain("inset");
+    expect(score?.getAttribute("style") ?? "").toContain(
+      "--shadow-paper-underline-win",
+    );
   });
 
   it("marks a draw with its own ink-muted outcome sweep (#2512/#2656)", () => {
     const draw: ScheduleMatch = { ...result, homeScore: 2, awayScore: 2 };
     render(<MatchStripView data={{ result: draw, fixture: null }} />);
     const score = screen.getAllByText("2–2")[0];
-    expect(score?.getAttribute("style") ?? "").toContain("ink-muted");
+    expect(score?.getAttribute("style") ?? "").toContain(
+      "--shadow-paper-underline-draw",
+    );
   });
 
   it("shows 'Gelijk' in the visible ledger stub but keeps 'Gelijkspel' in the accessible name (#2656 review)", () => {
