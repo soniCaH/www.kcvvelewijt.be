@@ -16,7 +16,10 @@ import {
   effectRulesConfig,
 } from "../../scripts/effect-rules.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
-import { TEST_PLUGIN_RULES, testRulesConfig } from "../../scripts/test-rules.mjs";
+import {
+  TEST_PLUGIN_RULES,
+  testRulesConfig,
+} from "../../scripts/test-rules.mjs";
 import * as effectSelectors from "./eslint-rules/effect-rule-selectors.mjs";
 import { orDieNeedsReason } from "./eslint-rules/or-die-needs-reason.mjs";
 import * as prose from "./eslint-rules/prose-rule-selectors.mjs";
@@ -281,6 +284,7 @@ const kcvvPlugin = {
     "no-parse-int": builtinRules.get("no-restricted-syntax"),
     "no-match-row-kind-import": builtinRules.get("no-restricted-syntax"),
     "no-e2e-data-skip": builtinRules.get("no-restricted-syntax"),
+    "no-e2e-geometry": builtinRules.get("no-restricted-syntax"),
     "no-rounded": builtinRules.get("no-restricted-syntax"),
     "no-text-jersey": builtinRules.get("no-restricted-syntax"),
     "no-scroll-margin-target": builtinRules.get("no-restricted-syntax"),
@@ -878,6 +882,18 @@ const eslintConfig = [
     files: ["**/test/e2e/**/*.ts"],
     plugins: { kcvv: kcvvPlugin },
     rules: { "kcvv/no-e2e-data-skip": ["error", ...prose.NO_E2E_DATA_SKIP] },
+  },
+  {
+    // R15: E2E asserts no geometry (#4008). The allow list is the one spec that is geometry on purpose.
+    files: ["**/test/e2e/**/*.ts"],
+    ignores: [
+      // The Tap Target Rule (apps/web/DESIGN.md) is a hit area of 44 x 44 that an invisible `::before`
+      // gives, so only `elementFromPoint` in a real browser at a real viewport can measure it: happy-dom
+      // has no layout, and a story's `play` sees one control, not the control on its route.
+      "test/e2e/tap-targets.spec.ts",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-e2e-geometry": ["error", ...prose.NO_E2E_GEOMETRY] },
   },
   {
     // R217: a link that opens a new tab carries `rel="noopener noreferrer"`, whatever its href.

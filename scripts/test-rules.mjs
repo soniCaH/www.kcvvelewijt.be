@@ -24,7 +24,8 @@ const TIMEOUT_CONFIG_KEYS = new Set([
   "teardownTimeout",
 ]);
 
-const isNamed = (node, name) => node?.type === "Identifier" && node.name === name;
+const isNamed = (node, name) =>
+  node?.type === "Identifier" && node.name === name;
 
 // `process.env`, `globalThis.process.env` or `global.process.env`.
 const isProcessEnv = (node) =>

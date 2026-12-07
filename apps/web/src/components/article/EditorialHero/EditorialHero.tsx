@@ -667,8 +667,7 @@ export const EditorialHero = (props: EditorialHeroProps) => {
         <TravelLink
           // Distinguishes this from every `<NewsCard>`/`<FeaturedUitgelichtRow>`
           // link on the same page, which also match `a[href^="/nieuws/"]` —
-          // `apps/web/test/e2e/homepage.spec.ts`'s #2912 test anchors on this
-          // rather than guessing DOM position or link count.
+          // a test anchors on this rather than guessing DOM position or link count.
           data-testid="homepage-hero-link"
           className={cn("group relative block", PRESS_DOWN_CLASSES)}
         >

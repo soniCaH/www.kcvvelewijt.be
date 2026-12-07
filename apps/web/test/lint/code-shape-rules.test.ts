@@ -1,7 +1,7 @@
 /**
  * Proves the code rules of `eslint.config.mjs` (#3970, ledger rows R12, R14, R74, R97, R99, R105
- * and R112): the strict PSD id, the E2E skip, the server action, the table skin, the jersey seed,
- * the raw PSD shape and the staff "role". A selector that fails to parse fails silently, so each
+ * and R112; R15 from #4008): the strict PSD id, the E2E skip, the E2E geometry, the server action,
+ * the table skin, the jersey seed, the raw PSD shape and the staff "role". A selector that fails to parse fails silently, so each
  * bad sample must be reported and each good form must not be.
  */
 import { join } from "node:path";
@@ -41,6 +41,46 @@ const cases: RuleCase[] = [
       'test.skip(browserName === "webkit", "no hover");',
       'test("x", async () => {});',
     ],
+    outOfScope: ["src/lib/fixture.ts"],
+  },
+  {
+    rule: "kcvv/no-e2e-geometry",
+    file: "test/e2e/fixture.spec.ts",
+    violations: [
+      "const box = await locator.boundingBox();",
+      "const box = await page.locator('h1').boundingBox();",
+      "const r = el.getBoundingClientRect();",
+      "const y = await page.evaluate(() => window.scrollY);",
+      "const x = window.scrollX;",
+      "const y = document.documentElement.scrollTop;",
+      "const w = document.documentElement.scrollWidth;",
+      "const h = el.scrollHeight;",
+      "const top = el.offsetTop;",
+      "const w = el.offsetWidth;",
+      "const w = el.clientWidth;",
+      "const w = window.innerWidth;",
+      "const h = window.innerHeight;",
+      "const y = window.pageYOffset;",
+      "const at = document.elementFromPoint(10, 10);",
+      'await expect(prev).toHaveCSS("height", "44px");',
+      'await expect(prev).toHaveCSS("min-width", "44px");',
+      'await expect(header).toHaveCSS("top", "0px");',
+      "await expect(header).toHaveCSS(`margin-left`, '0px');",
+    ],
+    allowed: [
+      "await expect(row).toBeVisible();",
+      "await expect(row).toBeInViewport();",
+      "await expect(html).toHaveClass(/show--preferences/);",
+      'await expect(el).toHaveCSS("overflow-x", "clip");',
+      'await expect(el).toHaveCSS("position", "sticky");',
+      "const filter = await el.evaluate((node) => getComputedStyle(node).filter);",
+      "const size = page.viewportSize();",
+      "await page.setViewportSize({ width: 400, height: 900 });",
+      "const box = { height: 1 }; const h = box.height;",
+      "const a = img.naturalWidth;",
+      "const ok = el.checkVisibility({ visibilityProperty: true });",
+    ],
+    exempt: ["test/e2e/tap-targets.spec.ts"],
     outOfScope: ["src/lib/fixture.ts"],
   },
   {

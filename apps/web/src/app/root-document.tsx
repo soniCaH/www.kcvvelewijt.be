@@ -49,9 +49,10 @@ export const RootDocument = ({
       // `hidden` creates a scroll container that the sticky <SiteHeader>
       // positions against, which breaks it (confirmed: parks the header at
       // y:-1200 instead of y:0). A temporary inline lock on <html> while the
-      // nav takeover is open is allowed (#4036). See `apps/web/test/e2e/homepage.spec.ts`'s #2912
-      // test and `apps/web/DESIGN.md`'s press-down section for the guard
-      // contract every future full-bleed press-down consumer relies on.
+      // nav takeover is open is allowed (#4036). The pair is held by
+      // `apps/web/test/design/design-rules.test.ts` (R144); see
+      // `apps/web/DESIGN.md`'s press-down section for the guard contract every
+      // future full-bleed press-down consumer relies on.
       className={`${ibmPlexMono.variable} overflow-x-clip`}
     >
       <head>
