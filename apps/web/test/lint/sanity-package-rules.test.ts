@@ -1,6 +1,6 @@
 /**
  * Proves the zero-break prose rules of the Sanity packages and the ops scripts (#3971, ledger rows
- * R27, R28, R31, R35, R108, R113 and R122). The rules live in each workspace's own
+ * R27, R28, R31, R35, R108, R113 and R122) and the three schema rules of #4000 (R32, R123 and R34). The rules live in each workspace's own
  * `eslint.config.mjs`; `packages/sanity-schemas` and `scripts/sanity-ops` hold no lint harness, so
  * the fixtures run here with that workspace's config (the `cwd` option), like R112 does. A selector
  * that fails to parse fails silently, so each bad sample must be reported and each good form must
@@ -154,6 +154,105 @@ const validatorCases = (cwd: string): RuleCase[] => [
   },
 ];
 
+// R32, R123 and R34 (#4000): the same three rules guard both Sanity packages (a twin config). A chain is read as one
+// expression, so a field that has a message must not hide a sibling that has none.
+const schemaRuleCases = (cwd: string): RuleCase[] => [
+  {
+    rule: "kcvv/required-needs-message",
+    cwd,
+    file: "src/fixture-schema.ts",
+    violations: [
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required() });',
+      'const f = defineField({ name: "a", type: "string", validation: (Rule) => Rule.required() });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().max(240) });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().uri({ scheme: ["https"] }).custom(check) });',
+      "const f = defineField({ name: 'a', type: 'string', validation: (r) =>\n  r\n    .required()\n    .min(1) });",
+      // A sibling rule in an array that has a message does not cover the bare one.
+      'const f = defineField({ name: "a", type: "string", validation: (r) => [r.required(), r.max(80).error("Maximaal 80")] });',
+      // The message of a sibling field does not cover the bare one.
+      'const t = defineType({ name: "t", type: "object", fields: [defineField({ name: "a", type: "string", validation: (r) => r.required() }), defineField({ name: "b", type: "string", validation: (r) => r.required().error("Verplicht. Uitleg.") })] });',
+      // An inline field of an object type, not wrapped in `defineField`.
+      'const t = defineType({ name: "t", type: "object", fields: [{ name: "a", type: "string", validation: (r) => r.required() }] });',
+    ],
+    allowed: [
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().error("Verplicht. Uitleg.") });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().min(1).error("Verplicht. Uitleg.") });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().error("Verplicht. Uitleg.").custom(check) });',
+      // The same rule that only warns carries its message too.
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.required().warning("Geef een alt-tekst.") });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => [r.required().error("Verplicht. Uitleg."), r.max(80)] });',
+      "const f = defineField({ name: 'a', type: 'string', validation: (r) =>\n  r\n    .required()\n    .min(1)\n    .error('Verplicht. Uitleg.') });",
+      // No `required()`: not this rule's business.
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.max(80) });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.min(1).error("Minstens één.") });',
+      'const f = defineField({ name: "a", type: "string", validation: (r) => r.custom(check) });',
+      'const f = defineField({ name: "a", type: "string" });',
+      "const required = () => 1; const a = required();",
+    ],
+    outOfScope: ["src/fixture-schema.test.ts"],
+  },
+  {
+    rule: "kcvv/error-starts-with-verplicht",
+    cwd,
+    file: "src/fixture-schema.ts",
+    violations: [
+      'const v = (r) => r.required().error("Zonder naam staat de pagina leeg.");',
+      'const v = (r) => r.required().error("Verplicht — kies een categorie.");',
+      'const v = (r) => r.required().error("Verplicht: een geldig adres.");',
+      'const v = (r) => r.required().error("Verplicht voor toegankelijkheid.");',
+      'const v = (r) => r.required().error("verplicht. kleine letter");',
+      'const v = (r) => r.required().error("Verplicht zonder punt");',
+      'const v = (r) => r.required().min(1).error("Voeg minstens één foto toe.");',
+      'const v = (r) => [r.required().min(1).error("Voeg een foto toe."), r.max(80).error("Maximaal 80.")];',
+      "const v = (r) => r.required().error(`Zonder ${what} staat de pagina leeg.`);",
+      'const v = (r) => r.required().error("").custom(check);',
+    ],
+    allowed: [
+      'const v = (r) => r.required().error("Verplicht. Zonder naam staat de pagina leeg.");',
+      'const v = (r) => r.required().error("Verplicht.");',
+      'const v = (r) => r.required().min(1).error("Verplicht. Voeg minstens één foto toe.");',
+      "const v = (r) => r.required().error(`Verplicht. Zonder ${what} staat de pagina leeg.`);",
+      // An `.error(...)` with no `required()` in its chain is no required rule.
+      'const v = (r) => r.max(80).error("Maximaal 80 foto\'s.");',
+      'const v = (r) => r.min(1).error("Minstens één Q&A-paar vereist.");',
+      'const v = (r) => [r.required().error("Verplicht. Uitleg."), r.max(80).error("Maximaal 80.")];',
+      // A `.warning(...)` is not an `.error(...)`.
+      'const v = (r) => r.required().warning("Geef een alt-tekst.");',
+      // Known limit: a message held in a variable is not read.
+      "const v = (r) => r.required().error(MESSAGE);",
+    ],
+    outOfScope: ["src/fixture-schema.test.ts"],
+  },
+  {
+    rule: "kcvv/prepare-at-most-three-statements",
+    cwd,
+    file: "src/fixture-schema.ts",
+    violations: [
+      "const t = defineType({ name: 't', type: 'object', fields: [], preview: { select: {}, prepare({ a }) { const x = a; const y = x; const z = y; return z } } });",
+      "const t = defineType({ name: 't', type: 'object', fields: [], preview: { select: {}, prepare: ({ a }) => { const x = a; const y = x; const z = y; return z } } });",
+      "const t = defineType({ name: 't', type: 'object', fields: [], preview: { select: {}, prepare: function (sel) { const x = sel; const y = x; const z = y; return z } } });",
+      "const t = defineType({ name: 't', type: 'object', fields: [], preview: { select: {}, 'prepare': ({ a }) => { const x = a; const y = x; const z = y; return z } } });",
+      // Four statements, however short the lines: statements are counted.
+      "const t = defineType({ name: 't', type: 'object', fields: [], preview: { select: {}, prepare({ k }) { if (!k) return {}; if (k === 1) return {}; if (k === 2) return {}; return {} } } });",
+      // An inline preview of an array member is an inline `prepare` too.
+      "const t = defineField({ name: 'cards', type: 'array', of: [{ type: 'object', fields: [], preview: { select: {}, prepare({ a }) { const x = a; const y = x; const z = y; return z } } }] });",
+    ],
+    allowed: [
+      "const t = defineType({ name: 't', type: 'object', fields: [], preview: { select: {}, prepare({ a }) { const x = a; const y = x; return { title: y } } } });",
+      "const t = defineType({ name: 't', type: 'object', fields: [], preview: { select: {}, prepare: ({ a }) => ({ title: a }) } });",
+      // However tall the object, an arrow that returns it is one statement.
+      "const t = defineType({ name: 't', type: 'object', fields: [], preview: { select: {}, prepare: ({ a, b }) => ({ title: a, subtitle: b, media: undefined, extra: [1, 2, 3, 4, 5], more: { a: 1, b: 2 } }) } });",
+      "const t = defineType({ name: 't', type: 'object', fields: [], preview: { select: {}, prepare({ a }) { return { title: a, subtitle: a, media: a, other: a } } } });",
+      // A named function from `src/preview/` is not inline.
+      "const t = defineType({ name: 't', type: 'object', fields: [], preview: { select: previewSelect, prepare: preparePreview } });",
+      // A long function that is not a `prepare` property is no preview.
+      "const t = { transform({ a }) { const x = a; const y = x; const z = y; return z } };",
+      "const t = { validation: (r) => { const x = 1; const y = 2; const z = 3; return r.custom(() => x + y + z) } };",
+    ],
+    outOfScope: ["src/fixture-schema.test.ts"],
+  },
+];
+
 const REACT_VIOLATIONS = [
   'import { useState } from "react";',
   'import React from "react";',
@@ -222,6 +321,8 @@ const cases: RuleCase[] = [
   },
   ...validatorCases(schemas),
   ...validatorCases(studio),
+  ...schemaRuleCases(schemas),
+  ...schemaRuleCases(studio),
   {
     rule: "kcvv/no-define-schema-outside-schemas",
     cwd: studio,

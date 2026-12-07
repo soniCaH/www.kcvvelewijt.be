@@ -13,7 +13,8 @@ export const htmlTable = defineType({
       type: 'text',
       description:
         'Verouderd blok: een ruwe HTML-tabel overgenomen uit Drupal (gesaneerd, enkel <table>). Niet bedoeld voor nieuwe artikels — bewerk de omliggende tekst, maar laat dit blok ongemoeid voor de tabelgegevens.',
-      validation: (Rule) => Rule.required(),
+      validation: (Rule) =>
+        Rule.required().error('Verplicht. Zonder HTML toont het blok een lege tabel in het artikel.'),
     }),
   ],
   preview: {

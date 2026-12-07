@@ -23,7 +23,8 @@ export const eventFact = defineType({
       name: 'title',
       title: 'Title',
       type: 'string',
-      validation: (r) => r.required(),
+      validation: (r) =>
+        r.required().error('Verplicht. Zonder titel staat dit evenement zonder naam in de agenda en op /evenementen.'),
     }),
     defineField({
       name: 'eventType',
@@ -98,7 +99,8 @@ export const eventFact = defineType({
             defineField({
               name: 'date',
               type: 'date',
-              validation: (r) => r.required(),
+              validation: (r) =>
+                r.required().error('Verplicht. Een dag in het dagschema zonder datum verschijnt niet in de kalender.'),
             }),
             defineField({
               name: 'startTime',

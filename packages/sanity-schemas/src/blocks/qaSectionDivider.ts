@@ -27,20 +27,22 @@ export const qaSectionDivider = defineType({
         'Italic kop van de divider. Selecteer één woord en klik op "Accent" voor de groene cursief.',
       type: 'array',
       of: accentTitleOf(),
-      validation: (r) =>
+      validation: (r) => [
         r
           .required()
-          .max(1)
-          .custom((blocks) => {
-            const arr = blocks as
-              | {children?: {text?: string}[]}[]
-              | undefined
-            const text =
-              arr?.[0]?.children?.map((c) => c.text ?? '').join('') ?? ''
-            return text.trim().length > 0
-              ? true
-              : 'Titel mag niet leeg zijn.'
-          }),
+          .error('Verplicht. Zonder titel toont de scheiding in het interview een lege kop.'),
+        r.max(1),
+        r.custom((blocks) => {
+          const arr = blocks as
+            | {children?: {text?: string}[]}[]
+            | undefined
+          const text =
+            arr?.[0]?.children?.map((c) => c.text ?? '').join('') ?? ''
+          return text.trim().length > 0
+            ? true
+            : 'Titel mag niet leeg zijn.'
+        }),
+      ],
     }),
     defineField({
       name: 'kicker',

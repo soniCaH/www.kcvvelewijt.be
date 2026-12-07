@@ -1,4 +1,5 @@
 import {defineField, defineType} from 'sanity'
+import {prepareSubjectPreview, subjectPreviewSelect} from './preview/subject-preview'
 
 /**
  * Discriminated union describing the person attributed to an interview
@@ -24,7 +25,8 @@ export const subject = defineType({
         layout: 'radio',
       },
       initialValue: 'player',
-      validation: (r) => r.required(),
+      validation: (r) =>
+        r.required().error('Verplicht. Zonder soort weet het artikel niet of de persoon een speler, staflid of gast is.'),
     }),
 
     defineField({
@@ -86,64 +88,5 @@ export const subject = defineType({
       hidden: ({parent}) => parent?.kind !== 'custom',
     }),
   ],
-  preview: {
-    select: {
-      kind: 'kind',
-      playerFirst: 'playerRef.firstName',
-      playerLast: 'playerRef.lastName',
-      playerPhoto: 'playerRef.transparentImage',
-      playerPsdPhoto: 'playerRef.psdImage',
-      staffFirst: 'staffRef.firstName',
-      staffLast: 'staffRef.lastName',
-      staffPhoto: 'staffRef.photo',
-      customName: 'customName',
-      customPhoto: 'customPhoto',
-    },
-    prepare({
-      kind,
-      playerFirst,
-      playerLast,
-      playerPhoto,
-      playerPsdPhoto,
-      staffFirst,
-      staffLast,
-      staffPhoto,
-      customName,
-      customPhoto,
-    }) {
-      if (!kind) {
-        return {
-          title: 'Subject (kind not set)',
-          subtitle: 'Subject — unknown',
-        }
-      }
-      if (kind === 'player') {
-        const name = [playerFirst, playerLast].filter(Boolean).join(' ')
-        return {
-          title: name || 'Player (reference unresolved)',
-          subtitle: 'Subject — player',
-          media: playerPhoto ?? playerPsdPhoto,
-        }
-      }
-      if (kind === 'staff') {
-        const name = [staffFirst, staffLast].filter(Boolean).join(' ')
-        return {
-          title: name || 'Staff (reference unresolved)',
-          subtitle: 'Subject — staff',
-          media: staffPhoto,
-        }
-      }
-      if (kind === 'custom') {
-        return {
-          title: customName || 'Custom subject (no name)',
-          subtitle: 'Subject — custom',
-          media: customPhoto,
-        }
-      }
-      return {
-        title: 'Subject (unknown kind)',
-        subtitle: `Subject — ${kind}`,
-      }
-    },
-  },
+  preview: {select: subjectPreviewSelect, prepare: prepareSubjectPreview},
 })

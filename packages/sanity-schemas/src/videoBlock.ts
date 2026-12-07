@@ -1,4 +1,9 @@
 import {defineField, defineType} from 'sanity'
+import {
+  extractHost,
+  prepareVideoBlockPreview,
+  videoBlockPreviewSelect,
+} from './preview/videoBlock-preview'
 
 /**
  * Allowed hosts for `embedUrl` — locked to YouTube + Vimeo per the
@@ -14,20 +19,9 @@ const ALLOWED_EMBED_HOSTS = new Set([
   'www.vimeo.com',
 ])
 
-// Matches `https://<host>[/...]` where <host> is any valid hostname.
-// Deliberately avoids `new URL()` so the schema package can stay on the
-// ES2017 lib without pulling in the DOM types.
-const HTTPS_URL_RE = /^https:\/\/([^/?#]+)(?:[/?#]|$)/i
-
 const isAllowedEmbedUrl = (raw: string): boolean => {
-  const match = HTTPS_URL_RE.exec(raw)
-  if (!match) return false
-  return ALLOWED_EMBED_HOSTS.has(match[1].toLowerCase())
-}
-
-const extractHost = (raw: string): string | null => {
-  const match = HTTPS_URL_RE.exec(raw)
-  return match ? match[1].toLowerCase() : null
+  const host = extractHost(raw)
+  return host !== null && ALLOWED_EMBED_HOSTS.has(host)
 }
 
 /**
@@ -150,26 +144,5 @@ export const videoBlock = defineType({
       }
       return true
     }),
-  preview: {
-    select: {
-      originalFilename: 'uploadedFile.asset.originalFilename',
-      size: 'uploadedFile.asset.size',
-      embedUrl: 'embedUrl',
-    },
-    prepare({originalFilename, size, embedUrl}) {
-      if (typeof embedUrl === 'string' && embedUrl.length > 0) {
-        const host = (extractHost(embedUrl) ?? 'embed').replace(/^www\./, '')
-        return {title: embedUrl, subtitle: `Video — embed (${host})`}
-      }
-      const title =
-        typeof originalFilename === 'string' && originalFilename.length > 0
-          ? originalFilename
-          : 'Video (geen bestand geüpload)'
-      const subtitle =
-        typeof size === 'number' && size > 0
-          ? `Video — upload · ${(size / 1024 / 1024).toFixed(1)} MB`
-          : 'Video — upload'
-      return {title, subtitle}
-    },
-  },
+  preview: {select: videoBlockPreviewSelect, prepare: prepareVideoBlockPreview},
 })

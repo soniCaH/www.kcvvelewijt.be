@@ -41,7 +41,7 @@ export const dartsSignup = defineType({
       group: 'ploeg',
       description: 'Alle mails van het EK gaan naar dit adres.',
       validation: (Rule) =>
-        Rule.required().email().error('Verplicht: een geldig e-mailadres. De mails van het EK gaan hierheen.'),
+        Rule.required().email().error('Verplicht. Een geldig e-mailadres: de mails van het EK gaan hierheen.'),
     }),
     defineField({
       name: 'captainPhone',
