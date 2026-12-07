@@ -245,6 +245,27 @@ const groqBreaks = (path, code) => {
 
 const SCHEMAS = "packages/sanity-schemas/src";
 
+// Every file under a folder of the repo, as paths from the repo root.
+const walk = (dir) =>
+  readdirSync(path.join(repoRoot, dir), { withFileTypes: true }).flatMap(
+    (entry) =>
+      entry.isDirectory()
+        ? walk(path.posix.join(dir, entry.name))
+        : [path.posix.join(dir, entry.name)],
+  );
+
+// The `.ts` files of the schema package, as paths from `src/`, tests out.
+const schemaSources = () =>
+  walk(SCHEMAS)
+    .map((file) => file.slice(SCHEMAS.length + 1))
+    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"));
+
+// The `.ts` files of the Studio package's migrations folder, tests included: `{ path, code }`.
+const migrationFiles = () =>
+  readdirSync(path.join(repoRoot, MIGRATIONS))
+    .filter((name) => name.endsWith(".ts"))
+    .map((name) => ({ path: name, code: read(`${MIGRATIONS}/${name}`) }));
+
 // `export {a, b} from './x'` and `export type {T} from './x'`: module path -> exported names.
 const barrelExports = (barrel) => {
   const byModule = new Map();
@@ -332,13 +353,24 @@ const migrationTestBreaks = (migrations, files) =>
 const STUDIO_APPS = ["apps/studio", "apps/studio-staging"];
 
 // `sanity.config.ts` may differ in what makes a studio itself: its dataset and the origin "Voorbeeld" opens.
-// Comments out, those two values blanked, and the rest of the text is the same line for line.
+// Comments out, those two values blanked, and the rest of the text is the same line for line. A config holds
+// exactly one literal of each: a second `dataset: '...'` (a client built beside the config) is a value that
+// differs in a place this check would not see, so it is a break of its own.
+const OWN_VALUE = /\b(dataset|webOrigin)\s*:\s*(['"`])[^'"`]*\2/gu;
+
+const ownValueBreaks = (side, code) =>
+  ["dataset", "webOrigin"].flatMap((key) => {
+    const count = Array.from(stripComments(code).matchAll(OWN_VALUE)).filter(
+      (m) => m[1] === key,
+    ).length;
+    return count === 1
+      ? []
+      : [`${side} sanity.config.ts holds ${count} ${key} literals, want 1`];
+  });
+
 const configLines = (code) =>
   stripComments(code)
-    .replace(
-      /\b(dataset|webOrigin)\s*:\s*(['"`])[^'"`]*\2/gu,
-      "$1: <studio's own>",
-    )
+    .replace(OWN_VALUE, "$1: <studio's own>")
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
@@ -361,6 +393,8 @@ const studioStepBreaks = (production, staging) => {
     configLines(staging.config),
   );
   return [
+    ...ownValueBreaks("production", production.config),
+    ...ownValueBreaks("staging", staging.config),
     ...(structure ? [`structure.ts is not identical: ${structure}`] : []),
     ...(config
       ? [`sanity.config.ts differs beyond dataset and webOrigin: ${config}`]
@@ -580,9 +614,7 @@ describe("R55 a migration has a facade in both studio folders, and a facade only
   });
 
   it("every migration has a facade in both studio folders and each facade only re-exports", () => {
-    const files = readdirSync(path.join(repoRoot, MIGRATIONS))
-      .filter((name) => name.endsWith(".ts"))
-      .map((name) => ({ path: name, code: read(`${MIGRATIONS}/${name}`) }));
+    const files = migrationFiles();
     const migrations = migrationNames(files);
     assert.ok(migrations.length > 10, `read ${migrations.length} migrations`);
     const barrel = barrelMigrations(read(`${MIGRATIONS}/index.ts`));
@@ -889,21 +921,8 @@ describe("R174 every schema, validator and preview file is exported by name from
 
   it("every schema, validator and preview file of the package is in the barrel", () => {
     // Every `.ts` under the package source, in any sub-folder, tests and the barrel left out.
-    const walk = (dir) =>
-      readdirSync(path.join(repoRoot, SCHEMAS, dir), {
-        withFileTypes: true,
-      }).flatMap((entry) =>
-        entry.isDirectory()
-          ? walk(path.posix.join(dir, entry.name))
-          : [path.posix.join(dir, entry.name)],
-      );
-    const files = walk("")
-      .filter(
-        (name) =>
-          name.endsWith(".ts") &&
-          !name.endsWith(".test.ts") &&
-          name !== "index.ts",
-      )
+    const files = schemaSources()
+      .filter((name) => name !== "index.ts")
       .map((name) => [name, read(`${SCHEMAS}/${name}`)]);
     const schemaFiles = Object.fromEntries(
       files.filter(([, code]) => /\bdefineType\(/u.test(code)),
@@ -977,9 +996,7 @@ describe("R56 every migration with logic has a test", () => {
   });
 
   it("every migration of the Studio package has a test that imports it", () => {
-    const files = readdirSync(path.join(repoRoot, MIGRATIONS))
-      .filter((name) => name.endsWith(".ts"))
-      .map((name) => ({ path: name, code: read(`${MIGRATIONS}/${name}`) }));
+    const files = migrationFiles();
     const migrations = migrationNames(files);
     assert.ok(migrations.length > 10, `read ${migrations.length} migrations`);
     assert.deepEqual(migrationTestBreaks(migrations, files), []);
@@ -1036,13 +1053,35 @@ describe("R57 both studios' structure.ts are identical and their sanity.config.t
       }).length,
       1,
     );
-    // Blanking the dataset must not blank a longer key.
-    assert.equal(
+    // Blanking the dataset must not blank a longer key: `datasetName` is no dataset, so each side holds none.
+    assert.deepEqual(
       studioStepBreaks(
         { ...production, config: "datasetName: 'a'\n" },
         { structure: production.structure, config: "datasetName: 'b'\n" },
-      ).length,
-      1,
+      ).filter((line) => line.includes("literals")),
+      [
+        "production sanity.config.ts holds 0 dataset literals, want 1",
+        "production sanity.config.ts holds 0 webOrigin literals, want 1",
+        "staging sanity.config.ts holds 0 dataset literals, want 1",
+        "staging sanity.config.ts holds 0 webOrigin literals, want 1",
+      ],
+    );
+    // A second dataset literal, in a client built beside the config, is no value this check may blank.
+    const second = (dataset) =>
+      config(
+        dataset,
+        "x",
+        "  client: client.withConfig({dataset: 'production'}),\n",
+      );
+    assert.deepEqual(
+      studioStepBreaks(
+        { ...production, config: second("production") },
+        { structure: production.structure, config: second("staging") },
+      ),
+      [
+        "production sanity.config.ts holds 2 dataset literals, want 1",
+        "staging sanity.config.ts holds 2 dataset literals, want 1",
+      ],
     );
   });
 
@@ -1104,17 +1143,8 @@ describe("R173 the schema package has one file per document or object type", () 
   });
 
   it("every schema file of the package holds one type, named like the file", () => {
-    const walk = (dir) =>
-      readdirSync(path.join(repoRoot, SCHEMAS, dir), {
-        withFileTypes: true,
-      }).flatMap((entry) =>
-        entry.isDirectory()
-          ? walk(path.posix.join(dir, entry.name))
-          : [path.posix.join(dir, entry.name)],
-      );
     const schemaFiles = Object.fromEntries(
-      walk("")
-        .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+      schemaSources()
         .map((name) => [name, read(`${SCHEMAS}/${name}`)])
         .filter(([, code]) => /\bdefineType\(/u.test(code)),
     );

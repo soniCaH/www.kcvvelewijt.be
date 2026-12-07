@@ -1,5 +1,8 @@
 import { builtinRules } from "eslint/use-at-your-own-risk";
-import { EMOJI_FREE, NO_EMOJI } from "../../scripts/no-emoji-rule.mjs";
+import {
+  NO_EMOJI_PLUGIN_RULES,
+  noEmojiConfig,
+} from "../../scripts/no-emoji-rule.mjs";
 import tseslint from "typescript-eslint";
 import {
   EFFECT_NOT_SOURCE,
@@ -18,8 +21,8 @@ import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
 const kcvvPlugin = {
   rules: {
     "no-let": builtinRules.get("no-restricted-syntax"),
-    // R73: no emoji as an icon (#4000); the selectors are in `scripts/no-emoji-rule.mjs`.
-    "no-emoji": builtinRules.get("no-restricted-syntax"),
+    // R73: no emoji as an icon (#4000); the rule is in `scripts/no-emoji-rule.mjs`.
+    ...NO_EMOJI_PLUGIN_RULES,
     "no-mock-own-module": noMockOwnModule,
     // `func-style` skips `export default function`, so that shape gets its own selector.
     "no-default-function": builtinRules.get("no-restricted-syntax"),
@@ -174,13 +177,8 @@ export default tseslint.config(
   // R01 (docs/agents/prose-rules-ledger.md): no `eslint-disable` or other inline directive; fix the
   // site. ESLint only warns on a leftover one, so `scripts/check-code-rules.test.mjs` holds it red.
   { linterOptions: { noInlineConfig: true } },
-  {
-    // R73: no emoji as an icon, in any string, template text or JSX text (#4000). Tests are free.
-    files: ["**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}"],
-    ignores: EMOJI_FREE,
-    plugins: { kcvv: kcvvPlugin },
-    rules: { "kcvv/no-emoji": ["error", ...NO_EMOJI] },
-  },
+  // R73: no emoji as an icon, in any string, template text or JSX text (#4000). Tests are free.
+  noEmojiConfig({ kcvv: kcvvPlugin }),
   {
     plugins: { kcvv: kcvvPlugin },
     rules: {

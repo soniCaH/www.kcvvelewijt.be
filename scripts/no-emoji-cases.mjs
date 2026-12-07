@@ -16,6 +16,10 @@ const VIOLATIONS = [
   // A joined sequence.
   'const a = "👨‍👩‍👧";',
   "const a = `📞 ${name}`;",
+  // An escape in a template makes the emoji too: its source text holds no picture, its value does.
+  "const a = `\\u{1F4C5} Agenda`;",
+  "const a = `\\u26A0\\uFE0F ${name}`;",
+  'const a = "\\u{1F4C5} Agenda";',
   "const a = `${name} 📞`;",
   "const a = { title: '📋 Alle leden' };",
   "const a = { '📋': 1 };",
@@ -37,6 +41,7 @@ const ALLOWED = [
   'const a = "Stap 1 # 2 * 3";',
   'const a = "Café, naïve, ü, €, —, …";',
   "const a = `${name} is klaar`;",
+  "const a = `regel een\\nregel twee \\u00E9`;",
   "const a = 'gewone tekst';",
   // A comment is not a string.
   "// 📅 een commentaar\nconst a = 1;",

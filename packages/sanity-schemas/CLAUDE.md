@@ -59,7 +59,7 @@ New schemas must adopt the closest semantic match from this list. Never invent a
 
 ## Preview Blocks
 
-- An inline `prepare` has at most 3 statements (ruled in #3959). A longer one moves, with its `select`, to `src/preview/<schema>-preview.ts` as `<schema>PreviewSelect` and `prepare<Schema>Preview`, exported by name from the barrel. Lint rule `kcvv/prepare-at-most-three-statements` (#4000) counts statements, not lines: an arrow that returns one tall object literal is one statement and stays inline (`jeugdLandingPage.ts`).
+- An inline `prepare` has at most 3 statements (ruled in #3959). A longer one moves, with its `select`, to `src/preview/<schema>-preview.ts` as `<schema>PreviewSelect` and `prepare<Schema>Preview`, exported by name from the barrel. Lint rule `kcvv/prepare-at-most-three-statements` (#4000) counts statements, not lines: a `prepare` that is one `return` of a tall object literal is one statement and stays inline (the card preview in `jeugdLandingPage.ts`).
 - Simple previews (select only, or a `prepare` of up to 3 statements) can be inlined directly in `defineType`
 - A preview icon is a component of `@sanity/icons` (`media: SparklesIcon`), never an emoji in the title: lint rule `kcvv/no-emoji` (#4000, R73) fails an emoji in any string of this package.
 

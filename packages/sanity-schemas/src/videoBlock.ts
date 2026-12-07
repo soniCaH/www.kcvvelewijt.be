@@ -1,9 +1,6 @@
 import {defineField, defineType} from 'sanity'
-import {
-  extractHost,
-  prepareVideoBlockPreview,
-  videoBlockPreviewSelect,
-} from './preview/videoBlock-preview'
+import {extractEmbedHost} from './validation/embed-host'
+import {prepareVideoBlockPreview, videoBlockPreviewSelect} from './preview/videoBlock-preview'
 
 /**
  * Allowed hosts for `embedUrl` — locked to YouTube + Vimeo per the
@@ -20,7 +17,7 @@ const ALLOWED_EMBED_HOSTS = new Set([
 ])
 
 const isAllowedEmbedUrl = (raw: string): boolean => {
-  const host = extractHost(raw)
+  const host = extractEmbedHost(raw)
   return host !== null && ALLOWED_EMBED_HOSTS.has(host)
 }
 

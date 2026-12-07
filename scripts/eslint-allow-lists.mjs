@@ -20,10 +20,10 @@ const repoRoot = path.resolve(
 export const PIN = "scripts/eslint-allow-lists.json";
 
 // Not an allow list: a rule for source code that does not apply to the code that tests it. Exactly:
-// `**/*.<test|spec|stories|mocks|fixtures>.<ext>` and `**/<__tests__|tests|fixtures|test-helpers|lint>/**`.
+// `**/*.<test|spec|stories|mocks|fixtures>.<ext>` and `**/<__tests__|test|tests|fixtures|test-helpers|lint>/**`.
 // A named file in a fixtures folder is held.
 export const SCOPE =
-  /^\*\*\/(?:\*\.(?:test|spec|stories|mocks|fixtures)\.|(?:__tests__|tests|fixtures|test-helpers|lint)\/\*\*$)/u;
+  /^\*\*\/(?:\*\.(?:test|spec|stories|mocks|fixtures)\.|(?:__tests__|test|tests|fixtures|test-helpers|lint)\/\*\*$)/u;
 
 // A rule turned off, as a bare setting or as the first element of an array.
 const isOff = (setting) => ["off", 0].includes([setting].flat()[0]);

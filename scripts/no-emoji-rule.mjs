@@ -10,12 +10,19 @@
 // The newline trap of `eslint.config.mjs` applies: esquery does not parse a selector holding a newline and fails
 // silently, so every selector below is a one-line string.
 
+import { builtinRules } from "eslint/use-at-your-own-risk";
+
 const EMOJI = "\\p{Emoji_Presentation}|\\p{Emoji}\\uFE0F";
 
-/** One `no-restricted-syntax` entry per place a piece of text lives in the syntax tree. */
+/**
+ * One `no-restricted-syntax` entry per place a piece of text lives in the syntax tree. A template is read
+ * twice: `raw` holds the source text and `cooked` the value, so an escape (`\u{1F4C5}`) is seen as the
+ * emoji it makes.
+ */
 export const NO_EMOJI = [
   `Literal[value=/${EMOJI}/u]`,
   `TemplateElement[value.raw=/${EMOJI}/u]`,
+  `TemplateElement[value.cooked=/${EMOJI}/u]`,
   `JSXText[value=/${EMOJI}/u]`,
 ].map((selector) => ({
   selector,
@@ -24,12 +31,26 @@ export const NO_EMOJI = [
 }));
 
 /**
- * The files the rule leaves alone: a test and the folders of tests. Only the scope globs of
+ * The files the rule does not read: a test and the folders of tests. Only the scope globs of
  * `scripts/eslint-allow-lists.mjs`, so the ratchet holds no list for this rule.
  */
-export const EMOJI_FREE = [
-  "**/*.test.{ts,tsx,mjs}",
-  "**/*.spec.{ts,tsx}",
+export const EMOJI_RULE_IGNORES = [
+  "**/*.test.*",
+  "**/*.spec.*",
   "**/__tests__/**",
   "**/tests/**",
+  "**/test/**",
 ];
+
+/** The rule, to spread into a workspace's `kcvv` plugin object: `rules: { ...NO_EMOJI_PLUGIN_RULES, … }`. */
+export const NO_EMOJI_PLUGIN_RULES = {
+  "no-emoji": builtinRules.get("no-restricted-syntax"),
+};
+
+/** The config block every workspace gets. `kcvv` is the workspace's plugin object. */
+export const noEmojiConfig = ({ kcvv }) => ({
+  files: ["**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}"],
+  ignores: EMOJI_RULE_IGNORES,
+  plugins: { kcvv },
+  rules: { "kcvv/no-emoji": ["error", ...NO_EMOJI] },
+});
