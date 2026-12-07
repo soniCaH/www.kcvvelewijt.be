@@ -13,11 +13,13 @@ export const shortLink = defineType({
   title: 'Korte link',
   type: 'document',
   icon: LinkIcon,
+  groups: [{name: 'link', title: 'Link', default: true}],
   fields: [
     defineField({
       name: 'name',
       title: 'Naam',
       type: 'string',
+      group: 'link',
       description:
         'Eén woord, het deel na de schuine streep: "stage" geeft kcvvelewijt.be/stage. Enkel kleine letters, cijfers en koppeltekens. Bestaat de naam al als pagina van de site, dan weigert de Studio hem, want een echte pagina wint altijd.',
       validation: (r) =>
@@ -30,6 +32,7 @@ export const shortLink = defineType({
       name: 'target',
       title: 'Bestemming',
       type: 'string',
+      group: 'link',
       description:
         'Waar bezoekers naartoe gestuurd worden: een volledige link (https://www.tournify.nl/live/kcvvelewijt2025) of een pad op deze site (/nieuws/herfststage-2026). Wijzig dit gerust per seizoen, de gedrukte link blijft dezelfde.',
       validation: (r) =>

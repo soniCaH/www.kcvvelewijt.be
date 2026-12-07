@@ -161,4 +161,33 @@ export const guideContent: Record<string, GuideEntry> = {
       'Een sponsor die op "Active" uit staat, toont niet op de wedstrijdpagina.',
     ],
   },
+  shortLink: {
+    intro:
+      'Een korte link is een eenvoudig adres op de site (bijv. kcvvelewijt.be/stage) dat bezoekers doorstuurt naar een andere pagina of website. Handig voor drukwerk, affiches en sociale media.',
+    placement:
+      'Wie het adres intypt of de QR-code scant, komt rechtstreeks op de bestemming terecht: er verschijnt geen eigen pagina. Een bestaande pagina van de site wint altijd van een korte link met dezelfde naam.',
+    tips: [
+      'Hou de naam kort en in kleine letters: hij staat ongewijzigd op gedrukt materiaal.',
+      'De bestemming mag per seizoen wijzigen, de gedrukte link blijft werken.',
+    ],
+  },
+  formRoutingConfig: {
+    intro:
+      'Hier stel je in naar welk e-mailadres de melding gaat wanneer iemand interesse toont om lid te worden, per rol (speler, trainer, vrijwilliger, ...). Er bestaat maar één van dit document.',
+    placement:
+      'Op `/club/word-lid`: wie het formulier invult, krijgt een bevestigingsmail, en de melding voor de club gaat naar het adres van de gekozen rol. De contactpersoon van de rol wordt in die bevestigingsmail genoemd.',
+    tips: [
+      'Een leeg of ongeldig adres stuurt de melding naar het algemene clubadres (info@kcvvelewijt.be), niet naar de persoon van die rol.',
+      'Kies bij de contactpersoon een organigram-positie, geen persoon: de naam in de mail volgt dan elke rolwissel.',
+    ],
+  },
+  dartsSignup: {
+    intro:
+      'Een inschrijving van één ploeg voor het EK Darts. Ploegen schrijven zich meestal zelf in via het formulier op `/darts`; maak er hier enkel zelf een aan voor een ploeg die via-via inschrijft.',
+    placement:
+      'Op `/darts` telt de site de gepubliceerde inschrijvingen zonder wachtlijst om het aantal vrije plaatsen te tonen. Zolang er een ploeg op de wachtlijst staat, zijn er geen vrije plaatsen. Een verwijderde inschrijving maakt dus enkel een plaats vrij als de wachtlijst leeg is; anders schuif je zelf een wachtlijstploeg op.',
+    tips: [
+      'Een ploeg op de wachtlijst schuift niet vanzelf op: vink "Wachtlijst" uit om ze toe te laten.',
+    ],
+  },
 }

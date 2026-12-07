@@ -40,7 +40,7 @@ export const membershipApplication = defineType({
         'De rol waarvoor deze persoon interesse toonde. Bepaalt naar welk e-mailadres de melding ging (zie Form routing config).',
       options: {list: ROLE_OPTIONS},
       validation: (Rule) =>
-        Rule.required().error('Verplicht — wordt automatisch ingevuld door het formulier.'),
+        Rule.required().error('Verplicht. Wordt automatisch ingevuld door het formulier.'),
     }),
     defineField({
       name: 'firstName',
@@ -175,7 +175,7 @@ export const membershipApplication = defineType({
       options: {list: STATUS_OPTIONS, layout: 'radio'},
       description:
         'Beheer de opvolging: Nieuw → Gecontacteerd → Goedgekeurd/Afgewezen. Bepaalt onder welke filter deze interesse in de lijst verschijnt.',
-      validation: (Rule) => Rule.required().error('Verplicht — kies een status zodat de interesse correct gefilterd wordt.'),
+      validation: (Rule) => Rule.required().error('Verplicht. Kies een status zodat de interesse correct gefilterd wordt.'),
     }),
     defineField({
       name: 'notes',

@@ -1,10 +1,15 @@
+import {AddCircleIcon} from '@sanity/icons/AddCircle'
+import {CheckmarkCircleIcon} from '@sanity/icons/CheckmarkCircle'
+import {CloseCircleIcon} from '@sanity/icons/CloseCircle'
+import {CommentIcon} from '@sanity/icons/Comment'
+import {EnvelopeIcon} from '@sanity/icons/Envelope'
 import type {StructureBuilder} from 'sanity/structure'
 
 const STATUSES = [
-  {title: '🆕 Nieuw', value: 'new'},
-  {title: '📞 Gecontacteerd', value: 'contacted'},
-  {title: '✅ Goedgekeurd', value: 'approved'},
-  {title: '❌ Afgewezen', value: 'rejected'},
+  {title: 'Nieuw', value: 'new', icon: AddCircleIcon},
+  {title: 'Gecontacteerd', value: 'contacted', icon: CommentIcon},
+  {title: 'Goedgekeurd', value: 'approved', icon: CheckmarkCircleIcon},
+  {title: 'Afgewezen', value: 'rejected', icon: CloseCircleIcon},
 ] as const
 
 const NEWEST_FIRST = [{field: 'submittedAt', direction: 'desc'}] as const
@@ -15,7 +20,8 @@ const NEWEST_FIRST = [{field: 'submittedAt', direction: 'desc'}] as const
  */
 export const membershipApplicationStructure = (S: StructureBuilder) => {
   return S.listItem()
-    .title('📨 Interesse')
+    .title('Interesse')
+    .icon(EnvelopeIcon)
     .child(
       S.list()
         .title('Interesse')
@@ -29,9 +35,10 @@ export const membershipApplicationStructure = (S: StructureBuilder) => {
                 .defaultOrdering([...NEWEST_FIRST]),
             ),
           S.divider(),
-          ...STATUSES.map(({title, value}) =>
+          ...STATUSES.map(({title, value, icon}) =>
             S.listItem()
               .title(title)
+              .icon(icon)
               .child(
                 S.documentList()
                   .title(title)

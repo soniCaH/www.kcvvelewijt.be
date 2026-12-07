@@ -56,13 +56,15 @@ export const transferFact = defineType({
         ],
         layout: 'radio',
       },
-      validation: (r) => r.required(),
+      validation: (r) =>
+        r.required().error('Verplicht. Zonder richting weet het transfernieuws niet of de speler komt, gaat of blijft.'),
     }),
     defineField({
       name: 'playerName',
       title: 'Player name',
       type: 'string',
-      validation: (r) => r.required(),
+      validation: (r) =>
+        r.required().error('Verplicht. Zonder spelersnaam toont het transfernieuws geen speler.'),
     }),
     defineField({
       name: 'position',

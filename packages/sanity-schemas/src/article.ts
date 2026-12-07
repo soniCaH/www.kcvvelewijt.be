@@ -312,14 +312,18 @@ export const article = defineType({
                     name: "href",
                     title: "URL",
                     type: "url",
-                    validation: (r) =>
+                    validation: (r) => [
                       r
                         .required()
-                        .uri({
-                          allowRelative: true,
-                          scheme: ["http", "https", "mailto", "tel"],
-                        })
-                        .custom(validateLink),
+                        .error(
+                          "Verplicht. Zonder adres verwijst de gelinkte tekst nergens naartoe.",
+                        ),
+                      r.uri({
+                        allowRelative: true,
+                        scheme: ["http", "https", "mailto", "tel"],
+                      }),
+                      r.custom(validateLink),
+                    ],
                   },
                 ],
               },
@@ -344,7 +348,12 @@ export const article = defineType({
                       { type: "article" },
                       { type: "page" },
                     ],
-                    validation: (r) => r.required(),
+                    validation: (r) =>
+                      r
+                        .required()
+                        .error(
+                          "Verplicht. Zonder doel is de naam in de tekst geen link, en verschijnt dit artikel niet op hun pagina.",
+                        ),
                   },
                 ],
               },

@@ -10,7 +10,8 @@ export const articleImage = defineType({
       title: 'Image',
       type: 'image',
       options: {hotspot: true},
-      validation: (r) => r.required(),
+      validation: (r) =>
+        r.required().error('Verplicht. Zonder afbeelding is er niets om in het artikel te tonen.'),
     }),
     defineField({
       name: 'alt',

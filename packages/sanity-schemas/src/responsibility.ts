@@ -161,7 +161,7 @@ export const responsibility = defineType({
         Rule.required()
           .min(1)
           .error(
-            'Verplicht — kies minstens één doelgroep. Zonder doelgroep blijft dit info-pad voor alle bezoekers verborgen.',
+            'Verplicht. Kies minstens één doelgroep. Zonder doelgroep blijft dit info-pad voor alle bezoekers verborgen.',
           ),
     }),
     defineField({
@@ -181,7 +181,7 @@ export const responsibility = defineType({
           {title: 'Commercieel', value: 'commercieel'},
         ],
       },
-      validation: (Rule) => Rule.required().error('Verplicht — kies een categorie zodat dit info-pad correct gegroepeerd wordt op de site.'),
+      validation: (Rule) => Rule.required().error('Verplicht. Kies een categorie zodat dit info-pad correct gegroepeerd wordt op de site.'),
     }),
     defineField({
       name: 'keywords',
@@ -195,7 +195,7 @@ export const responsibility = defineType({
         Rule.required()
           .min(1)
           .error(
-            'Verplicht — voeg minstens één keyword toe. Zonder keywords mist de zoekfunctie synoniemen waardoor gebruikers dit info-pad alleen vinden met de exacte woorden uit de vraag.',
+            'Verplicht. Voeg minstens één keyword toe. Zonder keywords mist de zoekfunctie synoniemen waardoor gebruikers dit info-pad alleen vinden met de exacte woorden uit de vraag.',
           ),
     }),
     defineField({
@@ -266,7 +266,7 @@ export const responsibility = defineType({
         Rule.required()
           .min(1)
           .error(
-            'Verplicht — voeg minstens één stap toe. Een stap is een concrete actie die de gebruiker kan uitvoeren (bijv. "Verwittig de afgevaardigde via WhatsApp"); zonder stappen lijkt het antwoord op de site onvolledig.',
+            'Verplicht. Voeg minstens één stap toe. Een stap is een concrete actie die de gebruiker kan uitvoeren (bijv. "Verwittig de afgevaardigde via WhatsApp"); zonder stappen lijkt het antwoord op de site onvolledig.',
           ),
     }),
     defineField({

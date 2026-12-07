@@ -11,14 +11,16 @@ export const fileAttachment = defineType({
       name: 'file',
       title: 'File',
       type: 'file',
-      validation: (r) => r.required(),
+      validation: (r) =>
+        r.required().error('Verplicht. Zonder bestand heeft de downloadknop niets om aan te bieden.'),
     }),
     defineField({
       name: 'label',
       title: 'Button label',
       type: 'string',
       description: 'Text shown on the download button, e.g. "Download trainingsschema (PPT)"',
-      validation: (r) => r.required(),
+      validation: (r) =>
+        r.required().error('Verplicht. Zonder tekst is de downloadknop een lege knop.'),
     }),
   ],
   preview: {

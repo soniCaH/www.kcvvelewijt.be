@@ -122,7 +122,7 @@ export const photoGallery = defineType({
         }),
       ],
       validation: (r) => [
-        r.required().min(1).error('Voeg minstens één foto toe — de eerste foto is de cover van de galerij.'),
+        r.required().min(1).error('Verplicht. Voeg minstens één foto toe: de eerste foto is de cover van de galerij.'),
         r.max(80).error("Maximaal 80 foto's per galerij. Verwijder foto's of splits de reeks op in meerdere galerijen."),
       ],
     }),

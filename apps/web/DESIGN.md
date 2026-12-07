@@ -626,7 +626,7 @@ Where a notice is warranted, two more splits apply. **The tier follows the scope
 - **Don't** build a 16px semibold sans "section label" register between display serif and 11px mono.
 - **Don't** reintroduce a neutral grey. `gray-100`, `foundation-gray-light` and the four `table-*` tokens have all been deleted; a section that needs to step down from the page gets `cream-soft`, not a grey.
 - **Don't** rely on hover to reveal anything necessary — the primary usage scene is a phone, outdoors. Sponsor logos are the one exception: a logo is fully legible in greyscale, so the colour reveal is brand flavour rather than information. On `/sponsors`, where the logos are the content, they render in colour at rest.
-- **Don't** use emoji as icons.
+- **Don't** use emoji as icons. Lint rule `kcvv/no-emoji` (`scripts/no-emoji-rule.mjs`, #4000, R73) fails an emoji in a string, template text or JSX text in every workspace, tests aside: the icon comes from the repo's icon set.
 - **Don't** feed a heading, a card title or a caption back into the image beside it — a duplicated sentence spends the reader's attention twice for nothing.
 - **Don't** give an artefact an accessible name. The jersey illustration and the monogram disc identify nobody, so they take `aria-hidden`, not a label.
 - **Don't** add an alt field to a cover image. A cover is never alone, and an optional field that is correct when empty only invites a half-filled one.

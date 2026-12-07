@@ -5,7 +5,10 @@
 // writer), R164 (a GROQ query never filters straight after a dereference), R174 (every schema,
 // validator and preview file is exported by name from the schema barrel, and every schema is in
 // `schemaTypes`), R225 (no `three`, no `@react-three`, `d3-org-chart` stays retired) and R01 (no inline lint
-// directive, and every ESLint config refuses one with `noInlineConfig`). Each rule is
+// directive, and every ESLint config refuses one with `noInlineConfig`), and the Studio rows of #4000:
+// R56 (a migration with logic has a test), R57 (both studios' `structure.ts` are identical and their
+// `sanity.config.ts` differ only in the dataset and the "Voorbeeld" origin) and R173 (one schema file per
+// type). Each rule is
 // a pure check over file text, proven on a bad and a good sample, then run over the repo (and the
 // scan has to read files, or it proves nothing).
 //
@@ -242,6 +245,27 @@ const groqBreaks = (path, code) => {
 
 const SCHEMAS = "packages/sanity-schemas/src";
 
+// Every file under a folder of the repo, as paths from the repo root.
+const walk = (dir) =>
+  readdirSync(path.join(repoRoot, dir), { withFileTypes: true }).flatMap(
+    (entry) =>
+      entry.isDirectory()
+        ? walk(path.posix.join(dir, entry.name))
+        : [path.posix.join(dir, entry.name)],
+  );
+
+// The `.ts` files of the schema package, as paths from `src/`, tests out.
+const schemaSources = () =>
+  walk(SCHEMAS)
+    .map((file) => file.slice(SCHEMAS.length + 1))
+    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"));
+
+// The `.ts` files of the Studio package's migrations folder, tests included: `{ path, code }`.
+const migrationFiles = () =>
+  readdirSync(path.join(repoRoot, MIGRATIONS))
+    .filter((name) => name.endsWith(".ts"))
+    .map((name) => ({ path: name, code: read(`${MIGRATIONS}/${name}`) }));
+
 // `export {a, b} from './x'` and `export type {T} from './x'`: module path -> exported names.
 const barrelExports = (barrel) => {
   const byModule = new Map();
@@ -308,6 +332,106 @@ const barrelBreaks = ({ barrel, schemaFiles, helperFiles }) => {
   }
   return breaks;
 };
+
+// --- R56: a migration with logic has a test -------------------------------------------------------
+
+// The logic of a migration is a module of the migrations folder (`migrationNames`); its test sits beside it as
+// `<name>.test.ts` and imports it, so a test of another module under that name does not count.
+const migrationTestBreaks = (migrations, files) =>
+  migrations.flatMap((name) => {
+    const test = files.find((file) => file.path === `${name}.test.ts`);
+    if (!test) return [`${name}: no ${name}.test.ts`];
+    // An import statement, not any text: the string `"from './a'"` in an assertion is no import. Nothing
+    // between `import` and `from` holds a quote, so the match cannot run on into a later string.
+    return new RegExp(
+      `^\\s*import\\b[^'";]*?\\bfrom\\s*['"]\\./${name}['"]`,
+      "mu",
+    ).test(stripComments(test.code))
+      ? []
+      : [`${name}: ${name}.test.ts does not import ./${name}`];
+  });
+
+// --- R57: both studios in step ---------------------------------------------------------------------
+
+const STUDIO_APPS = ["apps/studio", "apps/studio-staging"];
+
+// `sanity.config.ts` may differ in what makes a studio itself: its dataset and the origin "Voorbeeld" opens.
+// Comments out, those two values blanked, and the rest of the text is the same line for line. A config holds
+// exactly one literal of each: a second `dataset: '...'` (a client built beside the config) is a value that
+// differs in a place this check would not see, so it is a break of its own.
+const OWN_VALUE = /\b(dataset|webOrigin)\s*:\s*(['"`])[^'"`]*\2/gu;
+
+const ownValueBreaks = (side, code) =>
+  ["dataset", "webOrigin"].flatMap((key) => {
+    const count = Array.from(stripComments(code).matchAll(OWN_VALUE)).filter(
+      (m) => m[1] === key,
+    ).length;
+    return count === 1
+      ? []
+      : [`${side} sanity.config.ts holds ${count} ${key} literals, want 1`];
+  });
+
+const configLines = (code) =>
+  stripComments(code)
+    .replace(OWN_VALUE, "$1: <studio's own>")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+const firstDifference = (left, right) => {
+  const at = left.findIndex((line, i) => line !== right[i]);
+  const index = at === -1 ? Math.min(left.length, right.length) : at;
+  return left.length === right.length && at === -1
+    ? null
+    : `line ${index + 1}: \`${left[index] ?? "(end)"}\` against \`${right[index] ?? "(end)"}\``;
+};
+
+const studioStepBreaks = (production, staging) => {
+  const structure = firstDifference(
+    production.structure.split("\n"),
+    staging.structure.split("\n"),
+  );
+  const config = firstDifference(
+    configLines(production.config),
+    configLines(staging.config),
+  );
+  return [
+    ...ownValueBreaks("production", production.config),
+    ...ownValueBreaks("staging", staging.config),
+    ...(structure ? [`structure.ts is not identical: ${structure}`] : []),
+    ...(config
+      ? [`sanity.config.ts differs beyond dataset and webOrigin: ${config}`]
+      : []),
+  ];
+};
+
+// --- R173: one schema file per type -----------------------------------------------------------------
+
+// A schema file is a file with a `defineType(` in its code; a comment that names one does not make it a schema.
+const definesType = (code) => /\bdefineType\(/u.test(stripComments(code));
+
+// A schema file holds one `defineType` and its exported name is the file's name (`qaPair.ts` exports `qaPair`):
+// a second type in a file is found by nobody who looks for it by name.
+const oneTypePerFileBreaks = (schemaFiles) =>
+  Object.entries(schemaFiles).flatMap(([file, code]) => {
+    const clean = stripComments(code);
+    const calls = Array.from(clean.matchAll(/\bdefineType\(/gu)).length;
+    const stem = path.posix.basename(file, ".ts");
+    const exported = Array.from(
+      clean.matchAll(
+        /^export const ([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*defineType\(/gmu,
+      ),
+      (m) => m[1],
+    );
+    return [
+      ...(calls === 1 ? [] : [`${file}: ${calls} types in one file, want one`]),
+      ...(calls === 1 && exported[0] !== stem
+        ? [
+            `${file}: its type is exported as ${exported[0] ?? "(nothing)"}, want ${stem}`,
+          ]
+        : []),
+    ];
+  });
 
 // --- R01: no inline lint directive, and the config that refuses one -----------------------------------
 // ESLint with `noInlineConfig` only warns on a leftover directive and `eslint .` exits 0 on a warning,
@@ -496,9 +620,7 @@ describe("R55 a migration has a facade in both studio folders, and a facade only
   });
 
   it("every migration has a facade in both studio folders and each facade only re-exports", () => {
-    const files = readdirSync(path.join(repoRoot, MIGRATIONS))
-      .filter((name) => name.endsWith(".ts"))
-      .map((name) => ({ path: name, code: read(`${MIGRATIONS}/${name}`) }));
+    const files = migrationFiles();
     const migrations = migrationNames(files);
     assert.ok(migrations.length > 10, `read ${migrations.length} migrations`);
     const barrel = barrelMigrations(read(`${MIGRATIONS}/index.ts`));
@@ -805,21 +927,8 @@ describe("R174 every schema, validator and preview file is exported by name from
 
   it("every schema, validator and preview file of the package is in the barrel", () => {
     // Every `.ts` under the package source, in any sub-folder, tests and the barrel left out.
-    const walk = (dir) =>
-      readdirSync(path.join(repoRoot, SCHEMAS, dir), {
-        withFileTypes: true,
-      }).flatMap((entry) =>
-        entry.isDirectory()
-          ? walk(path.posix.join(dir, entry.name))
-          : [path.posix.join(dir, entry.name)],
-      );
-    const files = walk("")
-      .filter(
-        (name) =>
-          name.endsWith(".ts") &&
-          !name.endsWith(".test.ts") &&
-          name !== "index.ts",
-      )
+    const files = schemaSources()
+      .filter((name) => name !== "index.ts")
       .map((name) => [name, read(`${SCHEMAS}/${name}`)]);
     const schemaFiles = Object.fromEntries(
       files.filter(([, code]) => /\bdefineType\(/u.test(code)),
@@ -843,6 +952,270 @@ describe("R174 every schema, validator and preview file is exported by name from
       }),
       [],
     );
+  });
+});
+
+describe("R56 every migration with logic has a test", () => {
+  const files = [
+    { path: "a.ts", code: "export default 1" },
+    {
+      path: "a.test.ts",
+      code: "import migration from './a'\nit('x', () => {})",
+    },
+  ];
+
+  it("reports a migration with no test beside it and a test that does not import it", () => {
+    assert.deepEqual(migrationTestBreaks(["a"], files), []);
+    assert.deepEqual(migrationTestBreaks(["a", "b"], files), [
+      "b: no b.test.ts",
+    ]);
+    assert.deepEqual(
+      migrationTestBreaks(
+        ["a"],
+        [files[0], { path: "a.test.ts", code: "import other from './other'" }],
+      ),
+      ["a: a.test.ts does not import ./a"],
+    );
+    // An import named in a comment is no import.
+    assert.deepEqual(
+      migrationTestBreaks(
+        ["a"],
+        [files[0], { path: "a.test.ts", code: "// import m from './a'" }],
+      ),
+      ["a: a.test.ts does not import ./a"],
+    );
+    // A longer name is another module.
+    assert.deepEqual(
+      migrationTestBreaks(
+        ["a"],
+        [files[0], { path: "a.test.ts", code: "import m from './a-b'" }],
+      ),
+      ["a: a.test.ts does not import ./a"],
+    );
+    assert.deepEqual(
+      migrationTestBreaks(
+        ["a"],
+        [files[0], { path: "a.test.ts", code: 'import {x} from "./a"' }],
+      ),
+      [],
+    );
+
+    // The text of an import in a string or an assertion is no import, and neither is a later string after an
+    // import of another module.
+    assert.deepEqual(
+      migrationTestBreaks(
+        ["a"],
+        [
+          files[0],
+          { path: "a.test.ts", code: "expect(src).toContain(\"from './a'\")" },
+        ],
+      ),
+      ["a: a.test.ts does not import ./a"],
+    );
+    assert.deepEqual(
+      migrationTestBreaks(
+        ["a"],
+        [
+          files[0],
+          {
+            path: "a.test.ts",
+            code: "import {y} from './b'\nconst s = \"from './a'\"",
+          },
+        ],
+      ),
+      ["a: a.test.ts does not import ./a"],
+    );
+    // A wrapped import and the type-only form are still imports, in either quote style.
+    assert.deepEqual(
+      migrationTestBreaks(
+        ["a"],
+        [
+          files[0],
+          { path: "a.test.ts", code: "import type {\n  X,\n} from './a'" },
+        ],
+      ),
+      [],
+    );
+    assert.deepEqual(
+      migrationTestBreaks(
+        ["a"],
+        [
+          files[0],
+          { path: "a.test.ts", code: 'const x = 1\nimport m from "./a";' },
+        ],
+      ),
+      [],
+    );
+  });
+
+  it("every migration of the Studio package has a test that imports it", () => {
+    const files = migrationFiles();
+    const migrations = migrationNames(files);
+    assert.ok(migrations.length > 10, `read ${migrations.length} migrations`);
+    assert.deepEqual(migrationTestBreaks(migrations, files), []);
+  });
+});
+
+describe("R57 both studios' structure.ts are identical and their sanity.config.ts stay in step", () => {
+  const config = (dataset, origin, extra = "") =>
+    `// "Voorbeeld" opens ${origin}\nconst Preview = createPreviewAction({webOrigin: '${origin}'})\nexport default defineConfig({\n  dataset: '${dataset}',\n${extra}})\n`;
+  const production = {
+    structure: "export const s = 1\n",
+    config: config("production", "https://www.kcvvelewijt.be"),
+  };
+
+  it("reports a structure that differs and a config that differs beyond its dataset and origin", () => {
+    // The dataset, the origin and the comments are the studio's own.
+    assert.deepEqual(
+      studioStepBreaks(production, {
+        structure: production.structure,
+        config: config("staging", "http://localhost:3000"),
+      }),
+      [],
+    );
+    assert.equal(
+      studioStepBreaks(production, {
+        structure: "export const s = 2\n",
+        config: production.config,
+      })[0],
+      "structure.ts is not identical: line 1: `export const s = 1` against `export const s = 2`",
+    );
+    // An extra line in one config, a changed value other than the two, a changed key.
+    assert.equal(
+      studioStepBreaks(production, {
+        structure: production.structure,
+        config: config("staging", "x", "  title: 'Staging',\n"),
+      }).length,
+      1,
+    );
+    assert.equal(
+      studioStepBreaks(
+        { ...production, config: config("production", "x", "  title: 'A',\n") },
+        {
+          structure: production.structure,
+          config: config("staging", "x", "  title: 'B',\n"),
+        },
+      ).length,
+      1,
+    );
+    // A trailing line only one side has.
+    assert.equal(
+      studioStepBreaks(production, {
+        structure: `${production.structure}export const t = 1\n`,
+        config: production.config,
+      }).length,
+      1,
+    );
+    // Blanking the dataset must not blank a longer key: `datasetName` is no dataset, so each side holds none.
+    assert.deepEqual(
+      studioStepBreaks(
+        { ...production, config: "datasetName: 'a'\n" },
+        { structure: production.structure, config: "datasetName: 'b'\n" },
+      ).filter((line) => line.includes("literals")),
+      [
+        "production sanity.config.ts holds 0 dataset literals, want 1",
+        "production sanity.config.ts holds 0 webOrigin literals, want 1",
+        "staging sanity.config.ts holds 0 dataset literals, want 1",
+        "staging sanity.config.ts holds 0 webOrigin literals, want 1",
+      ],
+    );
+    // A second dataset literal, in a client built beside the config, is no value this check may blank.
+    const second = (dataset) =>
+      config(
+        dataset,
+        "x",
+        "  client: client.withConfig({dataset: 'production'}),\n",
+      );
+    assert.deepEqual(
+      studioStepBreaks(
+        { ...production, config: second("production") },
+        { structure: production.structure, config: second("staging") },
+      ),
+      [
+        "production sanity.config.ts holds 2 dataset literals, want 1",
+        "staging sanity.config.ts holds 2 dataset literals, want 1",
+      ],
+    );
+  });
+
+  it("the two studio apps hold the same structure.ts and a sanity.config.ts that differs only in dataset and origin", () => {
+    const [prod, stag] = STUDIO_APPS.map((dir) => ({
+      structure: read(`${dir}/structure.ts`),
+      config: read(`${dir}/sanity.config.ts`),
+    }));
+    assert.ok(prod.structure.length > 100, "read structure.ts");
+    assert.ok(configLines(prod.config).length > 10, "read sanity.config.ts");
+    assert.deepEqual(studioStepBreaks(prod, stag), []);
+  });
+});
+
+describe("R173 the schema package has one file per document or object type", () => {
+  const one = "export const thing = defineType({name: 'thing'})";
+
+  it("reports a file with two types and a type exported under another name than its file", () => {
+    assert.deepEqual(oneTypePerFileBreaks({ "thing.ts": one }), []);
+    assert.deepEqual(
+      oneTypePerFileBreaks({
+        "blocks/thing.ts": one,
+      }),
+      [],
+    );
+    assert.deepEqual(
+      oneTypePerFileBreaks({
+        "thing.ts": `${one}\nexport const other = defineType({name: 'other'})`,
+      }),
+      ["thing.ts: 2 types in one file, want one"],
+    );
+    assert.deepEqual(
+      oneTypePerFileBreaks({
+        "thing.ts": "export const other = defineType({name: 'thing'})",
+      }),
+      ["thing.ts: its type is exported as other, want thing"],
+    );
+    // A typed declaration is still the type of the file.
+    assert.deepEqual(
+      oneTypePerFileBreaks({
+        "thing.ts": "export const thing: Def = defineType({name: 'thing'})",
+      }),
+      [],
+    );
+    // A `defineType` in a comment is not a type.
+    assert.deepEqual(
+      oneTypePerFileBreaks({
+        "thing.ts": `// defineType(x)\n${one}`,
+      }),
+      [],
+    );
+    // A schema file is picked by a `defineType(` in its code: a helper that names one in a comment is no schema.
+    assert.equal(
+      definesType("// see defineType(x)\nexport const helper = 1"),
+      false,
+    );
+    assert.equal(
+      definesType("/* defineType(x) */\nexport const helper = 1"),
+      false,
+    );
+    assert.equal(definesType(one), true);
+    // A type kept in a variable is read too.
+    assert.deepEqual(
+      oneTypePerFileBreaks({
+        "thing.ts": `${one}\nconst hidden = defineType({name: 'hidden'})`,
+      }),
+      ["thing.ts: 2 types in one file, want one"],
+    );
+  });
+
+  it("every schema file of the package holds one type, named like the file", () => {
+    const schemaFiles = Object.fromEntries(
+      schemaSources()
+        .map((name) => [name, read(`${SCHEMAS}/${name}`)])
+        .filter(([, code]) => definesType(code)),
+    );
+    assert.ok(
+      Object.keys(schemaFiles).length > 25,
+      `read ${Object.keys(schemaFiles).length} schema files`,
+    );
+    assert.deepEqual(oneTypePerFileBreaks(schemaFiles), []);
   });
 });
 

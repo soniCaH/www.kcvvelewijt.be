@@ -26,7 +26,7 @@ The dataset is hardcoded to `'staging'`, so no env var or `.env` file can repoin
 
 ## structure.ts — Must Mirror Production
 
-`structure.ts` must stay identical to `apps/studio/structure.ts`. When editing either file, apply the equivalent change to the other in the same PR.
+`structure.ts` must stay identical to `apps/studio/structure.ts`, and `sanity.config.ts` may differ only in its comments, its `dataset` and the `webOrigin` of "Voorbeeld": `scripts/check-code-rules.test.mjs` fails any other difference (R57). When editing either file, apply the equivalent change to the other in the same PR.
 
 ## Deploy Workflow
 

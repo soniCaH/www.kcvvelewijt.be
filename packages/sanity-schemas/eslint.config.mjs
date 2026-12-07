@@ -1,11 +1,23 @@
 import studio from "@sanity/eslint-config-studio";
 import { builtinRules } from "eslint/use-at-your-own-risk";
+import {
+  NO_EMOJI_PLUGIN_RULES,
+  noEmojiConfig,
+} from "../../scripts/no-emoji-rule.mjs";
+import {
+  SANITY_SCHEMA_PLUGIN_RULES,
+  sanitySchemaRulesConfig,
+} from "../../scripts/sanity-schema-rules.mjs";
 
 // `no-restricted-syntax` registered under its own rule ID (as apps/web does),
 // so a later config block can never replace this rule's options (#3717).
 const kcvvPlugin = {
   rules: {
     "no-let": builtinRules.get("no-restricted-syntax"),
+    // R73: no emoji as an icon (#4000); the rule is in `scripts/no-emoji-rule.mjs`.
+    ...NO_EMOJI_PLUGIN_RULES,
+    // R32, R123 and R34 (#4000): the rules are in `scripts/sanity-schema-rules.mjs`.
+    ...SANITY_SCHEMA_PLUGIN_RULES,
     "no-default-function": builtinRules.get("no-restricted-syntax"),
     // A staff function is a "role", never a "position" (R112, #3970).
     "no-staff-position-field": builtinRules.get("no-restricted-syntax"),
@@ -118,6 +130,8 @@ export default [
   // R01 (docs/agents/prose-rules-ledger.md): no `eslint-disable` or other inline directive; fix the
   // site. ESLint only warns on a leftover one, so `scripts/check-code-rules.test.mjs` holds it red.
   { linterOptions: { noInlineConfig: true } },
+  // R73: no emoji as an icon, in any string, template text or JSX text (#4000). Tests are free.
+  noEmojiConfig({ kcvv: kcvvPlugin }),
   {
     // ponytail: pinned instead of "detect" — eslint-plugin-react's version
     // sniffer calls the `context.getFilename()` API that ESLint 10 removed.
@@ -235,6 +249,9 @@ export default [
       "kcvv/no-mutating-validator": ["error", ...VALIDATOR_FOLDER_SELECTORS],
     },
   },
+  // R32, R123 and R34: what a schema says about its validation and its preview (#4000). Source only:
+  // a test builds fixture schemas.
+  sanitySchemaRulesConfig({ kcvv: kcvvPlugin, ignores: NOT_SOURCE }),
   {
     // R35: a barrel is an `index.ts`.
     files: ["src/**/index.ts"],

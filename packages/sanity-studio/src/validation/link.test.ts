@@ -72,11 +72,14 @@ const resolve = (node: Node, path: string[]): Node => {
 
 const markersFor = async (root: unknown, path: string[], value: unknown) => {
   const field = resolve(root as Node, path)
-  const validation = field.validation as (rule: InstanceType<typeof ConcreteRuleClass>) => InstanceType<typeof ConcreteRuleClass>
+  type RuleInstance = InstanceType<typeof ConcreteRuleClass>
+  const validation = field.validation as (rule: RuleInstance) => RuleInstance | RuleInstance[]
   if (typeof validation !== 'function') throw new Error(`${path.join('.')} has no validation`)
   // Sanity declares the base type on the rule when it validates a real field
   // (`url` is a string); `.uri()` needs it, so mirror that here.
-  const rule = validation(new ConcreteRuleClass().type('String'))
+  const built = validation(new ConcreteRuleClass().type('String'))
+  // A field may hold one rule chain or an array of rules (a `required()` with its own message beside the others).
+  const rules = Array.isArray(built) ? built : [built]
   const context = {
     parent: {},
     document: {},
@@ -86,7 +89,7 @@ const markersFor = async (root: unknown, path: string[], value: unknown) => {
     environment: 'test',
     path,
   }
-  return rule.validate(value, context as never)
+  return (await Promise.all(rules.map((rule) => rule.validate(value, context as never)))).flat()
 }
 
 const LINK_FIELDS: Array<{label: string; root: unknown; path: string[]; type: string}> = [

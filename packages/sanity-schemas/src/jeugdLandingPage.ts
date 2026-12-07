@@ -1,3 +1,4 @@
+import {SparklesIcon} from '@sanity/icons/Sparkles'
 import {defineField, defineType} from 'sanity'
 import {validateLink} from './validation/link'
 
@@ -112,10 +113,9 @@ export const jeugdLandingPage = defineType({
             }) {
               return {
                 title:
-                  cardType === 'article'
-                    ? '📰 Article slot (auto-filled)'
-                    : (title ?? 'Untitled card'),
+                  cardType === 'article' ? 'Article slot (auto-filled)' : (title ?? 'Untitled card'),
                 subtitle: subtitle ?? cardType ?? '',
+                media: cardType === 'article' ? SparklesIcon : undefined,
               }
             },
           },

@@ -87,6 +87,8 @@ describe("an allow list in a config `ignores` is found", () => {
     );
     assert.equal(SCOPE.test("**/*.stories.{ts,tsx}"), true);
     assert.equal(SCOPE.test("src/tests/x.ts"), false);
+    assert.equal(SCOPE.test("**/test/**"), true);
+    assert.equal(SCOPE.test("**/test/e2e/**"), false);
   });
 
   it("gives an own rule a group with no path, and a rule of an ignores block, and no other rule", () => {

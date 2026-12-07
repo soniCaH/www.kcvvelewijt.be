@@ -1,14 +1,19 @@
 /**
  * Proves the zero-break prose rules of `eslint.config.mjs` (#3971, ledger rows R22, R25, R117 and
- * R139): the club-id literal, CORS, `normaliseClubName` and the manifest writer. A selector that
+ * R139): the club-id literal, CORS, `normaliseClubName` and the manifest writer, and R73 (#4000): no emoji as an icon. A selector that
  * fails to parse fails silently, so each bad sample must be reported, each good form must not be,
  * and each allow-list or out-of-scope file must pass the same bad sample.
  */
+import { noEmojiCases } from "../../../../../scripts/no-emoji-cases.mjs";
 import { proveRuleCases, type RuleCase } from "../eslint-rule-harness";
 
 const NOT_SOURCE = ["src/psd/transforms.test.ts", "src/index.test.ts"];
 
 const cases: RuleCase[] = [
+  ...noEmojiCases({
+    file: "src/fixture.ts",
+    outOfScope: ["src/fixture.test.ts", "src/__tests__/fixture.ts"],
+  }),
   {
     rule: "kcvv/no-club-id-literal",
     file: "src/psd/fixture.ts",

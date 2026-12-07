@@ -44,7 +44,7 @@ export const matchesSliderPlaceholder = defineType({
           title: 'Alt-tekst',
           type: 'string',
           validation: (rule) =>
-            rule.required().error('Alt-tekst is verplicht voor toegankelijkheid.'),
+            rule.required().error('Verplicht. Zonder alt-tekst is de foto onbruikbaar voor schermlezergebruikers.'),
         }),
       ],
     }),

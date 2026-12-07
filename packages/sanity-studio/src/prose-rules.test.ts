@@ -2,13 +2,18 @@
  * Prose rules of this package's CLAUDE.md that a script can hold (#3972): R175
  * (a launcher card's `ui.description` is at most 100 characters and its
  * `ui.icon` is a kebab-case name string) and R176 (a structure fragment file
- * exports a single named function). Each rule is a pure check proven on a bad
- * and a good sample, then run over the real manifests and files.
+ * exports a single named function); and, over the real schema types (#4000),
+ * R59 (every editor-authored document type has a guide entry) and R60 (a
+ * document type declares groups with exactly one `default: true`). Each rule is
+ * a pure check proven on a bad and a good sample, then run over the real
+ * manifests, files and types.
  */
 import {readdirSync, readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
+import {schemaTypes} from '@kcvv/sanity-schemas'
 import ts from 'typescript'
 import {describe, expect, it} from 'vitest'
+import {guideContent} from './inspectors/guide-content'
 import {launcherTemplates} from './templates'
 
 // ---------------------------------------------------------------------------
@@ -80,6 +85,59 @@ const structureFileBreaks = (path: string, code: string): string[] => {
   ]
 }
 
+// ---------------------------------------------------------------------------
+// R59 and R60
+// ---------------------------------------------------------------------------
+
+interface TypeLike {
+  name?: string
+  type?: string
+  groups?: Array<{name?: string; default?: boolean}>
+}
+
+/**
+ * The document types no editor authors: a site form or the sync creates them, so a guide panel at the top of
+ * the form would teach nobody. A new one is a deliberate edit, with its reason. Every other document type is
+ * editor-authored and needs a guide entry (`guideContent`).
+ */
+const NOT_EDITOR_AUTHORED: Record<string, string> = {
+  membershipApplication:
+    'created by the public `/club/word-lid` form through the BFF; editors only follow it up',
+}
+
+const documentNames = (types: readonly TypeLike[]): string[] =>
+  types.flatMap((t) => (t.type === 'document' && t.name ? [t.name] : []))
+
+const guideBreaks = (
+  types: readonly TypeLike[],
+  guide: Record<string, unknown>,
+  exempt: Record<string, string>,
+): string[] => {
+  const documents = documentNames(types)
+  return [
+    ...documents
+      .filter((name) => !(name in guide) && !(name in exempt))
+      .map((name) => `${name}: an editor-authored document type with no guide entry`),
+    ...Object.keys(exempt)
+      .filter((name) => !documents.includes(name))
+      .map((name) => `${name}: exempt, but no document type of that name exists`),
+    ...Object.keys(exempt)
+      .filter((name) => name in guide)
+      .map((name) => `${name}: exempt, but it has a guide entry: drop it from the exempt list`),
+  ]
+}
+
+/** A document type declares `groups`, and exactly one of them is `default: true`. */
+const groupBreaks = (types: readonly TypeLike[]): string[] =>
+  types
+    .filter((t) => t.type === 'document')
+    .flatMap((t) => {
+      const groups = t.groups ?? []
+      const defaults = groups.filter((g) => g.default === true).length
+      if (groups.length === 0) return [`${t.name}: declares no groups`]
+      return defaults === 1 ? [] : [`${t.name}: ${defaults} default groups, want exactly one`]
+    })
+
 // ===========================================================================
 
 describe('launcher cards, on known samples', () => {
@@ -142,6 +200,15 @@ describe('the real manifests and files', () => {
     expect(launcherCardBreaks(launcherTemplates)).toEqual([])
   })
 
+  it('every editor-authored document type has a guide entry (R59)', () => {
+    expect(documentNames(schemaTypes).length).toBeGreaterThan(10)
+    expect(guideBreaks(schemaTypes, guideContent, NOT_EDITOR_AUTHORED)).toEqual([])
+  })
+
+  it('every document type declares groups with exactly one default (R60)', () => {
+    expect(groupBreaks(schemaTypes)).toEqual([])
+  })
+
   it('every structure fragment file exports a single named function (R176)', () => {
     const dir = resolve(__dirname, 'structure')
     const files = readdirSync(dir).filter((f) => /\.ts$/u.test(f) && !/\.test\.ts$/u.test(f))
@@ -149,5 +216,39 @@ describe('the real manifests and files', () => {
     expect(
       files.flatMap((f) => structureFileBreaks(f, readFileSync(resolve(dir, f), 'utf8'))),
     ).toEqual([])
+  })
+})
+
+describe('guide entries and field groups, on known samples', () => {
+  const doc = (name: string, groups?: TypeLike['groups']): TypeLike => ({name, type: 'document', groups})
+
+  it('R59 reports a document type with no guide entry and a stale or needless exemption', () => {
+    expect(guideBreaks([doc('a')], {a: {}}, {})).toEqual([])
+    expect(guideBreaks([doc('a')], {}, {a: 'a form creates it'})).toEqual([])
+    expect(guideBreaks([doc('a')], {}, {})).toEqual([
+      'a: an editor-authored document type with no guide entry',
+    ])
+    // An object type is not a document: it never needs a guide.
+    expect(guideBreaks([{name: 'o', type: 'object'}], {}, {})).toEqual([])
+    expect(guideBreaks([doc('a')], {a: {}}, {gone: 'removed'})).toEqual([
+      'gone: exempt, but no document type of that name exists',
+    ])
+    expect(guideBreaks([doc('a')], {a: {}}, {a: 'a form creates it'})).toEqual([
+      'a: exempt, but it has a guide entry: drop it from the exempt list',
+    ])
+  })
+
+  it('R60 reports a document type with no groups, no default group or two', () => {
+    expect(groupBreaks([doc('a', [{name: 'x', default: true}, {name: 'y'}])])).toEqual([])
+    expect(groupBreaks([doc('a')])).toEqual(['a: declares no groups'])
+    expect(groupBreaks([doc('a', [])])).toEqual(['a: declares no groups'])
+    expect(groupBreaks([doc('a', [{name: 'x'}, {name: 'y'}])])).toEqual([
+      'a: 0 default groups, want exactly one',
+    ])
+    expect(
+      groupBreaks([doc('a', [{name: 'x', default: true}, {name: 'y', default: true}])]),
+    ).toEqual(['a: 2 default groups, want exactly one'])
+    // An object type has no tabs of its own: it is not read.
+    expect(groupBreaks([{name: 'o', type: 'object'}])).toEqual([])
   })
 })
