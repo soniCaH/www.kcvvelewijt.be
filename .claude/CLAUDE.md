@@ -64,7 +64,7 @@ Re-verify `apps/web/public/llms.txt` whenever routes are renamed/removed or club
 
 ### A Test May Not Use More Than Half Its Own Timeout
 
-In every Vitest workspace, a test body spends at most half its own timeout (2 500 ms under the default 5 000 ms). Fix an over-budget test at the cause — never raise the timeout. A breach opens an issue, never a red check. The fake-timer recipe and the on-demand census over CI logs live in `apps/web/CLAUDE.md` → "A test may not use more than half its own timeout" (#3143).
+In every Vitest workspace, a test body spends at most half its own timeout (2 500 ms under the default 5 000 ms). Fix an over-budget test at the cause — never raise the timeout (lint rule `kcvv/no-test-timeout`, `scripts/test-rules.mjs`, #4008: the files that spawn or load a real ESLint are on its allow list, one reason each). A breach opens an issue, never a red check. The fake-timer recipe and the on-demand census over CI logs live in `apps/web/CLAUDE.md` → "A test may not use more than half its own timeout" (#3143).
 
 ### Shell Scripts Are Linted
 
