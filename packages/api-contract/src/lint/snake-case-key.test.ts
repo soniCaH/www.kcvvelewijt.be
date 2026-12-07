@@ -23,7 +23,18 @@ const cases: RuleCase[] = [
       'export const A = S.Struct({ "home_team": S.String });',
       'export const A = S.TaggedStruct("A", { team_name: S.String });',
       "export const A = S.Struct({ nested: S.Struct({ club_id: S.Finite }) });",
-      // A field bag that is spread into a struct.
+      // The fields of a class-style schema: a call of a call.
+      'export class E extends S.TaggedError<E>()("E", { retry_after: S.Finite }) {}',
+      'export class E extends S.TaggedError<E>()("E", { retry_after: S.Finite }, { httpApiStatus: 429 }) {}',
+      'export class E extends S.TaggedClass<E>()("E", { retry_after: S.Finite }) {}',
+      // A field bag that is spread into a struct, also behind `as const` / `satisfies`.
+      "const BaseMatchFields = { id: S.Finite, home_team: S.String } as const;",
+      "const BaseMatchFields = { id: S.Finite, home_team: S.String } satisfies Fields;",
+      "const BaseMatchFields = { id: S.Finite, home_team: S.String } as const satisfies Fields;",
+      // A bag with another name is found by its schema values.
+      "const MatchBag = { id: S.Finite, home_team: S.String };",
+      "const MatchBag = { id: S.optional(S.Finite), home_team: Team } as const;",
+      "const MatchBag = { id: S.Array(S.String).pipe(S.minLength(1)), home_team: Team };",
       "const BaseMatchFields = { id: S.Finite, home_team: S.String };",
       "const BaseMatchFields = { id: S.Finite, goals1: S.Finite, kcvv_team_id: S.String };",
     ],
@@ -33,6 +44,9 @@ const cases: RuleCase[] = [
       'export const A = S.Struct({ "homeTeam": S.String });',
       'export const A = S.TaggedStruct("A", { teamName: S.String });',
       "const BaseMatchFields = { id: S.Finite, homeTeam: S.String };",
+      'export class E extends S.TaggedError<E>()("E", { retryAfter: S.Finite }) {}',
+      "const BaseMatchFields = { id: S.Finite, homeTeam: S.String } as const;",
+      "const MatchBag = { id: S.Finite, homeTeam: S.String };",
       // A leading underscore is not a snake_case word.
       'export const A = S.Struct({ _tag: S.Literal("A"), id: S.Finite });',
       // Not a schema struct: a plain object keeps its keys.

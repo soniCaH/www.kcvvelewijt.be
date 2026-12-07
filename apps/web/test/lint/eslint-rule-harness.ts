@@ -72,6 +72,8 @@ export type RuleCase = {
   allowed: string[];
   exempt?: string[];
   outOfScope?: string[];
+  /** A source and how many times the rule reports it: a rule that reports once per site counts sites. */
+  counts?: ReadonlyArray<readonly [source: string, reports: number]>;
   /** The workspace whose ESLint config holds the rule; `apps/web` by default. */
   cwd?: string;
 };
@@ -118,6 +120,7 @@ export const proveRuleCases = (cases: RuleCase[]) => {
           allowed,
           exempt = [],
           outOfScope = [],
+          counts = [],
           cwd = webDir,
         }) => {
           const engine = engineFor(cwd);
@@ -128,6 +131,7 @@ export const proveRuleCases = (cases: RuleCase[]) => {
           return [
             ...violations.map((source) => run(source, file)),
             ...allowed.map((source) => run(source, file)),
+            ...counts.map(([source]) => run(source, file)),
             ...[...exempt, ...outOfScope].flatMap((at) => [
               run(violations[0], at),
               engine
@@ -149,8 +153,12 @@ export const proveRuleCases = (cases: RuleCase[]) => {
       allowed,
       exempt = [],
       outOfScope = [],
+      counts = [],
       cwd = webDir,
     }) => {
+      it.each(counts)("reports %s %i times", (source, reports) => {
+        expect(reported.get(key(cwd, rule, file, source))).toBe(reports);
+      });
       it.each(violations)("forbids %s", (source) => {
         expect(reported.get(key(cwd, rule, file, source))).toBeGreaterThan(0);
       });

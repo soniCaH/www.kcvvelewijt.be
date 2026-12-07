@@ -1,8 +1,8 @@
 /**
- * Proves R89 (#4004), no stock text size, against `eslint.config.mjs`: the selector reports a known-bad
- * sample and leaves the good form alone, and the old sites are a guarded list in `eslint-suppressions.json`,
- * so a file on it stays green while a NEW break, in a file off the list or on top of the listed count, is red.
- * A selector that fails to parse fails silently, so the bad sample is the proof.
+ * Proves R89 (#4004), no stock text size, against `eslint.config.mjs`: the rule reports a known-bad sample once
+ * per stock token and leaves the good form alone, the two table-skin files are its allow list, and the old
+ * sites are a guarded list in `eslint-suppressions.json`, so a file on it stays green while a NEW break, in a
+ * file off the list or on top of the listed count, is red.
  */
 import {
   proveGuardedList,
@@ -13,40 +13,45 @@ import {
 const RULE = "kcvv/no-stock-text-size";
 const FILE = "src/components/fixture.tsx";
 
+// Every stock name: the ten `@theme` pins and the three larger names Tailwind ships.
+const STOCK_SIZES = [
+  "xs",
+  "sm",
+  "base",
+  "lg",
+  "xl",
+  "2xl",
+  "3xl",
+  "4xl",
+  "5xl",
+  "6xl",
+  "7xl",
+  "8xl",
+  "9xl",
+];
+
 const cases: RuleCase[] = [
   {
     rule: RULE,
     file: FILE,
     violations: [
-      'const a = "text-sm";',
-      'const a = "text-base text-ink";',
-      'const a = "text-lg";',
-      'const a = "text-xl";',
-      'const a = "text-2xl";',
-      'const a = "text-3xl";',
-      'const a = "text-4xl";',
-      'const a = "text-5xl";',
-      'const a = "text-6xl";',
-      'const a = "text-9xl";',
+      ...STOCK_SIZES.map((size) => `const a = "text-${size}";`),
       "const a = `text-sm`;",
+      'const a = "text-base text-ink";',
       'const a = "md:text-lg";',
       'const a = "!text-xl";',
       'const a = "text-sm/6";',
       'const a = "[&>p]:text-base";',
       'export const A = () => <p className="p-2 text-sm text-ink" />;',
-      // `text-xs` passes beside `font-mono` only: anywhere else it is a stock size.
-      'const a = "text-xs";',
-      'const a = "text-xs uppercase";',
-      'const a = "md:text-xs text-ink";',
-      // The table skin covers `text-xs` alone: another stock size beside `font-mono` is reported.
+      // The table skin is a file allow list, not a pattern: `font-mono text-xs` is a break anywhere else.
+      'const a = "font-mono text-xs";',
       'const a = "font-mono text-sm";',
       'const a = "font-mono text-xs md:text-lg";',
+      'const a = "[&_td]:font-mono text-xs";',
+      'const a = cn("font-mono", "text-xs");',
+      'const a = "text-xs uppercase";',
     ],
     allowed: [
-      // The table skin (DESIGN.md → The One Table Skin Rule): `font-mono text-xs`.
-      'const a = "font-mono text-xs";',
-      'const a = "text-xs font-mono uppercase";',
-      "const a = `font-mono text-xs`;",
       // The twelve role steps are the ramp.
       'const a = "text-display-2xl";',
       'const a = "text-display-sm";',
@@ -59,6 +64,20 @@ const cases: RuleCase[] = [
       'const a = "text-[11px]";',
       'const a = "text-base-ink";',
       'const a = "context-xs";',
+      'const a = "text-xsmall";',
+    ],
+    // One report per stock token, so a guarded list counts sites: three tokens in one string are three.
+    counts: [
+      ['const a = "text-sm";', 1],
+      ['const a = "text-sm md:text-lg text-2xl";', 3],
+      ['const a = "text-sm text-sm";', 2],
+      ["const a = `text-sm ${b} md:text-lg`;", 2],
+      ['const a = cn("font-mono", "text-xs");', 1],
+    ],
+    // The table skin: the two files with `font-mono text-xs` on purpose (DESIGN.md → The One Table Skin Rule).
+    exempt: [
+      "src/components/team/StandingsTable/StandingsTable.tsx",
+      "src/components/article/blocks/HtmlTableBlock/HtmlTableView.tsx",
     ],
     outOfScope: ["src/components/fixture.test.tsx"],
   },

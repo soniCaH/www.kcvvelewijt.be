@@ -11,7 +11,7 @@
   },
   "src/app/(landing)/(home)/page.tsx": {
     "kcvv/no-stock-text-size": {
-      "count": 2
+      "count": 3
     }
   },
   "src/app/(landing)/jeugd/(index)/page.test.tsx": {
@@ -425,6 +425,9 @@
   "src/components/article/EditorialHero/EditorialHero.tsx": {
     "kcvv/no-off-ramp-leading": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/article/EditorialHero/_variant-parts.tsx": {
@@ -528,7 +531,7 @@
       "count": 2
     },
     "kcvv/no-stock-text-size": {
-      "count": 2
+      "count": 4
     }
   },
   "src/components/calendar/CalendarSubscribePanel/CalendarSubscribePanel.tsx": {
@@ -706,7 +709,7 @@
       "count": 1
     },
     "kcvv/no-stock-text-size": {
-      "count": 2
+      "count": 3
     }
   },
   "src/components/design-system/EditorialKicker/EditorialKicker.tsx": {
@@ -744,6 +747,14 @@
   "src/components/design-system/FilterTabs/FilterTabs.stories.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
+  "src/components/design-system/HeightGrow/HeightGrow.stories.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 2
     }
   },
   "src/components/design-system/HorizontalSlider/HorizontalSlider.stories.tsx": {
@@ -767,6 +778,11 @@
     }
   },
   "src/components/design-system/Label/Label.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
+  "src/components/design-system/LinkPendingDots/LinkPendingDots.stories.tsx": {
     "kcvv/no-stock-text-size": {
       "count": 1
     }
@@ -851,6 +867,11 @@
       "count": 1
     }
   },
+  "src/components/design-system/ScrollHint/ScrollOverlay.stories.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
   "src/components/design-system/ScrollHint/ScrollRail.stories.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 1
@@ -885,6 +906,9 @@
   },
   "src/components/design-system/Spinner/Spinner.stories.tsx": {
     "kcvv/no-off-ramp-tracking": {
+      "count": 13
+    },
+    "kcvv/no-stock-text-size": {
       "count": 13
     }
   },
@@ -1023,7 +1047,7 @@
       "count": 2
     },
     "kcvv/no-stock-text-size": {
-      "count": 1
+      "count": 3
     }
   },
   "src/components/home/MatchbalBand/MatchbalBand.test.tsx": {
@@ -1049,7 +1073,7 @@
       "count": 4
     },
     "kcvv/no-stock-text-size": {
-      "count": 6
+      "count": 8
     }
   },
   "src/components/home/YouthSection/YouthSection.tsx": {
@@ -1144,6 +1168,11 @@
       "count": 1
     }
   },
+  "src/components/layout/PreviewBanner/PreviewBanner.tsx": {
+    "kcvv/no-stock-text-size": {
+      "count": 1
+    }
+  },
   "src/components/layout/SiteFooter/CookiePreferencesButton.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 1
@@ -1215,6 +1244,9 @@
   "src/components/match/MatchStatusBadge/MatchStatusBadge.stories.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/match/MatchStatusBadge/MatchStatusBadge.tsx": {
@@ -1274,6 +1306,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 2
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/organigram/OrganigramExplorer/SpotlightNodeCard.tsx": {
@@ -1301,7 +1336,7 @@
       "count": 2
     },
     "kcvv/no-stock-text-size": {
-      "count": 1
+      "count": 2
     }
   },
   "src/components/organigram/OrganigramHero/OrganigramHero.tsx": {
@@ -1323,10 +1358,16 @@
   "src/components/player/PlayerHero/PlayerHero.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/scheurkalender/PrintButton.tsx": {
     "kcvv/no-off-ramp-tracking": {
+      "count": 1
+    },
+    "kcvv/no-stock-text-size": {
       "count": 1
     }
   },
@@ -1393,6 +1434,9 @@
   "src/components/search/SearchResults.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/search/useSemanticAugment.test.ts": {
@@ -1408,7 +1452,7 @@
       "count": 1
     },
     "kcvv/no-stock-text-size": {
-      "count": 12
+      "count": 13
     }
   },
   "src/components/sponsors/FeaturedSponsorCard/FeaturedSponsorCard.tsx": {
@@ -1483,6 +1527,9 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 3
+    },
+    "kcvv/no-stock-text-size": {
+      "count": 1
     }
   },
   "src/components/team/TeamHero/TeamPhotoLightbox.chunk-failure.test.tsx": {

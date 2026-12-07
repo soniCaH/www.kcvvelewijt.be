@@ -137,7 +137,10 @@
   "apps/web: kcvv/no-scroll-margin-target": [],
   "apps/web: kcvv/no-soft-tint": ["**/src/components/design-system/Alert/**"],
   "apps/web: kcvv/no-static-search-decoders": [],
-  "apps/web: kcvv/no-stock-text-size": [],
+  "apps/web: kcvv/no-stock-text-size": [
+    "**/src/components/article/blocks/HtmlTableBlock/HtmlTableView.tsx",
+    "**/src/components/team/StandingsTable/StandingsTable.tsx"
+  ],
   "apps/web: kcvv/no-story-a11y-override": [],
   "apps/web: kcvv/no-story-argtypes-action": [],
   "apps/web: kcvv/no-story-vitest-browser": [],

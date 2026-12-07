@@ -1,4 +1,4 @@
-// The selectors and messages of the prose rules (#3970, #4004), one `kcvv/*` rule id each.
+// The selectors and messages of the zero-break prose rules (#3970), one `kcvv/*` rule id each.
 // `eslint.config.mjs` registers the ids and decides which files each one covers; this file holds
 // what each one looks for. Every selector is proven on a bad sample in `test/lint/`.
 //
@@ -81,23 +81,6 @@ export const NO_GRAYSCALE = [
   rule(
     classString("(?<!\\w)grayscale(?!\\w)"),
     "Greyscale belongs to sponsor logos alone (`components/sponsors/`) and the past event card (`EventDetailBlock`, locked in docs/design/mockups/go-live-art3-event-hero-strip/locked.md) — every other photo stays in colour (apps/web/DESIGN.md → Photographs). Rule: #3970.",
-  ),
-];
-
-// R89 (DESIGN.md → Typography, #3959): the twelve role steps are the whole ramp; `text-xs` to `text-6xl` (and
-// the larger stock names, which no @theme step pins) are legacy: no new use. The one named use is the table
-// skin, `font-mono text-xs`: `text-xs` passes in a class string that also holds `font-mono`. Any other stock
-// size, such as `text-sm` beside `font-mono`, is still reported. Old sites are a guarded list in
-// `eslint-suppressions.json`, so the rule has its own rule id (`kcvv/no-stock-text-size`).
-const STOCK_TEXT_SIZE_PATTERN = [
-  "(?<![\\w-])text-(?:sm|base|lg|xl|[2-9]xl)(?![\\w-])",
-  "^(?![\\s\\S]*(?<![\\w-])font-mono(?![\\w-]))[\\s\\S]*(?<![\\w-])text-xs(?![\\w-])",
-].join("|");
-
-export const NO_STOCK_TEXT_SIZE = [
-  rule(
-    classString(STOCK_TEXT_SIZE_PATTERN),
-    "A stock size utility (`text-xs` to `text-6xl`) is legacy: the twelve role steps (`text-display-*`, `text-body-*`, `text-mono-*`, `text-label*`) are the whole ramp. The one named use is the table skin, `font-mono text-xs` (apps/web/DESIGN.md → Typography). Old sites are a guarded list in eslint-suppressions.json; a file that still needs one changes it for another reason first. Rule: #4004.",
   ),
 ];
 

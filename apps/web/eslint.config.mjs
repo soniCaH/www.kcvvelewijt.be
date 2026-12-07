@@ -21,6 +21,7 @@ import {
   testRulesConfig,
 } from "../../scripts/test-rules.mjs";
 import * as effectSelectors from "./eslint-rules/effect-rule-selectors.mjs";
+import { noStockTextSize } from "./eslint-rules/no-stock-text-size.mjs";
 import { orDieNeedsReason } from "./eslint-rules/or-die-needs-reason.mjs";
 import * as prose from "./eslint-rules/prose-rule-selectors.mjs";
 
@@ -286,8 +287,8 @@ const kcvvPlugin = {
     "no-e2e-data-skip": builtinRules.get("no-restricted-syntax"),
     "no-e2e-geometry": builtinRules.get("no-restricted-syntax"),
     "no-rounded": builtinRules.get("no-restricted-syntax"),
-    // R89 (#4004): a guarded list, so a rule id of its own (the count per file is per rule id).
-    "no-stock-text-size": builtinRules.get("no-restricted-syntax"),
+    // R89 (#4004): a real rule that reports once per stock token, so the guarded list counts sites.
+    "no-stock-text-size": noStockTextSize,
     "no-text-jersey": builtinRules.get("no-restricted-syntax"),
     "no-scroll-margin-target": builtinRules.get("no-restricted-syntax"),
     "no-off-curve-motion": builtinRules.get("no-restricted-syntax"),
@@ -918,14 +919,19 @@ const eslintConfig = [
     },
   },
   {
-    // R89 (#4004): the twelve role steps are the ramp; a stock size utility is legacy, no new use. Own
-    // rule id: the old sites are a guarded list in `eslint-suppressions.json`, counted per rule id.
+    // R89 (#4004): the twelve role steps are the ramp; a stock size utility is legacy, no new use. The old
+    // sites are a guarded list in `eslint-suppressions.json`. The allow list is the table skin, `font-mono
+    // text-xs` (DESIGN.md → The One Table Skin Rule), which has exactly two call sites.
     files: SRC_FILES,
-    ignores: TEST_FILES,
+    ignores: [
+      ...TEST_FILES,
+      // The table skin of the standings: `font-mono text-xs` on the list and the table.
+      "**/src/components/team/StandingsTable/StandingsTable.tsx",
+      // The table skin of a table in an article: `[&>table]:font-mono [&>table]:text-xs`.
+      "**/src/components/article/blocks/HtmlTableBlock/HtmlTableView.tsx",
+    ],
     plugins: { kcvv: kcvvPlugin },
-    rules: {
-      "kcvv/no-stock-text-size": ["error", ...prose.NO_STOCK_TEXT_SIZE],
-    },
+    rules: { "kcvv/no-stock-text-size": "error" },
   },
   {
     // R95: greyscale belongs to sponsor logos. The allow list is `components/sponsors/` and the past

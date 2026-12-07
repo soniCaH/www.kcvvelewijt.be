@@ -85,22 +85,45 @@ const HTTP_API_GROUP_SELECTORS = [
 ];
 
 // R107 (docs/domain-reference.md, #3959): a contract field is `camelCase`. A key with an `_` between two letters or
-// digits is reported in an `S.Struct` / `S.TaggedStruct`, and in a shared field bag that is spread into one: a
-// `const <Name>Fields = { ... }` (`BaseMatchFields` in `match.ts`; esquery has no sibling lookup, so the bag is
-// found by its name). `_tag` (a leading underscore) is not a snake_case word. The 16 old keys of `match.ts` and
-// `ranking.ts` are a guarded list in `eslint-suppressions.json`: renaming one is a wire change with a
-// cache-version bump.
+// digits is reported where fields are declared:
+//   - an `S.Struct` / `S.TaggedStruct` object;
+//   - the fields of a class-style schema: `S.TaggedError<E>()("E", { ... })`, `S.TaggedClass`, `S.Class`
+//     (a call of a call);
+//   - a shared field bag that is spread into a struct: a `const` object (also behind `as const` / `satisfies`, up to
+//     two wrappers) that is named `<Name>Fields` or holds a value rooted in `S` (`S.String`, `S.optional(...)`,
+//     `S.Array(...).pipe(...)`).
+// `_tag` (a leading underscore) is not a snake_case word. Limit: esquery has no sibling lookup and no scope, so a
+// spread is not followed. A bag in another file, built by a function, or one with another name whose values are all
+// plain identifiers (`{ home_team: MatchTeam }`) is not found: name a bag `<Name>Fields`. The 16 old keys of
+// `match.ts` and `ranking.ts` are a guarded list in `eslint-suppressions.json`: renaming one is a wire change with
+// a cache-version bump.
 const SNAKE_CASE_KEY = "[A-Za-z0-9]_[A-Za-z0-9]";
 const SNAKE_CASE_PROPERTY = `Property:matches([key.name=/${SNAKE_CASE_KEY}/], [key.value=/${SNAKE_CASE_KEY}/])`;
 const SNAKE_CASE_MESSAGE =
   "A contract field is `camelCase`, never `snake_case` (docs/domain-reference.md). The 16 old keys are a guarded list in eslint-suppressions.json: renaming one is a wire change with a cache-version bump, so a new key is named in camelCase from the start. Rule: #4004, ledger row R107.";
+const SCHEMA_VALUE =
+  ":matches(MemberExpression[object.name='S'], CallExpression[callee.object.name='S'], CallExpression[callee.object.callee.object.name='S'])";
+const FIELD_BAG = `VariableDeclarator:matches([id.name=/Fields$/], :has(Property > ${SCHEMA_VALUE}))`;
+const WRAPPER = ":matches(TSAsExpression, TSSatisfiesExpression)";
 const NO_SNAKE_CASE_KEY_SELECTORS = [
   rule(
     `CallExpression[callee.object.name='S'][callee.property.name=/^(?:Struct|TaggedStruct)$/] > ObjectExpression > ${SNAKE_CASE_PROPERTY}`,
     SNAKE_CASE_MESSAGE,
   ),
   rule(
-    `VariableDeclarator[id.name=/Fields$/] > ObjectExpression > ${SNAKE_CASE_PROPERTY}`,
+    `CallExpression[callee.type='CallExpression'][callee.callee.object.name='S'][callee.callee.property.name=/^(?:TaggedError|TaggedErrorClass|TaggedClass|ErrorClass|Class)$/] > ObjectExpression > ${SNAKE_CASE_PROPERTY}`,
+    SNAKE_CASE_MESSAGE,
+  ),
+  rule(
+    `${FIELD_BAG} > ObjectExpression > ${SNAKE_CASE_PROPERTY}`,
+    SNAKE_CASE_MESSAGE,
+  ),
+  rule(
+    `${FIELD_BAG} > ${WRAPPER} > ObjectExpression > ${SNAKE_CASE_PROPERTY}`,
+    SNAKE_CASE_MESSAGE,
+  ),
+  rule(
+    `${FIELD_BAG} > ${WRAPPER} > ${WRAPPER} > ObjectExpression > ${SNAKE_CASE_PROPERTY}`,
     SNAKE_CASE_MESSAGE,
   ),
 ];
