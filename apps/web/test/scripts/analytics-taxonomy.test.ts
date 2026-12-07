@@ -193,6 +193,44 @@ const prefixBreaks = (names: string[], known: readonly string[]): string[] =>
   names.filter((n) => !known.some((p) => n.startsWith(p)));
 
 /**
+ * R157: the parameter keys a file's `trackEvent(name, { ... })` calls push: every key of every object
+ * literal inside the second argument, so `...(x ? { subject_kind } : {})` is read too. A gap: a second
+ * argument that is not written at the call (`subscribeParams()`, a `params` prop) is not read.
+ */
+const trackEventParamKeys = (code: string): string[] => {
+  if (!code.includes("trackEvent")) return [];
+  const source = ts.createSourceFile(
+    "file.tsx",
+    code,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const keys: string[] = [];
+  const collect = (node: ts.Node): void => {
+    if (
+      ts.isPropertyAssignment(node) ||
+      ts.isShorthandPropertyAssignment(node)
+    ) {
+      keys.push(node.name.getText().replace(/^["']|["']$/gu, ""));
+    }
+    ts.forEachChild(node, collect);
+  };
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.getText() === "trackEvent" &&
+      node.arguments[1]
+    ) {
+      collect(node.arguments[1]);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return keys;
+};
+
+/**
  * Files that call `trackEvent` with a name they received: each one forwards
  * the `eventName` a caller wrote as a literal, which the scan above reads. A
  * new file with a dynamic name is red until it is named here, on purpose.
@@ -247,6 +285,26 @@ describe("analytics names, on known samples", () => {
     ).toEqual(["card_click", "matches_x", "Match_x", "x_match_"]);
   });
 
+  it("R157 reads every key a trackEvent call pushes, through a spread, and none outside the second argument", () => {
+    expect(
+      trackEventParamKeys(
+        `trackEvent("a_x", { role, "query_text": q, ...(ok ? { tier } : {}) });\ntrackEvent("b_x");\nconst other = { not_a_param: 1 };`,
+      ),
+    ).toEqual(["role", "query_text", "tier"]);
+    expect(trackEventParamKeys("const a = { role: 1 };")).toEqual([]);
+    expect(trackEventParamKeys("trackEvent(name, params);")).toEqual([]);
+  });
+
+  it("R157 reports a key the taxonomy does not list", () => {
+    const listed = new Set(["role", "query_text"]);
+    const unlisted = (keys: string[]) => keys.filter((k) => !listed.has(k));
+    expect(unlisted(["role", "query_text"])).toEqual([]);
+    expect(unlisted(["role", "answer_shown", "Role"])).toEqual([
+      "answer_shown",
+      "Role",
+    ]);
+  });
+
   it("R160 reports a parameter name that is not snake_case", () => {
     for (const good of ["role", "query_text", "a1", "article_id_hashed"]) {
       expect(SNAKE_CASE.test(good), good).toBe(true);
@@ -274,6 +332,9 @@ describe("analytics names, on the real source", () => {
     .map((path) => ({
       path,
       ...eventNamesIn(readFileSync(resolve(srcDir, path), "utf8")),
+      paramKeys: trackEventParamKeys(
+        readFileSync(resolve(srcDir, path), "utf8"),
+      ),
     }));
 
   it("every trackEvent and eventName literal starts with a prefix of the taxonomy (R49)", () => {
@@ -282,6 +343,16 @@ describe("analytics names, on the real source", () => {
     expect(
       files.flatMap((f) =>
         prefixBreaks(f.names, prefixes).map((n) => `${f.path}: ${n}`),
+      ),
+    ).toEqual([]);
+  });
+
+  it("every parameter key a trackEvent call pushes is listed in the taxonomy params (R157)", () => {
+    const listed = new Set(params.map((p) => p.parameterName));
+    expect(files.flatMap((f) => f.paramKeys).length).toBeGreaterThan(80);
+    expect(
+      files.flatMap((f) =>
+        f.paramKeys.filter((k) => !listed.has(k)).map((k) => `${f.path}: ${k}`),
       ),
     ).toEqual([]);
   });

@@ -99,6 +99,12 @@ export const params = [
   { parameterName: "role", displayName: "Role" },
   { parameterName: "query_text", displayName: "Query text" },
   { parameterName: "query_length", displayName: "Query length" },
+  // `search_failed` carries it (`useSearchAnalytics`): collected, not registered, the raw event count is the alarm.
+  {
+    parameterName: "answer_shown",
+    displayName: "Answer shown",
+    registered: false,
+  },
   { parameterName: "results_count", displayName: "Results count" },
   { parameterName: "had_results", displayName: "Had results" },
   { parameterName: "filter_type", displayName: "Filter type" },
