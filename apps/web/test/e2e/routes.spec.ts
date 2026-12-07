@@ -108,10 +108,14 @@ test.describe("static routes", () => {
   });
 
   // A full-screen tool: `globals.css` hides the site chrome while `#share-tool`
-  // is on the page, so there is no <h1>, <nav> or <footer> to see.
+  // is on the page, so there is no <h1>, <nav> or <footer> to see. The route's
+  // skeleton carries the same `#share-tool` id and is briefly in the DOM
+  // beside the tool (#4067), so the subject is the save button only the tool has.
   test("/share", async ({ page }) => {
     await smokeTest(page, { path: "/share", siteChrome: false });
-    await expect(page.locator("#share-tool")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^(Bewaar|Deel) PNG$/ }),
+    ).toBeVisible();
   });
 });
 
