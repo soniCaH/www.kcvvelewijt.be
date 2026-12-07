@@ -12,7 +12,7 @@
  *  - Symmetric scoreboard: both sides keep an even split (score stays centred)
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TeamAgendaRow } from "./TeamAgendaRow";
@@ -197,18 +197,13 @@ describe("TeamAgendaRow", () => {
       time: undefined,
     };
 
-    const saved: { value?: string } = {};
-    beforeEach(() => {
-      saved.value = process.env.TZ;
-    });
     afterEach(() => {
-      if (saved.value !== undefined) process.env.TZ = saved.value;
-      else delete process.env.TZ;
+      vi.unstubAllEnvs();
     });
 
     /** The row's rendered kickoff, day and month under one runtime zone. */
     const renderIn = (tz: string): string => {
-      process.env.TZ = tz;
+      vi.stubEnv("TZ", tz);
       const { unmount } = render(<TeamAgendaRow match={TIMELESS} />);
       const text = screen.getByTestId("team-agenda-row").textContent ?? "";
       const stub = screen
@@ -227,7 +222,7 @@ describe("TeamAgendaRow", () => {
     });
 
     it("prints the fixture's own wall clock, not a converted one", () => {
-      process.env.TZ = "America/New_York";
+      vi.stubEnv("TZ", "America/New_York");
       render(<TeamAgendaRow match={TIMELESS} />);
       expect(screen.getByTestId("team-agenda-row").textContent).toContain(
         "22:00",

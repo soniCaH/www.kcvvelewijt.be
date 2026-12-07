@@ -26,10 +26,3 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
 });
-
-// Mock environment variables for tests
-process.env.NEXT_PUBLIC_TYPEKIT_ID = "cvo5raz";
-process.env.KCVV_API_URL = "http://localhost:8787";
-process.env.BFF_SHARED_SECRET = "test-bff-shared-secret";
-process.env.NEXT_PUBLIC_SANITY_PROJECT_ID = "test-project";
-process.env.NEXT_PUBLIC_SANITY_DATASET = "production";

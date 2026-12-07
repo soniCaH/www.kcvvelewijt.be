@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { deriveSeason, groupBySeason, type Season } from "./season";
 
 /**
@@ -71,19 +71,14 @@ describe("season derivation (via groupBySeason)", () => {
    * the season that has not started yet.
    */
   describe("across runtime zones", () => {
-    const saved: { value?: string } = {};
-    beforeEach(() => {
-      saved.value = process.env.TZ;
-    });
     afterEach(() => {
-      if (saved.value !== undefined) process.env.TZ = saved.value;
-      else delete process.env.TZ;
+      vi.unstubAllEnvs();
     });
 
     it.each(["UTC", "Europe/Brussels", "America/New_York", "Asia/Tokyo"])(
       "keeps a 30 June evening kickoff in the closing season under TZ=%s",
       (tz) => {
-        process.env.TZ = tz;
+        vi.stubEnv("TZ", tz);
         expect(seasonOf(kickoff(2025, 5, 30, 22)).key).toBe("2024-2025");
       },
     );
@@ -91,7 +86,7 @@ describe("season derivation (via groupBySeason)", () => {
     it.each(["UTC", "Europe/Brussels", "America/New_York", "Asia/Tokyo"])(
       "keeps a 1 July early kickoff in the opening season under TZ=%s",
       (tz) => {
-        process.env.TZ = tz;
+        vi.stubEnv("TZ", tz);
         expect(seasonOf(kickoff(2025, 6, 1, 0)).key).toBe("2025-2026");
       },
     );

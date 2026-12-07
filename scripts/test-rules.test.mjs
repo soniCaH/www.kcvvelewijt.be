@@ -1,0 +1,237 @@
+// Run with `pnpm test:doc-paths` (node:test, no dependencies beyond ESLint).
+// Proves `kcvv/no-process-env-write` (R129) and `kcvv/no-test-timeout` (R16), both #4008: each fires on a
+// known-bad sample, passes on the good one, and is wired in every workspace that runs Vitest.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { noProcessEnvWrite, noTestTimeout } from "./test-rules.mjs";
+
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
+
+const ENV_WRITES = [
+  'process.env.X = "1";',
+  'process.env["X"] = "1";',
+  "process.env[name] = value;",
+  "delete process.env.X;",
+  'delete process.env["X"];',
+  'process.env.X += "a";',
+  'process.env.X ??= "a";',
+  "process.env.N++;",
+  "process.env = {};",
+  'globalThis.process.env.X = "1";',
+  'global.process.env.X = "1";',
+  'Object.assign(process.env, { X: "1" });',
+  'Object.defineProperty(process.env, "X", { value: "1" });',
+  'beforeEach(() => { process.env.TZ = "UTC"; });',
+  "if (saved === undefined) delete process.env.TZ;",
+];
+
+const ENV_GOOD = [
+  'vi.stubEnv("X", "1");',
+  'vi.stubEnv("X", undefined);',
+  "afterEach(() => { vi.unstubAllEnvs(); });",
+  "const a = process.env.X;",
+  "const { PATH } = process.env;",
+  'const env = { ...process.env, CI: "1" };',
+  'spawnSync("ls", { env: { ...process.env, CI: "1" } });',
+  'const env = { X: "1" }; env.X = "2"; delete env.X;',
+  'const other = { env: {} }; other.env.X = "1";',
+  'Object.assign(target, { X: "1" });',
+];
+
+const TIMEOUTS = [
+  'it("x", () => {}, 10_000);',
+  'test("x", async () => {}, 60_000);',
+  'it.skip("x", () => {}, 1000);',
+  'it.each(rows)("x", () => {}, 1000);',
+  'it.concurrent.each(rows)("x", () => {}, 1000);',
+  'it("x", { timeout: 10_000 }, () => {});',
+  'it("x", { "timeout": 10_000 }, () => {});',
+  'describe("x", () => {}, 5000);',
+  "beforeAll(async () => {}, 60_000);",
+  "beforeEach(() => {}, TIMEOUT);",
+  "afterEach(() => {}, 1000);",
+  "afterAll(() => {}, 1000);",
+  "test.setTimeout(60_000);",
+  "test.slow();",
+  "vi.setConfig({ testTimeout: 1000 });",
+  "jest.setTimeout(1000);",
+  "export default { test: { testTimeout: 30_000 } };",
+  "export default { test: { hookTimeout: 30_000 } };",
+  'export default { test: { "teardownTimeout": 30_000 } };',
+];
+
+const TIMEOUT_GOOD = [
+  'it("x", () => {});',
+  'it("x", async () => {});',
+  'it("x", { retry: 2 }, () => {});',
+  'test("x", { tag: "@slow" }, async () => {});',
+  'it.each(rows)("x", () => {});',
+  'describe("x", () => {});',
+  "beforeAll(async () => {});",
+  "afterEach(() => { vi.useRealTimers(); });",
+  // An assertion's own wait is not the test's timeout.
+  "await expect(page).toHaveURL(/x/, { timeout: 15_000 });",
+  "setTimeout(() => {}, 1000);",
+  "window.setTimeout(() => {}, 1000);",
+  "const options = { timeout: 5 };",
+  "const timeoutMs = 1000;",
+  "export default { test: { environment: 'node' } };",
+];
+
+// `apps/*`, `packages/*` and `scripts/sanity-ops` that have a Vitest `test` script.
+const vitestWorkspaces = ["apps", "packages"]
+  .flatMap((group) =>
+    readdirSync(path.join(repoRoot, group)).map((name) =>
+      path.join(group, name),
+    ),
+  )
+  .concat("scripts/sanity-ops")
+  .filter((workspace) => {
+    try {
+      const { scripts = {} } = JSON.parse(
+        readFileSync(path.join(repoRoot, workspace, "package.json"), "utf8"),
+      );
+      return /\bvitest\b/.test(scripts.test ?? "");
+    } catch {
+      return false;
+    }
+  });
+
+// One child process per workspace: the TypeScript parser keeps its `tsconfigRootDir` per process, and
+// two workspace configs in one process fail to parse ("multiple candidate TSConfigRootDirs").
+const LINT_IN_WORKSPACE = `
+import { createRequire } from "node:module";
+const [workspace, file, ruleId, ...sources] = process.argv.slice(1);
+const { ESLint } = createRequire(workspace + "/package.json")("eslint");
+const eslint = new ESLint({ cwd: workspace, ruleFilter: (rule) => rule.ruleId === ruleId });
+const filePath = workspace + "/" + file;
+const results = await Promise.all(sources.map((source) => eslint.lintText(source, { filePath })));
+console.log(JSON.stringify(results.map(([{ messages }]) => messages.map(({ ruleId, fatal, message }) => ({ ruleId, fatal, message })))));
+`;
+
+// The messages of each source, linted with the workspace's own `eslint.config.mjs` as `file` of it.
+const lintInWorkspace = (workspace, file, ruleId, sources) =>
+  JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        LINT_IN_WORKSPACE,
+        path.join(repoRoot, workspace),
+        file,
+        ruleId,
+        ...sources,
+      ],
+      { cwd: repoRoot, encoding: "utf8" },
+    ),
+  );
+
+const proveRule = ({ ruleId, file, bad, good }) =>
+  vitestWorkspaces.forEach((workspace) => {
+    describe(`${ruleId} in ${workspace}`, () => {
+      test("fires on a known-bad sample", () => {
+        const hits = lintInWorkspace(workspace, file, ruleId, bad);
+        bad.forEach((source, index) =>
+          assert.deepEqual(
+            hits[index].map(({ ruleId: id }) => id),
+            [ruleId],
+            `${source} must be reported once: ${JSON.stringify(hits[index])}`,
+          ),
+        );
+      });
+
+      test("passes on the good sample", () => {
+        const hits = lintInWorkspace(workspace, file, ruleId, good);
+        good.forEach((source, index) =>
+          assert.deepEqual(hits[index], [], `${source} must pass`),
+        );
+      });
+    });
+  });
+
+describe("the Vitest workspaces", () => {
+  test("are found", () => {
+    assert.deepEqual(vitestWorkspaces.toSorted(), [
+      "apps/api",
+      "apps/web",
+      "packages/api-contract",
+      "packages/sanity-studio",
+      "scripts/sanity-ops",
+    ]);
+  });
+});
+
+proveRule({
+  ruleId: "kcvv/no-process-env-write",
+  file: "src/test-rules-fixture.test.ts",
+  bad: ENV_WRITES,
+  good: ENV_GOOD,
+});
+
+// A file a test imports is a test file too: the `test/` and `tests/` folders are read like `*.test.ts`.
+proveRule({
+  ruleId: "kcvv/no-process-env-write",
+  file: "tests/test-rules-fixture.ts",
+  bad: ENV_WRITES.slice(0, 3),
+  good: ENV_GOOD.slice(0, 3),
+});
+
+proveRule({
+  ruleId: "kcvv/no-test-timeout",
+  file: "src/test-rules-fixture.test.ts",
+  bad: TIMEOUTS,
+  good: TIMEOUT_GOOD,
+});
+
+describe("kcvv/no-test-timeout allow list", () => {
+  test("a file on the allow list is left alone, its neighbour is not", () => {
+    const sample = ['it("x", () => {}, 10_000);'];
+    const [[listed], [unlisted]] = [
+      "test/hooks/pre-commit.test.ts",
+      "test/hooks/other.test.ts",
+    ].map((file) =>
+      lintInWorkspace("apps/web", file, "kcvv/no-test-timeout", sample),
+    );
+    assert.deepEqual(listed, []);
+    assert.equal(unlisted.length, 1);
+  });
+});
+
+describe("the messages", () => {
+  const { Linter } = createRequire(import.meta.url)("eslint");
+  const messageOf = (id, rule, source) =>
+    new Linter().verify(source, {
+      plugins: { kcvv: { rules: { [id]: rule } } },
+      rules: { [`kcvv/${id}`]: "error" },
+    })[0].message;
+
+  test("the env message names vi.stubEnv and the doc", () => {
+    const message = messageOf(
+      "no-process-env-write",
+      noProcessEnvWrite,
+      'process.env.X = "1";',
+    );
+    assert.match(message, /vi\.stubEnv/);
+    assert.match(message, /vi\.unstubAllEnvs/);
+    assert.match(message, /apps\/web\/CLAUDE\.md/);
+  });
+
+  test("the timeout message names the fix and the allow list", () => {
+    const message = messageOf(
+      "no-test-timeout",
+      noTestTimeout,
+      'it("x", () => {}, 10_000);',
+    );
+    assert.match(message, /Never raise a test's timeout/);
+    assert.match(message, /allow list/);
+  });
+});

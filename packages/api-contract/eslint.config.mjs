@@ -12,6 +12,7 @@ import {
   rule,
 } from "../../scripts/effect-rules.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
+import { TEST_PLUGIN_RULES, testRulesConfig } from "../../scripts/test-rules.mjs";
 
 // `no-restricted-syntax` registered under its own rule ID (as apps/web does),
 // so a later config block can never replace this rule's options (#3717).
@@ -21,6 +22,8 @@ const kcvvPlugin = {
     // R73: no emoji as an icon (#4000); the rule is in `scripts/no-emoji-rule.mjs`.
     ...NO_EMOJI_PLUGIN_RULES,
     "no-mock-own-module": noMockOwnModule,
+    // R129 and R16 (#4008): how a test sets env and its timeout; the rules are in `scripts/test-rules.mjs`.
+    ...TEST_PLUGIN_RULES,
     // `func-style` skips `export default function`, so that shape gets its own selector.
     "no-default-function": builtinRules.get("no-restricted-syntax"),
     // The Effect rules (#3977): the shared ones are in `scripts/effect-rules.mjs`, the contract's own below.
@@ -86,6 +89,15 @@ export default tseslint.config(
   { linterOptions: { noInlineConfig: true } },
   // R73: no emoji as an icon, in any string, template text or JSX text (#4000). Tests are free.
   noEmojiConfig({ kcvv: kcvvPlugin }),
+  ...testRulesConfig({
+    kcvv: kcvvPlugin,
+    // R16 (#4008): a timeout on purpose, one reason per file. A new one is red, and this list only shrinks
+    // (`scripts/eslint-allow-lists.json`).
+    timeoutAllowList: {
+      "src/lint/eslint-rule-harness.ts":
+        "loads the ESLint config once, in `beforeAll`, outside every test's own timeout",
+    },
+  }),
   {
     plugins: { kcvv: kcvvPlugin },
     rules: {

@@ -46,23 +46,16 @@ const makePostRequest = (body: unknown): NextRequest => {
 
 describe("POST /api/search", () => {
   const TEST_BFF_URL = "http://localhost:8787";
-  const saved: { value?: string } = {};
 
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn());
-    saved.value = process.env.KCVV_API_URL;
-    process.env.KCVV_API_URL = TEST_BFF_URL;
+    vi.stubEnv("KCVV_API_URL", TEST_BFF_URL);
     vi.stubEnv("BFF_SHARED_SECRET", "test-bff-secret");
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
-    if (saved.value !== undefined) {
-      process.env.KCVV_API_URL = saved.value;
-    } else {
-      delete process.env.KCVV_API_URL;
-    }
   });
 
   it("proxies to BFF and returns results", async () => {
@@ -149,7 +142,7 @@ describe("POST /api/search", () => {
   });
 
   it("returns 503 when KCVV_API_URL is not set", async () => {
-    delete process.env.KCVV_API_URL;
+    vi.stubEnv("KCVV_API_URL", undefined);
     const response = await POST(makePostRequest({ query: "test" }));
     expect(response.status).toBe(503);
   });
@@ -585,7 +578,7 @@ describe("GET /api/search", () => {
       expect(response.status).toBe(500);
       const body = await response.json();
       expect(body.error).toBe("Internal server error");
-    }, 10_000);
+    });
   });
 
   describe("Matching and Ranking", () => {

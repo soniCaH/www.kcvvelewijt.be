@@ -16,6 +16,7 @@ import {
   effectRulesConfig,
 } from "../../scripts/effect-rules.mjs";
 import { noMockOwnModule } from "../../scripts/no-mock-own-module.mjs";
+import { TEST_PLUGIN_RULES, testRulesConfig } from "../../scripts/test-rules.mjs";
 import * as effectSelectors from "./eslint-rules/effect-rule-selectors.mjs";
 import { orDieNeedsReason } from "./eslint-rules/or-die-needs-reason.mjs";
 import * as prose from "./eslint-rules/prose-rule-selectors.mjs";
@@ -266,6 +267,8 @@ const kcvvPlugin = {
     // A real rule, not a selector: "component or type" needs the export's name and kind.
     "use-client-exports": useClientExports,
     "no-mock-own-module": noMockOwnModule,
+    // R129 and R16 (#4008): how a test sets env and its timeout; the rules are in `scripts/test-rules.mjs`.
+    ...TEST_PLUGIN_RULES,
     // The zero-break prose rules (#3970): selectors in `eslint-rules/prose-rule-selectors.mjs`,
     // the files each one covers (and its allow list) in the blocks below.
     "server-only-env": builtinRules.get("no-restricted-syntax"),
@@ -357,6 +360,33 @@ const eslintConfig = [
   { linterOptions: { noInlineConfig: true } },
   // R73: no emoji as an icon, in any string, template text or JSX text (#4000). Tests are free.
   noEmojiConfig({ kcvv: kcvvPlugin }),
+  ...testRulesConfig({
+    kcvv: kcvvPlugin,
+    // R16 (#4008): a timeout on purpose, one reason per file. A new one is red, and this list only shrinks
+    // (`scripts/eslint-allow-lists.json`).
+    timeoutAllowList: {
+      "test/hooks/pre-commit.test.ts":
+        "spawns the real ESLint and lint-staged on a fixture repo, seconds per case",
+      "test/lint/eslint-rule-harness.ts":
+        "loads the Next ESLint config once, in `beforeAll`, outside every test's own timeout",
+      "test/lint/focus-ring-rule.test.ts":
+        "loads the Next ESLint config once, in `beforeAll`",
+      "test/lint/font-size-rule.test.ts":
+        "loads the Next ESLint config once, in `beforeAll`",
+      "test/lint/leading-rule.test.ts":
+        "loads the Next ESLint config once, in `beforeAll`",
+      "test/lint/no-json-cast-rule.test.ts":
+        "loads the Next ESLint config once, in `beforeAll`",
+      "test/lint/no-process-env-rule.test.ts":
+        "loads the Next ESLint config once, in `beforeAll`",
+      "test/lint/test-file-rules.test.ts":
+        "loads the Next ESLint config once, in `beforeAll`",
+      "test/lint/tracking-rule.test.ts":
+        "loads the Next ESLint config once, in `beforeAll`",
+      "test/lint/use-client-exports-rule.test.ts":
+        "loads the Next ESLint config once, in `beforeAll`",
+    },
+  }),
   {
     settings: {
       next: {
