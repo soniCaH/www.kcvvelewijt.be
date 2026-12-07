@@ -8,7 +8,13 @@
  * and rides the `apps/web` vitest config. A refusal is exit 2 with the rule id on stderr.
  */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -62,6 +68,8 @@ describe("R65 gh issue list and gh pr list always carry --limit", () => {
       "gh issue list --label bug | head",
       "gh issue ls --state all",
       'bash -c "gh pr list"',
+      "gh -R owner/repo issue list",
+      "gh --repo owner/repo pr list --state open",
       "cd /x && gh issue list --json number",
     ],
     [
@@ -69,6 +77,8 @@ describe("R65 gh issue list and gh pr list always carry --limit", () => {
       "gh pr list -L 20 --state open",
       "gh issue list --limit=100 --json number",
       "gh issue view 4009 --comments",
+      "gh --repo owner/repo pr list --limit 5",
+      "gh -R owner/repo issue list -L 5",
       "gh pr create --draft --title x",
       'echo "gh issue list"',
       "git log --oneline",
@@ -88,6 +98,7 @@ describe("R71 stage by path, never git add -A or git add .", () => {
       "git -C /x add -A",
       "git add apps/web/src/a.ts && git add .",
       "bash -c 'git add -A'",
+      "# don't sweep\ngit add .",
     ],
     [
       "git add path/to/file",
@@ -96,6 +107,7 @@ describe("R71 stage by path, never git add -A or git add .", () => {
       "git add -u apps/web",
       "git add -p apps/web/src/a.ts",
       "git status --short",
+      "git add src/x.ts # not git add .",
       'git commit -m "feat(x): never git add -A"',
     ],
   );
@@ -141,6 +153,11 @@ describe("R178 a commit message line never starts with #", () => {
       `git commit -m "feat(x): y" -m "Closes #12"`,
       `git commit -F ${goodMessage}`,
       `git commit -F ${join(dir, "missing.txt")}`,
+      // The same call writes the message first: the file on disk is the old one.
+      `printf 'feat(x): y\\n\\nCloses #1\\n' >| ${badMessage} && git commit -F ${badMessage}`,
+      // A heredoc that feeds another command is not the commit message.
+      `git commit -m "feat(x): y" && git push -u origin HEAD && gh pr create --draft --body "$(cat <<'EOF'\n## Summary\n- a\nEOF\n)"`,
+      `git commit -m "fix: handle <<EOF in the parser" && git status`,
       `git commit -F - <<'EOF'\nfeat(x): y\n\nIssue #12\nEOF`,
       "git commit --amend --no-edit",
       "gh pr create --body-file body.md",
@@ -179,11 +196,17 @@ describe("R197 never a blanket git checkout of the VR baselines", () => {
       "git restore apps/web/test/vr/__snapshots__/",
       "git clean -f -- test/vr/__snapshots__/",
       "cd apps/web && git checkout -- test/vr/__snapshots__/",
+      "git checkout -- apps/web/test/vr/__snapshots__/*",
+      "git restore apps/web/test/vr",
+      "git checkout main -- apps/web/test/vr/__snapshots__",
     ],
     [
       `git checkout -- "test/vr/__snapshots__/ui-button--"*`,
       `git clean -f -- "test/vr/__snapshots__/ui-button--"*`,
       "git checkout -b feat/issue-1",
+      "git checkout feat/issue-3",
+      "git checkout -- apps/web/test/vr/__snapshots__/ui-button--default--mobile.png",
+      "git ls-files apps/web/test/vr/__snapshots__/",
       "git checkout -- apps/web/src/a.ts",
       "git status --short test/vr/__snapshots__/",
       "git diff --stat -- apps/web/test/vr/__snapshots__/",
@@ -207,6 +230,12 @@ describe("R204 an agent never runs pkill and never kills or reuses a server on p
       "next dev --port 3000",
       "PORT=3000 pnpm dev",
       "bash -c 'pkill node'",
+      "pnpm dev",
+      "pnpm --filter @kcvv/web dev",
+      "pnpm --filter @kcvv/web start",
+      "next dev",
+      "next start",
+      "pnpm turbo run dev",
     ],
     [
       "kill 12345",
@@ -216,6 +245,13 @@ describe("R204 an agent never runs pkill and never kills or reuses a server on p
       "pnpm -C apps/web exec next start -p 3100",
       "PORT=3100 pnpm dev",
       "kill 12345 && echo done",
+      "lsof -i :3000; kill 4242",
+      "pnpm --filter @kcvv/api dev",
+      "pnpm --filter @kcvv/studio dev",
+      "pnpm turbo run dev --filter=@kcvv/api",
+      "pnpm dev -p 3100",
+      "next start -p 3100",
+      "echo github light",
       "ps aux | grep next",
       "pnpm test -- --testTimeout 30000",
     ],
@@ -277,6 +313,34 @@ describe("the agent-command guard around the rules", () => {
       encoding: "utf8",
     });
     expect(result.status).toBe(0);
+  });
+
+  it("fails open without python3: one warning, exit 0", () => {
+    const bin = join(dir, "shim-bin");
+    mkdirSync(bin, { recursive: true });
+    symlinkSync("/bin/bash", join(bin, "bash"), "file");
+    const result = spawnSync("/bin/bash", [HOOK], {
+      input: JSON.stringify({ tool_input: { command: "git add -A" } }),
+      encoding: "utf8",
+      env: { ...process.env, PATH: bin },
+    });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("python3 not found");
+  });
+
+  it("fails open when the Python crashes, and does not start it for a word that only contains one", () => {
+    const crash = (command: string) =>
+      spawnSync("bash", [HOOK], {
+        input: `{"tool_input":{"command":${command}},"cwd":"/x"}`,
+        encoding: "utf8",
+      });
+    // A command that is not a string cannot be read: the guard warns and lets it through.
+    const crashed = crash('["git", "add", "-A"]');
+    expect(crashed.status).toBe(0);
+    expect(crashed.stderr).toContain("the command was not checked");
+    // The same payload with a word no rule reads never reaches the Python, so it cannot warn.
+    const skipped = crash('["github", "light"]');
+    expect(skipped).toMatchObject({ status: 0, stderr: "" });
   });
 
   it("reads a commit message file next to the session cwd", () => {
