@@ -48,7 +48,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R18 | No `.js` extension in an api-contract import. | `packages/api-contract/CLAUDE.md:48`, `.claude/skills/kcvv-stack/SKILL.md:73` | check: kcvv/no-js-extension-import |
 | R19 | An HTTP error's status is never a bare third argument `{ status }`. | `packages/api-contract/CLAUDE.md:50` | check: kcvv/no-bare-status-third-arg |
 | R20 | HttpApi groups live in the contract's `api` folder. | `packages/api-contract/CLAUDE.md:46`, `docs/agents/code-patterns.md:8` | check: kcvv/http-api-group-in-api-folder |
-| R21 | `apps/web/src/lib/effect/schemas/` holds re-exports only. | `packages/api-contract/CLAUDE.md:45` | ticket: #3989 |
+| R21 | Dropped by #3989: the web's `lib/effect` has no `schemas` folder any more; `apps/web/src/lib/effect/match.schema.ts` is a root file of the module and holds re-exports only. | `packages/api-contract/CLAUDE.md:45` | dropped: #3989 (the `schemas` folder and its barrel are gone; the one file is a root file, and `packages/api-contract/CLAUDE.md` names it) |
 | R22 | No club-id literal `1235` in `apps/api`. | `docs/agents/code-patterns.md:19` | check: kcvv/no-club-id-literal |
 | R23 | Every KV access goes through `KvCacheService`. | `apps/api/CLAUDE.md:270`, `docs/agents/api-ops.md:235` | check: kcvv/no-raw-kv-access |
 | R24 | Never rate-limit off `Date.now()` inside the `PsdGate` Durable Object. | `apps/api/CLAUDE.md:271` | ticket: #3988 |
@@ -238,7 +238,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R208 | Every internal `<Link>` has `<LinkPendingDots />` as a child. | `apps/web/DESIGN.md:399` | ticket: #4006 |
 | R209 | A stack whose children are prose uses no `gap-*`/`space-y-*`. | `apps/web/DESIGN.md:322` | cannot check: no tool knows which stack holds prose; a frozen list of prose components is the only cheap form. |
 | R210 | No gradient as a surface fill. Two uses exist: the edge fade of `<ScrollHint>` and the photo overlay of `<IdentityBand>`. | `apps/web/DESIGN.md:620` | check: kcvv/no-gradient-fill |
-| R211 | One owner per derived value: `deriveSeason` owns the season boundary, `PERMANENT_BFF_TAGS` the permanent-failure list; nothing re-derives or hand-types a second copy. | `docs/domain-reference.md:146`, `docs/domain-reference.md:688` | cannot check: a selector on the literal or on an array of the tag strings catches only the same spelling; a second copy can be spelled any way. |
+| R211 | One owner per derived value: `deriveSeason` owns the season boundary, `BffError.reason` the permanent-failure decision; nothing re-derives or hand-types a second copy. | `docs/domain-reference.md:146`, `docs/domain-reference.md:688` | cannot check: a selector on the literal or on an array of the tag strings catches only the same spelling; a second copy can be spelled any way. |
 | R212 | The Sanity hook for `/webhooks/darts-paid` has the documented trigger, filter, projection and secret. | `apps/api/CLAUDE.md:154` | cannot check: the hook lives in the Sanity project per dataset, the same reason as R80. |
 | R213 | `SLACK_ALERT_WEBHOOK_URL` is never set on the staging worker. | `apps/api/CLAUDE.md:181`, `apps/api/CLAUDE.md:82` | cannot check: `wrangler secret list --env staging` needs a Cloudflare token in CI. |
 | R214 | A `typeof` dispatch on a nullable value guards `null` first. | `apps/api/CLAUDE.md:276` | cannot check: needs nullability (types) plus flow; a frozen-count selector on `typeof x === "object"` is the only cheap form. |

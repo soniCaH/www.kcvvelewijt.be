@@ -9,15 +9,15 @@ Consult this when working with Sanity, the BFF, Effect patterns, or the api-cont
 
 ## Stack Quick Reference
 
-| Concern            | Location                                         | Pattern                                                                  |
-| ------------------ | ------------------------------------------------ | ------------------------------------------------------------------------ |
-| Sanity reads       | `apps/web/src/lib/repositories/*.repository.ts`  | `defineQuery` + query functions that require `SanityService` (ADR 0002)  |
-| Effect schemas     | `packages/api-contract/src/schemas/`             | `Schema as S` from `effect`, never `S.Unknown`                           |
-| API definition     | `packages/api-contract/src/api/`                 | `effect/http-api` `HttpApiGroup` / `HttpApiEndpoint`, merged `PsdApi`    |
-| BFF handlers       | `apps/api/src/handlers/`                         | `HttpApiBuilder` group; copy `ranking.ts` (`TypedKvCacheService`, #3979) |
-| Web BFF client     | `apps/web/src/lib/effect/services/BffService.ts` | `HttpApiClient.make(PsdApi)`                                             |
-| Web Effect runtime | `apps/web/src/lib/effect/runtime.ts`             | `runPromise` — error channel must be `never`                             |
-| Studio schemas     | `packages/sanity-schemas/src/`                   | Sanity schema definitions (shared by both studios)                       |
+| Concern            | Location                                        | Pattern                                                                  |
+| ------------------ | ----------------------------------------------- | ------------------------------------------------------------------------ |
+| Sanity reads       | `apps/web/src/lib/repositories/*.repository.ts` | `defineQuery` + query functions that require `SanityService` (ADR 0002)  |
+| Effect schemas     | `packages/api-contract/src/schemas/`            | `Schema as S` from `effect`, never `S.Unknown`                           |
+| API definition     | `packages/api-contract/src/api/`                | `effect/http-api` `HttpApiGroup` / `HttpApiEndpoint`, merged `PsdApi`    |
+| BFF handlers       | `apps/api/src/handlers/`                        | `HttpApiBuilder` group; copy `ranking.ts` (`TypedKvCacheService`, #3979) |
+| Web BFF client     | `apps/web/src/lib/effect/bff-service.ts`        | `HttpApiClient.make(PsdApi)`                                             |
+| Web Effect runtime | `apps/web/src/lib/effect/runtime.ts`            | `runPromise` — error channel must be `never`                             |
+| Studio schemas     | `packages/sanity-schemas/src/`                  | Sanity schema definitions (shared by both studios)                       |
 
 ## Effect 4
 
@@ -48,7 +48,7 @@ What compiles and then bites (each has a test):
 - **`Effect.partition` returns `[passes, fails]`**, the reverse of Effect 3.
 - **`ConfigProvider.fromUnknown` reads `""` as missing** unless `preserveEmptyStrings` is set (`workerConfigProvider` sets it).
 - **A rejected `runPromise` carries the failure itself**, not a `FiberFailure`: read its `_tag` directly (`isPermanentBffFailure`).
-- **A refused request gets an empty 400**, a POST that is not JSON a 415, and `null` for an optional field reads as absent (`apps/api/CLAUDE.md`). The web reads the empty 400 as permanent (`refusedRequestIsPermanent` in `BffService.ts`), as it read the old JSON 400.
+- **A refused request gets an empty 400**, a POST that is not JSON a 415, and `null` for an optional field reads as absent (`apps/api/CLAUDE.md`). The web reads the empty 400 as a permanent `BffError` (`toBffFailure` in `bff-service.ts`), as it read the old JSON 400.
 - **`HttpRouter.toWebHandler` logs every request unless `{ disableLogger: true }`** (`apps/api/src/index.ts`).
 
 ## The Effect Shape (#3977)
@@ -150,11 +150,11 @@ A page is a loader Effect plus a plain view (`docs/adr/0003-a-page-is-a-loader-p
 
 - **Section read** (the page survives without it): `degradeSection(effect, fallback, note)` from `lib/effect/degrade.ts`. Use `degradeSectionFlagged` when the fallback value (e.g. `null`) is also a real result.
 - **Subject read** (the page is about it): `Effect.orDie` with a one-line reason — a failure goes to the global boundary.
-- **BFF call**: classify first, not `degradeSection`. `degradeIfPermanent` (`lib/effect/degrade-if-permanent.ts`) degrades only the permanent tags in `PERMANENT_BFF_TAGS` (`HttpNotFound`, `SchemaError`). A transient failure (timeout, 502/503, any `HttpClientError`, whatever its `reason`) still rejects, so ISR serves the last good page instead of caching the fallback. Once the read is already a rejected `Promise`, classify with `isPermanentBffFailure` (`lib/effect/classify-bff-failure.ts`).
+- **BFF call**: classify first, not `degradeSection`. `BffService` fails with the contract's own `HttpNotFound` or a `BffError` (`lib/effect/bff-service.ts`) whose `reason` is `"permanent"` (a response this deploy cannot decode, or a request the worker refused) or `"transient"` (a timeout, a transport error, a 5xx); a page never names Effect's own error tags. `degradeIfPermanent` (`lib/effect/degrade-if-permanent.ts`) degrades `HttpNotFound` and a permanent `BffError`. A transient failure still rejects, so ISR serves the last good page instead of caching the fallback. Once the read is already a rejected `Promise`, classify with `isPermanentBffFailure` (`lib/effect/classify-bff-failure.ts`). A page test gives `BffService.layerTest({ getRanking: () => Effect.fail(new BffError({ reason: "permanent" })) })`.
 
 ```typescript
 import { runPromise } from "@/lib/effect/runtime";
-import { BffService } from "@/lib/effect/services/BffService";
+import { BffService } from "@/lib/effect/bff-service";
 import { degradeIfPermanent } from "@/lib/effect/degrade-if-permanent";
 
 // From `ploegen/[slug]/(detail)/page.tsx`
