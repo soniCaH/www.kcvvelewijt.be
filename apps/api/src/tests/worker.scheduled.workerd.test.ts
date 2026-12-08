@@ -11,7 +11,7 @@
  * and `SanityClientService.layerTest`. No test replaces the global `fetch`.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeWorker } from "../index";
+import { makeWorker } from "../worker";
 import { SanityClientService } from "../sanity/client";
 import { makeTestEnv } from "../test-helpers/env-layer";
 import { fakeHttpClient } from "../test-helpers/fake-http-client";

@@ -2,7 +2,7 @@
  * Daily birthday post to Slack `#general` (#3570), replacing the Drupal one.
  * Reads Sanity only (one GROQ query, zero PSD calls) and posts at most two
  * messages: today's birthdays, plus on Mondays the Monday-to-Sunday list.
- * Dispatched from its own cron in `index.ts`, never inside the nightly sync.
+ * Dispatched from its own cron in `worker.ts`, never inside the nightly sync.
  * The matching is pure so it is unit-tested without a clock, Slack or Sanity.
  */
 import { Effect, Schema as S } from "effect";

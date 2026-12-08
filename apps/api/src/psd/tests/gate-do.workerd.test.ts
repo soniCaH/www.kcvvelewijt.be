@@ -71,9 +71,11 @@ describe("PsdGate Durable Object — real single-flight coordination (workerd)",
 });
 
 describe("PsdGate Durable Object — incident ping (workerd, #3987)", () => {
-  it("a failed refresh opens an incident and the ping runs through postSlack; with no webhook it posts nothing", async () => {
+  it("a failed refresh opens an incident and, with no webhook, posts nothing", async () => {
     // The test config has no SLACK_ALERT_WEBHOOK_URL, so `postSlack` resolves
-    // `false` before any request: the DO's own `Effect.runPromise` still runs.
+    // `false` before any request: this proves the DO's own `Effect.runPromise`
+    // (with `FetchHttpClient`) runs, not the POST itself — that is covered by
+    // `slack-post.scenario.ts`.
     const gate = freshGateStub(`incident-${Math.random()}`);
     const first = await gate.reportOutcome({
       ok: false,

@@ -197,7 +197,7 @@ export type CleanupSkip =
     };
 
 /**
- * The cycle-end cleanup's outcome this run, for the caller (index.ts) to turn
+ * The cycle-end cleanup's outcome this run, for the caller (worker.ts) to turn
  * into a `psd-sanity-sync-cleanup` job-alert report (#3564). Shaped like
  * `PrunePhaseOutcome` in `search/sanity-index-sync.ts`.
  *
@@ -1194,7 +1194,7 @@ export const runSync = Effect.gen(function* () {
   yield* Effect.log(
     `sync completed — cursor advanced to ${nextCursor} (next: team index ${nextCursor})`,
   );
-  // The sync itself succeeded whatever `cleanup` says; the caller (index.ts)
+  // The sync itself succeeded whatever `cleanup` says; the caller (worker.ts)
   // reports a skipped cleanup under its own job name (#3564).
   return { cleanup: yield* Ref.get(cleanup) };
 }).pipe(

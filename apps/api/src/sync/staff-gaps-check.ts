@@ -2,7 +2,7 @@
  * Weekly staff-gaps nudge (#3561). Nobody opens Studio to check staff data,
  * so this posts the gaps to the same Slack webhook the nightly jobs alert
  * through: empty team-staff roles, staff without a photo, and unfilled
- * coordinator nodes. Dispatched from its own cron in `index.ts` — never
+ * coordinator nodes. Dispatched from its own cron in `worker.ts` — never
  * inside the `0 2 * * *` sync, which has a 15-minute ceiling.
  */
 import { Effect, Schema as S } from "effect";

@@ -1,6 +1,6 @@
 /**
  * The Worker's entry points, in real workerd (#3987, spec #3965 seam 4): the
- * `fetch` path here, the five `scheduled` paths in `index.scheduled.workerd.test.ts`.
+ * `fetch` path here, the five `scheduled` paths in `worker.scheduled.workerd.test.ts`.
  * The Worker is built over fake edges (`makeWorker`): a fake `HttpClient` and, where
  * a test needs Sanity, `SanityClientService.layerTest`. No test replaces the
  * global `fetch` or mocks a module of ours.
@@ -12,7 +12,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Effect, Layer } from "effect";
 import { BFF_KEY_HEADER, CLIENT_IP_HEADER } from "@kcvv/api-contract";
-import { makeWorker } from "../index";
+import { makeWorker } from "../worker";
 import { SanityClientService } from "../sanity/client";
 import { makeTestEnv, type TestEnv } from "../test-helpers/env-layer";
 import { fakeHttpClient } from "../test-helpers/fake-http-client";

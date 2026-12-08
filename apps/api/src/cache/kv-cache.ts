@@ -417,7 +417,11 @@ interface TypedKvCacheDeps {
   readonly cache: KvCacheInterface;
   readonly gate: PsdGate;
   readonly runner: BackgroundRunner;
-  /** Where the drift and budget pings go (#3987): `postSlack` requires it. */
+  /**
+   * Where the drift and budget pings go (#3987): `postSlack` requires it. It
+   * must be the raw edge client: a PSD fake here would eat a fixture answer
+   * meant for PSD.
+   */
   readonly http: HttpClient.HttpClient;
 }
 

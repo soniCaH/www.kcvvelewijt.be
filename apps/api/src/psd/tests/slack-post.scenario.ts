@@ -77,6 +77,22 @@ export const slackPostScenarios = () => {
 
       expect(logs).toHaveLength(2);
       expect(logs.join("\n")).not.toContain("hooks.slack.test");
+      // The reason's tag is logged (what failed), never its message or request.
+      expect(logs[0]).toContain("HttpClientError/TransportError");
+    });
+
+    it("sends no trace headers to Slack, even inside a span", async () => {
+      const slack = fakeSlack();
+      await Effect.runPromise(
+        postSlack(WEBHOOK, "x").pipe(
+          Effect.withSpan("parent"),
+          Effect.provide(slack.layer),
+        ),
+      );
+      const names = Object.keys(slack.requests[0]?.headers ?? {});
+      expect(names).not.toContain("traceparent");
+      expect(names).not.toContain("b3");
+      expect(names).not.toContain("x-b3-traceid");
     });
 
     it("gives Slack 3 s: a stalled Slack cannot hang the caller", async () => {

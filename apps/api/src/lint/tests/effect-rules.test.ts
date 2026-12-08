@@ -231,7 +231,7 @@ const cases: RuleCase[] = [
       "const run = async () => { try { await runSync(); await reportScheduledJobOutcome(job, ok); } catch (e) { log(e); } };",
       "const run = async () => { try { await runSync(); await jobAlert.reportScheduledJobOutcome(job, ok); } catch { log(); } };",
       "const run = async () => { try { if (x) { await reportScheduledJobOutcome(job, ok); } } finally { done(); } };",
-      // the wrapper that `index.ts` calls
+      // the wrapper that `worker.ts` calls
       'const run = async () => { try { await runSync(); await reportJobOutcome("psd-sanity-sync", outcome); } catch (e) { log(e); } };',
     ],
     allowed: [

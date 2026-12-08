@@ -89,9 +89,9 @@ Sanity scenarios (`sanity/tests/`) use no KV: Sanity's client is a set of spies
 (`SanityClientService.layerTest`), PSD's portrait host and Sanity's asset API
 answer through a fake `HttpClient`, and the 10 s limits run on a `TestClock`.
 
-The Worker entry points (`src/tests/index*.workerd.test.ts`) run in `workers` only, over
+The Worker entry points (`src/tests/worker*.workerd.test.ts`) run in `workers`, over
 `makeWorker({ http, sanityClient })` with a fake `HttpClient` (`test-helpers/fake-http-client.ts`,
-`test-helpers/fake-slack.ts`), because `psd/gate-do.ts` imports `cloudflare:workers` (#3987).
+`test-helpers/fake-slack.ts`), the runtime they ship to (#3987); `src/index.ts` only re-exports `PsdGate` and the default `makeWorker(productionEdges)` from `src/worker.ts`.
 
 This is deliberately **not** a rewrite of the existing suite: `cache/tests/kv-cache.test.ts`
 keeps testing `TypedKvCache`'s business rules (staleness, drift, incident

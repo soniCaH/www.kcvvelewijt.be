@@ -5,7 +5,8 @@
  *
  * `answer(n)` gives the reply to the n-th POST (0-based); the default is
  * Slack's `ok`. `posts` lists each POST that reached the transport: the URL
- * and the `text` it carried.
+ * and the `text` it carried; `requests` are the requests themselves, for a
+ * test of their headers.
  */
 import { Schema as S } from "effect";
 import type { HttpClientRequest } from "effect/http";
@@ -26,6 +27,8 @@ export const fakeSlack = (
   const http = fakeHttpClient(() => answer(http.requests.length - 1));
   return {
     layer: http.layer,
+    /** The requests as they reached the transport (method, headers). */
+    requests: http.requests,
     get posts() {
       return http.requests.map((request) => ({
         url: request.url,

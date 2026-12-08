@@ -227,6 +227,10 @@ export const postSlack = (
       Effect.tap((response) => response.text),
       Effect.map((response) => response.status),
       Effect.timeout(SLACK_TIMEOUT),
+      // The webhook URL is the secret and sits in the path: Slack gets no
+      // trace headers and the client span (which records the full URL) is off.
+      Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+      Effect.provideService(HttpClient.TracerDisabledWhen, () => true),
     );
     if (status < 200 || status >= 300) {
       yield* Effect.logError(
@@ -237,10 +241,16 @@ export const postSlack = (
     return true;
   }).pipe(
     // Best-effort: alerting must never break the caller it observes.
+    // Logs the error's tag and, for an HttpClientError, its reason's tag —
+    // never `message` or `request`, which carry the URL.
     Effect.catch((error) =>
       Effect.as(
         Effect.logError(
-          `[slack-alert] postSlack: the POST failed: ${error._tag}`,
+          `[slack-alert] postSlack: the POST failed: ${
+            "reason" in error
+              ? `${error._tag}/${error.reason._tag}`
+              : error._tag
+          }`,
         ),
         false,
       ),
