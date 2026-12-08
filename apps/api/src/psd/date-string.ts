@@ -7,19 +7,23 @@ export const gameDateString = (game: {
   readonly date: string;
   readonly time?: string | null | undefined;
 }): string => {
-  const [datePart, datePartTime] = game.date.split(" ");
+  const [datePart, datePartTime] = game.date.split(/\s+/);
   return `${datePart} ${game.time ?? datePartTime ?? "00:00"}`;
 };
 
-export const parseDateString = (
+/**
+ * Reads `"YYYY-MM-DD"` or `"YYYY-MM-DD HH:MM"` (any run of spaces between the
+ * two) as Brussels wall-clock stored in UTC fields; `undefined` when the text
+ * is not a real date and time, an empty time part included.
+ */
+export const readDateString = (
   dateStr: string,
-): { date: Date; time: string } => {
-  const [datePart, timePart = "00:00"] = dateStr.split(" ");
+): { date: Date; time: string } | undefined => {
+  const [datePart, timePart = "00:00"] = dateStr.split(/\s+/);
+  if (timePart === "") return undefined;
   const [year, month, day] = datePart!.split("-").map(Number);
   const [hour = 0, minute = 0] = timePart.split(":").map(Number);
-  if ([year, month, day].some((n) => n == null || isNaN(n))) {
-    throw new Error(`Invalid date string: "${dateStr}"`);
-  }
+  if ([year, month, day].some((n) => n == null || isNaN(n))) return undefined;
   if (
     month! < 1 ||
     month! > 12 ||
@@ -29,30 +33,33 @@ export const parseDateString = (
     minute! < 0 ||
     minute! > 59
   ) {
-    throw new Error(`Invalid date string: "${dateStr}"`);
+    return undefined;
   }
   const date = new Date(Date.UTC(year!, month! - 1, day!, hour, minute));
-  if (isNaN(date.getTime())) {
-    throw new Error(`Invalid date string: "${dateStr}"`);
-  }
   if (
+    isNaN(date.getTime()) ||
     date.getUTCFullYear() !== year! ||
     date.getUTCMonth() + 1 !== month! ||
     date.getUTCDate() !== day! ||
     date.getUTCHours() !== hour! ||
     date.getUTCMinutes() !== minute!
   ) {
-    throw new Error(`Invalid date string: "${dateStr}"`);
+    return undefined;
   }
   return { date, time: timePart };
 };
 
-/** True when `parseDateString` accepts `dateStr`: the schema's check. */
-export const isValidDateString = (dateStr: string): boolean => {
-  try {
-    parseDateString(dateStr);
-    return true;
-  } catch {
-    return false;
+/** True when `readDateString` accepts `dateStr`: the schema's check. */
+export const isValidDateString = (dateStr: string): boolean =>
+  readDateString(dateStr) !== undefined;
+
+/** `readDateString` for a date that already passed the schema check. */
+export const parseDateString = (
+  dateStr: string,
+): { date: Date; time: string } => {
+  const read = readDateString(dateStr);
+  if (read === undefined) {
+    throw new Error(`Invalid date string: "${dateStr}"`);
   }
+  return read;
 };

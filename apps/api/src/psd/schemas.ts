@@ -209,15 +209,19 @@ const PsdGameBaseFields = {
  * Validated game — internal contract.
  * Both clubs guaranteed non-null; safe to use in transforms.
  */
+/** A game as PSD lists it, the date text not yet read. */
+export const PsdGameRow = S.Struct({
+  ...PsdGameBaseFields,
+  homeClub: FootbalistoClub,
+  awayClub: FootbalistoClub,
+});
+
 export class PsdGame extends S.Class<PsdGame>("PsdGame")(
-  S.Struct({
-    ...PsdGameBaseFields,
-    homeClub: FootbalistoClub,
-    awayClub: FootbalistoClub,
-  }).check(
+  PsdGameRow.check(
     // A date the transforms cannot read is refused here, so the per-row decode
     // drops that game; `parseDateString` would throw inside the list loop and
-    // kill the whole list (#4085).
+    // kill the whole list (#4085). Code that needs a game's status and score
+    // but not its date (the match-team index) decodes `PsdGameRow`.
     S.makeFilter(
       (game) =>
         isValidDateString(gameDateString(game)) || "an invalid date or time",

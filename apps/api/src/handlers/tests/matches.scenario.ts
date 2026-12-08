@@ -461,7 +461,8 @@ export const matchesScenarios = () => {
         },
       });
       const psdAnswers =
-        (games: readonly unknown[], info?: unknown) => (url: URL) => {
+        (games: readonly unknown[], info?: unknown, teamAge = "A") =>
+        (url: URL) => {
           const path = url.pathname;
           if (path.startsWith("/games/team/")) {
             return Response.json({ content: games });
@@ -482,7 +483,7 @@ export const matchesScenarios = () => {
               {
                 id: 1,
                 name: "KCVV Elewijt A",
-                age: "A",
+                age: teamAge,
                 gender: "mannen",
                 footbelId: 123,
                 active: true,
@@ -552,6 +553,38 @@ export const matchesScenarios = () => {
           readUpcoming,
         );
         expect(ids(answer)).toEqual([1]);
+      });
+
+      // The match-team index decides which scores a detail may show (#3428):
+      // a game of a U6-U13 team stays in it whatever its date text says.
+      it("a youth game whose list row has a bad time still hides its score", async () => {
+        const played = {
+          ...game(99, "2026-03-01 00:00"),
+          status: 1,
+          goalsHomeTeam: 2,
+          goalsAwayTeam: 0,
+        };
+        const { answer } = await run(
+          {
+            psdHttp: psdAnswers(
+              [{ ...played, time: "99:99" }],
+              {
+                general: {
+                  ...detail("2026-03-01 15:00").general,
+                  status: 1,
+                },
+              },
+              "U9",
+            ),
+          },
+          readDetail,
+        );
+        expect(answer._tag).toBe("Success");
+        if (answer._tag === "Success") {
+          expect(answer.success.kcvv_team_id).toBe(1);
+          expect(answer.success.home_team.score).toBeUndefined();
+          expect(answer.success.away_team.score).toBeUndefined();
+        }
       });
 
       it("a match detail with a bad date answers a typed error", async () => {

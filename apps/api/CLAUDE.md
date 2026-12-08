@@ -23,7 +23,7 @@ src/
 │   ├── schemas-player-team.ts ← PSD player/team/staff schemas (used by sync)
 │   ├── http-client.ts        ← the one PSD client: credentials, gate token, one 8 s limit (#3980)
 │   ├── service.ts            ← PsdService (PSD reads + transform + business logic) — the example service that calls the network (#3980); copy this one
-│   ├── date-string.ts        ← parseDateString + isValidDateString, the one reading of a PSD date: `PsdGame` and the match detail refuse an unreadable date at decode, so no transform throws inside a list loop (#4085)
+│   ├── date-string.ts        ← readDateString, parseDateString, gameDateString, isValidDateString: the one reading of a PSD date; `PsdGame` and the match detail refuse an unreadable date at decode, so no transform throws inside a list loop (#4085)
 │   ├── transforms.ts         ← Pure transform functions (PSD → domain types)
 │   ├── gate.ts               ← PsdGateService (Effect facade over the gate)
 │   ├── gate-do.ts            ← PsdGate Durable Object (global pacer + single-flight + daily call count)

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { Schema as S } from "effect";
-import { gameDateString, isValidDateString } from "../date-string";
+import {
+  gameDateString,
+  isValidDateString,
+  parseDateString,
+  readDateString,
+} from "../date-string";
 import { PsdGame } from "../schemas";
 
 const club = { id: 1, name: "KCVV Elewijt" };
@@ -42,7 +47,30 @@ describe("isValidDateString", () => {
     "2026-13-01 00:00",
     "2026-02-30 00:00",
     "2026-03-20 24:00",
+    "2026-03-20 ",
   ])("refuses %j", (date) => expect(isValidDateString(date)).toBe(false));
+});
+
+describe("a time with stray spaces", () => {
+  it("a leading space does not read as midnight", () => {
+    const text = gameDateString({ date: "2026-03-20 00:00", time: " 15:00" });
+    expect(readDateString(text)?.time).toBe("15:00");
+  });
+
+  it("an empty time is refused, not read as midnight", () => {
+    const text = gameDateString({ date: "2026-03-20 00:00", time: "" });
+    expect(isValidDateString(text)).toBe(false);
+  });
+});
+
+describe("readDateString and parseDateString", () => {
+  it("read the same date; one answers undefined, the other throws", () => {
+    expect(readDateString("2026-03-20 15:30")).toEqual(
+      parseDateString("2026-03-20 15:30"),
+    );
+    expect(readDateString("garbage")).toBeUndefined();
+    expect(() => parseDateString("garbage")).toThrow("Invalid date string");
+  });
 });
 
 describe("PsdGame", () => {
