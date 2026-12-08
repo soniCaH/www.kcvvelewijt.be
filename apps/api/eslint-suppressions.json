@@ -102,11 +102,6 @@
       "count": 1
     }
   },
-  "src/psd/errors.ts": {
-    "kcvv/no-own-error-class": {
-      "count": 4
-    }
-  },
   "src/psd/gate-logic.ts": {
     "kcvv/no-direct-time": {
       "count": 1
@@ -114,20 +109,6 @@
   },
   "src/psd/incident.ts": {
     "kcvv/no-direct-time": {
-      "count": 1
-    }
-  },
-  "src/psd/service.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 2
-    },
-    "kcvv/no-direct-time": {
-      "count": 5
-    },
-    "kcvv/no-global-fetch": {
-      "count": 1
-    },
-    "kcvv/no-live-layer-name": {
       "count": 1
     }
   },
@@ -221,20 +202,6 @@
     },
     "kcvv/no-own-error-class": {
       "count": 1
-    }
-  },
-  "src/sync/psd-team-client.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-global-fetch": {
-      "count": 1
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    },
-    "kcvv/no-own-error-class": {
-      "count": 2
     }
   },
   "src/sync/staff-gaps-check.ts": {

@@ -13,8 +13,8 @@ import { ConfigProvider, Effect, Layer } from "effect";
 import { PsdApi } from "@kcvv/api-contract";
 import { WorkerEnvLive, type WorkerEnv } from "./env";
 import { workerConfigProvider } from "./config";
-import { PsdTeamClientLive } from "./sync/psd-team-client";
-import { PsdServiceLive } from "./psd/service";
+import { PsdTeamClientService } from "./sync/psd-team-client";
+import { PsdService } from "./psd/service";
 import { PsdGateService } from "./psd/gate";
 import { BackgroundRunnerLive } from "./psd/background-live";
 import { KvCacheService, TypedKvCacheService } from "./cache/kv-cache";
@@ -74,7 +74,7 @@ const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
     Layer.provideMerge(EmbeddingServiceLive),
     Layer.provideMerge(VectorizeServiceLive),
     Layer.provideMerge(AiAnswerServiceLive),
-    Layer.provideMerge(PsdServiceLive),
+    Layer.provideMerge(PsdService.layer),
     // Reads the runner, the gate and KV once, so it sits above all three: a
     // wrong order leaves a requirement open and does not compile (#3979).
     Layer.provideMerge(TypedKvCacheService.layerWithoutDependencies),
@@ -301,7 +301,7 @@ export default {
     } else if (event.cron === "0 2 * * *") {
       // PSD → Sanity player/team/staff sync
       const layer = Layer.mergeAll(
-        PsdTeamClientLive,
+        PsdTeamClientService.layer,
         SanityMutationLive,
         SanityProjectionLive,
         KvCacheService.layer,

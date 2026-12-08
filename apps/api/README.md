@@ -76,6 +76,16 @@ on `node`, named plainly `*.test.ts`. The workerd pool boots a real `workerd`
 instance per test file (Google's "medium" cost); paying for it everywhere
 would be paying for it where it buys nothing.
 
+**The exception: scenario files** (spec #3965, seam 3; #3979, #3980). A handler
+group's tests and a service's tests sit in one `tests/<name>.scenario.ts` and
+run twice: `<name>.test.ts` on `node` and `<name>.workerd.test.ts` in
+`workers`. The PSD service scenarios take a `PsdWorld`
+(`psd/tests/psd-service.harness.ts`): an in-memory KV on `node`, the real
+`PSD_CACHE` binding in `workers` (`psd/tests/workerd-world.workerd.ts`, emptied before
+each run, because the pool keeps KV between the tests of one file). The gate
+stays in memory on both: the real Durable Object has its own tests, and its
+real 5-calls-a-second pacing would make each fan-out test wait seconds.
+
 This is deliberately **not** a rewrite of the existing suite: `cache/tests/kv-cache.test.ts`
 keeps testing `TypedKvCache`'s business rules (staleness, drift, incident
 escalation, …) against a hand-rolled `Map`-backed fake KV on `node` — that

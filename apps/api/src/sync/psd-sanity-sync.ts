@@ -11,7 +11,7 @@ import type {
 } from "../sanity/mutation";
 import { SanityMutation, type SanityMutationError } from "../sanity/mutation";
 import { SanityProjection } from "../sanity/projection";
-import { PsdTeamClient } from "./psd-team-client";
+import { PsdTeamClientService } from "./psd-team-client";
 import { psdImageBaseUrl, syncManualRun, dieOnConfigError } from "../config";
 import { KvCacheService, KvError } from "../cache/kv-cache";
 import { extractStableImageUrl, needsUpload } from "./image-upload-utils";
@@ -540,7 +540,7 @@ const CHECKPOINT_FLUSH_INTERVAL_MS = 1_100;
  * snapshot land after a later, more-complete one.
  */
 export const runSync = Effect.gen(function* () {
-  const psd = yield* PsdTeamClient;
+  const psd = yield* PsdTeamClientService;
   const sanityWriter = yield* SanityMutation;
   const sanityReader = yield* SanityProjection;
   const cache = yield* KvCacheService;
