@@ -5,7 +5,10 @@
  * - the build function reads every service once (`yield*` here and nowhere
  *   else in the file, lint rule `kcvv/no-service-yield-outside-group`);
  * - the handler and its helper use those values, so a refresh handed to the
- *   background runner holds its services and asks for nothing;
+ *   background runner holds its services and asks for nothing. Those are the
+ *   request's services, and the refresh outlives the request (`ctx.waitUntil`
+ *   after `dispose()`): a service a group reads must hold no cleanup tied to
+ *   the request (no `acquireRelease`, no `addFinalizer`; #3957);
  * - the cache is `TypedKvCacheService.typed(schema)`, never the by-tag
  *   `TypedKvCache(...)`;
  * - time comes from `Clock`, so a test drives it with `TestClock`;

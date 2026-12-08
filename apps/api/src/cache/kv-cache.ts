@@ -375,9 +375,8 @@ export interface TypedCacheOptions {
    * a hypothetical future `search:` cache as PSD-backed by default and
    * quietly reopen the exact bug this option exists to prevent, with no
    * test failure and no compile error to announce it). Declaring it here
-   * instead makes a new non-PSD cache state its own exclusion; every
-   * existing `TypedKvCache(schema)` call keeps today's behaviour
-   * unchanged.
+   * instead makes a new non-PSD cache state its own exclusion; a cache
+   * that leaves it out is PSD-backed.
    */
   readonly psdBacked?: boolean;
 }

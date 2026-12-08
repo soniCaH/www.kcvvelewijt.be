@@ -57,8 +57,10 @@ export class BackgroundRunnerService extends Context.Service<
 >()("@kcvv/api/BackgroundRunnerService") {
   /**
    * Runs each refresh inline, in the caller's fiber, and logs its failure as
-   * the live runner does. The cast is safe here: the refresh runs with the
-   * caller's services, so whatever it asks for by tag, the caller had.
+   * the live runner does. The cast hides what the refresh asks for by tag: it
+   * runs with the caller's services, so a service only the refresh needs is
+   * missing, and that failure is only logged. A test must check the
+   * refresh's result (a KV write), not only that the read answered.
    */
   static readonly layerTest = Layer.succeed(BackgroundRunnerService, {
     fork: (label, effect) =>
