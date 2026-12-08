@@ -18,14 +18,13 @@ import { PsdService } from "../service";
 import { PsdGateService } from "../gate";
 import { KvCacheService, TypedKvCacheService } from "../../cache/kv-cache";
 import { BackgroundRunnerService } from "../background";
-import type { WorkerEnvTag } from "../../env";
 import { makeTestEnvLayer } from "../../test-helpers/env-layer";
 import { makeSanityProjectionStub } from "../../test-helpers/sanity-projection-stub";
 import { fakeHttpClient } from "../../test-helpers/fake-http-client";
 import { SanityProjectionService } from "../../sanity/projection";
 import { MatchesHandlers } from "../../handlers/matches";
 import { RankingHandlers } from "../../handlers/ranking";
-import { getOpponentHistoryHandler } from "../../handlers/opponent";
+import { OpponentHandlers } from "../../handlers/opponent";
 import { DAY_MS, NOW, type PsdWorld } from "./psd-service.harness";
 
 const UNKNOWN = 999999;
@@ -94,23 +93,7 @@ export const unknownIdCeilingsScenarios = (world: PsdWorld) => {
   const atNow = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.andThen(TestClock.setTime(NOW), effect);
 
-  const run = <A, E>(
-    effect: Effect.Effect<
-      A,
-      E,
-      PsdService | KvCacheService | WorkerEnvTag | PsdGateService
-    >,
-  ) =>
-    Effect.runPromise(
-      Effect.result(
-        atNow(effect).pipe(
-          Effect.provide(serviceLayer()),
-          Effect.provide(TestClock.layer()),
-        ),
-      ),
-    );
-
-  /** A ported group (#3979, #3982) is read through its client, not a handler function. */
+  /** A ported group (#3979, #3982, #3983) is read through its client, not a handler function. */
   const readGroup = <ROut, A, E>(
     group: Layer.Layer<
       ROut,
@@ -165,6 +148,13 @@ export const unknownIdCeilingsScenarios = (world: PsdWorld) => {
         client.matches.getPlayerStats({ params: { memberId } }),
       ),
     );
+  const readOpponent = (teamId: number, clubId: number) =>
+    readGroup(
+      OpponentHandlers,
+      Effect.flatMap(HttpApiTest.groups(PsdApi, ["opponent"]), (client) =>
+        client.opponent.getOpponentHistory({ params: { teamId, clubId } }),
+      ),
+    );
 
   describe("an unknown id requested twice costs one PSD call (#3468)", () => {
     it("/matches/:teamId", async () => {
@@ -200,20 +190,20 @@ export const unknownIdCeilingsScenarios = (world: PsdWorld) => {
     });
 
     it("/matches/opponent/:teamId/:clubId", async () => {
-      await run(getOpponentHistoryHandler(UNKNOWN, UNKNOWN));
+      await readOpponent(UNKNOWN, UNKNOWN);
       const afterFirst = current.http.calls.length;
-      const second = await run(getOpponentHistoryHandler(UNKNOWN, UNKNOWN));
+      const second = await readOpponent(UNKNOWN, UNKNOWN);
       // First: one games call per season; repeat: nothing at all.
       expect(callsTo(`/games/team/${UNKNOWN}/`)).toBe(seasons.length);
       expect(current.http.calls.length).toBe(afterFirst);
-      expect(second).toMatchObject({ failure: { _tag: "ResourceNotFound" } });
+      expect(second).toMatchObject({ failure: { _tag: "HttpNotFound" } });
     });
   });
 
   describe("/seasons is cached for 24 h (#3468)", () => {
     it("two opponent lookups for different clubs fetch it once", async () => {
-      await run(getOpponentHistoryHandler(1, 456));
-      await run(getOpponentHistoryHandler(1, 789));
+      await readOpponent(1, 456);
+      await readOpponent(1, 789);
       expect(
         current.http.calls.filter((url) => url.pathname === "/seasons").length,
       ).toBe(1);
