@@ -2,12 +2,14 @@
  * Live background-refresh runner (see background.ts for the seam + rationale).
  *
  * Runs each SWR refresh on a layer built straight from `env` and keeps the
- * isolate alive with `ctx.waitUntil`. A by-tag refresh finds its services in
- * that layer, independent of the per-request runtime, which `index.ts`
- * disposes in a `finally`. A refresh from a ported group (ranking, #3979)
- * already holds the request's services and only takes the env from here. Imported only by the worker
- * entry, so pulling in the full PSD read stack here can't create an import cycle
- * with `cache/kv-cache.ts`.
+ * isolate alive with `ctx.waitUntil`. That layer builds KV, the gate, PSD, the
+ * Sanity projection and Vectorize for every refresh, independent of the
+ * per-request runtime, which `index.ts` disposes in a `finally`. A by-tag
+ * refresh finds its services there. A refresh from a ported group (ranking,
+ * #3979) holds the request's services and asks for none by tag, so for it that
+ * layer goes unused until #4011 removes it. Imported only by the worker entry,
+ * so pulling in the full PSD read stack here can't create an import cycle with
+ * `cache/kv-cache.ts`.
  */
 import { Effect, Layer } from "effect";
 import { WorkerEnvLive, type WorkerEnv } from "../env";
