@@ -117,6 +117,18 @@ describe("/ploegen/[slug] competitive block (#2795)", () => {
     expect(screen.getAllByTestId("standings-kcvv-row")).toHaveLength(1);
   });
 
+  it("hides #wedstrijden (and its seam) when every fixture is stuck at 'scheduled' in the past, keeping the klassement", () => {
+    const past: Match = {
+      ...leagueFixture(9401),
+      date: new Date(NOW.getTime() - 7 * 24 * 60 * 60 * 1000),
+    };
+    renderView({ bffData: { matches: [past], standings: [], teamId: 9401 } });
+
+    expect(document.getElementById("klassement")).not.toBeNull();
+    expect(document.getElementById("wedstrijden")).toBeNull();
+    expect(screen.queryByTestId("subscribe-panel")).toBeNull();
+  });
+
   it("a failed fixtures read ('unavailable') closes the block to one status line", () => {
     renderView({ bffData: "unavailable" });
 
@@ -308,5 +320,36 @@ describe("/ploegen/[slug] composition", () => {
       info.compareDocumentPosition(sponsors) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(document.body.textContent).toContain("Zege tegen Perk");
+  });
+
+  it("makes the team photo a button naming the team when there is a full-size photo", () => {
+    renderView({
+      team: teamVM({
+        teamImageUrl: "/fixtures/ploeg-a-crop.jpg",
+        teamImageFullUrl: "/fixtures/ploeg-a-full.jpg",
+      }),
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Teamfoto van U13 vergroten" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves the photo a plain image without a full-size one", () => {
+    renderView({
+      team: teamVM({
+        teamImageUrl: "/fixtures/ploeg-a-crop.jpg",
+        teamImageFullUrl: null,
+      }),
+    });
+
+    expect(screen.queryByRole("button", { name: /vergroten/ })).toBeNull();
+  });
+
+  it("shows no subscribe panel when the fixtures render for a team with no PSD id", () => {
+    renderView({ psdTeamId: null });
+
+    expect(document.getElementById("wedstrijden")).not.toBeNull();
+    expect(screen.queryByTestId("subscribe-panel")).toBeNull();
   });
 });

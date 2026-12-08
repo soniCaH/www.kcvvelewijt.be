@@ -74,4 +74,17 @@ describe("/ploegen/[slug]/wedstrijden", () => {
       screen.getByText("Nog geen wedstrijden gepland"),
     ).toBeInTheDocument();
   });
+
+  it("still lists the matches of a team with no PSD id, marking none as KCVV's own side", () => {
+    render(
+      <TeamMatchesPageView
+        team={teamVM({ psdId: null })}
+        psdTeamId={null}
+        matches={[row(1, "2026-07-12T15:00:00.000Z")]}
+        now={NOW}
+      />,
+    );
+
+    expect(screen.getAllByTestId("wedstrijden-next-match")).toHaveLength(1);
+  });
 });

@@ -109,4 +109,13 @@ describe("/ploegen listing — Phase 6.C composition", () => {
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.queryAllByTestId("team-flagship")).toHaveLength(0);
   });
+
+  it("falls back to the short division when a flagship team has no full one", () => {
+    renderView(
+      teams.map((t) => (t._id === "u13" ? t : { ...t, divisionFull: null })),
+    );
+    const flagships = screen.getAllByTestId("team-flagship");
+    expect(flagships[0]?.textContent).toContain("3NA");
+    expect(flagships[1]?.textContent).toContain("4P");
+  });
 });
