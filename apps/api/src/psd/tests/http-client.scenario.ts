@@ -68,8 +68,10 @@ export const psdHttpClientScenarios = () => {
       expect(calls.map(String)).toEqual([
         "https://clubapi.prosoccerdata.com/rows",
       ]);
-      expect(headers["x-api-key"]).toBeTruthy();
-      expect(headers["x-api-club"]).toBeTruthy();
+      // Each var reaches its own header (makeTestEnvLayer's values).
+      expect(headers["x-api-key"]).toBe("test-key");
+      expect(headers["x-api-club"]).toBe("test-club");
+      expect(headers["authorization"]).toBe("test-auth");
       // A third-party API gets no trace headers.
       expect(headers["traceparent"]).toBeUndefined();
       expect(headers["b3"]).toBeUndefined();
@@ -85,6 +87,19 @@ export const psdHttpClientScenarios = () => {
     ])("HTTP %i is %s", async (status, tag) => {
       const result = run(() => new Response("", { status }), readRows());
       expect(failureTag(await result)).toBe(tag);
+    });
+
+    it("an error body is cancelled, not left open", async () => {
+      const cancelled: unknown[] = [];
+      const body = new ReadableStream({
+        cancel: (reason) => {
+          cancelled.push(reason);
+        },
+      });
+      const result = run(() => new Response(body, { status: 429 }), readRows());
+
+      expect(failureTag(await result)).toBe("UpstreamUnavailable");
+      expect(cancelled).toHaveLength(1);
     });
 
     it("a call that never reaches PSD is UpstreamUnavailable", async () => {
@@ -126,8 +141,8 @@ export const psdHttpClientScenarios = () => {
   });
 
   describe("PSD client: time limits (#3489)", () => {
-    // 8 s for an answer, then 3 s for the body: 11 s at most, under the
-    // cache's 12 s cap on a whole refresh.
+    // One 8 s limit from the send to the last byte of the body, after the
+    // gate token: under the cache's 12 s cap on a whole refresh.
     const atLimit = <A, E, R>(read: Effect.Effect<A, E, R>, limitMs: number) =>
       Effect.gen(function* () {
         const fiber = yield* Effect.forkChild(Effect.result(read));
@@ -148,10 +163,10 @@ export const psdHttpClientScenarios = () => {
       expect(failureTag(outcome.success.after)).toBe("UpstreamUnavailable");
     });
 
-    it("a body that stalls fails after 3 s as UpstreamUnavailable, not a decode error", async () => {
+    it("a body that stalls fails at the same 8 s as UpstreamUnavailable, not a decode error", async () => {
       const result = run(
         () => new Response(new ReadableStream()),
-        atLimit(readRows(), 3_000),
+        atLimit(readRows(), 8_000),
       );
       const outcome = await result;
 

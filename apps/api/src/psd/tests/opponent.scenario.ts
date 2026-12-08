@@ -23,11 +23,12 @@ const kvSeed: Record<string, string> = {
 /** PSD by path: `/seasons`, then one games list per season id. */
 const psdAnswers =
   (seasons: unknown, perSeason: Record<number, Response | (() => Response)>) =>
-  (url: URL): Response => {
+  (url: URL): Response | undefined => {
     if (url.pathname === "/seasons") return Response.json(seasons);
     const season = /^\/games\/team\/\d+\/seasons\/(\d+)$/.exec(url.pathname);
     const answer = season ? perSeason[Number(season[1])] : undefined;
-    if (!answer) throw new Error(`unexpected PSD call: ${url.pathname}`);
+    // undefined: runPsd fails the test, even when the service swallows it.
+    if (!answer) return undefined;
     return typeof answer === "function" ? answer() : answer;
   };
 
@@ -105,7 +106,10 @@ export const opponentScenarios = (world: PsdWorld) => {
   const run = runPsd(world);
 
   describe("PsdService.getOpponentHistory", () => {
-    const history = (teamId: number, answer: (url: URL) => Response) =>
+    const history = (
+      teamId: number,
+      answer: (url: URL) => Response | undefined,
+    ) =>
       run((psd) => psd.getOpponentHistory(teamId, 456), {
         kv: kvSeed,
         answer,

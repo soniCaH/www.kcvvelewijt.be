@@ -808,8 +808,6 @@ const make = Effect.gen(function* () {
     getMatchDetail: Effect.fn("PsdService.getMatchDetail")(function* (
       matchId: number,
     ) {
-      // Read once: the backfill below compares kickoff with now.
-      const now = yield* Clock.currentTimeMillis;
       return yield* fetchRawMatchDetail(matchId).pipe(
         Effect.map(transformFootbalistoMatchDetail),
         // Enrich with the team id and structured competition type that
@@ -855,7 +853,10 @@ const make = Effect.gen(function* () {
               ),
               { concurrent: true },
             ),
-            Effect.map(([index, teamsRead]) => {
+            // Now is read after the reads above: the backfill compares
+            // kickoff with the time the answer is built.
+            Effect.zip(Clock.currentTimeMillis),
+            Effect.map(([[index, teamsRead], now]) => {
               const teams = Option.getOrElse(teamsRead, (): TeamsById => ({}));
               const entry = index[String(matchId)];
               // No index entry → no team → no band: the score shows. The

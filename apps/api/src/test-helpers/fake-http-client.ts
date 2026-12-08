@@ -14,7 +14,9 @@
  * A body that stalls is a `Response` over a stream that never closes:
  * `new Response(new ReadableStream())`.
  *
- * `calls` lists every URL the service asked for, in order.
+ * `calls` lists every request that reached the transport, in order. A call
+ * that fails before it (a missing credential) is not in it, so an empty
+ * `calls` does not prove the service never tried.
  */
 import { Effect, Layer } from "effect";
 import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";

@@ -62,8 +62,9 @@ export interface PsdRun {
 }
 
 /**
- * Runs `program` against the real `PsdService`. Returns the result (an
- * Effect `Result`, never a rejection), every PSD URL called, every KV write,
+ * Runs `program` against the real `PsdService`. A typed failure of the
+ * program comes back as a `Result.Failure`; the call rejects on an unexpected
+ * PSD call or a failed KV seed. Returns the result, every PSD URL called, every KV write,
  * and the namespace, so a test can read what was stored.
  */
 export const runPsd =

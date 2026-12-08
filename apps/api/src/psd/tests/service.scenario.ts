@@ -2716,7 +2716,12 @@ export const psdServiceScenarios = (world: PsdWorld) => {
     it("match detail: one failed team fetch leaves the index unknown, never partial", async () => {
       // The index is absent, so the read builds it.
       const { "psd:match-team-index:v5": _absent, ...kv } = kvWithAges({});
+      // Team 1 answers; every other team fails: one good answer must not
+      // make a partial index usable.
       psd.mockImplementation((url: string) => {
+        if (url.includes("/games/team/1/")) {
+          return Response.json({ content: [] });
+        }
         if (url.includes("/games/team/")) {
           return Response.json({}, { status: 503 });
         }
