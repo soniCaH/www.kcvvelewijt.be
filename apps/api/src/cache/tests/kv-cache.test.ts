@@ -670,6 +670,44 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
     });
   });
 
+  it("a softTtl function and refreshInline get the one `now` the cache read from the clock (#3982)", async () => {
+    const mockKv = makeMockKv();
+    mockKv.store.set("test-key", staleWrapper({ name: "old", value: 1 }));
+    const gate = PsdGateService.layerMemory();
+    const { runnerLayer, settle } = withRunner(mockKv, gate);
+    const seen: number[] = [];
+
+    await Effect.runPromise(
+      TypedKvCache(TestSchema)
+        .getOrFetch(
+          "test-key",
+          Effect.succeed({ name: "fresh", value: 42 }),
+          (_v, now) => {
+            seen.push(now);
+            return 60;
+          },
+          undefined,
+          {
+            refreshInline: (_v, now) => {
+              seen.push(now);
+              return false;
+            },
+          },
+        )
+        .pipe(
+          Effect.provide(runnerLayer),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(gate),
+          Effect.provide(makeEnvLayer(mockKv)),
+        ),
+    );
+    await settle();
+
+    expect(seen).toHaveLength(2);
+    expect(Number.isFinite(seen[0])).toBe(true);
+    expect(seen[1]).toBe(seen[0]);
+  });
+
   it("refreshInline: a failed inline refresh still serves the stale value", async () => {
     const mockKv = makeMockKv();
     mockKv.store.set("test-key", staleWrapper({ name: "old", value: 1 }));
