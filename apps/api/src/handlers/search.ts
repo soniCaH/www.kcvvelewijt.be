@@ -14,7 +14,7 @@ import {
 import { asksForAnswer, handleSearch } from "../search/search-handler";
 import { KvCacheService, TTL } from "../cache/kv-cache";
 import { AiAnswerService } from "../search/ai-answer";
-import { WorkerEnvTag } from "../env";
+import { WorkerEnvService } from "../env";
 
 /** SHA-256 hex of `prefix` + the trimmed, lowercased, whitespace-collapsed
  * query — any query length fits KV's 512-byte key limit. */
@@ -83,7 +83,7 @@ export const searchWithCeilings = (
   clientIp: string | undefined,
 ) =>
   Effect.gen(function* () {
-    const env = yield* WorkerEnvTag;
+    const env = yield* WorkerEnvService;
     const cache = yield* KvCacheService;
 
     if (!(yield* allowed(env.SEARCH_IP_LIMITER, `ip:${clientIp ?? "unknown"}`)))
@@ -123,7 +123,7 @@ export const teamGuessWithCeilings = (
   clientIp: string | undefined,
 ) =>
   Effect.gen(function* () {
-    const env = yield* WorkerEnvTag;
+    const env = yield* WorkerEnvService;
     const cache = yield* KvCacheService;
 
     if (!(yield* allowed(env.SEARCH_IP_LIMITER, `ip:${clientIp ?? "unknown"}`)))

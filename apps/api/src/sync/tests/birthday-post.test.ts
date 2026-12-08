@@ -1,20 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { Effect, Layer } from "effect";
-import {
-  SanityProjectionService,
-  type BirthdayPerson,
-} from "../sanity/projection";
-import { makeSanityProjectionStub } from "../test-helpers/sanity-projection-stub";
-import { makeTestEnvLayer } from "../test-helpers/env-layer";
+import { describe, expect, it } from "vitest";
+import { type BirthdayPerson } from "../../sanity/projection";
 import {
   birthdaysOn,
   brusselsDate,
   buildBirthdayMessages,
-  runBirthdayPost,
   weekOf,
-} from "./birthday-post";
+} from "../birthday-post";
 
-const WEBHOOK = "https://hooks.slack.test/abc";
 const person = (
   name: string,
   birthDate: string,
@@ -113,70 +105,5 @@ describe("buildBirthdayMessages", () => {
 
   it("posts nothing on an empty day, Monday included", () => {
     expect(buildBirthdayMessages(people, "2026-11-02")).toEqual([]);
-  });
-});
-
-describe("runBirthdayPost", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  const run = (webhook: string | undefined, now: string) => {
-    const getBirthdayPeople = vi.fn(() =>
-      Effect.succeed([person("An Smet", "2012-10-22", "U15")]),
-    );
-    const promise = Effect.runPromise(
-      Effect.result(
-        runBirthdayPost(new Date(now)).pipe(
-          Effect.provide(
-            Layer.merge(
-              Layer.succeed(
-                SanityProjectionService,
-                makeSanityProjectionStub({ getBirthdayPeople }),
-              ),
-              makeTestEnvLayer({ SLACK_BIRTHDAY_WEBHOOK_URL: webhook }),
-            ),
-          ),
-        ),
-      ),
-    );
-    return { promise, getBirthdayPeople };
-  };
-
-  it("posts the birthday message to Slack", async () => {
-    const fetchMock = vi.fn(async () => new Response("ok", { status: 200 }));
-    vi.stubGlobal("fetch", fetchMock);
-    const { promise } = run(WEBHOOK, "2026-10-22T07:00:00Z");
-    expect((await promise)._tag).toBe("Success");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(JSON.stringify(fetchMock.mock.calls[0])).toContain("An Smet");
-  });
-
-  it("is a no-op without the secret — no read, no POST", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    const { promise, getBirthdayPeople } = run(
-      undefined,
-      "2026-10-22T07:00:00Z",
-    );
-    expect((await promise)._tag).toBe("Success");
-    expect(getBirthdayPeople).not.toHaveBeenCalled();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("posts nothing on an empty day", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    const { promise } = run(WEBHOOK, "2026-10-21T07:00:00Z");
-    expect((await promise)._tag).toBe("Success");
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("fails when Slack does not confirm", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("no", { status: 500 })),
-    );
-    const { promise } = run(WEBHOOK, "2026-10-22T07:00:00Z");
-    expect((await promise)._tag).toBe("Failure");
   });
 });

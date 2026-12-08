@@ -10,6 +10,7 @@
  */
 import { DurableObject } from "cloudflare:workers";
 import { ConfigProvider, Effect } from "effect";
+import { FetchHttpClient } from "effect/http";
 import { slackAlertWebhookUrl, workerConfigProvider } from "../config";
 import type { WorkerEnv } from "../env";
 // Type-only — erases at build, so gate.ts's services never come into the DO.
@@ -77,9 +78,11 @@ export class PsdGate extends DurableObject<WorkerEnv> {
   async reportOutcome(input: PsdOutcome): Promise<{ incidentOpen: boolean }> {
     const alert = this.incident.report(input.ok);
     if (alert) {
-      await postSlack(
-        await this.slackWebhookUrl(),
-        buildIncidentMessage(alert, input),
+      await Effect.runPromise(
+        postSlack(
+          await this.slackWebhookUrl(),
+          buildIncidentMessage(alert, input),
+        ).pipe(Effect.provide(FetchHttpClient.layer)),
       );
     }
     return { incidentOpen: this.incident.isOpen };

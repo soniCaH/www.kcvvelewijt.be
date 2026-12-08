@@ -5,13 +5,18 @@
  * Proxies ProSoccerData API calls with Cloudflare KV caching.
  *
  * Per-request handler: env (KV namespace, secrets) is injected fresh each
- * request via WorkerEnvTag, so we build and dispose the runtime per-request.
+ * request via WorkerEnvService, so we build and dispose the runtime per-request.
  */
-import { HttpRouter, HttpServer } from "effect/http";
+import {
+  FetchHttpClient,
+  HttpClient,
+  HttpRouter,
+  HttpServer,
+} from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
-import { Cause, ConfigProvider, Effect, Layer } from "effect";
+import { Cause, Clock, ConfigProvider, Effect, Layer } from "effect";
 import { PsdApi } from "@kcvv/api-contract";
-import { WorkerEnvLive, type WorkerEnv } from "./env";
+import { WorkerEnvService, type WorkerEnv } from "./env";
 import { workerConfigProvider } from "./config";
 import { PsdTeamClientService } from "./sync/psd-team-client";
 import { PsdService } from "./psd/service";
@@ -57,29 +62,61 @@ import { refuseUnlessBffKey } from "./auth/bff-key";
 // `main` module) for Cloudflare to bind it — see wrangler.toml [[durable_objects]].
 export { PsdGate } from "./psd/gate-do";
 
-/** The service layers every entry point provides: the HTTP app, the webhooks and the scheduled jobs. */
-const buildServices = (env: WorkerEnv, ctx: ExecutionContext) =>
+/**
+ * What the Worker reaches the outside world through. Production gives the
+ * fetch client and the real Sanity client; a test of an entry point gives a
+ * fake `HttpClient` and `SanityClientService.layerTest`, so no test replaces
+ * the global `fetch` (spec #3965 seam 4, #3987). Every outgoing call below
+ * goes through these two layers, and they are provided here, at the entry
+ * point, once.
+ */
+export interface WorkerEdges {
+  readonly http: Layer.Layer<HttpClient.HttpClient>;
+  readonly sanityClient: Layer.Layer<SanityClientService>;
+}
+
+const productionEdges: WorkerEdges = {
+  http: FetchHttpClient.layer,
+  sanityClient: SanityClientService.layer,
+};
+
+/**
+ * The service layers every entry point provides: the HTTP app, the webhooks
+ * and the scheduled jobs. A layer sits above the layers it reads, so the env
+ * layer is the last one and `Layer.provideMerge` keeps the config provider in
+ * what the stack outputs (#3943 rule 9).
+ */
+const buildServices = (
+  env: WorkerEnv,
+  ctx: ExecutionContext,
+  edges: WorkerEdges,
+) =>
   Layer.empty.pipe(
     Layer.provideMerge(EmailTransportLive),
     Layer.provideMerge(EmbeddingServiceLive),
     Layer.provideMerge(VectorizeServiceLive),
     Layer.provideMerge(AiAnswerServiceLive),
-    Layer.provideMerge(PsdService.layer),
-    // Reads the runner, the gate and KV once, so it sits above all three: a
-    // wrong order leaves a requirement open and does not compile (#3979).
+    Layer.provideMerge(PsdService.layerWithoutDependencies),
+    // The sync's raw PSD rows (the nightly job reads them).
+    Layer.provideMerge(PsdTeamClientService.layerWithoutDependencies),
+    // Reads the runner, the gate, KV and the client once, so it sits above all
+    // of them: a wrong order leaves a requirement open and does not compile
+    // (#3979).
     Layer.provideMerge(TypedKvCacheService.layerWithoutDependencies),
     // The SWR background runner keeps the read path fresh without storming
     // PSD (#2328).
     Layer.provideMerge(BackgroundRunnerLive(env, ctx)),
     // One Sanity client for both services and the webhooks (#3986).
-    Layer.provideMerge(SanityProjectionService.layer),
-    Layer.provideMerge(SanityMutationService.layer),
-    Layer.provideMerge(SanityClientService.layer),
-    // Global PSD gate (token bucket + single-flight). Below SanityMutationService.layer
+    Layer.provideMerge(SanityProjectionService.layerWithoutDependencies),
+    Layer.provideMerge(SanityMutationService.layerWithoutDependencies),
+    Layer.provideMerge(edges.sanityClient),
+    // Global PSD gate (token bucket + single-flight). Below SanityMutationService
     // on purpose: the portrait download takes a gate token too (#3469).
     Layer.provideMerge(PsdGateService.layer),
     Layer.provideMerge(KvCacheService.layer),
-    Layer.provideMerge(WorkerEnvLive(env)),
+    // The one network: PSD, Sanity's portrait download and every Slack POST.
+    Layer.provideMerge(edges.http),
+    Layer.provideMerge(WorkerEnvService.layer(env)),
   );
 
 /**
@@ -88,14 +125,18 @@ const buildServices = (env: WorkerEnv, ctx: ExecutionContext) =>
  * The service layers go to the router with `HttpRouter.provideRequest` (a
  * handler's services are per-request requirements) and, for a ported group
  * that reads them at build, with `Layer.provide`; and `Layer.provideMerge` of
- * `WorkerEnvLive` keeps the config provider in what they output, so a config
+ * `WorkerEnvService.layer` keeps the config provider in what they output, so a config
  * read inside a handler sees it.
  *
  * @param env - The Worker environment (bindings such as KV namespaces and secrets) to supply to the runtime
  * @returns A Layer supplying the PsdApi implementation composed with live services (matches, ranking, search, embedding, vectorization, HTTP client, KV cache) and required platform services
  */
-const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
-  const services = buildServices(env, ctx);
+const buildAppLayer = (
+  env: WorkerEnv,
+  ctx: ExecutionContext,
+  edges: WorkerEdges,
+) => {
+  const services = buildServices(env, ctx, edges);
   return HttpApiBuilder.layer(PsdApi).pipe(
     Layer.provide([
       MatchesHandlers,
@@ -128,12 +169,11 @@ const runWebhook = (
     Layer.Success<ReturnType<typeof buildServices>>
   >,
   request: Request,
-  env: WorkerEnv,
-  ctx: ExecutionContext,
+  services: ReturnType<typeof buildServices>,
 ) =>
   Effect.runPromise(
     Effect.suspend(() => handler(request)).pipe(
-      Effect.provide(buildServices(env, ctx)),
+      Effect.provide(services),
       Effect.catchCause((cause) =>
         Effect.sync(() => {
           console.error("[webhook] unhandled error:", Cause.pretty(cause));
@@ -146,7 +186,52 @@ const runWebhook = (
     ),
   );
 
-export default {
+/** Settles a scheduled job into an outcome instead of throwing, so the
+ * caller reports from a `const` rather than a `let` straddling a try/catch.
+ * Logging the failure here keeps every cron on one format. Carries `run()`'s
+ * resolved value on success (#2855 review) — a caller that needs it (the
+ * search-index sweep's prunePhase) reads it off `outcome.value`. */
+type SettledJob<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: unknown };
+
+const settleJob = async <T>(
+  job: string,
+  run: () => Promise<T>,
+): Promise<SettledJob<T>> => {
+  try {
+    const value = await run();
+    return { ok: true, value };
+  } catch (error) {
+    console.error(
+      `[scheduled] ${job} failed:`,
+      String(error),
+      error instanceof Error ? error.stack : "",
+    );
+    return { ok: false, error };
+  }
+};
+
+/** Logs the job's own wall-clock, success or failure, from the `Clock`. */
+const withWallClock = <A, E, R>(job: string, effect: Effect.Effect<A, E, R>) =>
+  Effect.gen(function* () {
+    const startedAt = yield* Clock.currentTimeMillis;
+    return yield* effect.pipe(
+      Effect.ensuring(
+        Effect.gen(function* () {
+          const elapsed = (yield* Clock.currentTimeMillis) - startedAt;
+          yield* Effect.log(`[scheduled] ${job} wall-clock: ${elapsed}ms`);
+        }),
+      ),
+    );
+  });
+
+/**
+ * The Worker, over the edges it talks through. `export default` below is the
+ * production Worker; a test of an entry point (the `fetch` path and the five
+ * `scheduled` paths: `tests/index.workerd.test.ts`) builds its own over fakes.
+ */
+export const makeWorker = (edges: WorkerEdges) => ({
   async fetch(
     request: Request,
     env: WorkerEnv,
@@ -157,7 +242,11 @@ export default {
       request.method === "POST" &&
       new URL(request.url).pathname === "/webhooks/index"
     ) {
-      return runWebhook(handleIndexWebhook, request, env, ctx);
+      return runWebhook(
+        handleIndexWebhook,
+        request,
+        buildServices(env, ctx, edges),
+      );
     }
 
     // Darts `Betaald` mail (#3812): same signed-webhook shape as /webhooks/index.
@@ -165,7 +254,11 @@ export default {
       request.method === "POST" &&
       new URL(request.url).pathname === "/webhooks/darts-paid"
     ) {
-      return runWebhook(handleDartsPaidWebhook, request, env, ctx);
+      return runWebhook(
+        handleDartsPaidWebhook,
+        request,
+        buildServices(env, ctx, edges),
+      );
     }
 
     // Old `footbalisto.be/calendar` subscribers: calendar apps hold no BFF key,
@@ -199,7 +292,7 @@ export default {
     if (refused) return refused;
 
     const { handler, dispose } = HttpRouter.toWebHandler(
-      buildAppLayer(env, ctx),
+      buildAppLayer(env, ctx, edges),
       // The Worker logs no request line and no decode error of a refused request.
       { disableLogger: true },
     );
@@ -213,48 +306,26 @@ export default {
   async scheduled(
     event: ScheduledEvent,
     env: WorkerEnv,
-    _ctx: ExecutionContext,
+    ctx: ExecutionContext,
   ): Promise<void> {
-    const envLayer = WorkerEnvLive(env);
+    // One stack for every job: the same layers the request path builds, with
+    // the env layer merged in, so a config read inside a job sees the Worker's
+    // vars (#3943 rule 9). Each cron builds its own copy.
+    const services = buildServices(env, ctx, edges);
 
-    // Debounced Slack failure/recovery signal for both nightly crons (#2870).
-    // Deliberately independent of PsdGateService.layer/IncidentTracker — see the
+    // Debounced Slack failure/recovery signal for every cron (#2870).
+    // Deliberately independent of PsdGateService/IncidentTracker — see the
     // "scheduled-job failures" rule in apps/api/CLAUDE.md and
-    // psd/job-alert.ts's doc comment. Additive: it never replaces the
-    // console.error below, and it no-ops silently without
+    // psd/job-alert.ts's doc comment: `reportScheduledJobOutcome`'s signature
+    // reaches KV and the client only. Additive: it never replaces the
+    // console.error in `settleJob`, and it no-ops silently without
     // SLACK_ALERT_WEBHOOK_URL (staging).
-    const jobAlertLayer = Layer.mergeAll(KvCacheService.layer, envLayer).pipe(
-      Layer.provideMerge(envLayer),
-    );
-    // Settles a scheduled job into an outcome instead of throwing, so the
-    // caller reports from a `const` rather than a `let` straddling a
-    // try/catch. Logging the failure here keeps both crons on one format.
-    // Carries `run()`'s resolved value on success (#2855 review) — a
-    // caller that needs it (the search-index sweep's prunePhase) reads it
-    // off `outcome.value` from a `const`, rather than a `let` declared
-    // above the call and assigned inside `run()`'s closure, which is
-    // exactly the pattern this function exists to avoid. The PSD sync's
-    // `run()` resolves nothing useful, so its outcome is `{ ok: true,
-    // value: undefined }` and its call site is unaffected.
-    type SettledJob<T> =
-      | { readonly ok: true; readonly value: T }
-      | { readonly ok: false; readonly error: unknown };
-    const settleJob = async <T>(
-      job: string,
-      run: () => Promise<T>,
-    ): Promise<SettledJob<T>> => {
-      try {
-        const value = await run();
-        return { ok: true, value };
-      } catch (error) {
-        console.error(
-          `[scheduled] ${job} failed:`,
-          String(error),
-          error instanceof Error ? error.stack : "",
-        );
-        return { ok: false, error };
-      }
-    };
+    const envLayer = WorkerEnvService.layer(env);
+    const jobAlertLayer = Layer.mergeAll(
+      KvCacheService.layer,
+      edges.http,
+      envLayer,
+    ).pipe(Layer.provideMerge(envLayer));
 
     // Reports the outcome and NEVER throws itself — a `KvCacheService`
     // hiccup or a dropped Slack POST inside the report must not be mistaken
@@ -277,23 +348,14 @@ export default {
     if (event.cron === "30 2 * * *") {
       // Search embedding index sync — separate invocation budget. Its
       // reconciliation step (#2831) reads/writes its id manifest through
-      // KvCacheService's durable operations (#2873) — VectorizeServiceLive's
-      // own manifest bookkeeping needs the same service, hence KvCacheService.layer
-      // here too.
-      const layer = Layer.mergeAll(
-        EmbeddingServiceLive,
-        VectorizeServiceLive,
-        SanityClientService.layer,
-        KvCacheService.layer,
-        envLayer,
-      ).pipe(Layer.provide(KvCacheService.layer), Layer.provideMerge(envLayer));
+      // KvCacheService's durable operations (#2873).
       // Awaited, not ctx.waitUntil() — same reason as the PSD sync below
       // (#2900): waitUntil() only buys the ~30s grace after the invocation
       // returns, which a full re-embed can outrun. Awaited, the ceiling is
       // the Cron Trigger's own 15-minute wall clock (#2845).
       await (async () => {
         const outcome = await settleJob("sanity-index-sync", () =>
-          Effect.runPromise(Effect.provide(runSanityIndexSync(), layer)),
+          Effect.runPromise(Effect.provide(runSanityIndexSync(), services)),
         );
         // Reported strictly AFTER the sync settles — see the comment on
         // reportJobOutcome above.
@@ -323,24 +385,14 @@ export default {
         if (!outcome.ok) throw outcome.error;
       })();
     } else if (event.cron === "0 2 * * *") {
-      // PSD → Sanity player/team/staff sync
-      const layer = Layer.mergeAll(
-        PsdTeamClientService.layer,
-        SanityMutationService.layer,
-        SanityProjectionService.layer,
-        KvCacheService.layer,
-        envLayer,
-      ).pipe(
-        // PsdGateService.layer paces this job's PSD calls against the same global ≤5/s
-        // budget the request path uses — without it the nightly fan-out is
-        // unmetered. Pacing only: PSD incident alerting (IncidentTracker /
-        // gate.reportOutcome) still does not cover this path (see the note in
-        // sync/psd-team-client.ts) — that gap is deliberate, not this one.
-        // The separate job-failure signal below (#2870) is independent of it.
-        Layer.provide(PsdGateService.layer),
-        Layer.provide(KvCacheService.layer),
-        Layer.provideMerge(envLayer),
-      );
+      // PSD → Sanity player/team/staff sync. PsdGateService paces this job's
+      // PSD calls against the same global ≤5/s budget the request path uses —
+      // without it the nightly fan-out is unmetered. Pacing only: PSD incident
+      // alerting (IncidentTracker / gate.reportOutcome) still does not cover
+      // this path (see the note in sync/psd-team-client.ts) — that gap is
+      // deliberate, not this one. The separate job-failure signal below
+      // (#2870) is independent of it.
+      //
       // Awaited, not ctx.waitUntil() (#2900). waitUntil() only buys the ~30s
       // Cloudflare grants after the invocation would otherwise end — nowhere
       // near enough for a team whose photos all changed (four runs, ~30s
@@ -348,20 +400,20 @@ export default {
       // invocation itself alive for the sync's duration, so the real ceiling
       // becomes the Workers Paid plan's Cron Trigger wall-clock limit — 15
       // minutes for this daily (>= 1h interval) cron — not a 30s afterthought.
-      // Measured, not assumed: the log line below records actual wall-clock
-      // per run; see the PR for before/after numbers.
+      // Measured, not assumed: the log line from `withWallClock` records the
+      // actual wall-clock per run; see the PR for before/after numbers.
       // https://developers.cloudflare.com/workers/platform/limits/
-      const syncStartedAt = Date.now();
+      //
+      // `settleJob` never throws, and the wall-clock line is logged by the job
+      // itself, so it measures only the sync's own work: the report below
+      // comes after it.
       const outcome = await settleJob("psd-sanity-sync", () =>
-        Effect.runPromise(Effect.provide(runSync, layer)),
+        Effect.runPromise(
+          Effect.provide(withWallClock("psd-sanity-sync", runSync), services),
+        ),
       );
-      // `settleJob` never throws, so this always runs — and it still measures
-      // only the sync's own work, because the report below comes after it.
-      console.log(
-        `[scheduled] psd-sanity-sync wall-clock: ${Date.now() - syncStartedAt}ms`,
-      );
-      // Reported strictly AFTER the wall-clock log above — reporting first
-      // would fold the report's own KV read/write and Slack POST into the
+      // Reported strictly AFTER the wall-clock log — reporting first would
+      // fold the report's own KV read/write and Slack POST into the
       // "wall-clock" number #2900 measures against the 15-minute Cron
       // Trigger ceiling (#2870 review).
       await reportJobOutcome("psd-sanity-sync", outcome);
@@ -379,24 +431,19 @@ export default {
       // Weekly staff-gaps nudge (#3561) — one Sanity read and at most one
       // Slack POST, so it runs on its own cron instead of eating into the
       // nightly sync's 15-minute ceiling. Own job name in the job-alert state.
-      const layer = Layer.mergeAll(
-        SanityProjectionService.layer,
-        envLayer,
-      ).pipe(Layer.provideMerge(envLayer));
       const outcome = await settleJob(STAFF_GAPS_JOB, () =>
-        Effect.runPromise(Effect.provide(runStaffGapsCheck, layer)),
+        Effect.runPromise(Effect.provide(runStaffGapsCheck, services)),
       );
       await reportJobOutcome(STAFF_GAPS_JOB, outcome);
       if (!outcome.ok) throw outcome.error;
     } else if (event.cron === BIRTHDAY_CRON) {
       // Daily birthday post (#3570) — one Sanity read, at most two Slack POSTs.
-      const layer = Layer.mergeAll(
-        SanityProjectionService.layer,
-        envLayer,
-      ).pipe(Layer.provideMerge(envLayer));
       const outcome = await settleJob(BIRTHDAY_JOB, () =>
         Effect.runPromise(
-          Effect.provide(runBirthdayPost(new Date(event.scheduledTime)), layer),
+          Effect.provide(
+            runBirthdayPost(new Date(event.scheduledTime)),
+            services,
+          ),
         ),
       );
       await reportJobOutcome(BIRTHDAY_JOB, outcome);
@@ -407,4 +454,6 @@ export default {
       );
     }
   },
-};
+});
+
+export default makeWorker(productionEdges);

@@ -183,7 +183,7 @@ const run = <A, E>(
     : Layer.succeed(PsdService, makePsd(options.psd));
   const services = Layer.mergeAll(
     psdLayer,
-    TypedKvCacheService.layerWithoutDependencies,
+    TypedKvCacheService.layer,
   ).pipe(
     Layer.provideMerge(
       Layer.mergeAll(

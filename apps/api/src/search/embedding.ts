@@ -1,5 +1,5 @@
 import { Context, Effect, Layer } from "effect";
-import { WorkerEnvTag } from "../env";
+import { WorkerEnvService } from "../env";
 
 export class EmbeddingError extends Error {
   readonly _tag = "EmbeddingError" as const;
@@ -27,7 +27,7 @@ const EXPECTED_DIMS = 1024;
 export const EmbeddingServiceLive = Layer.effect(
   EmbeddingService,
   Effect.gen(function* () {
-    const env = yield* WorkerEnvTag;
+    const env = yield* WorkerEnvService;
     return {
       embed: (text: string) =>
         Effect.tryPromise({

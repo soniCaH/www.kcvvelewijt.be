@@ -5,7 +5,7 @@
  * Dispatched from its own cron in `index.ts`, never inside the nightly sync.
  * The matching is pure so it is unit-tested without a clock, Slack or Sanity.
  */
-import { Effect } from "effect";
+import { Effect, Schema as S } from "effect";
 import { slackBirthdayWebhookUrl, dieOnConfigError } from "../config";
 import {
   SanityProjectionService,
@@ -26,13 +26,10 @@ export interface Birthday {
   readonly date: string;
 }
 
-export class BirthdaySlackError extends Error {
-  readonly _tag = "BirthdaySlackError" as const;
-  constructor() {
-    super("Slack did not confirm the birthday message");
-    this.name = "BirthdaySlackError";
-  }
-}
+export class BirthdaySlackError extends S.TaggedError<BirthdaySlackError>()(
+  "BirthdaySlackError",
+  { message: S.String },
+) {}
 
 const DAYS = [
   "zondag",
@@ -149,8 +146,12 @@ export const runBirthdayPost = (now: Date) =>
     if (!webhook) return;
     const people = yield* (yield* SanityProjectionService).getBirthdayPeople();
     for (const text of buildBirthdayMessages(people, brusselsDate(now))) {
-      const delivered = yield* Effect.promise(() => postSlack(webhook, text));
+      const delivered = yield* postSlack(webhook, text);
       // The message IS this job's output: undelivered means the job did not run.
-      if (!delivered) return yield* Effect.fail(new BirthdaySlackError());
+      if (!delivered) {
+        return yield* new BirthdaySlackError({
+          message: "Slack did not confirm the birthday message",
+        });
+      }
     }
   });

@@ -10,7 +10,7 @@
  *   and odd values all land on it.
  *
  * `workerConfigProvider(env)` feeds these from the Worker's own `env`; each
- * entry point installs it (`WorkerEnvLive` in `env.ts`, or
+ * entry point installs it (`WorkerEnvService.layer` in `env.ts`, or
  * `ConfigProvider.layer`).
  */
 import { Config, ConfigProvider, Effect, Option, Redacted } from "effect";

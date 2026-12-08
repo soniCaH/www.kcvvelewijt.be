@@ -1271,7 +1271,7 @@ export const psdServiceScenarios = (world: PsdWorld) => {
       });
       const layer = Layer.mergeAll(
         PsdService.layerWithoutDependencies,
-        TypedKvCacheService.layerWithoutDependencies,
+        TypedKvCacheService.layer,
       ).pipe(
         Layer.provideMerge(
           Layer.mergeAll(

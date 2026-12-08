@@ -1,4 +1,4 @@
-import { Effect, Result, Ref, Semaphore } from "effect";
+import { Clock, Effect, Result, Ref, Schema as S, Semaphore } from "effect";
 import type {
   PsdClubStaffMember,
   PsdMember,
@@ -371,13 +371,10 @@ const emptyRosterKey = (teamId: number) => `sync:empty-roster:${teamId}`;
  * alert fires (`reportScheduledJobOutcome` only sees ok/fail) without the
  * failing member or team fetch blocking the rotation forever (#3465).
  */
-export class SyncIncompleteError extends Error {
-  readonly _tag = "SyncIncompleteError" as const;
-  constructor(readonly failures: readonly string[]) {
-    super(`sync finished with failures: ${failures.join("; ")}`);
-    this.name = "SyncIncompleteError";
-  }
-}
+export class SyncIncompleteError extends S.TaggedError<SyncIncompleteError>()(
+  "SyncIncompleteError",
+  { message: S.String, failures: S.Array(S.String) },
+) {}
 
 /**
  * PSD staff the sync must never write to Sanity. For people who must leave
@@ -625,7 +622,7 @@ export const runSync = Effect.gen(function* () {
   // network can never let a less-complete snapshot land after a
   // more-complete one — see the runSync doc comment.
   const checkpointLock = yield* Semaphore.make(1);
-  // 0, not Date.now(): the FIRST flush after a member completes must always
+  // 0, not the clock's now: the FIRST flush after a member completes must always
   // go through immediately (an "always debounced" clock would let a whole
   // truncation window pass with nothing written at all).
   const lastCheckpointFlushAt = yield* Ref.make(0);
@@ -640,7 +637,7 @@ export const runSync = Effect.gen(function* () {
   const flushCheckpoint = (force: boolean) =>
     checkpointLock.withPermits(1)(
       Effect.gen(function* () {
-        const now = Date.now();
+        const now = yield* Clock.currentTimeMillis;
         if (
           !force &&
           now - (yield* Ref.get(lastCheckpointFlushAt)) <
@@ -1188,7 +1185,10 @@ export const runSync = Effect.gen(function* () {
     yield* Effect.log(
       `sync finished with failures — cursor moved on to ${nextCursor}`,
     );
-    return yield* Effect.fail(new SyncIncompleteError(failures));
+    return yield* new SyncIncompleteError({
+      message: `sync finished with failures: ${failures.join("; ")}`,
+      failures,
+    });
   }
 
   yield* Effect.log(

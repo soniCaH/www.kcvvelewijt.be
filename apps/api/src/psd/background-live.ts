@@ -12,7 +12,7 @@
  * `cache/kv-cache.ts`.
  */
 import { Effect, Layer } from "effect";
-import { WorkerEnvLive, type WorkerEnv } from "../env";
+import { WorkerEnvService, type WorkerEnv } from "../env";
 import { KvCacheService } from "../cache/kv-cache";
 import { SanityProjectionService } from "../sanity/projection";
 import { PsdService } from "./service";
@@ -42,7 +42,7 @@ const backgroundStackLayer = (env: WorkerEnv) =>
     // wired to it, so this second provide resolves that leftover requirement
     // the same way `Layer.mergeAll` never auto-connects sibling layers.
     Layer.provide(KvCacheService.layer),
-    Layer.provideMerge(WorkerEnvLive(env)),
+    Layer.provideMerge(WorkerEnvService.layer(env)),
   );
 
 const makeBackgroundRunner = (

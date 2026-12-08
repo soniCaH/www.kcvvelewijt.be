@@ -8,7 +8,8 @@ import {
   Ref,
   Schema as S,
 } from "effect";
-import { WorkerEnvTag } from "../env";
+import { FetchHttpClient, HttpClient } from "effect/http";
+import { WorkerEnvService } from "../env";
 import {
   cacheLongTtl,
   psdOndemandDailyBudget,
@@ -325,7 +326,7 @@ export class KvCacheService extends Context.Service<
   /** The worker's `PSD_CACHE` binding. */
   static readonly layer = Layer.effect(
     KvCacheService,
-    Effect.map(WorkerEnvTag, (env) => makeKvCache(env.PSD_CACHE)),
+    Effect.map(WorkerEnvService, (env) => makeKvCache(env.PSD_CACHE)),
   );
   /** A fresh in-memory KV per build; see {@link memoryNamespace}. */
   static readonly layerMemory = Layer.sync(KvCacheService, () =>
@@ -416,6 +417,8 @@ interface TypedKvCacheDeps {
   readonly cache: KvCacheInterface;
   readonly gate: PsdGate;
   readonly runner: BackgroundRunner;
+  /** Where the drift and budget pings go (#3987): `postSlack` requires it. */
+  readonly http: HttpClient.HttpClient;
 }
 
 /** A cache for one schema: what `TypedKvCacheService.typed` gives a group. */
@@ -495,7 +498,7 @@ const makeTypedKvCache = <A, I>(
       hardTtl: number = HARD_TTL_DEFAULT,
       options?: GetOrFetchOptions<A, E>,
     ) {
-      const { cache, gate, runner } = deps;
+      const { cache, gate, runner, http } = deps;
       const effectiveHardTtl = (yield* cacheLongTtl.pipe(dieOnConfigError))
         ? HARD_TTL_LONG
         : hardTtl;
@@ -544,19 +547,17 @@ const makeTypedKvCache = <A, I>(
           if ((yield* cache.get(nudgeKey(key))) !== null) return;
           yield* cache.set(nudgeKey(key), "1", NUDGE_MARKER_TTL);
           const webhookUrl = yield* slackAlertWebhookUrl.pipe(dieOnConfigError);
-          yield* Effect.promise(() =>
-            postSlack(
-              webhookUrl,
-              buildDriftMessage({
-                key,
-                staleAgeMs,
-                failingForMs,
-                psdBacked,
-                hardTtlMs: effectiveHardTtl * 1000,
-                status,
-              }),
-            ),
-          );
+          yield* postSlack(
+            webhookUrl,
+            buildDriftMessage({
+              key,
+              staleAgeMs,
+              failingForMs,
+              psdBacked,
+              hardTtlMs: effectiveHardTtl * 1000,
+              status,
+            }),
+          ).pipe(Effect.provideService(HttpClient.HttpClient, http));
         });
 
       // Keep the stale copy: log why and set the negative marker so subsequent
@@ -726,12 +727,10 @@ const makeTypedKvCache = <A, I>(
         yield* oncePerDay(
           cache,
           budgetAlertKey(day),
-          Effect.promise(() =>
-            postSlack(
-              webhookUrl,
-              buildPsdBudgetMessage({ day, spent, budget }),
-            ),
-          ),
+          postSlack(
+            webhookUrl,
+            buildPsdBudgetMessage({ day, spent, budget }),
+          ).pipe(Effect.provideService(HttpClient.HttpClient, http)),
         );
         return yield* Effect.fail(
           new UpstreamUnavailableError({
@@ -912,11 +911,19 @@ export const TypedKvCache = <A, I>(
     ): Effect.Effect<A, E, R | KvCacheService | PsdGateService> =>
       Effect.gen(function* () {
         const runner = yield* Effect.serviceOption(BackgroundRunnerService);
+        const http = yield* Effect.serviceOption(HttpClient.HttpClient);
         return yield* forSchema({
           cache: yield* KvCacheService,
           gate: yield* PsdGateService,
           // No runner (a test) → the refresh runs inline, in this fiber.
           runner: Option.getOrElse(runner, () => inlineRunner),
+          // No client in context → the fetch client, so a group that reads by
+          // tag needs no change until it is ported.
+          http: Option.isSome(http)
+            ? http.value
+            : yield* HttpClient.HttpClient.pipe(
+                Effect.provide(FetchHttpClient.layer),
+              ),
         }).getOrFetch(key, fetch, softTtl, hardTtl, options);
       }),
   };
@@ -968,10 +975,17 @@ export class TypedKvCacheService extends Context.Service<
         cache: yield* KvCacheService,
         gate: yield* PsdGateService,
         runner: yield* BackgroundRunnerService,
+        http: yield* HttpClient.HttpClient,
       };
       return TypedKvCacheService.of({
         typed: (schema, options) => prepared(schema, options)(deps),
       });
     }),
+  );
+
+  /** The drift and budget pings go out over the fetch client; a test of a ping
+   * gives its own `HttpClient` to `layerWithoutDependencies`. */
+  static readonly layer = this.layerWithoutDependencies.pipe(
+    Layer.provide(FetchHttpClient.layer),
   );
 }

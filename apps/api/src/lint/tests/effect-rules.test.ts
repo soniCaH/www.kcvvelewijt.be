@@ -145,7 +145,7 @@ const cases: RuleCase[] = [
       // a helper of a handler
       "export const getRanking = (id: number) => Effect.gen(function* () { const kv = yield* KvCacheService; return kv; });",
       "export const getRanking = Effect.fn(function* (id: number) { const service = yield* PsdService; return service; });",
-      "export const getRanking = Effect.gen(function* () { const env = yield* WorkerEnvTag; return env; });",
+      "export const getRanking = Effect.gen(function* () { const env = yield* WorkerEnvService; return env; });",
       "export const getRanking = Effect.gen(function* () { const gate = yield* ns.PsdGateService; return gate; });",
       // inside a handler body: the group has read its services by then
       'export const G = HttpApiBuilder.group(PsdApi, "g", (handlers) => handlers.handle("x", () => Effect.gen(function* () { const s = yield* PsdService; return s; })));',

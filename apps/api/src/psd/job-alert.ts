@@ -26,6 +26,7 @@
  * marker (`cache/kv-cache.ts`).
  */
 import { Effect } from "effect";
+import type { HttpClient } from "effect/http";
 import { slackAlertWebhookUrl, dieOnConfigError } from "../config";
 import { KvCacheService, type KvCacheInterface } from "../cache/kv-cache";
 import { buildJobAlertMessage, postSlack, type JobAlert } from "./slack-alert";
@@ -112,7 +113,7 @@ export const reportScheduledJobOutcome = (
   job: string,
   outcome:
     { readonly ok: true } | { readonly ok: false; readonly error: unknown },
-): Effect.Effect<void, never, KvCacheService> =>
+): Effect.Effect<void, never, KvCacheService | HttpClient.HttpClient> =>
   Effect.gen(function* () {
     const cache = yield* KvCacheService;
     const key = jobAlertKey(job);
@@ -129,15 +130,13 @@ export const reportScheduledJobOutcome = (
         ? state.consecutiveFailures
         : next.consecutiveFailures;
     const webhookUrl = yield* slackAlertWebhookUrl.pipe(dieOnConfigError);
-    const posted = yield* Effect.promise(() =>
-      postSlack(
-        webhookUrl,
-        buildJobAlertMessage(alert, {
-          job,
-          consecutiveFailures,
-          error: outcome.ok ? undefined : String(outcome.error),
-        }),
-      ),
+    const posted = yield* postSlack(
+      webhookUrl,
+      buildJobAlertMessage(alert, {
+        job,
+        consecutiveFailures,
+        error: outcome.ok ? undefined : String(outcome.error),
+      }),
     );
 
     if (alert.kind === "job-recovery") {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cleanupJobOutcome } from "./cleanup-outcome";
+import { cleanupJobOutcome } from "../cleanup-outcome";
 
 const message = (result: ReturnType<typeof cleanupJobOutcome>) =>
   result?.ok === false ? String(result.error) : "";

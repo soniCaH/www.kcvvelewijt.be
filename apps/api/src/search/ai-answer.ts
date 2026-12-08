@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from "effect";
 import { aiAnswerDailyCap, dieOnConfigError } from "../config";
-import { WorkerEnvTag } from "../env";
+import { WorkerEnvService } from "../env";
 import { KvCacheService } from "../cache/kv-cache";
 import { oncePerDay, parseCount, utcDay } from "../cache/daily-ceiling";
 
@@ -78,7 +78,7 @@ const COUNTER_TTL = 60 * 60 * 24 * 2;
 export const AiAnswerServiceLive = Layer.effect(
   AiAnswerService,
   Effect.gen(function* () {
-    const env = yield* WorkerEnvTag;
+    const env = yield* WorkerEnvService;
     const cache = yield* KvCacheService;
 
     // Daily cap (#3468): Workers AI has no hard spending cap. Approximate —

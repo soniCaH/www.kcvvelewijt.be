@@ -166,7 +166,7 @@ export const buildHandler = (kv: KVNamespace) => {
     }),
     Layer.succeed(SanityProjectionService, makeSanityProjectionStub()),
     Layer.succeed(SanityMutationService, sanityMutation),
-    TypedKvCacheService.layerWithoutDependencies,
+    TypedKvCacheService.layer,
   ).pipe(
     Layer.provideMerge(
       Layer.mergeAll(

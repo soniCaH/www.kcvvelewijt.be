@@ -7,7 +7,7 @@ import {
   EmailTransport,
   type EmailMessage,
 } from "../../email/resend";
-import { WorkerEnvLive, type WorkerEnv } from "../../env";
+import { WorkerEnvService, type WorkerEnv } from "../../env";
 import { makeTestEnv } from "../../test-helpers/env-layer";
 import { TEST_SECRET, signPayload } from "../../test-helpers/webhook-signing";
 
@@ -52,7 +52,9 @@ const layer = Layer.succeed(EmailTransport, {
 const handle = (request: Request, env: WorkerEnv) =>
   Effect.runPromise(
     handleDartsPaidWebhook(request).pipe(
-      Effect.provide(Layer.mergeAll(layer, sanity, WorkerEnvLive(env))),
+      Effect.provide(
+        Layer.mergeAll(layer, sanity, WorkerEnvService.layer(env)),
+      ),
     ),
   );
 
@@ -131,9 +133,9 @@ describe("handleDartsPaidWebhook", () => {
           Layer.mergeAll(
             layer,
             SanityClientService.layer.pipe(
-              Layer.provide(WorkerEnvLive(noProject)),
+              Layer.provide(WorkerEnvService.layer(noProject)),
             ),
-            WorkerEnvLive(noProject),
+            WorkerEnvService.layer(noProject),
           ),
         ),
       ),

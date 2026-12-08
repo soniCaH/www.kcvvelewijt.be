@@ -70,6 +70,20 @@ describe("PsdGate Durable Object — real single-flight coordination (workerd)",
   });
 });
 
+describe("PsdGate Durable Object — incident ping (workerd, #3987)", () => {
+  it("a failed refresh opens an incident and the ping runs through postSlack; with no webhook it posts nothing", async () => {
+    // The test config has no SLACK_ALERT_WEBHOOK_URL, so `postSlack` resolves
+    // `false` before any request: the DO's own `Effect.runPromise` still runs.
+    const gate = freshGateStub(`incident-${Math.random()}`);
+    const first = await gate.reportOutcome({
+      ok: false,
+      key: "k",
+      status: 429,
+    });
+    expect(first).toEqual({ incidentOpen: true });
+  });
+});
+
 describe("PsdGate Durable Object — daily PSD call count (workerd, #3490)", () => {
   it("equals the number of acquireToken grants under concurrent load", async () => {
     const gate = freshGateStub(`count-load-${Math.random()}`);

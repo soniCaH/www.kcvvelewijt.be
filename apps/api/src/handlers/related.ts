@@ -9,7 +9,7 @@ import { Schema as S } from "effect";
 import { handleRelated, NoRelatedItems } from "../search/related-handler";
 import { KvCacheService, TTL, TypedKvCache } from "../cache/kv-cache";
 import { VectorizeService } from "../search/vectorize";
-import { WorkerEnvTag } from "../env";
+import { WorkerEnvService } from "../env";
 import { PsdGateService } from "../psd/gate";
 
 const DEFAULT_LIMIT = 3;
@@ -25,7 +25,7 @@ export const getRelatedHandler = (request: {
 }): Effect.Effect<
   readonly (typeof RelatedItem.Type)[],
   HttpServiceUnavailable,
-  VectorizeService | KvCacheService | WorkerEnvTag | PsdGateService
+  VectorizeService | KvCacheService | WorkerEnvService | PsdGateService
 > => {
   const cacheKey = `related:${request.id}:max`;
   // An empty result is returned but never stored (#3468): storing it let any

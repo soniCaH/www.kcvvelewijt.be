@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { extractStableImageUrl, needsUpload } from "./image-upload-utils";
+import { extractStableImageUrl, needsUpload } from "../image-upload-utils";
 
 const BASE_URL = "https://kcvv.prosoccerdata.com";
 

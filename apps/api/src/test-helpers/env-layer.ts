@@ -1,5 +1,5 @@
 import { Layer } from "effect";
-import { WorkerEnvLive, type WorkerEnv, type WorkerEnvTag } from "../env";
+import { WorkerEnvService, type WorkerEnv } from "../env";
 
 /** The string vars and secrets a test may set on its fake `env`. The worker
  * reads them through `config.ts`; this type only keeps a fixture's names
@@ -67,8 +67,9 @@ export const makeTestEnv = (overrides: Partial<TestEnv> = {}): TestEnv => ({
   ...overrides,
 });
 
-export const testEnvLayer = WorkerEnvLive(defaultTestEnv);
+export const testEnvLayer = WorkerEnvService.layer(defaultTestEnv);
 
 export const makeTestEnvLayer = (
   overrides: Partial<TestEnv> = {},
-): Layer.Layer<WorkerEnvTag> => WorkerEnvLive(makeTestEnv(overrides));
+): Layer.Layer<WorkerEnvService> =>
+  WorkerEnvService.layer(makeTestEnv(overrides));
