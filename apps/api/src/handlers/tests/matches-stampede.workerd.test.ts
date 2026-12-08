@@ -23,6 +23,9 @@ import { wireDate } from "../../test-helpers/wire-date";
 
 const HOUR = 60 * 60 * 1000;
 
+// The real clock, not a `TestClock`: the real KV and the real gate run on real
+// time (the gate makes followers wait, KV sets its own expiry).
+
 const match = (id: number, offsetMs: number): Match => ({
   id,
   date: wireDate(Date.now() + offsetMs),

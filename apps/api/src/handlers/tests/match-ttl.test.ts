@@ -40,19 +40,19 @@ describe("matchDetailTtl", () => {
   const previewReportless = { hasReportData: false, hasReport: false };
 
   it("settled ≥48h ago → 7 days (immutable)", () => {
-    expect(matchDetailTtl(at(-3 * 24 * H), "finished", settled, now)).toBe(
+    expect(matchDetailTtl(at(-3 * 24 * H), "finished", now, settled)).toBe(
       TTL.MATCH_DETAIL_PAST,
     );
-    expect(matchDetailTtl(at(-3 * 24 * H), "forfeited", settled, now)).toBe(
+    expect(matchDetailTtl(at(-3 * 24 * H), "forfeited", now, settled)).toBe(
       TTL.MATCH_DETAIL_PAST,
     );
   });
 
   it("within 3h of kickoff → live (900s), even when just finished", () => {
-    expect(matchDetailTtl(at(0), "in_progress", settled, now)).toBe(
+    expect(matchDetailTtl(at(0), "in_progress", now, settled)).toBe(
       TTL.MATCH_DETAIL_LIVE,
     );
-    expect(matchDetailTtl(at(-2 * H), "finished", settled, now)).toBe(
+    expect(matchDetailTtl(at(-2 * H), "finished", now, settled)).toBe(
       TTL.MATCH_DETAIL_LIVE,
     );
   });
@@ -60,16 +60,16 @@ describe("matchDetailTtl", () => {
   it("in play (kickoff to kickoff + 2h) → 2h15, never the 15 min live tier (#3669)", () => {
     const ttl = IN_PLAY_MS / 1000 + TTL.MATCH_DETAIL_LIVE;
     expect(ttl).toBeGreaterThanOrEqual(TTL.MATCH_DETAIL_LIVE);
-    expect(matchDetailTtl(at(-1), "scheduled", settled, now)).toBe(ttl);
+    expect(matchDetailTtl(at(-1), "scheduled", now, settled)).toBe(ttl);
     expect(
-      matchDetailTtl(at(-1 * H), "scheduled", previewReportless, now),
+      matchDetailTtl(at(-1 * H), "scheduled", now, previewReportless),
     ).toBe(ttl);
     expect(
-      matchDetailTtl(at(-2 * H + 1), "scheduled", previewFlagged, now),
+      matchDetailTtl(at(-2 * H + 1), "scheduled", now, previewFlagged),
     ).toBe(ttl);
     // From kickoff + 2 h the report-pending override takes over, as before.
     expect(
-      matchDetailTtl(at(-2 * H), "scheduled", previewReportless, now),
+      matchDetailTtl(at(-2 * H), "scheduled", now, previewReportless),
     ).toBe(TTL.MATCH_DETAIL_MATCHDAY);
   });
 
@@ -79,73 +79,73 @@ describe("matchDetailTtl", () => {
     // still cover it.
     const fetchedAt = now - 15 * 60_000;
     const readAt = now + 1 * H + 59 * 60_000;
-    const ttl = matchDetailTtl(at(0), "scheduled", previewReportless, readAt);
+    const ttl = matchDetailTtl(at(0), "scheduled", readAt, previewReportless);
     expect(fetchedAt + ttl * 1000).toBeGreaterThanOrEqual(readAt);
   });
 
   it("3h–24h from kickoff → matchday (900s)", () => {
-    expect(matchDetailTtl(at(10 * H), "scheduled", settled, now)).toBe(
+    expect(matchDetailTtl(at(10 * H), "scheduled", now, settled)).toBe(
       TTL.MATCH_DETAIL_MATCHDAY,
     );
   });
 
   it("1d–7d from kickoff → this week (3600s)", () => {
-    expect(matchDetailTtl(at(3 * 24 * H), "scheduled", settled, now)).toBe(
+    expect(matchDetailTtl(at(3 * 24 * H), "scheduled", now, settled)).toBe(
       TTL.MATCH_DETAIL_WEEK,
     );
   });
 
   it("beyond 7d (past or future) → distant (24h)", () => {
-    expect(matchDetailTtl(at(10 * 24 * H), "scheduled", settled, now)).toBe(
+    expect(matchDetailTtl(at(10 * 24 * H), "scheduled", now, settled)).toBe(
       TTL.MATCH_DETAIL_DEFAULT,
     );
-    expect(matchDetailTtl(at(-10 * 24 * H), "scheduled", settled, now)).toBe(
+    expect(matchDetailTtl(at(-10 * 24 * H), "scheduled", now, settled)).toBe(
       TTL.MATCH_DETAIL_DEFAULT,
     );
   });
 
   // Exact tier cutoffs — guard the < vs >= comparisons against off-by-one.
   it("48h-finished cutoff (>= is PAST)", () => {
-    expect(matchDetailTtl(at(-48 * H), "finished", settled, now)).toBe(
+    expect(matchDetailTtl(at(-48 * H), "finished", now, settled)).toBe(
       TTL.MATCH_DETAIL_PAST, // exactly 48h ago → immutable
     );
-    expect(matchDetailTtl(at(-48 * H - 1), "finished", settled, now)).toBe(
+    expect(matchDetailTtl(at(-48 * H - 1), "finished", now, settled)).toBe(
       TTL.MATCH_DETAIL_PAST, // just over 48h → immutable
     );
-    expect(matchDetailTtl(at(-48 * H + 1), "finished", settled, now)).toBe(
+    expect(matchDetailTtl(at(-48 * H + 1), "finished", now, settled)).toBe(
       TTL.MATCH_DETAIL_WEEK, // just under 48h → not yet immutable, ~48h distance
     );
   });
 
   it("3h cutoff (< is LIVE)", () => {
-    expect(matchDetailTtl(at(3 * H - 1), "scheduled", settled, now)).toBe(
+    expect(matchDetailTtl(at(3 * H - 1), "scheduled", now, settled)).toBe(
       TTL.MATCH_DETAIL_LIVE,
     );
-    expect(matchDetailTtl(at(3 * H), "scheduled", settled, now)).toBe(
+    expect(matchDetailTtl(at(3 * H), "scheduled", now, settled)).toBe(
       TTL.MATCH_DETAIL_MATCHDAY,
     );
   });
 
   it("24h cutoff (< is MATCHDAY)", () => {
-    expect(matchDetailTtl(at(24 * H - 1), "scheduled", settled, now)).toBe(
+    expect(matchDetailTtl(at(24 * H - 1), "scheduled", now, settled)).toBe(
       TTL.MATCH_DETAIL_MATCHDAY,
     );
-    expect(matchDetailTtl(at(24 * H), "scheduled", settled, now)).toBe(
+    expect(matchDetailTtl(at(24 * H), "scheduled", now, settled)).toBe(
       TTL.MATCH_DETAIL_WEEK,
     );
   });
 
   it("7d cutoff (< is WEEK)", () => {
-    expect(matchDetailTtl(at(7 * 24 * H - 1), "scheduled", settled, now)).toBe(
+    expect(matchDetailTtl(at(7 * 24 * H - 1), "scheduled", now, settled)).toBe(
       TTL.MATCH_DETAIL_WEEK,
     );
-    expect(matchDetailTtl(at(7 * 24 * H), "scheduled", settled, now)).toBe(
+    expect(matchDetailTtl(at(7 * 24 * H), "scheduled", now, settled)).toBe(
       TTL.MATCH_DETAIL_DEFAULT,
     );
   });
 
   it("defaults to the proximity ladder when report state is omitted", () => {
-    expect(matchDetailTtl(at(-3 * 24 * H), "finished", undefined, now)).toBe(
+    expect(matchDetailTtl(at(-3 * 24 * H), "finished", now)).toBe(
       TTL.MATCH_DETAIL_PAST,
     );
   });
@@ -157,7 +157,7 @@ describe("matchDetailTtl", () => {
       // 30h ago, backfilled to finished but /info still preview-shaped: without
       // the override this would be WEEK (3600s); the grace window shortens it.
       expect(
-        matchDetailTtl(at(-30 * H), "finished", previewReportless, now),
+        matchDetailTtl(at(-30 * H), "finished", now, previewReportless),
       ).toBe(TTL.MATCH_DETAIL_MATCHDAY);
     });
 
@@ -165,14 +165,14 @@ describe("matchDetailTtl", () => {
       // ≥48h ago (would be PAST=7d) but hasReport=true and no report data yet →
       // our snapshot missed it; keep polling on a matchday cadence.
       expect(
-        matchDetailTtl(at(-5 * 24 * H), "finished", previewFlagged, now),
+        matchDetailTtl(at(-5 * 24 * H), "finished", now, previewFlagged),
       ).toBe(TTL.MATCH_DETAIL_MATCHDAY);
     });
 
     it("does not over-shorten a live match already under matchday (keeps 900s)", () => {
       // 2h after kickoff, no report yet → still LIVE (min(900s, 900s) = 900s).
       expect(
-        matchDetailTtl(at(-2 * H), "finished", previewReportless, now),
+        matchDetailTtl(at(-2 * H), "finished", now, previewReportless),
       ).toBe(TTL.MATCH_DETAIL_LIVE);
     });
 
@@ -180,13 +180,13 @@ describe("matchDetailTtl", () => {
       // 5 days ago, no report, hasReport=false → genuinely reportless, cache
       // long (PAST=7d) rather than polling forever.
       expect(
-        matchDetailTtl(at(-5 * 24 * H), "finished", previewReportless, now),
+        matchDetailTtl(at(-5 * 24 * H), "finished", now, previewReportless),
       ).toBe(TTL.MATCH_DETAIL_PAST);
     });
 
     it("does not fire for a future match without report data", () => {
       expect(
-        matchDetailTtl(at(10 * H), "scheduled", previewReportless, now),
+        matchDetailTtl(at(10 * H), "scheduled", now, previewReportless),
       ).toBe(TTL.MATCH_DETAIL_MATCHDAY);
     });
   });
@@ -473,10 +473,10 @@ describe("kickoff boundary — wire date is Brussels wall-clock-as-UTC (#3491)",
     // matchDetailTtl: the 48 h "finished" cutoff is measured from the real kickoff.
     const done = { hasReportData: true, hasReport: true };
     expect(
-      matchDetailTtl(date, "finished", done, k + 48 * 3_600_000 - 60_000),
+      matchDetailTtl(date, "finished", k + 48 * 3_600_000 - 60_000, done),
     ).toBe(TTL.MATCH_DETAIL_WEEK);
     expect(
-      matchDetailTtl(date, "finished", done, k + 48 * 3_600_000 + 60_000),
+      matchDetailTtl(date, "finished", k + 48 * 3_600_000 + 60_000, done),
     ).toBe(TTL.MATCH_DETAIL_PAST);
   });
 });
@@ -501,10 +501,10 @@ describe("in-play window on a DST night (#3669)", () => {
     expect(needsInlineRefresh(detail, k + IN_PLAY_MS - 1)).toBe(false);
     expect(needsInlineRefresh(detail, k + IN_PLAY_MS)).toBe(true);
     const preview = { hasReportData: false, hasReport: false };
-    expect(matchDetailTtl(wire, "scheduled", preview, k + IN_PLAY_MS - 1)).toBe(
+    expect(matchDetailTtl(wire, "scheduled", k + IN_PLAY_MS - 1, preview)).toBe(
       IN_PLAY_MS / 1000 + TTL.MATCH_DETAIL_LIVE,
     );
-    expect(matchDetailTtl(wire, "scheduled", preview, k + IN_PLAY_MS)).toBe(
+    expect(matchDetailTtl(wire, "scheduled", k + IN_PLAY_MS, preview)).toBe(
       TTL.MATCH_DETAIL_MATCHDAY,
     );
   });

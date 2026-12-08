@@ -676,10 +676,12 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
     const gate = PsdGateService.layerMemory();
     const { runnerLayer, settle } = withRunner(mockKv, gate);
     const seen: number[] = [];
+    const T = Date.now() - 60_000; // a minute off the real clock; the entry is still stale
 
     await Effect.runPromise(
-      TypedKvCache(TestSchema)
-        .getOrFetch(
+      Effect.gen(function* () {
+        yield* TestClock.setTime(T);
+        return yield* TypedKvCache(TestSchema).getOrFetch(
           "test-key",
           Effect.succeed({ name: "fresh", value: 42 }),
           (_v, now) => {
@@ -693,19 +695,18 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
               return false;
             },
           },
-        )
-        .pipe(
-          Effect.provide(runnerLayer),
-          Effect.provide(KvCacheService.layer),
-          Effect.provide(gate),
-          Effect.provide(makeEnvLayer(mockKv)),
-        ),
+        );
+      }).pipe(
+        Effect.provide(runnerLayer),
+        Effect.provide(KvCacheService.layer),
+        Effect.provide(gate),
+        Effect.provide(makeEnvLayer(mockKv)),
+        Effect.provide(TestClock.layer()),
+      ),
     );
     await settle();
 
-    expect(seen).toHaveLength(2);
-    expect(Number.isFinite(seen[0])).toBe(true);
-    expect(seen[1]).toBe(seen[0]);
+    expect(seen).toEqual([T, T]);
   });
 
   it("refreshInline: a failed inline refresh still serves the stale value", async () => {

@@ -11,8 +11,8 @@ import { defineProject } from "vitest/config";
  *
  * Only `*.workerd.test.ts` files land here. A scenario file (`*.scenario.ts`)
  * runs on both projects: its Node test gives memory fakes. In workerd, the PSD
- * service scenarios use the real KV binding (#3980); the ranking scenario
- * keeps the memory KV, and the client scenarios use no KV (#3979). Everything else stays on the "node"
+ * service scenarios use the real KV binding (#3980); the ranking and
+ * matches scenarios keep the memory KV (#3979, #3982), and the client scenarios use no KV (#3979). Everything else stays on the "node"
  * project (vitest.node.config.ts).
  */
 export default defineProject({

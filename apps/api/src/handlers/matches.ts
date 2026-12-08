@@ -254,14 +254,14 @@ interface MatchReportState {
  * window for it to appear) — cap the TTL at a matchday cadence so the report
  * self-heals within minutes instead of being pinned behind the 7d / weekly TTL.
  *
- * `report` defaults to "settled with report" so a caller that only cares about
- * proximity gets the base ladder.
+ * `report` is last and optional: left out, it means "settled with report", so
+ * a caller that only cares about proximity gets the base ladder.
  */
 export const matchDetailTtl = (
   date: Date,
   status: string,
-  report: MatchReportState = { hasReportData: true, hasReport: false },
   now: number,
+  report: MatchReportState = { hasReportData: true, hasReport: false },
 ): number => {
   const kickoff = kickoffMs(date);
   const natural = proximityTtl(kickoff, isSettledMatchStatus(status), now);
@@ -357,15 +357,10 @@ export const MatchesHandlers = HttpApiBuilder.group(
         `match:detail:${CACHE_VERSION}:${matchId}`,
         psd.getMatchDetail(matchId),
         (detail, now) =>
-          matchDetailTtl(
-            detail.date,
-            detail.status,
-            {
-              hasReportData: hasMatchReportData(detail),
-              hasReport: detail.hasReport,
-            },
-            now,
-          ),
+          matchDetailTtl(detail.date, detail.status, now, {
+            hasReportData: hasMatchReportData(detail),
+            hasReport: detail.hasReport,
+          }),
         undefined,
         {
           shouldServeStale,
