@@ -22,7 +22,7 @@ import type { WorkerEnvTag } from "../../env";
 import { makeTestEnvLayer } from "../../test-helpers/env-layer";
 import { makeSanityProjectionStub } from "../../test-helpers/sanity-projection-stub";
 import { fakeHttpClient } from "../../test-helpers/fake-http-client";
-import { SanityProjection } from "../../sanity/projection";
+import { SanityProjectionService } from "../../sanity/projection";
 import { MatchesHandlers } from "../../handlers/matches";
 import { RankingHandlers } from "../../handlers/ranking";
 import { getOpponentHistoryHandler } from "../../handlers/opponent";
@@ -85,7 +85,7 @@ export const unknownIdCeilingsScenarios = (world: PsdWorld) => {
       Layer.provideMerge(base),
       Layer.provide(current.http.layer),
       Layer.provide(
-        Layer.succeed(SanityProjection, makeSanityProjectionStub()),
+        Layer.succeed(SanityProjectionService, makeSanityProjectionStub()),
       ),
     );
   };

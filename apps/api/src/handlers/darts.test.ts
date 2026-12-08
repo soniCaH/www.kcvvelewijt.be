@@ -2,11 +2,10 @@ import { describe, it, expect, vi } from "vitest";
 import { Cause, Effect, Exit, Layer, Option, Schema as S } from "effect";
 import { DartsSignupRequest } from "@kcvv/api-contract";
 import {
-  SanityMutation,
   SanityMutationError,
   type SanityMutationInterface,
 } from "../sanity/mutation";
-import { SanityProjection, SanityQueryError } from "../sanity/projection";
+import { SanityQueryError } from "../sanity/projection";
 import {
   EmailDeliveryError,
   EmailTransport,
@@ -37,42 +36,45 @@ const layerFor = (opts: {
   find?: (input: { teamName: string; captainEmail: string }) => void;
   write?: SanityMutationInterface["writeDartsSignup"];
   dispatch?: EmailTransportInterface["dispatchEmail"];
-}) =>
-  Layer.mergeAll(
-    Layer.succeed(SanityMutation, {
-      writeDartsSignup: opts.write ?? (() => Effect.succeed(undefined)),
-    } as unknown as SanityMutationInterface),
-    Layer.succeed(
-      SanityProjection,
-      makeSanityProjectionStub({
-        findDartsSignup: (input) =>
-          Effect.sync(() => {
-            opts.find?.(input);
-            return opts.existing ?? null;
-          }),
-        getDartsCounts: () =>
-          opts.countsFail
-            ? Effect.fail(new SanityQueryError("boom"))
-            : Effect.succeed(opts.counts ?? { teams: 0, waitlist: 0 }),
+}) => ({
+  mutation: {
+    writeDartsSignup: opts.write ?? (() => Effect.succeed(undefined)),
+  } as unknown as SanityMutationInterface,
+  projection: makeSanityProjectionStub({
+    findDartsSignup: (input) =>
+      Effect.sync(() => {
+        opts.find?.(input);
+        return opts.existing ?? null;
       }),
-    ),
+    getDartsCounts: () =>
+      opts.countsFail
+        ? Effect.fail(new SanityQueryError({ message: "boom" }))
+        : Effect.succeed(opts.counts ?? { teams: 0, waitlist: 0 }),
+  }),
+  layer: Layer.mergeAll(
     Layer.succeed(EmailTransport, {
       dispatchEmail: opts.dispatch ?? (() => Effect.succeed(undefined)),
     }),
     makeTestEnvLayer({ ALLOW_MISSING_FORM_SECRETS: "true" }),
-  );
+  ),
+});
 
 const signup = (
   opts: Parameters<typeof layerFor>[0] & {
     now?: Date;
     payload?: DartsSignupRequest;
   } = {},
-) =>
-  Effect.runPromiseExit(
-    handleDartsSignup(opts.payload ?? payload, opts.now ?? BEFORE_EVENT).pipe(
-      Effect.provide(layerFor(opts)),
-    ),
+) => {
+  const { mutation, projection, layer } = layerFor(opts);
+  return Effect.runPromiseExit(
+    handleDartsSignup(
+      opts.payload ?? payload,
+      projection,
+      mutation,
+      opts.now ?? BEFORE_EVENT,
+    ).pipe(Effect.provide(layer)),
   );
+};
 
 describe("handleDartsSignup", () => {
   it("saves a team with a spot, not on the wachtlijst, and sends mail 1 plus the club copy", async () => {
@@ -173,7 +175,7 @@ describe("handleDartsSignup", () => {
 
   it("answers 503 when Sanity cannot save", async () => {
     const exit = await signup({
-      write: () => Effect.fail(new SanityMutationError("down")),
+      write: () => Effect.fail(new SanityMutationError({ message: "down" })),
     });
     expect(Exit.isFailure(exit) && Cause.findErrorOption(exit.cause)).toEqual(
       Option.some(expect.objectContaining({ _tag: "HttpServiceUnavailable" })),
@@ -255,9 +257,7 @@ describe("handleDartsSignup", () => {
 
 describe("handleDartsSpots", () => {
   const spots = (counts: Counts) =>
-    Effect.runPromise(
-      handleDartsSpots().pipe(Effect.provide(layerFor({ counts }))),
-    );
+    Effect.runPromise(handleDartsSpots(layerFor({ counts }).projection));
 
   it("is 24 minus the teams holding a spot", async () => {
     expect(await spots({ teams: 5, waitlist: 0 })).toEqual({ spotsLeft: 19 });

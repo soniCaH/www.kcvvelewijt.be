@@ -12,7 +12,7 @@ import { sanityDataset, searchIndexName } from "../config";
  * exactly what this map, and `datasetIndexMismatch` below, exist to catch
  * instead of trusting the config file to stay internally consistent (#2833).
  *
- * `webhooks/wrangler-config.test.ts` asserts wrangler.toml agrees with this
+ * `webhooks/tests/wrangler-config.test.ts` asserts wrangler.toml agrees with this
  * map for both environments — the worker cannot ask its own SEARCH_INDEX
  * binding which index it is actually pointed at (Wrangler never exposes
  * that at runtime), so a test that reads the config file directly is the

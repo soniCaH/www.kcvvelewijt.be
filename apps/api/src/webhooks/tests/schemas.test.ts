@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { Schema as S } from "effect";
-import { WebhookPayload } from "./schemas";
+import { WebhookPayload } from "../schemas";
 
 describe("WebhookPayload schema", () => {
   const decode = S.decodeUnknownResult(WebhookPayload);

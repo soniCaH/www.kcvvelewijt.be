@@ -10,7 +10,7 @@ import { Effect, Layer } from "effect";
 import { PsdService } from "../service";
 import { PsdGateService } from "../gate";
 import { KvCacheService } from "../../cache/kv-cache";
-import { SanityProjection } from "../../sanity/projection";
+import { SanityProjectionService } from "../../sanity/projection";
 import { makeTestEnvLayer } from "../../test-helpers/env-layer";
 import { makeSanityProjectionStub } from "../../test-helpers/sanity-projection-stub";
 import { fakeHttpClient } from "../../test-helpers/fake-http-client";
@@ -76,7 +76,7 @@ describe("getMatchTeamIndex single flight (workerd)", () => {
         Layer.mergeAll(
           KvCacheService.layer,
           PsdGateService.layer,
-          Layer.succeed(SanityProjection, sanity),
+          Layer.succeed(SanityProjectionService, sanity),
           http.layer,
         ),
       ),

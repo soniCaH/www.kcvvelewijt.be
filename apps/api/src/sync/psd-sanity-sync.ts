@@ -9,8 +9,11 @@ import type {
   SanityTeamDoc,
   SanityStaffDoc,
 } from "../sanity/mutation";
-import { SanityMutation, type SanityMutationError } from "../sanity/mutation";
-import { SanityProjection } from "../sanity/projection";
+import {
+  SanityMutationService,
+  type SanityMutationError,
+} from "../sanity/mutation";
+import { SanityProjectionService } from "../sanity/projection";
 import { PsdTeamClientService } from "./psd-team-client";
 import { psdImageBaseUrl, syncManualRun, dieOnConfigError } from "../config";
 import { KvCacheService, KvError } from "../cache/kv-cache";
@@ -541,8 +544,8 @@ const CHECKPOINT_FLUSH_INTERVAL_MS = 1_100;
  */
 export const runSync = Effect.gen(function* () {
   const psd = yield* PsdTeamClientService;
-  const sanityWriter = yield* SanityMutation;
-  const sanityReader = yield* SanityProjection;
+  const sanityWriter = yield* SanityMutationService;
+  const sanityReader = yield* SanityProjectionService;
   const cache = yield* KvCacheService;
   // PSD serves images from the club subdomain (PSD_IMAGE_BASE_URL), not the
   // API domain (PSD_API_BASE_URL). profilePictureURL is a relative path.

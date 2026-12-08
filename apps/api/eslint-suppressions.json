@@ -106,34 +106,6 @@
       "count": 1
     }
   },
-  "src/sanity/mutation.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-global-fetch": {
-      "count": 2
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    },
-    "kcvv/no-own-error-class": {
-      "count": 1
-    },
-    "kcvv/no-throw-in-effect-service": {
-      "count": 2
-    }
-  },
-  "src/sanity/projection.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    },
-    "kcvv/no-own-error-class": {
-      "count": 1
-    }
-  },
   "src/search/ai-answer.ts": {
     "kcvv/effect-service-shape": {
       "count": 2
@@ -195,11 +167,6 @@
   },
   "src/sync/staff-gaps-check.ts": {
     "kcvv/no-own-error-class": {
-      "count": 1
-    }
-  },
-  "src/webhooks/darts-paid-handler.ts": {
-    "kcvv/no-direct-time": {
       "count": 1
     }
   },

@@ -1,3 +1,4 @@
+import type { SanityClient } from "@sanity/client";
 import { Context, Effect, Layer, Schema as S, Struct } from "effect";
 import {
   TVJO_ROLE_CODE,
@@ -6,20 +7,17 @@ import {
 import { derivePsdTeamLabel } from "../psd/transforms";
 import type { PlayerImageState, StaffImageState } from "./types";
 import { parseErrorPaths } from "../parse-error-paths";
-import { makeSanityClient } from "./config";
+import { SanityClientService } from "./client";
 
 // ─── Error ────────────────────────────────────────────────────────────────────
 
-export class SanityQueryError extends Error {
-  readonly _tag = "SanityQueryError" as const;
-  constructor(
-    message: string,
-    readonly cause?: unknown,
-  ) {
-    super(message);
-    this.name = "SanityQueryError";
-  }
-}
+export class SanityQueryError extends S.TaggedError<SanityQueryError>()(
+  "SanityQueryError",
+  {
+    message: S.String,
+    cause: S.optional(S.Defect()),
+  },
+) {}
 
 /** A role's contact box; `holder` is null for a vacant or inactive box. */
 export const FormRoutingContactBox = S.Struct({
@@ -224,175 +222,170 @@ export interface SanityProjectionInterface {
   >;
 }
 
-export class SanityProjection extends Context.Service<
-  SanityProjection,
+export class SanityProjectionService extends Context.Service<
+  SanityProjectionService,
   SanityProjectionInterface
->()("SanityProjection") {}
+>()("@kcvv/api/SanityProjectionService") {
+  static readonly layerWithoutDependencies = Layer.effect(
+    SanityProjectionService,
+    Effect.gen(function* () {
+      const sanity = yield* SanityClientService;
 
-// ─── Live layer ───────────────────────────────────────────────────────────────
+      // One read. A client that cannot be built (a missing var) and a failed
+      // query are both a `SanityQueryError`: the caller handles one failure.
+      const read = <A>(
+        message: string,
+        run: (client: SanityClient) => Promise<A>,
+      ) =>
+        sanity.client.pipe(
+          Effect.flatMap((client) =>
+            Effect.tryPromise({ try: () => run(client), catch: (e) => e }),
+          ),
+          Effect.mapError((cause) => new SanityQueryError({ message, cause })),
+        );
 
-export const SanityProjectionLive = Layer.effect(
-  SanityProjection,
-  Effect.gen(function* () {
-    const sanityClient = yield* makeSanityClient;
+      const psdIdRows = (message: string, query: string) =>
+        read(message, (client) =>
+          client.fetch<Array<{ psdId: string }>>(query),
+        ).pipe(Effect.map((rows) => rows.map((r) => r.psdId)));
 
-    return {
-      getVisibleTeamPsdIds: () =>
-        Effect.tryPromise({
-          try: async () => {
-            const rows = await sanityClient().fetch<Array<string | null>>(
-              `*[_type == "team" && showInNavigation != false].psdId`,
-            );
-            return rows.filter(
-              (id): id is string => typeof id === "string" && id.length > 0,
-            );
-          },
-          catch: (cause) =>
-            new SanityQueryError("Failed to fetch visible team PSD IDs", cause),
+      const imageState = (message: string, type: "player" | "staffMember") =>
+        read(message, (client) =>
+          client.fetch<
+            Array<{
+              psdId: string;
+              psdImageUrl: string | null;
+              hasPsdImage: boolean;
+            }>
+          >(
+            `*[_type == "${type}" && defined(psdId) && psdId != ""] { psdId, psdImageUrl, "hasPsdImage": defined(psdImage) }`,
+          ),
+        ).pipe(
+          Effect.map(
+            (rows) =>
+              new Map(
+                rows.map((r) => [
+                  r.psdId,
+                  { psdImageUrl: r.psdImageUrl, hasPsdImage: r.hasPsdImage },
+                ]),
+              ),
+          ),
+        );
+
+      const nonEmptyIds = (rows: ReadonlyArray<string | null>) =>
+        rows.filter(
+          (id): id is string => typeof id === "string" && id.length > 0,
+        );
+
+      return SanityProjectionService.of({
+        getVisibleTeamPsdIds: Effect.fn(
+          "SanityProjectionService.getVisibleTeamPsdIds",
+        )(function* () {
+          const rows = yield* read(
+            "Failed to fetch visible team PSD IDs",
+            (c) =>
+              c.fetch<Array<string | null>>(
+                `*[_type == "team" && showInNavigation != false].psdId`,
+              ),
+          );
+          return nonEmptyIds(rows);
         }),
 
-      getPlayersImageState: () =>
-        Effect.tryPromise({
-          try: async () => {
-            const rows = await sanityClient().fetch<
-              Array<{
-                psdId: string;
-                psdImageUrl: string | null;
-                hasPsdImage: boolean;
-              }>
-            >(
-              `*[_type == "player" && defined(psdId) && psdId != ""] { psdId, psdImageUrl, "hasPsdImage": defined(psdImage) }`,
-            );
-            return new Map(
-              rows.map((r) => [
-                r.psdId,
-                { psdImageUrl: r.psdImageUrl, hasPsdImage: r.hasPsdImage },
-              ]),
-            );
-          },
-          catch: (cause) =>
-            new SanityQueryError("Failed to fetch player image state", cause),
+        getPlayersImageState: Effect.fn(
+          "SanityProjectionService.getPlayersImageState",
+        )(function* () {
+          return yield* imageState(
+            "Failed to fetch player image state",
+            "player",
+          );
         }),
 
-      getStaffImageState: () =>
-        Effect.tryPromise({
-          try: async () => {
-            const rows = await sanityClient().fetch<
-              Array<{
-                psdId: string;
-                psdImageUrl: string | null;
-                hasPsdImage: boolean;
-              }>
-            >(
-              `*[_type == "staffMember" && defined(psdId) && psdId != ""] { psdId, psdImageUrl, "hasPsdImage": defined(psdImage) }`,
-            );
-            return new Map(
-              rows.map((r) => [
-                r.psdId,
-                { psdImageUrl: r.psdImageUrl, hasPsdImage: r.hasPsdImage },
-              ]),
-            );
-          },
-          catch: (cause) =>
-            new SanityQueryError("Failed to fetch staff image state", cause),
+        getStaffImageState: Effect.fn(
+          "SanityProjectionService.getStaffImageState",
+        )(function* () {
+          return yield* imageState(
+            "Failed to fetch staff image state",
+            "staffMember",
+          );
         }),
 
-      getActivePlayerPsdIds: () =>
-        Effect.tryPromise({
-          try: async () => {
-            const rows = await sanityClient().fetch<Array<{ psdId: string }>>(
-              `*[_type == "player" && archived != true && defined(psdId) && psdId != ""] { psdId }`,
-            );
-            return rows.map((r) => r.psdId);
-          },
-          catch: (cause) =>
-            new SanityQueryError(
-              "Failed to fetch active player PSD IDs",
-              cause,
-            ),
+        getActivePlayerPsdIds: Effect.fn(
+          "SanityProjectionService.getActivePlayerPsdIds",
+        )(function* () {
+          return yield* psdIdRows(
+            "Failed to fetch active player PSD IDs",
+            `*[_type == "player" && archived != true && defined(psdId) && psdId != ""] { psdId }`,
+          );
         }),
 
-      getActiveStaffPsdIds: () =>
-        Effect.tryPromise({
-          try: async () => {
-            const rows = await sanityClient().fetch<Array<{ psdId: string }>>(
-              `*[_type == "staffMember" && archived != true && defined(psdId) && psdId != ""] { psdId }`,
-            );
-            return rows.map((r) => r.psdId);
-          },
-          catch: (cause) =>
-            new SanityQueryError("Failed to fetch active staff PSD IDs", cause),
+        getActiveStaffPsdIds: Effect.fn(
+          "SanityProjectionService.getActiveStaffPsdIds",
+        )(function* () {
+          return yield* psdIdRows(
+            "Failed to fetch active staff PSD IDs",
+            `*[_type == "staffMember" && archived != true && defined(psdId) && psdId != ""] { psdId }`,
+          );
         }),
 
-      getTeamPlayerPsdIds: (teamPsdId) =>
-        Effect.tryPromise({
-          try: async () => {
-            const rows = await sanityClient().fetch<Array<
-              string | null
-            > | null>(
-              `*[_type == "team" && psdId == $teamPsdId][0].players[]->psdId`,
-              { teamPsdId },
-            );
-            return (rows ?? []).filter(
-              (id): id is string => typeof id === "string" && id.length > 0,
-            );
-          },
-          catch: (cause) =>
-            new SanityQueryError(
-              `Failed to fetch player PSD IDs of team ${teamPsdId}`,
-              cause,
-            ),
+        getTeamPlayerPsdIds: Effect.fn(
+          "SanityProjectionService.getTeamPlayerPsdIds",
+        )(function* (teamPsdId: string) {
+          const rows = yield* read(
+            `Failed to fetch player PSD IDs of team ${teamPsdId}`,
+            (c) =>
+              c.fetch<Array<string | null> | null>(
+                `*[_type == "team" && psdId == $teamPsdId][0].players[]->psdId`,
+                { teamPsdId },
+              ),
+          );
+          return nonEmptyIds(rows ?? []);
         }),
 
-      getActiveTeamPsdIds: () =>
-        Effect.tryPromise({
-          try: async () => {
-            const rows = await sanityClient().fetch<Array<{ psdId: string }>>(
-              `*[_type == "team" && archived != true && defined(psdId) && psdId != ""] { psdId }`,
-            );
-            return rows.map((r) => r.psdId);
-          },
-          catch: (cause) =>
-            new SanityQueryError("Failed to fetch active team PSD IDs", cause),
+        getActiveTeamPsdIds: Effect.fn(
+          "SanityProjectionService.getActiveTeamPsdIds",
+        )(function* () {
+          return yield* psdIdRows(
+            "Failed to fetch active team PSD IDs",
+            `*[_type == "team" && archived != true && defined(psdId) && psdId != ""] { psdId }`,
+          );
         }),
 
-      getProtectedStaffPsdIds: () =>
-        Effect.tryPromise({
-          try: async () => {
-            const rows = await sanityClient().fetch<Array<string | null>>(
-              `*[_type == "staffMember" && defined(psdId) && psdId != "" && (
+        getProtectedStaffPsdIds: Effect.fn(
+          "SanityProjectionService.getProtectedStaffPsdIds",
+        )(function* () {
+          const rows = yield* read(
+            "Failed to fetch protected staff PSD IDs",
+            (c) =>
+              c.fetch<Array<string | null>>(
+                `*[_type == "staffMember" && defined(psdId) && psdId != "" && (
                 _id in *[_type == "organigramNode" && active == true].members[]._ref
                 ||
                 _id in *[_type == "responsibility" && active == true].primaryContact.organigramNode->members[]._ref
                 ||
                 _id in *[_type == "responsibility" && active == true].steps[].contact.organigramNode->members[]._ref
               )].psdId`,
-            );
-            return rows.filter(
-              (id): id is string => typeof id === "string" && id.length > 0,
-            );
-          },
-          catch: (cause) =>
-            new SanityQueryError(
-              "Failed to fetch protected staff PSD IDs",
-              cause,
-            ),
+              ),
+          );
+          return nonEmptyIds(rows);
         }),
 
-      getStaffGaps: () =>
-        Effect.tryPromise({
-          try: async (): Promise<StaffGaps> => {
+        getStaffGaps: Effect.fn("SanityProjectionService.getStaffGaps")(
+          function* () {
             type Name = { firstName: string | null; lastName: string | null };
-            const rows = await sanityClient().fetch<{
-              emptyRoles: Array<{
-                teamId: string;
-                teamName: string | null;
-                entries: Name[];
-              }>;
-              noPhoto: Array<Name & { id: string }>;
-              coordinators: StaffGaps["coordinators"];
-              missingRoleCodes: string[];
-            }>(STAFF_GAPS_QUERY, { coordinatorCodes: COORDINATOR_ROLE_CODES });
+            const rows = yield* read("Failed to fetch staff gaps", (c) =>
+              c.fetch<{
+                emptyRoles: Array<{
+                  teamId: string;
+                  teamName: string | null;
+                  entries: Name[];
+                }>;
+                noPhoto: Array<Name & { id: string }>;
+                coordinators: StaffGaps["coordinators"];
+                missingRoleCodes: string[];
+              }>(STAFF_GAPS_QUERY, {
+                coordinatorCodes: COORDINATOR_ROLE_CODES,
+              }),
+            );
             return {
               emptyRoles: rows.emptyRoles.flatMap((t) =>
                 t.entries.map((e) => ({
@@ -407,16 +400,15 @@ export const SanityProjectionLive = Layer.effect(
               })),
               coordinators: rows.coordinators,
               missingRoleCodes: rows.missingRoleCodes,
-            };
+            } satisfies StaffGaps;
           },
-          catch: (cause) =>
-            new SanityQueryError("Failed to fetch staff gaps", cause),
-        }),
+        ),
 
-      getBirthdayPeople: () =>
-        Effect.tryPromise({
-          try: async () => {
-            const rows = await sanityClient().fetch<
+        getBirthdayPeople: Effect.fn(
+          "SanityProjectionService.getBirthdayPeople",
+        )(function* () {
+          const rows = yield* read("Failed to fetch birthday people", (c) =>
+            c.fetch<
               Array<{
                 firstName: string | null;
                 lastName: string | null;
@@ -424,89 +416,103 @@ export const SanityProjectionLive = Layer.effect(
                 team: { name: string | null; age: string | null } | null;
                 role: string | null;
               }>
-            >(BIRTHDAY_QUERY);
-            return rows.flatMap((r) => {
-              const name = fullName(r);
-              return name === null
-                ? []
-                : [
-                    {
-                      name,
-                      birthDate: r.birthDate,
-                      // The raw PSD name reads "KCVVE  U11 " — label it like every other surface (#3598)
-                      label: r.team?.name
-                        ? derivePsdTeamLabel(r.team.name, r.team.age ?? "")
-                        : r.role,
-                    },
-                  ];
-            });
-          },
-          catch: (cause) =>
-            new SanityQueryError("Failed to fetch birthday people", cause),
+            >(BIRTHDAY_QUERY),
+          );
+          return rows.flatMap((r) => {
+            const name = fullName(r);
+            return name === null
+              ? []
+              : [
+                  {
+                    name,
+                    birthDate: r.birthDate,
+                    // The raw PSD name reads "KCVVE  U11 " — label it like every other surface (#3598)
+                    label: r.team?.name
+                      ? derivePsdTeamLabel(r.team.name, r.team.age ?? "")
+                      : r.role,
+                  },
+                ];
+          });
         }),
 
-      getFormRoutingConfig: () =>
-        Effect.tryPromise({
-          try: () => sanityClient().fetch<unknown>(FORM_ROUTING_QUERY),
-          catch: (cause) =>
-            new SanityQueryError("Failed to fetch form routing config", cause),
-        }).pipe(
-          Effect.flatMap(S.decodeUnknownEffect(S.NullOr(FormRoutingConfig))),
-          Effect.mapError((error) =>
-            error instanceof SanityQueryError
-              ? error
-              : new SanityQueryError(
-                  `Invalid form routing config at: ${parseErrorPaths(error)}`,
-                ),
-          ),
-        ),
+        getFormRoutingConfig: Effect.fn(
+          "SanityProjectionService.getFormRoutingConfig",
+        )(function* () {
+          const raw = yield* read("Failed to fetch form routing config", (c) =>
+            c.fetch<unknown>(FORM_ROUTING_QUERY),
+          );
+          return yield* S.decodeUnknownEffect(S.NullOr(FormRoutingConfig))(
+            raw,
+          ).pipe(
+            Effect.mapError(
+              (error) =>
+                new SanityQueryError({
+                  message: `Invalid form routing config at: ${parseErrorPaths(error)}`,
+                }),
+            ),
+          );
+        }),
 
-      getDartsCounts: () =>
-        Effect.tryPromise({
-          try: () =>
-            sanityClient().fetch<{ teams: number; waitlist: number }>(
-              `{
+        getDartsCounts: Effect.fn("SanityProjectionService.getDartsCounts")(
+          function* () {
+            return yield* read("Failed to count darts signups", (c) =>
+              c.fetch<{ teams: number; waitlist: number }>(
+                `{
                 "teams": count(*[_type == "dartsSignup" && waitlist != true]),
                 "waitlist": count(*[_type == "dartsSignup" && waitlist == true])
               }`,
-            ),
-          catch: (cause) =>
-            new SanityQueryError("Failed to count darts signups", cause),
-        }),
+              ),
+            );
+          },
+        ),
 
-      findDartsSignup: ({ teamName, captainEmail }) =>
-        Effect.tryPromise({
-          try: async () => {
+        findDartsSignup: Effect.fn("SanityProjectionService.findDartsSignup")(
+          function* ({
+            teamName,
+            captainEmail,
+          }: {
+            teamName: string;
+            captainEmail: string;
+          }) {
             const normalize = (value: string) =>
               value.trim().replace(/\s+/g, " ").toLowerCase();
-            const rows = await sanityClient().fetch<
-              Array<{
-                teamName: string | null;
-                waitlist: boolean | null;
-                submittedAt: string | null;
-              }>
-            >(
-              `*[_type == "dartsSignup" && lower(captainEmail) == $email]{ teamName, waitlist, submittedAt }`,
-              { email: normalize(captainEmail) },
+            return yield* read(
+              "Failed to look up a darts signup",
+              async (c) => {
+                const rows = await c.fetch<
+                  Array<{
+                    teamName: string | null;
+                    waitlist: boolean | null;
+                    submittedAt: string | null;
+                  }>
+                >(
+                  `*[_type == "dartsSignup" && lower(captainEmail) == $email]{ teamName, waitlist, submittedAt }`,
+                  { email: normalize(captainEmail) },
+                );
+                const match = rows.find(
+                  (row) =>
+                    normalize(row.teamName ?? "") === normalize(teamName),
+                );
+                if (!match) return null;
+                const waitlist = match.waitlist === true;
+                // Rank among the signups in the same list; one without a
+                // `submittedAt` (made by hand in the Studio) counts as first.
+                const number = match.submittedAt
+                  ? await c.fetch<number>(
+                      `count(*[_type == "dartsSignup" && (waitlist == true) == $waitlist && submittedAt <= $at])`,
+                      { waitlist, at: match.submittedAt },
+                    )
+                  : 1;
+                return { waitlist, number: Math.max(1, number) };
+              },
             );
-            const match = rows.find(
-              (row) => normalize(row.teamName ?? "") === normalize(teamName),
-            );
-            if (!match) return null;
-            const waitlist = match.waitlist === true;
-            // Rank among the signups in the same list; one without a
-            // `submittedAt` (made by hand in the Studio) counts as first.
-            const number = match.submittedAt
-              ? await sanityClient().fetch<number>(
-                  `count(*[_type == "dartsSignup" && (waitlist == true) == $waitlist && submittedAt <= $at])`,
-                  { waitlist, at: match.submittedAt },
-                )
-              : 1;
-            return { waitlist, number: Math.max(1, number) };
           },
-          catch: (cause) =>
-            new SanityQueryError("Failed to look up a darts signup", cause),
-        }),
-    };
-  }),
-);
+        ),
+      });
+    }),
+  );
+
+  static readonly layer = this.layerWithoutDependencies.pipe(
+    Layer.provide(SanityClientService.layer),
+  );
+}

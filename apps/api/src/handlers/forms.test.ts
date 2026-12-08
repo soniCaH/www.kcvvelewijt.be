@@ -1,11 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { Cause, Effect, Exit, Layer, Logger, Option } from "effect";
 import type { MembershipRequest } from "@kcvv/api-contract";
-import {
-  SanityMutation,
-  type SanityMutationInterface,
-} from "../sanity/mutation";
-import { SanityProjection, type FormRoutingConfig } from "../sanity/projection";
+import type { SanityMutationInterface } from "../sanity/mutation";
+import type { FormRoutingConfig } from "../sanity/projection";
 import { KvCacheService, type KvCacheInterface } from "../cache/kv-cache";
 import { noopDurableKv } from "../test-helpers/kv-cache-mock";
 import {
@@ -70,11 +67,6 @@ const run = (
     dispatchEmail: opts.dispatch ?? (() => Effect.succeed(undefined)),
   };
   const layer = Layer.mergeAll(
-    Layer.succeed(SanityMutation, makeMutationMock(opts.write)),
-    Layer.succeed(SanityProjection, {
-      ...projectionMock,
-      getFormRoutingConfig: () => Effect.succeed(opts.routing ?? null),
-    }),
     Layer.succeed(KvCacheService, {
       ...cacheMock,
       get: () => Effect.succeed(opts.cached ?? null),
@@ -89,10 +81,14 @@ const run = (
     }),
   ]);
   return Effect.runPromiseExit(
-    handleMembership(payload).pipe(
-      Effect.provide(layer),
-      Effect.provide(logger),
-    ),
+    handleMembership(
+      payload,
+      {
+        ...projectionMock,
+        getFormRoutingConfig: () => Effect.succeed(opts.routing ?? null),
+      },
+      makeMutationMock(opts.write),
+    ).pipe(Effect.provide(layer), Effect.provide(logger)),
   );
 };
 

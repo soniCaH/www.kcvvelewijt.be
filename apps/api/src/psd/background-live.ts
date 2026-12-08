@@ -14,7 +14,7 @@
 import { Effect, Layer } from "effect";
 import { WorkerEnvLive, type WorkerEnv } from "../env";
 import { KvCacheService } from "../cache/kv-cache";
-import { SanityProjectionLive } from "../sanity/projection";
+import { SanityProjectionService } from "../sanity/projection";
 import { PsdService } from "./service";
 import { PsdGateService } from "./gate";
 import {
@@ -33,7 +33,7 @@ const backgroundStackLayer = (env: WorkerEnv) =>
       Layer.mergeAll(
         KvCacheService.layer,
         PsdGateService.layer,
-        SanityProjectionLive,
+        SanityProjectionService.layer,
         VectorizeServiceLive,
       ),
     ),

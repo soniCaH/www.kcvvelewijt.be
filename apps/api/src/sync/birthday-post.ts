@@ -7,7 +7,10 @@
  */
 import { Effect } from "effect";
 import { slackBirthdayWebhookUrl, dieOnConfigError } from "../config";
-import { SanityProjection, type BirthdayPerson } from "../sanity/projection";
+import {
+  SanityProjectionService,
+  type BirthdayPerson,
+} from "../sanity/projection";
 import { escapeSlack, postSlack } from "../psd/slack-alert";
 
 export const BIRTHDAY_JOB = "birthday-post";
@@ -144,7 +147,7 @@ export const runBirthdayPost = (now: Date) =>
     const webhook = yield* slackBirthdayWebhookUrl.pipe(dieOnConfigError);
     // No webhook (staging, local) → nothing could be delivered, so skip the read too.
     if (!webhook) return;
-    const people = yield* (yield* SanityProjection).getBirthdayPeople();
+    const people = yield* (yield* SanityProjectionService).getBirthdayPeople();
     for (const text of buildBirthdayMessages(people, brusselsDate(now))) {
       const delivered = yield* Effect.promise(() => postSlack(webhook, text));
       // The message IS this job's output: undelivered means the job did not run.

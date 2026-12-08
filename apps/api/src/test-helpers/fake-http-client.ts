@@ -14,12 +14,18 @@
  * A body that stalls is a `Response` over a stream that never closes:
  * `new Response(new ReadableStream())`.
  *
- * `calls` lists every request that reached the transport, in order. A call
+ * `calls` lists every request URL that reached the transport, in order, and
+ * `requests` the requests themselves (method, headers). A call
  * that fails before it (a missing credential) is not in it, so an empty
  * `calls` does not prove the service never tried.
  */
 import { Effect, Layer } from "effect";
-import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
+import {
+  HttpClient,
+  HttpClientError,
+  HttpClientResponse,
+  type HttpClientRequest,
+} from "effect/http";
 
 export type FakeAnswer = Response | "hang";
 
@@ -27,8 +33,10 @@ export const fakeHttpClient = (
   answer: (url: URL) => FakeAnswer | Promise<FakeAnswer>,
 ) => {
   const calls: URL[] = [];
+  const requests: HttpClientRequest.HttpClientRequest[] = [];
   const client = HttpClient.make((request, url) => {
     calls.push(url);
+    requests.push(request);
     return Effect.tryPromise({
       try: async () => answer(url),
       catch: (cause) =>
@@ -46,5 +54,6 @@ export const fakeHttpClient = (
   return {
     layer: Layer.succeed(HttpClient.HttpClient, client),
     calls,
+    requests,
   };
 };

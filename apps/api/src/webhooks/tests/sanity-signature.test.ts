@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { verifySanitySignature } from "./sanity-signature";
-import { TEST_SECRET, signPayload } from "../test-helpers/webhook-signing";
+import { verifySanitySignature } from "../sanity-signature";
+import { TEST_SECRET, signPayload } from "../../test-helpers/webhook-signing";
 
 const body = '{"_id":"doc-1","_type":"article"}';
 

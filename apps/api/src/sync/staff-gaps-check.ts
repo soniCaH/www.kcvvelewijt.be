@@ -7,7 +7,7 @@
  */
 import { Effect } from "effect";
 import { slackAlertWebhookUrl, dieOnConfigError } from "../config";
-import { SanityProjection } from "../sanity/projection";
+import { SanityProjectionService } from "../sanity/projection";
 import { buildStaffGapsMessage, postSlack } from "../psd/slack-alert";
 
 export const STAFF_GAPS_JOB = "staff-gaps-check";
@@ -27,7 +27,7 @@ export const runStaffGapsCheck = Effect.gen(function* () {
   const webhook = yield* slackAlertWebhookUrl.pipe(dieOnConfigError);
   // No webhook (staging, local) → nothing could be delivered, so skip the read too.
   if (!webhook) return;
-  const gaps = yield* (yield* SanityProjection).getStaffGaps();
+  const gaps = yield* (yield* SanityProjectionService).getStaffGaps();
   const text = buildStaffGapsMessage(gaps);
   if (text === null) return;
   const delivered = yield* Effect.promise(() => postSlack(webhook, text));

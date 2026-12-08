@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parse, evaluate } from "groq-js";
-import { FORM_ROUTING_QUERY } from "./projection";
+import { FORM_ROUTING_QUERY } from "../projection";
 
 const dataset = [
   {

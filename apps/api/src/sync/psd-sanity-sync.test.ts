@@ -495,7 +495,9 @@ describe("syncMemberImage (#2900 review)", () => {
 
   it("returns false when the unset fails — the member retries next run (#3469)", async () => {
     const upload = vi.fn(() => Effect.succeed(undefined as void));
-    const unset = vi.fn(() => Effect.fail(new SanityMutationError("boom")));
+    const unset = vi.fn(() =>
+      Effect.fail(new SanityMutationError({ message: "boom" })),
+    );
 
     const ok = await Effect.runPromise(
       syncMemberImage(
@@ -562,7 +564,7 @@ describe("syncMemberImage (#2900 review)", () => {
 
   it("returns false when the upload fails — a caller must not checkpoint this member as done (#2900)", async () => {
     const upload = vi.fn(() =>
-      Effect.fail(new SanityMutationError("rate limited (429)")),
+      Effect.fail(new SanityMutationError({ message: "rate limited (429)" })),
     );
     const unset = vi.fn(() => Effect.succeed(undefined as void));
     const stableUrl = "https://kcvv.prosoccerdata.com/images/staff/9.jpg?v=2";

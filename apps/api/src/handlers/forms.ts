@@ -9,8 +9,15 @@ import {
   type MembershipRequest,
   type MembershipRole,
 } from "@kcvv/api-contract";
-import { SanityMutation } from "../sanity/mutation";
-import { FormRoutingConfig, SanityProjection } from "../sanity/projection";
+import {
+  SanityMutationService,
+  type SanityMutationInterface,
+} from "../sanity/mutation";
+import {
+  FormRoutingConfig,
+  SanityProjectionService,
+  type SanityProjectionInterface,
+} from "../sanity/projection";
 import { KvCacheService } from "../cache/kv-cache";
 import { EmailTransport } from "../email/resend";
 import { verifyTurnstile } from "../forms/turnstile";
@@ -26,10 +33,12 @@ const ROUTING_CACHE_KEY = "forms:routing-config";
 const ROUTING_CACHE_TTL = 60 * 60; // 1h — config changes rarely; submissions are sparse
 
 /** Cached per-role admin recipient + contact; falls back to info@ / no contact on any miss/error. */
-const resolveRouting = (role: MembershipRole) =>
+const resolveRouting = (
+  role: MembershipRole,
+  projection: SanityProjectionInterface,
+) =>
   Effect.gen(function* () {
     const cache = yield* KvCacheService;
-    const projection = yield* SanityProjection;
 
     const cached = yield* cache.get(ROUTING_CACHE_KEY);
     // A cached value that fails the decode is a miss: refetch.
@@ -86,7 +95,11 @@ const resolveRouting = (role: MembershipRole) =>
  * (Resend, best-effort). Persist-then-send means a captured application is
  * never lost to an email failure.
  */
-export const handleMembership = (payload: MembershipRequest) =>
+export const handleMembership = (
+  payload: MembershipRequest,
+  projection: SanityProjectionInterface,
+  sanity: SanityMutationInterface,
+) =>
   Effect.gen(function* () {
     // 1. Honeypot — bots fill `company`. Pretend success, persist nothing.
     if (payload.company && payload.company.trim() !== "") {
@@ -121,7 +134,6 @@ export const handleMembership = (payload: MembershipRequest) =>
     const isMinor = isMinorOn(payload.birthDate, now);
 
     // 4. Persist first — failure here is the only one that fails the request.
-    const sanity = yield* SanityMutation;
     yield* sanity
       .writeMembershipApplication({
         role: payload.role,
@@ -151,7 +163,10 @@ export const handleMembership = (payload: MembershipRequest) =>
       );
 
     // 5. Send acknowledgments + admin notification — best-effort.
-    const { adminRecipient, contact } = yield* resolveRouting(payload.role);
+    const { adminRecipient, contact } = yield* resolveRouting(
+      payload.role,
+      projection,
+    );
     const transport = yield* EmailTransport;
     const messages = buildMembershipEmails({
       payload,
@@ -177,9 +192,19 @@ export const handleMembership = (payload: MembershipRequest) =>
     return { ok: true as const };
   });
 
-export const FormsApiLive = HttpApiBuilder.group(PsdApi, "forms", (handlers) =>
-  handlers
-    .handle("membershipForm", ({ payload }) => handleMembership(payload))
-    .handle("dartsSignup", ({ payload }) => handleDartsSignup(payload))
-    .handle("dartsSpots", () => handleDartsSpots()),
+export const FormsApiLive = HttpApiBuilder.group(
+  PsdApi,
+  "forms",
+  Effect.fn(function* (handlers) {
+    const projection = yield* SanityProjectionService;
+    const sanity = yield* SanityMutationService;
+    return handlers
+      .handle("membershipForm", ({ payload }) =>
+        handleMembership(payload, projection, sanity),
+      )
+      .handle("dartsSignup", ({ payload }) =>
+        handleDartsSignup(payload, projection, sanity),
+      )
+      .handle("dartsSpots", () => handleDartsSpots(projection));
+  }),
 );

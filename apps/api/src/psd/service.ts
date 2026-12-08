@@ -9,7 +9,7 @@ import {
   unavailableOnConfigError,
   type EmptyBodyIsNotFound,
 } from "./http-client";
-import { SanityProjection } from "../sanity/projection";
+import { SanityProjectionService } from "../sanity/projection";
 import {
   UpstreamUnavailableError,
   ResourceNotFoundError,
@@ -174,7 +174,7 @@ export const markPartial = <T extends object>(
 const make = Effect.gen(function* () {
   const cache = yield* KvCacheService;
   const gate = yield* PsdGateService;
-  const projection = yield* SanityProjection;
+  const projection = yield* SanityProjectionService;
   const client = yield* makePsdHttpClient;
 
   // One PSD read: credentials, gate token and limits live in the client

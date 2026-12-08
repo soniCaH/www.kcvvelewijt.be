@@ -1,15 +1,8 @@
-import { createClient } from "@sanity/client";
-import { Effect, Layer, Redacted, Schema as S } from "effect";
-import { WorkerEnvLive, type WorkerEnv } from "../env";
-import {
-  dieOnConfigError,
-  logConfigError,
-  sanityWebhookSecret,
-} from "../config";
-import { KvCacheService } from "../cache/kv-cache";
-import { sanityClientConfig } from "../sanity/config";
+import { Effect, Redacted, Schema as S } from "effect";
+import { logConfigError, sanityWebhookSecret } from "../config";
+import { SanityClientService, dieOnClientError } from "../sanity/client";
 import { datasetIndexMismatch } from "../search/dataset-index-guard";
-import { EmbeddingService, EmbeddingServiceLive } from "../search/embedding";
+import { EmbeddingService } from "../search/embedding";
 import {
   ARTICLE_INDEX_PROJECTION,
   ARTICLE_PUBLISHED_FILTER,
@@ -27,7 +20,7 @@ import {
   buildResponsibilityIndexText,
   buildResponsibilityMetadata,
 } from "../search/index-queries";
-import { VectorizeService, VectorizeServiceLive } from "../search/vectorize";
+import { VectorizeService } from "../search/vectorize";
 import { WebhookPayload } from "./schemas";
 import { verifySanitySignature } from "./sanity-signature";
 
@@ -241,6 +234,7 @@ const webhookEffect = (request: Request) =>
   Effect.gen(function* () {
     const embedding = yield* EmbeddingService;
     const vectorize = yield* VectorizeService;
+    const sanity = yield* SanityClientService;
 
     // 1. Read raw body
     const rawBody = yield* Effect.tryPromise({
@@ -312,10 +306,7 @@ const webhookEffect = (request: Request) =>
     }
 
     // Built ahead of the delete path, which needs it before the type gate.
-    const sanityClient = createClient({
-      ...(yield* sanityClientConfig.pipe(dieOnConfigError)),
-      useCdn: false,
-    });
+    const sanityClient = yield* sanity.client.pipe(dieOnClientError);
 
     // 6. Delete path — ahead of the type gate on purpose. A retired type still
     // has vectors in the index from when it was indexed, and its delete
@@ -430,42 +421,27 @@ const webhookEffect = (request: Request) =>
 
 // ─── Public handler ────────────────────────────────────────────────────────
 
-export type WebhookLayer = Layer.Layer<EmbeddingService | VectorizeService>;
-
-export const handleIndexWebhook = async (
-  request: Request,
-  env: WorkerEnv,
-  layer?: WebhookLayer,
-): Promise<Response> => {
-  const envLayer = WorkerEnvLive(env);
-  const serviceLayer =
-    layer ?? Layer.mergeAll(EmbeddingServiceLive, VectorizeServiceLive);
-
-  return await Effect.runPromise(
-    webhookEffect(request).pipe(
-      Effect.provide(serviceLayer),
-      // KvCacheService.layer is here only for VectorizeServiceLive's manifest-marker
-      // write (#2873) — webhookEffect itself never asks for KvCacheService,
-      // and providing it unconditionally is harmless when `layer` is a test
-      // double whose mocked VectorizeService never reaches it.
-      Effect.provide(KvCacheService.layer),
-      Effect.provide(envLayer),
-      Effect.tapError((error) =>
-        Effect.sync(() => {
-          if (error._tag === "WebhookServiceError") {
-            console.error(`[webhook] ${error.code}: ${error.detail}`);
-          }
-        }),
-      ),
-      Effect.catch((error) => Effect.succeed(toErrorResponse(error))),
-      Effect.catchDefect(() =>
-        Effect.succeed(
-          Response.json(
-            { ok: false, error: "internal error", code: "internal" },
-            { status: 500 },
-          ),
+/**
+ * The webhook as an Effect that never fails: every error is its response. The
+ * services come from the Worker's composition root (`index.ts`), which also
+ * gives `KvCacheService` for `VectorizeService`'s manifest marker (#2873).
+ */
+export const handleIndexWebhook = (request: Request) =>
+  webhookEffect(request).pipe(
+    Effect.tapError((error) =>
+      Effect.sync(() => {
+        if (error._tag === "WebhookServiceError") {
+          console.error(`[webhook] ${error.code}: ${error.detail}`);
+        }
+      }),
+    ),
+    Effect.catch((error) => Effect.succeed(toErrorResponse(error))),
+    Effect.catchDefect(() =>
+      Effect.succeed(
+        Response.json(
+          { ok: false, error: "internal error", code: "internal" },
+          { status: 500 },
         ),
       ),
     ),
   );
-};

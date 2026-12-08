@@ -29,7 +29,7 @@ const decodeWorkerdTestConfig = S.decodeUnknownSync(
 
 // ─── Two deliberately tiny, scoped readers — no TOML/JSONC dependency ──────
 //
-// Mirrors webhooks/wrangler-config.test.ts's own reasoning: apps/api has no
+// Mirrors webhooks/tests/wrangler-config.test.ts's own reasoning: apps/api has no
 // TOML parser, and this test adds none. Each reader only understands what
 // its one file actually contains.
 

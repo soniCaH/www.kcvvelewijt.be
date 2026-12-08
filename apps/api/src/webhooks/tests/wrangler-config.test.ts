@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { EXPECTED_INDEX_BY_DATASET } from "../search/dataset-index-guard";
+import { EXPECTED_INDEX_BY_DATASET } from "../../search/dataset-index-guard";
 
 // ─── A deliberately tiny, scoped TOML reader ───────────────────────────────
 //
@@ -51,7 +51,7 @@ const readStringVar = (lines: string[], key: string): string | undefined => {
 
 describe("wrangler.toml keeps each environment's vectorize binding, SEARCH_INDEX_NAME, and dataset in lock-step", () => {
   const source = readFileSync(
-    join(__dirname, "..", "..", "wrangler.toml"),
+    join(__dirname, "..", "..", "..", "wrangler.toml"),
     "utf-8",
   );
   const sections = parseSections(source);
@@ -100,7 +100,7 @@ describe("wrangler.toml keeps each environment's vectorize binding, SEARCH_INDEX
 
 describe("wrangler.toml declares the #3468 ceilings in production and staging", () => {
   const source = readFileSync(
-    join(__dirname, "..", "..", "wrangler.toml"),
+    join(__dirname, "..", "..", "..", "wrangler.toml"),
     "utf-8",
   );
   const sections = parseSections(source);

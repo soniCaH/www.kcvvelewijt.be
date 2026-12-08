@@ -3421,42 +3421,6 @@
   },
   {
     "type": "module",
-    "from": "apps/api/src/sanity/config.test.ts",
-    "to": "apps/api/src/sanity/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/sanity/form-routing-query.test.ts",
-    "to": "apps/api/src/sanity/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/sanity/mutation.test.ts",
-    "to": "apps/api/src/sanity/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/sanity/projection.test.ts",
-    "to": "apps/api/src/sanity/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/api/src/search/ai-answer.test.ts",
     "to": "apps/api/src/search/tests/",
     "rule": {
@@ -3503,15 +3467,6 @@
   {
     "type": "module",
     "from": "apps/api/src/search/related-handler.test.ts",
-    "to": "apps/api/src/search/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/search/sanity-index-sync.test.ts",
     "to": "apps/api/src/search/tests/",
     "rule": {
       "severity": "error",
@@ -3594,51 +3549,6 @@
     "type": "module",
     "from": "apps/api/src/test-helpers/wrangler-workerd-test-config-parity.test.ts",
     "to": "apps/api/src/test-helpers/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/webhooks/darts-paid-handler.test.ts",
-    "to": "apps/api/src/webhooks/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/webhooks/index-handler.test.ts",
-    "to": "apps/api/src/webhooks/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/webhooks/sanity-signature.test.ts",
-    "to": "apps/api/src/webhooks/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/webhooks/schemas.test.ts",
-    "to": "apps/api/src/webhooks/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/webhooks/wrangler-config.test.ts",
-    "to": "apps/api/src/webhooks/tests/",
     "rule": {
       "severity": "error",
       "name": "api-test-location"

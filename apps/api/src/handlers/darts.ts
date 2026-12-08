@@ -8,8 +8,8 @@ import {
 } from "@kcvv/api-contract";
 // The event date lives in the web app's facts file; see forms/darts-emails.ts.
 import darts from "../../../web/src/data/darts.json";
-import { SanityMutation } from "../sanity/mutation";
-import { SanityProjection } from "../sanity/projection";
+import type { SanityMutationInterface } from "../sanity/mutation";
+import type { SanityProjectionInterface } from "../sanity/projection";
 import { EmailTransport } from "../email/resend";
 import { verifyTurnstile } from "../forms/turnstile";
 import { buildDartsSignupEmails } from "../forms/darts-emails";
@@ -34,9 +34,8 @@ const countsUnavailable = () =>
  * Spots left, counted live from Sanity on every call (#3812): never cached,
  * never stored, so a deleted signup frees its spot and a Studio-made one takes it.
  */
-export const handleDartsSpots = () =>
+export const handleDartsSpots = (projection: SanityProjectionInterface) =>
   Effect.gen(function* () {
-    const projection = yield* SanityProjection;
     const counts = yield* projection
       .getDartsCounts()
       .pipe(Effect.mapError(countsUnavailable));
@@ -58,6 +57,8 @@ export const handleDartsSpots = () =>
  */
 export const handleDartsSignup = (
   payload: DartsSignupRequest,
+  projection: SanityProjectionInterface,
+  sanity: SanityMutationInterface,
   now = new Date(),
 ) =>
   Effect.gen(function* () {
@@ -88,7 +89,6 @@ export const handleDartsSignup = (
     // request was saved but its answer never arrived (the web proxy gives up
     // after 10 s, the mails take longer). Answer with that signup's status and
     // write and mail nothing, or a resubmit would take a second place.
-    const projection = yield* SanityProjection;
     const existing = yield* projection
       .findDartsSignup({
         teamName: payload.teamName,
@@ -110,7 +110,6 @@ export const handleDartsSignup = (
     const number = waitlist ? counts.waitlist + 1 : counts.teams + 1;
 
     // 6. Persist first — failure here is the only one that fails the request.
-    const sanity = yield* SanityMutation;
     yield* sanity
       .writeDartsSignup({
         teamName: payload.teamName,

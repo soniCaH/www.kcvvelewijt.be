@@ -1,26 +1,27 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { Effect, Exit, Layer, Logger } from "effect";
-import { GALLERY_QUERY, runSanityIndexSync } from "./sanity-index-sync";
-import { GALLERY_INDEXABLE_FILTER, type PageBlock } from "./index-queries";
+import { GALLERY_QUERY, runSanityIndexSync } from "../sanity-index-sync";
+import { GALLERY_INDEXABLE_FILTER, type PageBlock } from "../index-queries";
 import {
   EmbeddingError,
   EmbeddingService,
   type EmbeddingServiceInterface,
-} from "./embedding";
+} from "../embedding";
 import {
   VectorizeError,
   VectorizeService,
   type VectorizeServiceInterface,
   type VectorRecord,
-} from "./vectorize";
-import { makeTestEnvLayer, type TestEnv } from "../test-helpers/env-layer";
-import { KvCacheService, makeDurableKv } from "../cache/kv-cache";
+} from "../vectorize";
+import { makeTestEnvLayer, type TestEnv } from "../../test-helpers/env-layer";
+import { SanityClientService } from "../../sanity/client";
+import { KvCacheService, makeDurableKv } from "../../cache/kv-cache";
 import {
   addToManifest,
   listPendingIds,
   manifestKey,
   readManifest,
-} from "./index-manifest";
+} from "../index-manifest";
 
 const FAKE_VECTOR = Array(1024).fill(0.1);
 
@@ -193,10 +194,37 @@ const sweep = (
     Effect.provide(makeEnvLayer(envOverrides)),
     Effect.provide(Layer.succeed(EmbeddingService, makeEmbeddingMock())),
     Effect.provide(Layer.succeed(VectorizeService, vectorize)),
+    // Every fetch is a test double, so the client itself is never used.
+    Effect.provide(SanityClientService.layerTest({})),
   );
 };
 
 describe("runSanityIndexSync", () => {
+  it("reads the responsibilities from the shared Sanity client when no fetch is injected", async () => {
+    const { upsertCalls, mock } = makeVectorizeCapture();
+    const fetch = vi.fn().mockResolvedValue([mockDoc]);
+
+    await Effect.runPromise(
+      runSanityIndexSync({
+        fetchArticles: noopFetch([]),
+        fetchPages: noopFetch([]),
+        fetchGalleries: noopFetch([]),
+        fetchExcludedResponsibilityIds: noopFetch([]),
+        fetchExcludedArticleIds: noopFetch([]),
+      }).pipe(
+        Effect.provide(makeEnvLayer()),
+        Effect.provide(SanityClientService.layerTest({ fetch })),
+        Effect.provide(Layer.succeed(EmbeddingService, makeEmbeddingMock())),
+        Effect.provide(Layer.succeed(VectorizeService, mock)),
+      ),
+    );
+
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining(`_type == "responsibility"`),
+    );
+    expect(upsertCalls.flat().map((v) => v.id)).toContain("sanity-abc-123");
+  });
+
   it("embeds and upserts each responsibility path with correct metadata", async () => {
     const { upsertCalls, mock } = makeVectorizeCapture();
 
@@ -227,6 +255,7 @@ describe("runSanityIndexSync", () => {
         fetchResponsibility: noopFetch([mockDoc]),
       }).pipe(
         Effect.provide(makeEnvLayer()),
+        Effect.provide(SanityClientService.layerTest({})),
         Effect.provide(Layer.succeed(EmbeddingService, captureEmbed)),
         Effect.provide(
           Layer.succeed(VectorizeService, {
@@ -330,6 +359,7 @@ describe("runSanityIndexSync", () => {
         fetchGalleries: noopFetch([mockGallery]),
       }).pipe(
         Effect.provide(makeEnvLayer()),
+        Effect.provide(SanityClientService.layerTest({})),
         Effect.provide(Layer.succeed(EmbeddingService, recordingEmbed)),
         Effect.provide(Layer.succeed(VectorizeService, mock)),
       ),
@@ -533,6 +563,7 @@ describe("runSanityIndexSync", () => {
         fetchGalleries: noopFetch([]),
       }).pipe(
         Effect.provide(makeEnvLayer()),
+        Effect.provide(SanityClientService.layerTest({})),
         Effect.provide(Layer.succeed(EmbeddingService, flakyEmbed)),
         Effect.provide(Layer.succeed(VectorizeService, mock)),
       ),
