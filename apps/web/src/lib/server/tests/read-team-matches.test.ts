@@ -18,7 +18,7 @@ vi.mock("react", () => ({
   },
 }));
 
-import { readTeamMatches } from "./match-data";
+import { readTeamMatches } from "../match-data";
 
 describe("readTeamMatches", () => {
   it.effect(
