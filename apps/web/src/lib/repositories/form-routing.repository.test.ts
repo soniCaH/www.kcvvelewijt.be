@@ -2,11 +2,17 @@ import { describe, expect, it, vi } from "vitest";
 import { Effect } from "effect";
 import type { FORM_ROUTING_CONTACTS_QUERY_RESULT } from "../sanity/sanity.types";
 
-vi.mock("../sanity/client", () => ({
+// The client module builds the clients when the app runs (#3981).
+const { sanityClient } = vi.hoisted(() => ({
   sanityClient: { fetch: vi.fn() },
 }));
+vi.mock("../sanity/client", () => ({
+  makeSanityClients: () => ({
+    published: sanityClient,
+    preview: sanityClient,
+  }),
+}));
 
-import { sanityClient } from "../sanity/client";
 import {
   FormRoutingRepository,
   FormRoutingRepositoryLive,

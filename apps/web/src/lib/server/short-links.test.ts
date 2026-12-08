@@ -20,7 +20,18 @@ vi.mock("next/cache", () => ({
 }));
 
 const mockFetch = vi.hoisted(() => vi.fn());
-vi.mock("../sanity/client", () => ({ sanityClient: { fetch: mockFetch } }));
+vi.mock("../sanity/client", () => {
+  // The client module builds the clients when the app runs (#3981).
+  const clients = {
+    sanityClient: { fetch: mockFetch },
+  };
+  return {
+    makeSanityClients: () => ({
+      published: clients.sanityClient,
+      preview: clients.sanityClient,
+    }),
+  };
+});
 vi.mock("@/lib/effect/runtime", async () => {
   const { ShortLinkRepositoryLive } =
     await import("@/lib/repositories/short-link.repository");

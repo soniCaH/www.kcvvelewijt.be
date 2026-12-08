@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import type { SanityClient } from "@sanity/client";
 import type { Match } from "@kcvv/api-contract";
 
 import { SITE_CONFIG } from "@/lib/constants";
@@ -111,13 +112,13 @@ const TEAM_SITEMAP_QUERY = `*[_type == "team" && archived != true && showInNavig
 }`;
 
 const fetchFromSanity = async <T>(
+  published: Promise<SanityClient>,
   query: string,
   label: string,
   params?: Record<string, unknown>,
 ): Promise<T[]> => {
   try {
-    const { sanityClient } = await import("@/lib/sanity/client");
-    return await sanityClient.fetch<T[]>(query, params ?? {});
+    return await (await published).fetch<T[]>(query, params ?? {});
   } catch (error) {
     console.error(`[sitemap] ${label} failed:`, error);
     return [];
@@ -226,23 +227,46 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
     }),
   );
 
+  // One client for every read; a missing Sanity env fails each read alone.
+  const published = import("@/lib/sanity/client").then(
+    (m) => m.makeSanityClients().published,
+  );
   const [articles, events, galleries, pages, players, staff, allTeams] =
     await Promise.all([
       fetchFromSanity<ArticleSitemapRow>(
+        published,
         ARTICLE_SITEMAP_QUERY,
         "fetchArticleSlugs",
       ),
-      fetchFromSanity<EventSitemapRow>(EVENT_SITEMAP_QUERY, "fetchEventSlugs", {
-        cutoff: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-      }),
+      fetchFromSanity<EventSitemapRow>(
+        published,
+        EVENT_SITEMAP_QUERY,
+        "fetchEventSlugs",
+        {
+          cutoff: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        },
+      ),
       fetchFromSanity<GallerySitemapRow>(
+        published,
         GALLERY_SITEMAP_QUERY,
         "fetchGallerySlugs",
       ),
-      fetchFromSanity<PageSitemapRow>(PAGES_QUERY, "fetchPageSlugs"),
-      fetchFromSanity<SlugRow>(PLAYER_SITEMAP_QUERY, "fetchPlayerSlugs"),
-      fetchFromSanity<SlugRow>(STAFF_SITEMAP_QUERY, "fetchStaffSlugs"),
-      fetchFromSanity<TeamSitemapRow>(TEAM_SITEMAP_QUERY, "fetchTeamSlugs"),
+      fetchFromSanity<PageSitemapRow>(published, PAGES_QUERY, "fetchPageSlugs"),
+      fetchFromSanity<SlugRow>(
+        published,
+        PLAYER_SITEMAP_QUERY,
+        "fetchPlayerSlugs",
+      ),
+      fetchFromSanity<SlugRow>(
+        published,
+        STAFF_SITEMAP_QUERY,
+        "fetchStaffSlugs",
+      ),
+      fetchFromSanity<TeamSitemapRow>(
+        published,
+        TEAM_SITEMAP_QUERY,
+        "fetchTeamSlugs",
+      ),
     ]);
 
   // The board teams are listed as `/club/<slug>` and `/ploegen/<slug>`

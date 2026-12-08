@@ -8,9 +8,8 @@ import { Result, SchemaIssue, Schema as S } from "effect";
  * `tests/server-only-stub.ts`, which is empty). Importing it
  * decodes nothing, so `next build`, Storybook, VR and Vitest load modules that
  * use it without the server secrets; a read decodes, and the caller decides
- * what a missing var means (`BffService` throws, the proxies answer 503). The
- * one read at load is `lib/sanity/client.ts`, which builds its client at module
- * scope and needs the project id to do so (`@sanity/client` threw there too).
+ * what a missing var means (`BffService` throws, the proxies answer 503,
+ * `makeSanityClients` in `lib/sanity/client.ts` throws when it is called).
  */
 
 /** A string that is present and not blank; the decoded value is trimmed. */

@@ -7,7 +7,7 @@ import { runPromise } from "@/lib/effect/runtime";
 import { BffService } from "@/lib/effect/services/BffService";
 import { PlayerRepository } from "@/lib/repositories/player.repository";
 import {
-  SponsorRepository,
+  findMatchbals,
   type MatchbalSponsorVM,
 } from "@/lib/repositories/sponsor.repository";
 import {
@@ -185,7 +185,6 @@ const fetchSharePageData = async (): Promise<{
     Effect.gen(function* () {
       const bff = yield* BffService;
       const playerRepo = yield* PlayerRepository;
-      const sponsorRepo = yield* SponsorRepository;
 
       const [windowMatches, allPlayers, matchbals] = yield* Effect.all(
         [
@@ -209,7 +208,7 @@ const fetchSharePageData = async (): Promise<{
           playerRepo.findAll(),
           // The Matchbal plate (#3925) is extra: a failed read shares without it.
           degradeSection(
-            sponsorRepo.findAllMatchbal(),
+            findMatchbals(),
             [],
             "[share] matchbal read failed; no sponsor plate",
           ),

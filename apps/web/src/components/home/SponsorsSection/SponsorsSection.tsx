@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { degradeSection } from "@/lib/effect/degrade";
-import { SponsorRepository } from "@/lib/repositories/sponsor.repository";
+import { findSponsors } from "@/lib/repositories/sponsor.repository";
 import { SponsorsBlock } from "@/components/sponsors";
 import type { Sponsor } from "@/components/sponsors";
 import { SponsorWallTracker } from "@/components/sponsors/SponsorWallTracker";
@@ -18,14 +18,13 @@ export const SponsorsSection = async ({
   className,
 }: SponsorsSectionProps) => {
   const sponsors = await runPromise(
-    // `degradeSection`, not `Effect.catch` — `SponsorRepository.findAll()`
+    // `degradeSection`, not `Effect.catch` — `findSponsors()`
     // carries a typed `SanityReadError` (#2864), and a `catch` would only
     // catch that channel, not a stray defect elsewhere in the same
     // `Effect.gen` (#2505 round-3 review finding M1).
     degradeSection(
       Effect.gen(function* () {
-        const repo = yield* SponsorRepository;
-        const all = yield* repo.findAll();
+        const all = yield* findSponsors();
         return all
           .filter(
             (s) =>

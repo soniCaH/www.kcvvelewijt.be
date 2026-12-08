@@ -4,13 +4,19 @@ import type { SanityReadError } from "../sanity/fetch-groq";
 import type { RESPONSIBILITY_PATHS_QUERY_RESULT } from "../sanity/sanity.types";
 import type { ResponsibilityPath } from "@/types/responsibility";
 
-vi.mock("../sanity/client", () => ({
+// The client module builds the clients when the app runs (#3981).
+const { sanityClient } = vi.hoisted(() => ({
   sanityClient: {
     fetch: vi.fn(),
   },
 }));
+vi.mock("../sanity/client", () => ({
+  makeSanityClients: () => ({
+    published: sanityClient,
+    preview: sanityClient,
+  }),
+}));
 
-import { sanityClient } from "../sanity/client";
 import {
   ResponsibilityRepository,
   ResponsibilityRepositoryLive,

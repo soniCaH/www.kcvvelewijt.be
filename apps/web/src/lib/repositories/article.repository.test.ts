@@ -8,7 +8,8 @@ import type {
 
 const { draftModeMock } = vi.hoisted(() => ({ draftModeMock: vi.fn() }));
 vi.mock("next/headers", () => ({ draftMode: () => draftModeMock() }));
-vi.mock("../sanity/client", () => ({
+// The client module builds the clients when the app runs (#3981).
+const { sanityClient, sanityPreviewClient } = vi.hoisted(() => ({
   sanityClient: {
     fetch: vi.fn(),
   },
@@ -16,8 +17,13 @@ vi.mock("../sanity/client", () => ({
     fetch: vi.fn(),
   },
 }));
+vi.mock("../sanity/client", () => ({
+  makeSanityClients: () => ({
+    published: sanityClient,
+    preview: sanityPreviewClient,
+  }),
+}));
 
-import { sanityClient, sanityPreviewClient } from "../sanity/client";
 import {
   ArticleRepository,
   ArticleRepositoryLive,

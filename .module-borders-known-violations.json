@@ -2764,15 +2764,6 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/lib/repositories/sponsor.repository.test.ts",
-    "to": "apps/web/src/lib/repositories/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/lib/repositories/staff.repository.test.ts",
     "to": "apps/web/src/lib/repositories/tests/",
     "rule": {
@@ -2793,24 +2784,6 @@
     "type": "module",
     "from": "apps/web/src/lib/responsibility-utils.test.ts",
     "to": "apps/web/src/lib/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/sanity/client.test.ts",
-    "to": "apps/web/src/lib/sanity/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/sanity/fetch-groq.test.ts",
-    "to": "apps/web/src/lib/sanity/tests/",
     "rule": {
       "severity": "error",
       "name": "web-lib-test-location"

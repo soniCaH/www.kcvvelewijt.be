@@ -8,13 +8,19 @@ import type {
 import type { OrgChartNode } from "@/types/organigram";
 
 // Mock the sanity client before importing the repository
-vi.mock("../sanity/client", () => ({
+// The client module builds the clients when the app runs (#3981).
+const { sanityClient } = vi.hoisted(() => ({
   sanityClient: {
     fetch: vi.fn(),
   },
 }));
+vi.mock("../sanity/client", () => ({
+  makeSanityClients: () => ({
+    published: sanityClient,
+    preview: sanityClient,
+  }),
+}));
 
-import { sanityClient } from "../sanity/client";
 import {
   StaffRepository,
   StaffRepositoryLive,

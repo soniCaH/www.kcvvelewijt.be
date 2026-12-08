@@ -1,24 +1,12 @@
 /**
- * Sponsors Page — Phase 7.
- *
- * Fetches all sponsors from Sanity (via SponsorRepository), orders them by tier
- * then name, and renders the rebuilt `<SponsorsPage>`. Emits breadcrumb +
- * ItemList JSON-LD.
+ * Sponsors page: runs the loader and renders the view (#3981, ADR 0003). The
+ * example a page copies: `loader.ts` holds the reads, `view.tsx` the markup.
  */
-
 import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import {
-  SponsorRepository,
-  type SponsorVM,
-} from "@/lib/repositories/sponsor.repository";
-import { SITE_CONFIG } from "@/lib/constants";
-import { JsonLd } from "@/components/seo/JsonLd";
-import { buildBreadcrumbJsonLd, buildItemListJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
-import type { Sponsor } from "@/components/sponsors/Sponsors";
-import { sortByTierThenName } from "@/components/sponsors/sortByTierThenName";
-import { SponsorsPage } from "@/components/sponsors/SponsorsPage/SponsorsPage";
+import { loadSponsorsPage } from "./loader";
+import { SponsorsPageView } from "./view";
 
 export const metadata = buildPageMetadata({
   title: "Sponsors",
@@ -26,55 +14,15 @@ export const metadata = buildPageMetadata({
   path: "/sponsors",
 });
 
-const mapToSponsor = (s: SponsorVM): Sponsor => {
-  return {
-    id: s.id,
-    name: s.name,
-    logo: s.logoUrl ?? "",
-    url: s.url ?? undefined,
-    tier: s.tier ?? undefined,
-    featured: s.featured,
-    description: s.description ?? undefined,
-  };
-};
-
 const SponsorsPageRoute = async () => {
-  // Uncaught by design (#2433 rule 2/3): the sponsor wall is this page's
-  // subject, and under ISR a caught failure *succeeds* — the empty wall would
-  // be written into the cache and hold for the full window below. A throw
-  // leaves the last good render in place, so the failure is a blip rather than
-  // a day of blank sponsor slots. `Effect.orDie` makes that decision visible
-  // at the call site (#2864) rather than implicit inside `fetchGroq`.
-  const sponsors = await runPromise(
-    Effect.gen(function* () {
-      const repo = yield* SponsorRepository;
-      return yield* repo.findAll();
-    }).pipe(Effect.orDie),
+  const data = await runPromise(
+    loadSponsorsPage().pipe(
+      // The wall is this page's subject: under ISR a caught failure would
+      // cache an empty wall for the whole window, a throw keeps the last good page.
+      Effect.orDie,
+    ),
   );
-
-  const allSponsors = sponsors.map(mapToSponsor).sort(sortByTierThenName);
-
-  // ItemList of sponsors that link out — name + external url (no internal ids).
-  const sponsorListItems = allSponsors
-    .filter((sponsor): sponsor is Sponsor & { url: string } =>
-      Boolean(sponsor.url),
-    )
-    .map((sponsor) => ({ name: sponsor.name, url: sponsor.url }));
-
-  return (
-    <>
-      <JsonLd
-        data={buildBreadcrumbJsonLd([
-          { name: "Home", url: SITE_CONFIG.siteUrl },
-          { name: "Sponsors", url: `${SITE_CONFIG.siteUrl}/sponsors` },
-        ])}
-      />
-      {sponsorListItems.length > 0 && (
-        <JsonLd data={buildItemListJsonLd(sponsorListItems)} />
-      )}
-      <SponsorsPage sponsors={allSponsors} />
-    </>
-  );
+  return <SponsorsPageView {...data} />;
 };
 
 export default SponsorsPageRoute;

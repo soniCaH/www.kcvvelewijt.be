@@ -1,10 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { validatePreviewUrl, enable, config } = vi.hoisted(() => ({
-  validatePreviewUrl: vi.fn(),
-  enable: vi.fn(),
-  config: vi.fn(),
-}));
+const { validatePreviewUrl, enable, config, makeSanityClients } = vi.hoisted(
+  () => ({
+    validatePreviewUrl: vi.fn(),
+    enable: vi.fn(),
+    config: vi.fn(),
+    makeSanityClients: vi.fn(),
+  }),
+);
 
 vi.mock("@sanity/preview-url-secret", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@sanity/preview-url-secret")>()),
@@ -13,9 +16,8 @@ vi.mock("@sanity/preview-url-secret", async (importOriginal) => ({
 vi.mock("next/headers", () => ({
   draftMode: async () => ({ isEnabled: false, enable }),
 }));
-vi.mock("@/lib/sanity/client", () => ({
-  sanityClient: { config: () => config() },
-}));
+// The client module builds the clients when it is called (#3981).
+vi.mock("@/lib/sanity/client", () => ({ makeSanityClients }));
 
 import { GET } from "./route";
 
@@ -34,13 +36,24 @@ describe("GET /api/preview/enable", () => {
     validatePreviewUrl.mockResolvedValue({ isValid: true });
     config.mockReset();
     config.mockReturnValue({ projectId: "p", dataset: "d", token: "t" });
+    makeSanityClients.mockReset();
+    makeSanityClients.mockImplementation(() => {
+      const client = { config: () => config() };
+      return { published: client, preview: client };
+    });
   });
 
-  it.each([
-    ["project id", { projectId: "", dataset: "d", token: "t" }],
-    ["read token", { projectId: "p", dataset: "d", token: undefined }],
-  ])("returns 503 without the %s", async (_label, cfg) => {
-    config.mockReturnValue(cfg);
+  it("returns 503 without the project id (the client cannot be built)", async () => {
+    makeSanityClients.mockImplementation(() => {
+      throw new Error("NEXT_PUBLIC_SANITY_PROJECT_ID is missing");
+    });
+    const res = await GET(enableUrl("/nieuws/x"));
+    expect(res.status).toBe(503);
+    expect(enable).not.toHaveBeenCalled();
+  });
+
+  it("returns 503 without the read token", async () => {
+    config.mockReturnValue({ projectId: "p", dataset: "d", token: undefined });
     const res = await GET(enableUrl("/nieuws/x"));
     expect(res.status).toBe(503);
     expect(enable).not.toHaveBeenCalled();

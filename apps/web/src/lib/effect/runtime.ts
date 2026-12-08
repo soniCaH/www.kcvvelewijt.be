@@ -2,7 +2,7 @@ import { Effect, Layer, ManagedRuntime } from "effect";
 import { unstable_rethrow } from "next/navigation";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { connection } from "next/server";
-import { SanityReadError } from "../sanity/fetch-groq";
+import { SanityReadError, SanityService } from "../sanity/sanity-service";
 import { BffService, BffServiceLive } from "./services/BffService";
 import {
   PlayerRepository,
@@ -16,10 +16,6 @@ import {
   ArticleRepository,
   ArticleRepositoryLive,
 } from "../repositories/article.repository";
-import {
-  SponsorRepository,
-  SponsorRepositoryLive,
-} from "../repositories/sponsor.repository";
 import {
   StaffRepository,
   StaffRepositoryLive,
@@ -51,11 +47,11 @@ import {
 import { readOptionalServerEnv } from "@/lib/env/server";
 
 const AppLayer = Layer.mergeAll(
+  SanityService.layer,
   BffServiceLive,
   PlayerRepositoryLive,
   TeamRepositoryLive,
   ArticleRepositoryLive,
-  SponsorRepositoryLive,
   StaffRepositoryLive,
   HomepageRepositoryLive,
   EventRepositoryLive,
@@ -96,7 +92,7 @@ const runtime = ManagedRuntime.make(AppLayer);
  * *wrap* one of Next's sentinels is reclassified as that sentinel too — the
  * outer error's own message/tag is discarded, and this repo has a real
  * carrier for that shape already: `SanityReadError`
- * (`lib/sanity/fetch-groq.ts`) is an `Error` subclass constructed with a
+ * (`lib/sanity/sanity-service.ts`) is an `Error` subclass constructed with a
  * `cause` on every instance, so the chain-walk runs on every single Sanity
  * defect that reaches here (today it always bottoms out on a non-Next cause
  * and falls through unchanged — nothing in this repo constructs a
@@ -139,7 +135,7 @@ export const runPromise = <A>(
     | PlayerRepository
     | TeamRepository
     | ArticleRepository
-    | SponsorRepository
+    | SanityService
     | StaffRepository
     | HomepageRepository
     | EventRepository
@@ -167,7 +163,6 @@ export {
   PlayerRepository,
   TeamRepository,
   ArticleRepository,
-  SponsorRepository,
   StaffRepository,
   HomepageRepository,
   EventRepository,

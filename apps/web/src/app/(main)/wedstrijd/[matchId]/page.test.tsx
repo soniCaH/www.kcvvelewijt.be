@@ -82,9 +82,7 @@ vi.mock("@/lib/repositories/sponsor.repository", async (importOriginal) => {
     >();
   return {
     ...mod,
-    SponsorRepositoryLive: Layer.succeed(mod.SponsorRepository, {
-      findMatchbal: mockFindMatchbal,
-    } as never),
+    findMatchbalSponsor: mockFindMatchbal,
   };
 });
 vi.mock("@/lib/repositories/team.repository", async (importOriginal) => {

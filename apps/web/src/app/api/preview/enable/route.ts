@@ -4,7 +4,7 @@ import {
   urlSearchParamPreviewPathname,
   validatePreviewUrl,
 } from "@sanity/preview-url-secret";
-import { sanityClient } from "@/lib/sanity/client";
+import { makeSanityClients } from "@/lib/sanity/client";
 import { toSameOriginUrl } from "@/lib/sanity/preview-path";
 
 /**
@@ -17,9 +17,18 @@ import { toSameOriginUrl } from "@/lib/sanity/preview-path";
  * configured, 401 for a missing/wrong/expired secret. 400 for a target that
  * is not a path on this site, so the endpoint is never an open redirect.
  */
+/** The published client, or `null` when the Sanity env is missing. */
+const readPublishedClient = () => {
+  try {
+    return makeSanityClients().published;
+  } catch {
+    return null;
+  }
+};
+
 export const GET = async (request: Request) => {
-  const { projectId, token } = sanityClient.config();
-  if (!projectId || !token) {
+  const sanity = readPublishedClient();
+  if (!sanity || !sanity.config().token) {
     return NextResponse.json(
       { ok: false, error: "Preview not configured" },
       { status: 503 },
@@ -38,7 +47,7 @@ export const GET = async (request: Request) => {
     );
   }
 
-  const { isValid } = await validatePreviewUrl(sanityClient, request.url);
+  const { isValid } = await validatePreviewUrl(sanity, request.url);
   if (!isValid) {
     return NextResponse.json(
       { ok: false, error: "Invalid or expired preview secret" },

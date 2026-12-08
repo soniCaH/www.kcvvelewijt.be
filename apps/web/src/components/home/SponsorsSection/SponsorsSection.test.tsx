@@ -7,7 +7,7 @@
  */
 import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { render, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FakeIntersectionObserver } from "@/../tests/helpers/fake-observers.helpers";
@@ -22,11 +22,7 @@ vi.mock("@/lib/repositories/sponsor.repository", async (importOriginal) => {
     >();
   return {
     ...mod,
-    SponsorRepositoryLive: Layer.succeed(mod.SponsorRepository, {
-      findAll: mockFindAll,
-      findMatchbal: () => Effect.die("not used by this suite"),
-      findAllMatchbal: () => Effect.die("not used by this suite"),
-    }),
+    findSponsors: mockFindAll,
   };
 });
 

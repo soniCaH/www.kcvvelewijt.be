@@ -44,11 +44,6 @@
       "count": 2
     }
   },
-  "src/app/(landing)/sponsors/page.tsx": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
   "src/app/(main)/canonical-urls.test.ts": {
     "kcvv/no-mock-own-module": {
       "count": 1
@@ -1716,19 +1711,6 @@
       "count": 1
     }
   },
-  "src/lib/repositories/sponsor.repository.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/sponsor.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
   "src/lib/repositories/staff.repository.test.ts": {
     "kcvv/no-mock-own-module": {
       "count": 1
@@ -1752,16 +1734,6 @@
       "count": 3
     },
     "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
-  "src/lib/sanity/fetch-groq.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/sanity/fetch-groq.ts": {
-    "kcvv/no-own-error-class": {
       "count": 1
     }
   },

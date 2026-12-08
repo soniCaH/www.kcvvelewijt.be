@@ -54,7 +54,7 @@ import {
   type TeamNavVM,
 } from "@/lib/repositories/team.repository";
 import {
-  SponsorRepository,
+  findMatchbalSponsor,
   type MatchbalSponsorVM,
 } from "@/lib/repositories/sponsor.repository";
 import {
@@ -368,10 +368,7 @@ const MatchPage = async ({ params }: MatchPageProps) => {
   // The matchday sponsor (Matchbal, #3917), started before the wave below so
   // it runs in parallel with it. Resilient: a Sanity outage degrades to "no card".
   const matchbalSponsorPromise = runPromise(
-    Effect.gen(function* () {
-      const repo = yield* SponsorRepository;
-      return yield* repo.findMatchbal(matchId);
-    }).pipe(
+    findMatchbalSponsor(matchId).pipe(
       Effect.catchCause((cause) => {
         console.warn(
           "[wedstrijd/[matchId]] matchbal lookup failed; rendering without the matchday sponsor.",

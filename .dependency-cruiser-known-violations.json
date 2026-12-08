@@ -473,23 +473,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/web/src/app/(landing)/sponsors/page.tsx",
-    "to": "apps/web/src/components/sponsors/SponsorsPage/SponsorsPage.tsx",
-    "unresolvedTo": "@/components/sponsors/SponsorsPage/SponsorsPage",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/web/src/app/(main)/club/(index)/loading.tsx",
     "to": "apps/web/src/components/layout/PageHero/index.ts",
     "unresolvedTo": "@/components/layout/PageHero",
