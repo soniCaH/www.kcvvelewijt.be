@@ -105,15 +105,13 @@ type AnswerHandler<A> = (
 ) => Effect.Effect<A, SanityReadError>;
 
 /**
- * A test's answer to one query: its rows, or a handler that gets the call's
- * params and cache options (to check them, or to fail the read).
+ * One answer per query a test expects, typed by Sanity typegen: its rows, or a
+ * handler that gets the call's params and cache options (to check them, or to
+ * fail the read).
  */
-export type SanityAnswer<Q extends keyof SanityQueries> =
-  SanityQueries[Q] | AnswerHandler<SanityQueries[Q]>;
-
-/** One answer per query a test expects, typed by Sanity typegen. */
-export type SanityRows = {
-  readonly [Q in keyof SanityQueries]?: SanityAnswer<Q>;
+type SanityRows = {
+  readonly [Q in keyof SanityQueries]?:
+    SanityQueries[Q] | AnswerHandler<SanityQueries[Q]>;
 };
 
 export class SanityService extends Context.Service<

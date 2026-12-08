@@ -5,7 +5,11 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Cause, Effect, Exit } from "effect";
 import { beforeEach, vi } from "vitest";
-import { SanityReadError, SanityService } from "../sanity-service";
+import {
+  type GroqCacheOptions,
+  SanityReadError,
+  SanityService,
+} from "../sanity-service";
 import { fetchGroq } from "../fetch-groq";
 import { SPONSORS_QUERY } from "../../repositories/sponsor.repository";
 
@@ -28,7 +32,7 @@ vi.mock("next/headers", () => ({ draftMode: () => draftModeMock() }));
 const query = (
   groq: string,
   params?: Record<string, unknown>,
-  cache?: { revalidate?: number; tags?: string[] },
+  cache?: GroqCacheOptions,
 ) =>
   Effect.gen(function* () {
     const sanity = yield* SanityService;

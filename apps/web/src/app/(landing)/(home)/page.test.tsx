@@ -43,15 +43,15 @@ const { mockArticlesFindAll } = vi.hoisted(() => ({
   mockArticlesFindAll: vi.fn(),
 }));
 
-const { mockFindAllMatchbal } = vi.hoisted(() => ({
-  mockFindAllMatchbal: vi.fn(),
+const { mockFindMatchbals } = vi.hoisted(() => ({
+  mockFindMatchbals: vi.fn(),
 }));
 
 // No Matchbal band unless a test opts one in (#3918).
 beforeEach(() => {
   mockArticlesFindAll.mockReturnValue(Effect.succeed([minimalArticle]));
   mockGetUpcomingMatches.mockReturnValue(Effect.succeed([]));
-  mockFindAllMatchbal.mockReturnValue(Effect.succeed([]));
+  mockFindMatchbals.mockReturnValue(Effect.succeed([]));
 });
 
 vi.mock("@/lib/repositories/sponsor.repository", async (importOriginal) => {
@@ -61,7 +61,7 @@ vi.mock("@/lib/repositories/sponsor.repository", async (importOriginal) => {
     >();
   return {
     ...mod,
-    findMatchbals: mockFindAllMatchbal,
+    findMatchbals: mockFindMatchbals,
   };
 });
 
@@ -641,7 +641,7 @@ describe("/ — the Matchbal band names the next Matchbal match of any team (#39
     mockGetUpcomingMatches.mockReturnValue(
       Effect.succeed([upcoming(900, "2026-12-06T15:00:00Z")]),
     );
-    mockFindAllMatchbal.mockReturnValue(
+    mockFindMatchbals.mockReturnValue(
       Effect.succeed([{ matchId: "900", sponsor: matchbalSponsor }]),
     );
 
@@ -661,7 +661,7 @@ describe("/ — the Matchbal band names the next Matchbal match of any team (#39
     mockGetUpcomingMatches.mockReturnValue(
       Effect.succeed([upcoming(900, "2026-12-04T10:00:00Z")]), // 10:00 Brussels, now 10:00+
     );
-    mockFindAllMatchbal.mockReturnValue(
+    mockFindMatchbals.mockReturnValue(
       Effect.succeed([{ matchId: "900", sponsor: matchbalSponsor }]),
     );
     vi.setSystemTime(new Date("2026-12-04T09:30:00Z"));
@@ -685,7 +685,7 @@ describe("/ — the Matchbal band names the next Matchbal match of any team (#39
     mockGetUpcomingMatches.mockReturnValue(
       Effect.fail(new HttpNotFound({ error: "no such list" })),
     );
-    mockFindAllMatchbal.mockReturnValue(
+    mockFindMatchbals.mockReturnValue(
       Effect.succeed([{ matchId: "900", sponsor: matchbalSponsor }]),
     );
 
@@ -698,7 +698,7 @@ describe("/ — the Matchbal band names the next Matchbal match of any team (#39
     mockGetUpcomingMatches.mockReturnValue(
       Effect.fail(new HttpBadGateway({ error: "upstream is down" })),
     );
-    mockFindAllMatchbal.mockReturnValue(
+    mockFindMatchbals.mockReturnValue(
       Effect.succeed([{ matchId: "900", sponsor: matchbalSponsor }]),
     );
 

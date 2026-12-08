@@ -22,7 +22,7 @@
 
 import { describe, it, expect } from "vitest";
 import { globSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 
 const srcDir = resolve(__dirname, "../..");
 
@@ -1241,7 +1241,8 @@ describe("rule 9 catches what it claims to (#2570)", () => {
  * repository in the target shape has no tag: it exports plain query
  * functions (`export const findSponsors = Effect.fn(...)`) that require
  * `SanityService`. For it, a caller is a file that names the repository's
- * module (`sponsor.repository`) AND calls the function (`findSponsors(`):
+ * module in an import path (`…/sponsor.repository"`) AND names the function
+ * (`findSponsors`, called or passed as a value):
  * the same two signals, for an import instead of a tag. Its own test may sit
  * beside it or in `tests/` (the module rules).
  */
@@ -1294,18 +1295,15 @@ const referencesCaller = (
   );
 };
 
-/** True when a source file both names the repository's module and calls the
- *  query function `fn(` — the query-function shape's two signals. */
+/** True when a source file both imports the repository's module and names the
+ *  query function `fn` — the query-function shape's two signals. */
 const callsQueryFunction = (
   source: string,
   moduleName: string,
   fn: string,
 ): boolean =>
-  source.includes(moduleName) && new RegExp(`\\b${fn}\\(`).test(source);
-
-/** `lib/repositories/sponsor.repository.ts` → `sponsor.repository`. */
-const moduleNameOf = (file: string) =>
-  file.slice(file.lastIndexOf("/") + 1).replace(/\.ts$/, "");
+  new RegExp(`["'/]${moduleName.replaceAll(".", "\\.")}["']`).test(source) &&
+  new RegExp(`\\b${fn}\\b`).test(source);
 
 /** Every scannable source that could plausibly call `repo`'s methods —
  *  everything except the repository's own declaration file and its own
@@ -1326,7 +1324,11 @@ const hasCaller = (repo: RepositoryDeclaration, method: string): boolean => {
   return callerCandidates(repo).some((relPath) =>
     tag
       ? referencesCaller(code.get(relPath)!, tag, method)
-      : callsQueryFunction(code.get(relPath)!, moduleNameOf(repo.file), method),
+      : callsQueryFunction(
+          code.get(relPath)!,
+          basename(repo.file, ".ts"),
+          method,
+        ),
   );
 };
 
@@ -1464,6 +1466,22 @@ describe("rule 10 catches what it claims to (#2505)", () => {
     expect(
       callsQueryFunction(caller, "sponsor.repository", "findSponsors"),
     ).toBe(true);
+    // A function passed as a value is a caller too.
+    expect(
+      callsQueryFunction(
+        `import { findSponsors } from "./sponsor.repository";\nEffect.all([findSponsors()]).pipe(Effect.andThen(findMatchbals));`,
+        "sponsor.repository",
+        "findMatchbals",
+      ),
+    ).toBe(true);
+    // A module whose name only ends the same is not this one.
+    expect(
+      callsQueryFunction(
+        `import { findSponsors } from "./matchbal-sponsor.repository";\nfindSponsors();`,
+        "sponsor.repository",
+        "findSponsors",
+      ),
+    ).toBe(false);
     // The same name from another module is not a caller.
     expect(
       callsQueryFunction(

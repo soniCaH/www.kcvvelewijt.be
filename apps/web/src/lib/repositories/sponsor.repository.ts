@@ -7,10 +7,7 @@ import { Effect } from "effect";
 import { defineQuery } from "groq";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
 import { SanityService } from "../sanity/sanity-service";
-import type {
-  MATCHBAL_BY_MATCH_QUERY_RESULT,
-  SPONSORS_QUERY_RESULT,
-} from "../sanity/sanity.types";
+import type { MATCHBAL_BY_MATCH_QUERY_RESULT } from "../sanity/sanity.types";
 
 // ─── GROQ Queries ────────────────────────────────────────────────────────────
 
@@ -47,16 +44,6 @@ export const MATCHBALS_QUERY =
 }`);
 
 // ─── View Models ─────────────────────────────────────────────────────────────
-
-/** GROQ projection now returns the final shape — SponsorVM is a type alias.
- *  Omit + re-declare normalises the `coalesce()` unions typegen emits. */
-export type SponsorVM = Omit<
-  SPONSORS_QUERY_RESULT[number],
-  "name" | "featured"
-> & {
-  name: string;
-  featured: boolean;
-};
 
 /** The matchday sponsor's name, link and logo; `coalesce` keeps `name` a string. */
 export type MatchbalSponsorVM = NonNullable<MATCHBAL_BY_MATCH_QUERY_RESULT>;

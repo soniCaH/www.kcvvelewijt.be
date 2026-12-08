@@ -43,7 +43,7 @@ pnpm --filter @kcvv/studio typegen
 
 Commit the updated `sanity.types.ts` alongside the schema change. **CI enforces this** (`.github/workflows/ci.yml`, the "Sanity types in sync" step in `quality-checks`): it regenerates the types and fails the build if that produces a diff, so a forgotten regeneration is caught on the PR, not discovered later (#2862).
 
-The local gate runs typegen too: `turbo.json` makes web `build` and `type-check` depend on `@kcvv/studio#typegen`, so commit the regenerated file with the query change. Nothing type-checks the query string itself (`fetchGroq` takes a plain `string`): a projection change moves the `*_QUERY_RESULT` type and is caught, but a filter or slice change is not.
+The local gate runs typegen too: `turbo.json` makes web `build` and `type-check` depend on `@kcvv/studio#typegen`, so commit the regenerated file with the query change. Nothing type-checks the query string itself: a projection change moves the `*_QUERY_RESULT` type (which `SanityService.query` reads from the query string) and is caught, but a filter or slice change is not.
 
 ## Migrations
 

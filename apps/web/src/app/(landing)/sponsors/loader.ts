@@ -9,7 +9,7 @@ import type { Sponsor } from "@/components/sponsors";
 import { sortByTierThenName } from "@/components/sponsors/sortByTierThenName";
 
 export interface SponsorsPageData {
-  readonly sponsors: readonly Sponsor[];
+  readonly sponsors: Sponsor[];
 }
 
 export const loadSponsorsPage = Effect.fn("loadSponsorsPage")(function* () {

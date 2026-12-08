@@ -22,7 +22,7 @@ export const SponsorsPageView = ({ sponsors }: SponsorsPageData) => {
         ])}
       />
       {listItems.length > 0 && <JsonLd data={buildItemListJsonLd(listItems)} />}
-      <SponsorsPage sponsors={[...sponsors]} />
+      <SponsorsPage sponsors={sponsors} />
     </>
   );
 };

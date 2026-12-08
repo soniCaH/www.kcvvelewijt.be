@@ -17,10 +17,18 @@ import { toSameOriginUrl } from "@/lib/sanity/preview-path";
  * configured, 401 for a missing/wrong/expired secret. 400 for a target that
  * is not a path on this site, so the endpoint is never an open redirect.
  */
+/** The published client, or `null` when the Sanity env is missing. */
+const readPublishedClient = () => {
+  try {
+    return makeSanityClients().published;
+  } catch {
+    return null;
+  }
+};
+
 export const GET = async (request: Request) => {
-  const sanity = makeSanityClients().published;
-  const { projectId, token } = sanity.config();
-  if (!projectId || !token) {
+  const sanity = readPublishedClient();
+  if (!sanity || !sanity.config().token) {
     return NextResponse.json(
       { ok: false, error: "Preview not configured" },
       { status: 503 },
