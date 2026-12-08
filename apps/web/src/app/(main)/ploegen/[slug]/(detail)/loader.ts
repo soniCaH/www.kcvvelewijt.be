@@ -4,7 +4,7 @@
  * related articles, and the competitive block's BFF reads. `page.tsx` runs it;
  * a test gives it `SanityService.layerTest` and `BffService.layerTest`.
  */
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import type { RankingTable } from "@kcvv/api-contract";
 import { BffService, type BffServiceInterface } from "@/lib/effect/bff-service";
 import { degradeSection } from "@/lib/effect/degrade";
@@ -93,7 +93,7 @@ export interface TeamPageData {
  * (#3041): its catch is gone, so every permanent failure on its matches read
  * shares the error boundary.
  */
-const readBffData = Effect.fn("readBffData")(function* (psdTeamId: number) {
+const readBffData = Effect.fnUntraced(function* (psdTeamId: number) {
   const bff = yield* BffService;
   const [matches, standingsExit] = yield* Effect.all(
     [
@@ -182,6 +182,6 @@ export const loadTeamPage = Effect.fn("loadTeamPage")(function* (
     psdTeamId,
     relatedArticles,
     bffData,
-    now: new Date(),
+    now: new Date(yield* Clock.currentTimeMillis),
   } satisfies TeamPageData;
 });

@@ -79,9 +79,11 @@ export const readTeamMatches = Effect.fn("readTeamMatches")(function* (
   const bff = yield* BffService;
   const reads = readsOfThisRender();
   // `Effect.cached`: the read runs once, in the fiber of whoever asks first,
-  // and every later caller of this render shares its exit.
+  // and every later caller of this render shares its exit. Built with
+  // `runSync` so the get and the set are one step: two concurrent first callers
+  // cannot each build a read.
   const read =
-    reads.get(psdId) ?? (yield* Effect.cached(bff.getMatches(psdId)));
+    reads.get(psdId) ?? Effect.runSync(Effect.cached(bff.getMatches(psdId)));
   reads.set(psdId, read);
   return yield* read;
 });

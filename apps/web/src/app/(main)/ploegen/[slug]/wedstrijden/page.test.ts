@@ -1,7 +1,6 @@
 /**
  * The route's own contract (#3041, #2968): an unknown team reaches the
- * not-found page with its digest intact, and no BFF read happens for it. The
- * team lookup runs for real over the Sanity client library, the edge.
+ * not-found page with its digest intact. The team lookup runs for real over the Sanity client library, the edge.
  */
 import { describe, it, expect, vi } from "vitest";
 

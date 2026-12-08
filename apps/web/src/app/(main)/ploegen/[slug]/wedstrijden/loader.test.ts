@@ -27,6 +27,7 @@
  */
 import { describe, expect, it, vi } from "@effect/vitest";
 import { Effect } from "effect";
+import { TestClock } from "effect/testing";
 import { HttpNotFound } from "@kcvv/api-contract";
 import { BffError, BffService } from "@/lib/effect/bff-service";
 import { createRawMatch } from "@/lib/utils/match.fixtures";
@@ -52,6 +53,16 @@ describe("loadTeamMatchesPage", () => {
       expect(getMatches).toHaveBeenCalledWith(9401);
       expect(data.psdTeamId).toBe(9401);
       expect(data.matches.map((m) => m.id)).toEqual([7]);
+    }),
+  );
+
+  it.effect("reads the clock of the render, so a test can pin it", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(Date.parse("2026-07-01T12:00:00Z"));
+
+      const data = yield* load({ getMatches: () => Effect.succeed([]) });
+
+      expect(data.now.toISOString()).toBe("2026-07-01T12:00:00.000Z");
     }),
   );
 

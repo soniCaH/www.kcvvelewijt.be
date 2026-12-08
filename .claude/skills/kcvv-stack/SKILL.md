@@ -154,6 +154,7 @@ A page is a loader Effect plus a plain view (`docs/adr/0003-a-page-is-a-loader-p
 
 ```typescript
 import { Effect } from "effect";
+import type { RankingTable } from "@kcvv/api-contract";
 import type { BffServiceInterface } from "@/lib/effect/bff-service";
 import { degradeIfPermanent } from "@/lib/effect/degrade-if-permanent";
 

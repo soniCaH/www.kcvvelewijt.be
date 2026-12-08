@@ -3,7 +3,7 @@
  * shared with the layout and `generateMetadata` through `fetchTeamOrNull`) and
  * its matches. `page.tsx` runs it; a test gives it `BffService.layerTest`.
  */
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { BffService } from "@/lib/effect/bff-service";
 import type { TeamDetailVM } from "@/lib/repositories/team.repository";
 import { transformMatchToSchedule } from "@/lib/utils/match-schedule";
@@ -36,6 +36,6 @@ export const loadTeamMatchesPage = Effect.fn("loadTeamMatchesPage")(function* (
     team,
     psdTeamId,
     matches: rawMatches.map(transformMatchToSchedule),
-    now: new Date(),
+    now: new Date(yield* Clock.currentTimeMillis),
   } satisfies TeamMatchesPageData;
 });
