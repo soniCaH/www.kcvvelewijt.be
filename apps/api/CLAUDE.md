@@ -34,15 +34,16 @@ src/
 │   └── background-live.ts    ← waitUntil-backed runner implementation
 ├── sanity/
 │   ├── config.ts             ← Sanity client config (project ID, dataset, token)
-│   ├── mutation.ts           ← SanityMutation — write ops (upsert, archive, image upload / unset)
-│   └── projection.ts         ← SanityProjection — read ops (GROQ queries → typed results)
+│   ├── client.ts             ← SanityClientService — the one Sanity client of the Worker (#3986)
+│   ├── mutation.ts           ← SanityMutationService — write ops (upsert, archive, image upload / unset); the portrait download and the asset upload go through `HttpClient`
+│   └── projection.ts         ← SanityProjectionService — read ops (GROQ queries → typed results)
 ├── forms/
 │   ├── turnstile.ts          ← verifyTurnstile (fail closed, #3464)
 │   ├── membership-emails.ts  ← membership mail builders + the `esc` / `shell` HTML helpers darts reuses
 │   └── darts-emails.ts       ← EK Darts mails 1–4 (#3812); reads `apps/web/src/data/darts.json`
 ├── webhooks/
-│   ├── index-handler.ts      ← `POST /webhooks/index` — Sanity → Vectorize sync
-│   └── darts-paid-handler.ts ← `POST /webhooks/darts-paid` — mail 2 when a darts signup's `Betaald` turns on, once (#3812)
+│   ├── index-handler.ts      ← `POST /webhooks/index` — Sanity → Vectorize sync; an Effect that never fails, services from `index.ts`
+│   └── darts-paid-handler.ts ← `POST /webhooks/darts-paid` — mail 2 when a darts signup's `Betaald` turns on, once (#3812); same shape
 ├── handlers/
 │   ├── darts.ts              ← `POST /forms/darts` + `GET /forms/darts/spots` (#3812): live count, spot or wachtlijst, persist, mail
 │   ├── matches.ts            ← MatchesHandlers — the matches group in the target shape (#3982), with the TTL ladders of the match caches (pure functions of `now`) and the serve-time filters
@@ -65,6 +66,12 @@ src/
 - The cache is `(yield* TypedKvCacheService).typed(schema)`. Its layer requires `BackgroundRunnerService`, so in `index.ts` it sits above the runner; a wrong order leaves a requirement open and does not compile (`src/handlers/tests/ranking.test.ts`).
 - A ported group is given its services with `Layer.provide(services)` in `index.ts`; the groups not yet ported keep `HttpRouter.provideRequest`. Both lines stay until the last group is ported, and the old runner stays until #4011.
 - Time comes from `Clock`. A TTL that depends on the time is `(value, now) => ttl`: `getOrFetch` gives the `now` it read from the clock (`softTtl` and `refreshInline`), so a ladder is a pure function with a required `now` (`matchDetailTtl` in `src/handlers/matches.ts`). The test runs the group through `HttpApiTest` over fake services (`KvCacheService.layerMemory`, `PsdGateService.layerMemory()`, `BackgroundRunnerService.layerTest`) with a `TestClock`, on Node and in workerd (`src/handlers/tests/ranking.scenario.ts`, `src/handlers/tests/matches.scenario.ts`). A fake's call count is counted when its Effect runs, not when it is built: the group builds a fetch Effect on every read, a hit included.
+
+## One Sanity client (#3986)
+
+`sanity/client.ts` is the only place that calls `createClient`: `SanityClientService.client` is an Effect that builds the client on its first read (a missing `SANITY_PROJECT_ID` fails that read with the `ConfigError` that names the var, never the layer build, #3880) and shares it after that. `SanityProjectionService`, `SanityMutationService`, the search-index sweep and both webhooks read it from there. `index.ts` provides `SanityClientService.layer` once, and a layer is shared by reference inside one build, so the services get one client (`sanity/tests/client.test.ts` counts the `createClient` calls). A test gives a fake with `SanityClientService.layerTest({ fetch, getDocument, … })`: the real service code runs over it, on Node and in workerd (`sanity/tests/*.scenario.ts`).
+
+The two webhooks are Effects that never fail (every error is its response) and take no layer argument: `index.ts` runs them with the app's services (`buildServices`), so layers are provided at the entry point only. A webhook test provides its own fakes the same way.
 
 ## Local development
 
@@ -296,7 +303,7 @@ pnpm --filter @kcvv/api cache:clear:staging:key "ranking:team:23"
 
 The Worker runs on `effect` 4.x: one package, no `@effect/platform`. HTTP comes from `effect/http` (`HttpRouter`, `HttpServer`, `HttpServerRequest`, `FetchHttpClient`) and `effect/http-api` (`HttpApiBuilder`, `HttpApiGroup`); the rename table and the traps are in `.claude/skills/kcvv-stack/SKILL.md` → "Effect 4". What an agent needs here:
 
-- **Every entry point merges the env layer with `Layer.provideMerge`.** A config provider reaches only what the layer it rides in outputs, and config is read per call inside services (above), so `Layer.provide(WorkerEnvLive(env))` would hand it to the layer build alone. The entry points are the `fetch` path (`buildAppLayer`), the four crons and the job-alert report in `scheduled`, and the detached runner (`psd/background-live.ts`). Each has a test that reads a var off `env` from inside the job: `index.test.ts`, `index.scheduled.test.ts`, `psd/tests/background-live.test.ts`. A new entry point gets one too.
+- **Every entry point merges the env layer with `Layer.provideMerge`.** A config provider reaches only what the layer it rides in outputs, and config is read per call inside services (above), so `Layer.provide(WorkerEnvLive(env))` would hand it to the layer build alone. The entry points are the `fetch` path (`buildAppLayer`, and the two webhooks through `buildServices`), the four crons and the job-alert report in `scheduled`, and the detached runner (`psd/background-live.ts`). Each has a test that reads a var off `env` from inside the job: `index.test.ts`, `index.scheduled.test.ts`, `psd/tests/background-live.test.ts`. A new entry point gets one too.
 - **The service layers go to the router with `HttpRouter.provideRequest`** (`buildAppLayer`), because a service a handler body yields is a per-request requirement in Effect 4. The handlers keep reading services in their bodies today; that is the old shape, and every such read is on `eslint-suppressions.json`. The target (#3956): a group reads its services once, in the `HttpApiBuilder.group` build function, its handlers and helpers use those values, nothing below the group asks by tag, and the entry point uses a plain `Layer.provide`. Lint rule `kcvv/no-service-yield-outside-group` holds it in `src/handlers`.
 - **The shape of a service, of an error, of time and of the network** (#3943, #3944, #3977): a service is a `Context.Service` class with static `layer` / `layerWithoutDependencies` / `layerTest` / `layerMemory`, id `@kcvv/api/<ClassName>`, and a class name that ends in `Service`; an error of our own is a `Schema.TaggedError`; Effect code reads `Clock.currentTimeMillis` (`Date.now()` and `new Date()` are banned except in `src/psd/gate-do.ts`, `kcvv/no-direct-time`) and a pure function takes `now` as a required argument; every outgoing call goes through `HttpClient`, with `FetchHttpClient.layer` in the service's `layer` (`kcvv/no-global-fetch`, an empty allow list). **The network example is `PsdService` (#3980):** the shared client in `psd/http-client.ts` is `HttpClient` plus middleware (credentials read per call, gate token, `HttpClient.timeout`), the body read has its own limit, and its tests run the real service over `fakeHttpClient` (`src/test-helpers/fake-http-client.ts`) with a `TestClock`, on Node and in workerd (`psd/tests/*.scenario.ts`, the KV is in memory on Node and the real binding in workerd, `psd/tests/psd-service.harness.ts`). The old files sit on `eslint-suppressions.json` and a slice removes its entries (`pnpm --filter @kcvv/api exec eslint . --prune-suppressions`); never add one. The full rule table: `.claude/skills/kcvv-stack/SKILL.md` → "The Effect Shape".
 - **A handler answers with a plain object**: the contract is `S.Struct`, so no helper sits between a handler and the answer (why: `docs/adr/0001-the-api-contract-is-plain-structs.md`). `handlers/tests/cold-cache.test.ts` runs all 14 endpoints over an empty KV; a new endpoint is a new row there.
