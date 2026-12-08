@@ -30,8 +30,8 @@ const history = (wins: number, matches: Match[]): OpponentHistory => ({
   matches,
 });
 
-const A = { psdId: "1", squadLabel: "A-ploeg" };
-const B = { psdId: "2", squadLabel: "B-ploeg" };
+const A = { psdId: 1, squadLabel: "A-ploeg" };
+const B = { psdId: 2, squadLabel: "B-ploeg" };
 
 const pageData = (
   results: Parameters<typeof buildOpponentPageData>[1],

@@ -22,7 +22,7 @@ import { isPermanentBffFailure } from "@/lib/effect/classify-bff-failure";
  * instead of caching whatever a caught failure would resolve to (#2540 state
  * 4 / #2636 / #2778).
  *
- * A degrade here always logs (`console.warn`, with the error as cause) —
+ * A degrade here always logs (`console.warn`, with the error attached) —
  * unlike `degradeSection` (`lib/effect/degrade.ts`), which takes a
  * caller-supplied `note`, this helper's entire trigger class is failures that
  * need human action (a stale `kcvv_team_id`, contract drift this deploy can't
@@ -40,8 +40,12 @@ export const degradeIfPermanent = <A, F, R>(
   onPermanent: F,
 ) => {
   const warnAndDegrade = (error: BffFailure) => {
+    const what =
+      error._tag === "BffError"
+        ? error.message
+        : `${error._tag}: ${error.error}`;
     console.warn(
-      `[degradeIfPermanent] "${error._tag}" classified as permanent; degrading instead of retrying.`,
+      `[degradeIfPermanent] ${what} classified as permanent; degrading instead of retrying.`,
       { error },
     );
     return Effect.succeed(onPermanent);

@@ -153,7 +153,7 @@ describe("loadOpponentPage", () => {
   );
 
   it.effect(
-    "names a squad whose read failed transiently instead of failing the page",
+    "names a squad the upstream refused (503) instead of failing the page",
     () =>
       // Production 2026-10-19: PSD's daily budget refused the B-ploeg read
       // (503) while the A-ploeg history was cached; the whole page 500'd.
@@ -161,7 +161,9 @@ describe("loadOpponentPage", () => {
         const data = yield* load([A_TEAM, B_TEAM], (teamId) =>
           teamId === 1
             ? Effect.succeed(history(4, [match(1, "2026-02-14")]))
-            : Effect.fail(new BffError({ reason: "transient" })),
+            : Effect.fail(
+                new BffError({ reason: "transient", upstreamStatus: 503 }),
+              ),
         );
         expect(data?.squadOrder).toEqual(["A-ploeg", "B-ploeg"]);
         expect(data?.sections.map((s) => s.squadLabel)).toEqual(["A-ploeg"]);
@@ -174,10 +176,33 @@ describe("loadOpponentPage", () => {
       const data = yield* load([A_TEAM, B_TEAM], (teamId) =>
         teamId === 2
           ? Effect.succeed(history(3, [match(2, "2026-02-15")]))
-          : Effect.fail(new BffError({ reason: "transient" })),
+          : Effect.fail(
+              new BffError({ reason: "transient", upstreamStatus: 503 }),
+            ),
       );
       expect(data?.squadOrder).toEqual(["A-ploeg", "B-ploeg"]);
     }),
+  );
+
+  it.effect(
+    "fails the read when a squad timed out, so ISR keeps its last good page",
+    () =>
+      // A timeout or a transport failure is no upstream refusal: before this
+      // page was a loader it threw too, and a section that vanished for a
+      // blip would be cached for the whole 15-minute window.
+      Effect.gen(function* () {
+        const failure = yield* Effect.flip(
+          load([A_TEAM, B_TEAM], (teamId) =>
+            teamId === 1
+              ? Effect.succeed(history(4, [match(1, "2026-02-14")]))
+              : Effect.fail(new BffError({ reason: "transient" })),
+          ),
+        );
+        expect(failure).toMatchObject({
+          _tag: "BffError",
+          reason: "transient",
+        });
+      }),
   );
 
   it.effect(
@@ -186,7 +211,9 @@ describe("loadOpponentPage", () => {
       Effect.gen(function* () {
         const exit = yield* Effect.exit(
           load([A_TEAM, B_TEAM], () =>
-            Effect.fail(new BffError({ reason: "transient" })),
+            Effect.fail(
+              new BffError({ reason: "transient", upstreamStatus: 503 }),
+            ),
           ),
         );
         expect(Exit.hasDies(exit)).toBe(true);

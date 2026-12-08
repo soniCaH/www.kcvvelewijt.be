@@ -6,7 +6,7 @@
  * Not in navigation. Noindex — personal statistics/preview tool.
  */
 
-import { notFound, unstable_rethrow } from "next/navigation";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { parsePsdId } from "@/lib/utils/psd-id";
 import { DEFAULT_OG_IMAGE } from "@/lib/constants";
@@ -51,38 +51,31 @@ export const generateMetadata = async ({
     return NOT_FOUND_METADATA;
   }
 
-  try {
-    const data = await readOpponentPage(clubId);
-    if (!data) {
-      return NOT_FOUND_METADATA;
-    }
-
-    const { opponentName } = data;
-    const title = `Onderlinge geschiedenis met ${opponentName}`;
-    const description = opponentHistoryDescription(opponentName);
-
-    return {
-      title,
-      description,
-      robots: { index: false, follow: false },
-      openGraph: {
-        title,
-        description,
-        type: "website",
-        images: [DEFAULT_OG_IMAGE],
-      },
-    };
-  } catch (error) {
-    // Next control-flow throws (`notFound()`, the build-time
-    // `DYNAMIC_SERVER_USAGE` bailout) pass through (#3135).
-    unstable_rethrow(error);
-    // Mirrors /wedstrijd/[matchId]'s generateMetadata: a genuine upstream
-    // failure degrades metadata generation to the not-found title rather
-    // than 500ing here. The page component awaits the same memoized read
-    // separately and surfaces the real failure through Next's error
-    // boundary (or notFound() for a genuinely unknown club).
+  const read = await readOpponentPage(clubId);
+  // A failed read degrades metadata generation to the not-found title rather
+  // than 500ing here, as /wedstrijd/[matchId]'s generateMetadata does. The
+  // page component reads the same memoized result separately and surfaces the
+  // real failure through Next's error boundary (or notFound() for a genuinely
+  // unknown club).
+  if (read._tag !== "Found") {
     return NOT_FOUND_METADATA;
   }
+
+  const { opponentName } = read.data;
+  const title = `Onderlinge geschiedenis met ${opponentName}`;
+  const description = opponentHistoryDescription(opponentName);
+
+  return {
+    title,
+    description,
+    robots: { index: false, follow: false },
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      images: [DEFAULT_OG_IMAGE],
+    },
+  };
 };
 
 // 15 min ISR — renders live PSD opponent-match history, aligned to the BFF
@@ -102,10 +95,12 @@ const OpponentPage = async ({ params }: OpponentPageProps) => {
 
   if (clubId === null) notFound();
 
-  const data = await readOpponentPage(clubId);
-  if (!data) notFound();
+  const read = await readOpponentPage(clubId);
+  if (read._tag === "NotFound") notFound();
+  // Rethrown, so ISR keeps serving the last good render.
+  if (read._tag === "Failed") throw read.error;
 
-  return <OpponentPageView clubId={clubId} {...data} />;
+  return <OpponentPageView clubId={clubId} {...read.data} />;
 };
 
 export default OpponentPage;

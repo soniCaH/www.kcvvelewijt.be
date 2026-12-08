@@ -8,8 +8,8 @@ import {
 
 const CLUB_ID = 11001;
 
-const A_TEAM = { psdId: "1", squadLabel: "A-ploeg" };
-const B_TEAM = { psdId: "2", squadLabel: "B-ploeg" };
+const A_TEAM = { psdId: 1, squadLabel: "A-ploeg" };
+const B_TEAM = { psdId: 2, squadLabel: "B-ploeg" };
 
 const match = (p: {
   id: number;

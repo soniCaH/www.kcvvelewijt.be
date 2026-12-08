@@ -38,10 +38,22 @@ import { readBffEnvOrThrow } from "@/lib/env/server";
  */
 export class BffError extends Schema.TaggedError<BffError>()("BffError", {
   reason: Schema.Literals(["permanent", "transient"]),
-  cause: Schema.optional(Schema.Defect()),
+  /**
+   * The upstream status (502 or 503) of a read the worker or PSD behind it
+   * refused. A page that survives a refused read tells it from a timeout or a
+   * transport failure by this field.
+   */
+  upstreamStatus: Schema.optional(Schema.Number),
+  /**
+   * A short text of what failed, never the original error: its request holds
+   * the shared secret (`x-kcvv-bff-key`), which no log or inspection may reach.
+   */
+  cause: Schema.optional(Schema.String),
 }) {
   override get message() {
-    return `BFF read failed (${this.reason}): ${String(this.cause)}`;
+    return this.cause === undefined
+      ? `BFF read failed (${this.reason})`
+      : `BFF read failed (${this.reason}): ${this.cause}`;
   }
 }
 
@@ -105,10 +117,25 @@ export const BFF_FAN_OUT_CONCURRENCY = 20;
  * Sorts a client failure into the service's own two: the contract's
  * `HttpNotFound` passes through; the rest become a `BffError`. Permanent: a
  * decode failure (`SchemaError`), and the worker's empty 400, which means it
- * refused our request. Everything else is transient.
+ * refused our request. Everything else is transient. A 502 or 503 the worker
+ * relays also carries its `upstreamStatus`.
  */
 const toBffFailure = (error: ClientFailure): BffFailure => {
   if (error._tag === "HttpNotFound") return error;
+  if (error._tag === "HttpServiceUnavailable") {
+    return new BffError({
+      reason: "transient",
+      upstreamStatus: 503,
+      cause: `HttpServiceUnavailable: ${error.error}`,
+    });
+  }
+  if (error._tag === "HttpBadGateway") {
+    return new BffError({
+      reason: "transient",
+      upstreamStatus: 502,
+      cause: `HttpBadGateway: ${error.error}`,
+    });
+  }
   const refused =
     HttpClientError.isHttpClientError(error) &&
     error.reason._tag === "StatusCodeError" &&
@@ -116,7 +143,7 @@ const toBffFailure = (error: ClientFailure): BffFailure => {
   const permanent = error._tag === "SchemaError" || refused;
   return new BffError({
     reason: permanent ? "permanent" : "transient",
-    cause: error,
+    cause: error.message,
   });
 };
 

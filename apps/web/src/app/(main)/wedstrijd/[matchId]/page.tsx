@@ -188,7 +188,7 @@ export const generateMetadata = async ({
  * out of it (#2441). Per-render only — no TTL, see `BffService` (#2389).
  *
  * **Deliberately narrow (#2782)**, not converged onto `degradeIfPermanent`'s
- * two-tag split. Widening to also catch `SchemaError`
+ * split. Widening to also catch a permanent `BffError`
  * would call `notFound()` for those too — telling a visitor "this match does
  * not exist" about a real match this deploy simply failed to decode. Left to
  * reject, that same failure throws instead, and at this route's 15-minute ISR
@@ -238,7 +238,7 @@ export const fetchMatchOrNotFound = cache(async function fetchMatchOrNotFound(
  * Deliberately no bare `catch` on the ranking read (#2778) — see
  * `/ploegen/[slug]/page.tsx`'s `fetchBffData` docstring for the full
  * transient-throws / permanent-degrades rationale. This read classifies its
- * own two permanent tags by hand below rather than through the shared
+ * own two permanent failures by hand below rather than through the shared
  * `degradeIfPermanent` (`lib/effect/degrade-if-permanent.ts`, still
  * `/ploegen/[slug]`'s tool) — see the `fetchStandings` docblock for why
  * `HttpNotFound` needs different treatment here than the other two.
@@ -352,7 +352,7 @@ const fetchStandings = async (
  *  `HttpNotFound` (handled inline above; see the docblock). */
 const warnAndDegradeRankingRead = (error: BffError) => {
   console.warn(
-    `[fetchStandings] "${error._tag}" classified as permanent; degrading instead of retrying.`,
+    `[fetchStandings] ${error.message} classified as permanent; degrading instead of retrying.`,
     { error },
   );
   return Effect.succeed(null);

@@ -28,7 +28,7 @@ describe("degradeIfPermanent", () => {
     },
   );
 
-  it("warns when it classifies a permanent failure, naming the tag", async () => {
+  it("warns when it classifies a permanent failure, saying what failed", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await Effect.runPromise(
       degradeIfPermanent(
@@ -37,7 +37,7 @@ describe("degradeIfPermanent", () => {
       ),
     );
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("BffError"),
+      expect.stringContaining("BFF read failed (permanent)"),
       expect.objectContaining({ error: expect.anything() }),
     );
   });

@@ -109,6 +109,9 @@ import ClubPageLayout from "@/app/(main)/club/[slug]/layout";
 import GalleryLayout from "@/app/(main)/galerij/[slug]/layout";
 import EventLayout from "@/app/(main)/evenementen/[slug]/layout";
 import OpponentLayout from "@/app/(main)/tegenstander/[clubId]/layout";
+import OpponentPage, {
+  generateMetadata as generateOpponentMetadata,
+} from "@/app/(main)/tegenstander/[clubId]/page";
 import MatchLayout from "@/app/(main)/wedstrijd/[matchId]/layout";
 import TeamSegmentLayout from "@/app/(main)/ploegen/[slug]/layout";
 import BestuurLayout from "@/app/(main)/club/bestuur/layout";
@@ -328,7 +331,7 @@ describe("(main)/tegenstander/[clubId]/layout — #2968", () => {
   });
 
   it("throws notFound()'s digest when readOpponentPage resolves no data", async () => {
-    mockReadOpponentPage.mockResolvedValue(null);
+    mockReadOpponentPage.mockResolvedValue({ _tag: "NotFound" });
     await expect(
       OpponentLayout({
         children: CHILDREN,
@@ -341,8 +344,8 @@ describe("(main)/tegenstander/[clubId]/layout — #2968", () => {
 
   it("passes children through for a known clubId", async () => {
     mockReadOpponentPage.mockResolvedValue({
-      opponentName: "Test FC",
-      sections: [],
+      _tag: "Found",
+      data: { opponentName: "Test FC", sections: [] },
     });
     await expect(
       OpponentLayout({
@@ -350,6 +353,54 @@ describe("(main)/tegenstander/[clubId]/layout — #2968", () => {
         params: Promise.resolve({ clubId: "1235" }),
       }),
     ).resolves.toBe(CHILDREN);
+  });
+});
+
+describe("(main)/tegenstander/[clubId] reads only a strict PSD id (#3486)", () => {
+  const params = (clubId: string) => Promise.resolve({ clubId });
+
+  it.each(["123abc", "-1", "1234567890"])(
+    "404s %j in the layout, the page and the metadata, with no read",
+    async (clubId) => {
+      mockReadOpponentPage.mockClear();
+      await expect(
+        OpponentLayout({ children: CHILDREN, params: params(clubId) }),
+      ).rejects.toMatchObject({
+        digest: expect.stringMatching(NOT_FOUND_DIGEST),
+      });
+      await expect(
+        OpponentPage({ params: params(clubId) }),
+      ).rejects.toMatchObject({
+        digest: expect.stringMatching(NOT_FOUND_DIGEST),
+      });
+      const metadata = await generateOpponentMetadata({
+        params: params(clubId),
+      });
+      expect(metadata.robots).toEqual({ index: false, follow: false });
+      expect(metadata.openGraph).toBeUndefined();
+      expect(mockReadOpponentPage).not.toHaveBeenCalled();
+    },
+  );
+
+  it("still reads a strict id", async () => {
+    mockReadOpponentPage.mockClear().mockResolvedValue({ _tag: "NotFound" });
+    await expect(OpponentPage({ params: params("123") })).rejects.toMatchObject(
+      {
+        digest: expect.stringMatching(NOT_FOUND_DIGEST),
+      },
+    );
+    expect(mockReadOpponentPage).toHaveBeenCalledWith(123);
+  });
+
+  it("rethrows a failed read from the page and the layout, and degrades the metadata", async () => {
+    const failure = new Error("every squad failed");
+    mockReadOpponentPage.mockResolvedValue({ _tag: "Failed", error: failure });
+    await expect(OpponentPage({ params: params("123") })).rejects.toBe(failure);
+    await expect(
+      OpponentLayout({ children: CHILDREN, params: params("123") }),
+    ).rejects.toBe(failure);
+    const metadata = await generateOpponentMetadata({ params: params("123") });
+    expect(metadata.title).toBe("Tegenstander niet gevonden");
   });
 });
 

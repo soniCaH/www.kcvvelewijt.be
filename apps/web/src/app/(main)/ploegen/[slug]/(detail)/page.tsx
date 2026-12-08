@@ -152,7 +152,7 @@ export const generateMetadata = async ({
 interface BffData {
   matches: readonly Match[];
   // Nullable (#2795): `null` means the ranking read failed *permanently* —
-  // specifically a `SchemaError`, a response this
+  // specifically a permanent `BffError`, a response this
   // deploy can no longer decode — while the fixtures read fulfilled. A value
   // `deriveCompetitiveBlockState` reads into `ranking-unavailable`, never
   // `no-table`. A genuine "no table published yet" (including the BFF's own
@@ -188,7 +188,7 @@ interface BffData {
  * `matchesResult` that fulfilled — `#wedstrijden` still has data to render.
  *
  * - The **ranking** read still has its typed `BffError` channel here, so a
- *   permanent tag is caught *as an Effect* via the shared `degradeIfPermanent`
+ *   permanent failure is caught *as an Effect* via the shared `degradeIfPermanent`
  *   (`lib/effect/degrade-if-permanent.ts`, extracted in #2778 once
  *   `/wedstrijd/[matchId]` needed the identical split), exhaustiveness-checked
  *   against the union. A caught read resolves to `null` (a value, not a
@@ -208,8 +208,8 @@ interface BffData {
  *   `psdTeamId`, a same-id 404 here overwhelmingly means "not published
  *   yet," so it degrades to `no-table`, never `ranking-unavailable` — the
  *   identical carve-out `/wedstrijd/[matchId]`'s `fetchStandings` makes
- *   (#2576/#2778). Only `SchemaError` — a response this
- *   deploy genuinely cannot decode — still reach `degradeIfPermanent` and
+ *   (#2576/#2778). Only a permanent `BffError` — a response this
+ *   deploy genuinely cannot decode — still reaches `degradeIfPermanent` and
  *   degrade to `null`.
  * - The **matches** read goes through `getTeamMatches`, whose channel is
  *   already flattened to a rejecting `Promise` by the #2441 dedupe below, so
@@ -225,7 +225,7 @@ interface BffData {
  * `degradeIfPermanent` is deliberately not universal (decided, not
  * outstanding — #2782). Four sites hand-spell a narrower version of this
  * split as a bare `Effect.catchTag("HttpNotFound", ...)`, catching only the
- * 404 case rather than the full two-tag permanent classifier: `app/
+ * 404 case rather than the full permanent classifier: `app/
  * sitemap.ts`, `(main)/share/page.tsx`, `(main)/tegenstander/[clubId]/
  * page.tsx`, and `(main)/wedstrijd/[matchId]/page.tsx`'s
  * `fetchMatchOrNotFound`. Converging any of them was considered and rejected
@@ -234,7 +234,7 @@ interface BffData {
  *
  * These four share the *decision* — stay narrow — not one single reason.
  * Two of them (`tegenstander`/`wedstrijd`) share this function's own ISR
- * rationale two paragraphs up: widening would let a `SchemaError`
+ * rationale two paragraphs up: widening would let a permanent `BffError`
  * stop throwing and get its degraded render written
  * into the ISR cache instead of leaving ISR to serve the last-good page
  * (itself only a fallback once a route has rendered successfully at least
@@ -246,7 +246,7 @@ interface BffData {
  * site's own comment for its specific reason.
  *
  * `(main)/ploegen/[slug]/wedstrijden/page.tsx` was the fifth until #3041 and
- * is now the counter-example: its catch is gone, so every permanent tag on
+ * is now the counter-example: its catch is gone, so every permanent failure on
  * its matches read shares the error boundary. The narrow catch is a per-site
  * judgement, not a default — read that route's comment before copying this
  * list's shape onto a new call site.
@@ -284,7 +284,7 @@ const fetchBffData = async (
           Effect.catchTag("HttpNotFound", () => Effect.succeed([])),
         ),
         null,
-        // Every permanent tag is already caught above; what's left is
+        // Every permanent failure is already caught above; what's left is
         // transient by construction and is meant to reject `runPromise`
         // unchanged (see this function's docblock) — `Effect.orDie` only
         // makes that pre-existing decision visible to the narrowed

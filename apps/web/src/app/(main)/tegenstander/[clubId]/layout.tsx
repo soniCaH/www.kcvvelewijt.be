@@ -31,8 +31,10 @@ const OpponentLayout = async ({ children, params }: OpponentLayoutProps) => {
   const clubId = parsePsdId(clubIdStr);
   if (clubId === null) notFound();
 
-  const data = await readOpponentPage(clubId);
-  if (!data) notFound();
+  const read = await readOpponentPage(clubId);
+  if (read._tag === "NotFound") notFound();
+  // Rethrown, so ISR keeps serving the last good render.
+  if (read._tag === "Failed") throw read.error;
   return children;
 };
 

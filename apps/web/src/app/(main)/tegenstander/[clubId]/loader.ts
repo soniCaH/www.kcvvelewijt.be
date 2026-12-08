@@ -32,8 +32,8 @@ export const loadOpponentPage = Effect.fn("loadOpponentPage")(function* (
   if (seniorTeams.length === 0) return null;
 
   // Fetch opponent history for each senior squad. A 404 is no history; a
-  // transient failure costs this squad's section only; a permanent one
-  // propagates.
+  // refusal by the upstream (a 502 or 503) costs this squad's section only;
+  // any other failure propagates.
   //
   // Deliberately not `degradeIfPermanent` (#2782): the catch is per squad
   // inside this bounded-concurrency fan-out (`concurrency: 3`). A genuinely
@@ -53,17 +53,16 @@ export const loadOpponentPage = Effect.fn("loadOpponentPage")(function* (
   // imperfect outcomes, not a guarantee that throwing is free.
   const results = yield* Effect.all(
     seniorTeams.flatMap((team) => {
-      // selectSeniorTeams only admits teams carrying a psdId.
+      // selectSeniorTeams only admits teams carrying a psdId; one that
+      // `parsePsdId` rejects (blank, leading zero, junk) is no squad to read.
+      const psdId = parsePsdId(team.psdId ?? "");
+      if (psdId === null) return [];
       // team.displayName is already the canonical display name
       // (teamDisplayName, resolved by `toTeamNavVM`), taken as-is, never
       // re-derived.
-      const psdId = team.psdId!;
-      // A psdId `parsePsdId` rejects (blank, leading zero, junk) is no squad to read.
-      const teamId = parsePsdId(psdId);
-      if (teamId === null) return [];
       const squadTeam = { psdId, squadLabel: team.displayName };
       return [
-        bff.getOpponentHistory(teamId, clubId).pipe(
+        bff.getOpponentHistory(psdId, clubId).pipe(
           Effect.map((history): SquadHistoryResult => ({
             team: squadTeam,
             history,
@@ -73,11 +72,13 @@ export const loadOpponentPage = Effect.fn("loadOpponentPage")(function* (
             (): Effect.Effect<SquadHistoryResult> =>
               Effect.succeed({ team: squadTeam, history: null }),
           ),
-          // A transient upstream failure (PSD's daily budget spent, a 5xx)
+          // An upstream refusal (PSD's daily budget spent: a 503, or a 502)
           // costs this squad's section only: one refused B-ploeg read 500'd
-          // the whole page while the A-ploeg history was cached.
+          // the whole page while the A-ploeg history was cached. A timeout or
+          // a transport failure is not caught: it throws, so ISR keeps the
+          // last good render.
           Effect.catchIf(
-            (error) => error.reason === "transient",
+            (error) => error.upstreamStatus !== undefined,
             (): Effect.Effect<SquadHistoryResult> =>
               Effect.succeed({
                 team: squadTeam,

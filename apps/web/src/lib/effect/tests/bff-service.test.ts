@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { inspect } from "node:util";
 import { Effect } from "effect";
 import { BffError, BffService } from "../bff-service";
 import { isPermanentBffFailure } from "../classify-bff-failure";
@@ -224,7 +225,7 @@ describe("BffService", () => {
     expect(result[0]?.entries[0]?.team_name).toBe("KCVV Elewijt");
   });
 
-  it("maps a declared 503 to a transient BffError, with exactly one BFF call", async () => {
+  it("maps a declared 503 to a transient BffError that names its upstream status, with exactly one BFF call", async () => {
     // The typed error reaches the call site un-flattened: anything that
     // flattens it to an opaque UnknownException would fall through to
     // "flattened". A 503 is a status `getMatches` declares (see
@@ -248,13 +249,15 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getMatches(1).pipe(
-          Effect.catchTag("BffError", (error) => Effect.succeed(error.reason)),
+          Effect.catchTag("BffError", (error) =>
+            Effect.succeed([error.reason, error.upstreamStatus] as const),
+          ),
           Effect.catch(() => Effect.succeed("flattened" as const)),
         );
       }).pipe(Effect.provide(BffService.layer)),
     );
 
-    expect(result).toBe("transient");
+    expect(result).toEqual(["transient", 503]);
     // One read, one BFF call — nothing retries or re-runs on the error path.
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
@@ -442,6 +445,63 @@ describe("BffService", () => {
     expect(new Headers(init?.headers).get("x-kcvv-bff-key")).toBe(
       "test-bff-secret",
     );
+  });
+
+  it("maps a declared 502 to a transient BffError that names its upstream status", async () => {
+    mockFetchWith({ error: "Bad gateway", _tag: "HttpBadGateway" }, 502);
+
+    const failure = await Effect.runPromise(
+      Effect.gen(function* () {
+        const bff = yield* BffService;
+        return yield* Effect.flip(bff.getMatches(1));
+      }).pipe(Effect.provide(BffService.layer)),
+    );
+
+    expect(failure).toMatchObject({
+      _tag: "BffError",
+      reason: "transient",
+      upstreamStatus: 502,
+    });
+  });
+
+  it("a transport failure is transient and names no upstream status", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("down")));
+
+    const failure = await Effect.runPromise(
+      Effect.gen(function* () {
+        const bff = yield* BffService;
+        return yield* Effect.flip(bff.getMatches(1));
+      }).pipe(Effect.provide(BffService.layer)),
+    );
+
+    expect(failure).toMatchObject({ _tag: "BffError", reason: "transient" });
+    expect((failure as BffError).upstreamStatus).toBeUndefined();
+  });
+
+  it("keeps the shared secret out of a failure it raises, however it is printed", async () => {
+    // The worker's empty 400 is the one failure whose original error (an
+    // `HttpClientError` holding the request, and so `x-kcvv-bff-key`) used to
+    // be kept as the cause. Node's `inspect` and `JSON.stringify` hide request
+    // headers, but they stay reachable on the object: so none is kept.
+    mockFetchWithRawBody("", 400);
+
+    const failure = await Effect.runPromise(
+      Effect.gen(function* () {
+        const bff = yield* BffService;
+        return yield* Effect.flip(bff.getRanking(1));
+      }).pipe(Effect.provide(BffService.layer)),
+    );
+
+    expect(failure).toMatchObject({ _tag: "BffError", reason: "permanent" });
+    const everyForm = [
+      inspect(failure, { depth: null, showHidden: true }),
+      JSON.stringify(failure),
+      String(failure),
+      (failure as BffError).message,
+    ].join("\n");
+    expect(everyForm).not.toContain("test-bff-secret");
+    expect(everyForm).not.toContain("x-kcvv-bff-key");
+    expect(typeof (failure as BffError).cause).toBe("string");
   });
 
   it("throws when BFF_SHARED_SECRET is missing", async () => {

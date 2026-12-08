@@ -179,7 +179,7 @@ const fetchTeamMatches = async (
         return yield* bff.getMatches(teamId);
       }).pipe(
         // Deliberately narrow (#2782), not converged onto the full
-        // `degradeIfPermanent` classifier (`SchemaError`
+        // `degradeIfPermanent` classifier (a permanent `BffError`
         // alongside `HttpNotFound`). This `catchTag` resolves an expected
         // 404 (a team with no matches) to `[]` *before* it ever reaches the
         // `Effect.catch` below — that's what keeps routine per-team 404s
@@ -187,7 +187,7 @@ const fetchTeamMatches = async (
         // log (see the block comment above this function). Both branches
         // already resolve the sitemap output to the same `[]` either way, so
         // widening would not change what gets built — but it would delete
-        // that diagnostic: a `SchemaError` would then
+        // that diagnostic: a permanent `BffError` would then
         // resolve silently here instead of reaching `catch`'s
         // `console.error`, the only signal this path has for BFF contract
         // drift during sitemap generation.
