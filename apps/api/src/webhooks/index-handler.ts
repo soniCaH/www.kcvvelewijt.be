@@ -1,10 +1,6 @@
 import { Effect, Redacted, Schema as S } from "effect";
-import {
-  dieOnConfigError,
-  logConfigError,
-  sanityWebhookSecret,
-} from "../config";
-import { SanityClientService } from "../sanity/client";
+import { logConfigError, sanityWebhookSecret } from "../config";
+import { SanityClientService, dieOnClientError } from "../sanity/client";
 import { datasetIndexMismatch } from "../search/dataset-index-guard";
 import { EmbeddingService } from "../search/embedding";
 import {
@@ -310,7 +306,7 @@ const webhookEffect = (request: Request) =>
     }
 
     // Built ahead of the delete path, which needs it before the type gate.
-    const sanityClient = yield* sanity.client.pipe(dieOnConfigError);
+    const sanityClient = yield* sanity.client.pipe(dieOnClientError);
 
     // 6. Delete path — ahead of the type gate on purpose. A retired type still
     // has vectors in the index from when it was indexed, and its delete

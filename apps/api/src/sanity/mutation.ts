@@ -5,6 +5,7 @@ import {
   HttpClient,
   HttpClientRequest,
   HttpClientResponse,
+  UrlParams,
 } from "effect/http";
 import { dieOnConfigError, psdImageBaseUrl } from "../config";
 import { PsdGateService } from "../psd/gate";
@@ -259,10 +260,18 @@ const make = Effect.gen(function* () {
   // other one (#3469), or they run outside the ≤5/s worldwide budget.
   const gate = yield* PsdGateService;
   const sanity = yield* SanityClientService;
-  // Sanity and PSD are third parties: they get no trace headers.
+  // Sanity and PSD are third parties: they get no trace headers. The portrait
+  // URL carries the member's `profileAccessKey`, which is the auth token for
+  // that endpoint, so errors and spans redact it like a signature.
   const http = (yield* HttpClient.HttpClient).pipe(
     HttpClient.transform((effect) =>
-      Effect.provideService(effect, HttpClient.TracerPropagationEnabled, false),
+      effect.pipe(
+        Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+        Effect.updateService(UrlParams.CurrentRedactedNames, (names) => [
+          ...names,
+          "profileAccessKey",
+        ]),
+      ),
     ),
   );
 
@@ -417,10 +426,11 @@ const make = Effect.gen(function* () {
         // is not the PSD API client. 10 s from the send to the last byte of
         // the body, so a stalled body fails instead of hanging (#3884).
         yield* gate.acquireToken;
+        // The cause is a short string: the message is logged as is.
         const downloadFailed = (cause: unknown) =>
           new SanityMutationError({
             message: `Failed to download PSD image for ${entityLabel} ${psdId}`,
-            cause,
+            cause: String(cause),
           });
         const download = yield* Effect.gen(function* () {
           const response = yield* http

@@ -1187,6 +1187,26 @@ export const sanityMutationScenarios = () => {
       }
     });
 
+    it("keeps the portrait's profileAccessKey out of a failed download's message and cause", async () => {
+      const http = fakeHttpClient(() => {
+        throw new Error("connection refused");
+      });
+
+      const result = await failureOf(
+        uploadPlayer(
+          "https://kcvv.prosoccerdata.com/img/down.jpg?profileAccessKey=SECRETKEY123",
+        ),
+        { http },
+      );
+
+      expect(result._tag).toBe("Failure");
+      if (result._tag === "Failure") {
+        // `syncMemberImage` logs the message and `String(cause)`.
+        const logged = `${result.failure.message} ${String(result.failure.cause)}`;
+        expect(logged).not.toContain("SECRETKEY123");
+      }
+    });
+
     describe("a stalled response body (#3884)", () => {
       const PSD_IMAGE =
         "https://kcvv.prosoccerdata.com/img/stall.jpg?profileAccessKey=abc";

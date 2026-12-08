@@ -1,10 +1,10 @@
 import { Result, DateTime, Effect, Redacted, Schema as S } from "effect";
 import { EmailAddress } from "@kcvv/api-contract";
-import { sanityWebhookSecret, dieOnConfigError } from "../config";
+import { sanityWebhookSecret } from "../config";
 import { EmailTransport } from "../email/resend";
 import { buildDartsPaidEmail } from "../forms/darts-emails";
 import { parseErrorPaths } from "../parse-error-paths";
-import { SanityClientService } from "../sanity/client";
+import { SanityClientService, dieOnClientError } from "../sanity/client";
 import {
   WebhookAuthError,
   WebhookParseError,
@@ -100,7 +100,7 @@ const webhookEffect = (request: Request) =>
       return Response.json({ ok: true, action: "skipped_not_applicable" });
     }
 
-    const client = yield* sanity.client.pipe(dieOnConfigError);
+    const client = yield* sanity.client.pipe(dieOnClientError);
     const raw = yield* Effect.tryPromise({
       try: () => client.fetch<unknown>(QUERY, { id: _id }),
       catch: (err) =>

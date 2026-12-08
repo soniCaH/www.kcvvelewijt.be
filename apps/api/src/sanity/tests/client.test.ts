@@ -2,6 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { Effect, Layer, Result } from "effect";
 import { createClient } from "@sanity/client";
 import { SanityClientService } from "../client";
+import { SanityMutationError } from "../mutation";
+import { SanityQueryError } from "../projection";
+import { handleDartsPaidWebhook } from "../../webhooks/darts-paid-handler";
+import { EmailTransport } from "../../email/resend";
+import { TEST_SECRET, signPayload } from "../../test-helpers/webhook-signing";
 import { SanityMutationService } from "../mutation";
 import { SanityProjectionService } from "../projection";
 import { PsdGateService } from "../../psd/gate";
@@ -39,6 +44,77 @@ describe("SanityClientService", () => {
     );
 
     expect(createClient).toHaveBeenCalledTimes(1);
+  });
+
+  it("is the same one client on the webhook path, with the services around it", async () => {
+    vi.mocked(createClient).mockClear();
+    const services = Layer.mergeAll(
+      SanityProjectionService.layer,
+      SanityClientService.layer,
+      Layer.succeed(EmailTransport, { dispatchEmail: () => Effect.void }),
+    ).pipe(
+      Layer.provideMerge(
+        makeTestEnvLayer({ SANITY_WEBHOOK_SECRET: TEST_SECRET }),
+      ),
+    );
+    const body = JSON.stringify({ _id: "abc", _type: "dartsSignup" });
+    const signature = await signPayload(body);
+
+    const response = await Effect.runPromise(
+      Effect.gen(function* () {
+        const projection = yield* SanityProjectionService;
+        yield* projection.getVisibleTeamPsdIds();
+        return yield* handleDartsPaidWebhook(
+          new Request("https://kcvv-api.workers.dev/webhooks/darts-paid", {
+            method: "POST",
+            headers: { "sanity-webhook-signature": signature },
+            body,
+          }),
+        );
+      }).pipe(Effect.provide(services)),
+    );
+
+    expect(response.status).toBe(200);
+    expect(createClient).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails a read with the service's typed error when createClient refuses the config, never a defect", async () => {
+    const refuse = () =>
+      vi.mocked(createClient).mockImplementationOnce(() => {
+        throw new Error("Invalid dataset name");
+      });
+    const env = makeTestEnvLayer({ SANITY_DATASET: "not a dataset!" });
+
+    refuse();
+    const query = await Effect.runPromise(
+      Effect.gen(function* () {
+        const projection = yield* SanityProjectionService;
+        return yield* Effect.result(projection.getVisibleTeamPsdIds());
+      }).pipe(
+        Effect.provide(SanityProjectionService.layer.pipe(Layer.provide(env))),
+      ),
+    );
+    refuse();
+    const mutation = await Effect.runPromise(
+      Effect.gen(function* () {
+        const sanity = yield* SanityMutationService;
+        return yield* Effect.result(sanity.unsetPlayerImage("1"));
+      }).pipe(
+        Effect.provide(
+          SanityMutationService.layer.pipe(
+            Layer.provide(PsdGateService.layerMemory()),
+            Layer.provide(env),
+          ),
+        ),
+      ),
+    );
+
+    expect(Result.isFailure(query) && query.failure).toBeInstanceOf(
+      SanityQueryError,
+    );
+    expect(Result.isFailure(mutation) && mutation.failure).toBeInstanceOf(
+      SanityMutationError,
+    );
   });
 
   it("builds the client on its first read, not with the layer", async () => {

@@ -9,7 +9,7 @@
  */
 import { HttpRouter, HttpServer } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
-import { ConfigProvider, Effect, Layer } from "effect";
+import { Cause, ConfigProvider, Effect, Layer } from "effect";
 import { PsdApi } from "@kcvv/api-contract";
 import { WorkerEnvLive, type WorkerEnv } from "./env";
 import { workerConfigProvider } from "./config";
@@ -57,18 +57,7 @@ import { refuseUnlessBffKey } from "./auth/bff-key";
 // `main` module) for Cloudflare to bind it — see wrangler.toml [[durable_objects]].
 export { PsdGate } from "./psd/gate-do";
 
-/**
- * Creates an application layer that builds the PsdApi runtime wired with live service implementations and the provided worker environment.
- *
- * The service layers go to the router with `HttpRouter.provideRequest` (a
- * handler's services are per-request requirements) and, for a ported group
- * that reads them at build, with `Layer.provide`; and `Layer.provideMerge` of
- * `WorkerEnvLive` keeps the config provider in what they output, so a config
- * read inside a handler sees it.
- *
- * @param env - The Worker environment (bindings such as KV namespaces and secrets) to supply to the runtime
- * @returns A Layer supplying the PsdApi implementation composed with live services (matches, ranking, search, embedding, vectorization, HTTP client, KV cache) and required platform services
- */
+/** The service layers every entry point provides: the HTTP app, the webhooks and the scheduled jobs. */
 const buildServices = (env: WorkerEnv, ctx: ExecutionContext) =>
   Layer.empty.pipe(
     Layer.provideMerge(EmailTransportLive),
@@ -93,6 +82,18 @@ const buildServices = (env: WorkerEnv, ctx: ExecutionContext) =>
     Layer.provideMerge(WorkerEnvLive(env)),
   );
 
+/**
+ * Creates an application layer that builds the PsdApi runtime wired with live service implementations and the provided worker environment.
+ *
+ * The service layers go to the router with `HttpRouter.provideRequest` (a
+ * handler's services are per-request requirements) and, for a ported group
+ * that reads them at build, with `Layer.provide`; and `Layer.provideMerge` of
+ * `WorkerEnvLive` keeps the config provider in what they output, so a config
+ * read inside a handler sees it.
+ *
+ * @param env - The Worker environment (bindings such as KV namespaces and secrets) to supply to the runtime
+ * @returns A Layer supplying the PsdApi implementation composed with live services (matches, ranking, search, embedding, vectorization, HTTP client, KV cache) and required platform services
+ */
 const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
   const services = buildServices(env, ctx);
   return HttpApiBuilder.layer(PsdApi).pipe(
@@ -113,6 +114,38 @@ const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
   );
 };
 
+/**
+ * Runs a signed webhook with the Worker's services. The layer is provided
+ * before the catch, so a layer that fails to build also answers the generic
+ * 500, and nothing about the failure reaches the response body.
+ */
+const runWebhook = (
+  handler: (
+    request: Request,
+  ) => Effect.Effect<
+    Response,
+    never,
+    Layer.Success<ReturnType<typeof buildServices>>
+  >,
+  request: Request,
+  env: WorkerEnv,
+  ctx: ExecutionContext,
+) =>
+  Effect.runPromise(
+    Effect.suspend(() => handler(request)).pipe(
+      Effect.provide(buildServices(env, ctx)),
+      Effect.catchCause((cause) =>
+        Effect.sync(() => {
+          console.error("[webhook] unhandled error:", Cause.pretty(cause));
+          return Response.json(
+            { ok: false, code: "internal_error" },
+            { status: 500 },
+          );
+        }),
+      ),
+    ),
+  );
+
 export default {
   async fetch(
     request: Request,
@@ -124,19 +157,7 @@ export default {
       request.method === "POST" &&
       new URL(request.url).pathname === "/webhooks/index"
     ) {
-      try {
-        return await Effect.runPromise(
-          handleIndexWebhook(request).pipe(
-            Effect.provide(buildServices(env, ctx)),
-          ),
-        );
-      } catch (err) {
-        console.error("[webhook] unhandled error:", err);
-        return Response.json(
-          { ok: false, code: "internal_error" },
-          { status: 500 },
-        );
-      }
+      return runWebhook(handleIndexWebhook, request, env, ctx);
     }
 
     // Darts `Betaald` mail (#3812): same signed-webhook shape as /webhooks/index.
@@ -144,19 +165,7 @@ export default {
       request.method === "POST" &&
       new URL(request.url).pathname === "/webhooks/darts-paid"
     ) {
-      try {
-        return await Effect.runPromise(
-          handleDartsPaidWebhook(request).pipe(
-            Effect.provide(buildServices(env, ctx)),
-          ),
-        );
-      } catch (err) {
-        console.error("[webhook] unhandled error:", err);
-        return Response.json(
-          { ok: false, code: "internal_error" },
-          { status: 500 },
-        );
-      }
+      return runWebhook(handleDartsPaidWebhook, request, env, ctx);
     }
 
     // Old `footbalisto.be/calendar` subscribers: calendar apps hold no BFF key,

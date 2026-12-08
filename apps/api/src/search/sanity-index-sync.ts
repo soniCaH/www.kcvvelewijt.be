@@ -14,7 +14,7 @@ import {
 } from "../config";
 import { KvCacheService } from "../cache/kv-cache";
 import { reconcileOrphans } from "../reconciliation";
-import { SanityClientService } from "../sanity/client";
+import { SanityClientService, dieOnClientError } from "../sanity/client";
 import { datasetIndexMismatch } from "./dataset-index-guard";
 import { EmbeddingService } from "./embedding";
 import {
@@ -330,7 +330,7 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
       );
 
     const sanityClient = yield* (yield* SanityClientService).client.pipe(
-      dieOnConfigError,
+      dieOnClientError,
     );
 
     // A failed embedding drops just its own document from the batch.
