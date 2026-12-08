@@ -3,7 +3,8 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Select } from "./Select";
 
 describe("Select", () => {
@@ -51,6 +52,39 @@ describe("Select", () => {
       expect(
         screen.getByRole("option", { name: "Kies een optie" }),
       ).toBeEnabled();
+    });
+
+    it("follows the real selection of an uncontrolled select, a form reset included", async () => {
+      const user = userEvent.setup();
+      render(
+        <form data-testid="form">
+          <Select
+            aria-label="Test"
+            placeholder="Kies een optie"
+            clearable
+            defaultValue="a"
+          >
+            <option value="a">Optie A</option>
+          </Select>
+        </form>,
+      );
+      const select = screen.getByLabelText("Test");
+      expect(select).not.toHaveAttribute("data-placeholder");
+      await user.selectOptions(select, "");
+      expect(select).toHaveAttribute("data-placeholder", "true");
+      await user.selectOptions(select, "a");
+      expect(select).not.toHaveAttribute("data-placeholder");
+      await user.selectOptions(select, "");
+      const form = screen.getByTestId("form") as HTMLFormElement;
+      // happy-dom's `reset()` leaves a select alone; a browser puts the default option back right after
+      // the event, which this listener stands in for.
+      form.addEventListener("reset", () => {
+        (select as HTMLSelectElement).value = "a";
+      });
+      form.reset();
+      await waitFor(() =>
+        expect(select).not.toHaveAttribute("data-placeholder"),
+      );
     });
 
     it("forwards ref", () => {

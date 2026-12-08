@@ -257,13 +257,11 @@ const cases: RuleCase[] = [
     outOfScope: [TEST_FILE],
   },
   {
-    rule: "kcvv/no-white-black-surface",
+    rule: "kcvv/no-white-surface",
     file: FILE,
     violations: [
       'const a = "border-2 bg-white px-3";',
-      'const a = "bg-black/20";',
       'const a = "print:bg-white";',
-      'const a = "hover:bg-black";',
       "const a = `bg-white`;",
     ],
     allowed: [
@@ -271,6 +269,8 @@ const cases: RuleCase[] = [
       'const a = "bg-cream";',
       'const a = "text-white";',
       'const a = "bg-white-smoke";',
+      // Black is the other rule's.
+      'const a = "bg-black/20";',
     ],
     exempt: [
       "src/components/design-system/ClippedCard/ClippedCard.tsx",
@@ -278,6 +278,29 @@ const cases: RuleCase[] = [
       "src/components/scheurkalender/ScheurkalenderPage.tsx",
       "src/components/scheurkalender/PrintButton.tsx",
       "src/app/(main)/scheurkalender/loading.tsx",
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
+    // The paper files are exempt from the white check only: black there is red, white is green.
+    rule: "kcvv/no-black-surface",
+    file: "src/components/design-system/ClippedCard/ClippedCard.tsx",
+    violations: ['const a = "bg-black/20";', 'const a = "hover:bg-black";'],
+    allowed: ['const a = "bg-white";'],
+  },
+  {
+    // Black is red in every file, the five paper files of the white check included.
+    rule: "kcvv/no-black-surface",
+    file: FILE,
+    violations: [
+      'const a = "bg-black/20";',
+      'const a = "hover:bg-black";',
+      "const a = `border bg-black/15`;",
+    ],
+    allowed: [
+      'const a = "bg-ink/20";',
+      'const a = "bg-white";',
+      'const a = "bg-blackish";',
     ],
     outOfScope: [TEST_FILE],
   },
@@ -399,7 +422,10 @@ const cases: RuleCase[] = [
     violations: [
       'const a = "font-display-big";',
       'const a = "font-display-big text-ink text-display-xl";',
-      'const a = "md:font-display-big text-xl";',
+      // The weight needs its own unprefixed `font-black`: a variant one leaves the base weight lighter.
+      'const a = "font-display-big md:font-black";',
+      'const a = "font-display-big hover:font-black";',
+      'const a = "md:font-black font-display-big";',
       'const a = cn("font-display-big text-[28px]", cell.tone);',
       "const a = `font-display-big ${x}`;",
     ],
@@ -407,6 +433,8 @@ const cases: RuleCase[] = [
       'const a = "font-display-big font-black";',
       'const a = "font-black font-display-big text-xl";',
       "const a = `font-display-big ${x} font-black`;",
+      // Not read: a display-big that only a variant sets.
+      'const a = "md:font-display-big text-xl";',
       'const a = "font-display text-xl";',
       'const a = "font-bold";',
     ],

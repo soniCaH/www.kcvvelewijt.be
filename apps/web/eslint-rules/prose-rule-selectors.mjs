@@ -145,12 +145,19 @@ export const NO_GRADIENT_FILL = [
 ];
 
 // R86 (DESIGN.md → The No-Grey-UI Rule): white is a sheet of paper, black is never a surface. A surface
-// is cream, a step of cream, or ink: `bg-white` stays in the files of the allow list (the cards that
-// are paper on purpose), `bg-black` (also `bg-black/20`) is `bg-ink`.
-export const NO_WHITE_BLACK_SURFACE = [
+// is cream, a step of cream, or ink. Two rules, so that the allow list switches off the white check only:
+// `bg-white` stays in the files of the allow list (the cards that are paper on purpose), and `bg-black`
+// (also `bg-black/20`) is `bg-ink` in every file.
+export const NO_WHITE_SURFACE = [
   rule(
-    classString("(?<![\\w-])bg-(?:white|black)(?![\\w-])"),
-    "A surface is cream, a step of cream, or ink: `bg-white` is a sheet of paper and only the allow list in eslint.config.mjs sets it, `bg-black` never (use `bg-ink`, or `bg-ink/NN` for a shade over a dark field) (apps/web/DESIGN.md → The No-Grey-UI Rule). Rule: #4003.",
+    classString("(?<![\\w-])bg-white(?![\\w-])"),
+    "A surface is cream, a step of cream, or ink: `bg-white` is a sheet of paper and only the allow list in eslint.config.mjs sets it (apps/web/DESIGN.md → The No-Grey-UI Rule). Rule: #4003.",
+  ),
+];
+export const NO_BLACK_SURFACE = [
+  rule(
+    classString("(?<![\\w-])bg-black(?![\\w-])"),
+    "`bg-black` is never a surface, in any file: use `bg-ink`, or `bg-ink/NN` for a shade over a dark field (apps/web/DESIGN.md → The No-Grey-UI Rule). Rule: #4003.",
   ),
 ];
 
@@ -212,12 +219,14 @@ export const NO_INLINE_PATTERN = [
 
 // R103 (Typography.mdx): Freight Big Pro is the poster cut and is always set 900. One class string that
 // names `font-display-big` and no `font-black` is the break; the weight goes in the same string (a template
-// literal counts as one string, across its `${}` holes). A weight in another string of one `cn()` is not seen.
+// literal counts as one string, across its `${}` holes). Both are read unprefixed: `font-display-big` needs
+// a `font-black` of its own, so `font-display-big md:font-black` fails. Limits: a weight in another string
+// of one `cn()` is not seen, and a `font-display-big` that only a variant sets (`md:font-display-big`) is not read.
 export const DISPLAY_BIG_WITH_FONT_BLACK = [
   rule(
     classStringMissing(
-      "(?<![\\w-])font-display-big(?![\\w-])",
-      "(?<![\\w-])font-black(?![\\w-])",
+      "(?<![^\\s])font-display-big(?![\\w-])",
+      "(?<![^\\s])font-black(?![\\w-])",
     ),
     "`font-display-big` is always set with `font-black`: that is a house rule (Freight Big Pro ships italic at 400 and 700, but the poster cut is 900), and an italic accent uses `font-display`. Write the weight in the same class string (apps/web/src/stories/foundation/Typography.mdx). Rule: #4003.",
   ),

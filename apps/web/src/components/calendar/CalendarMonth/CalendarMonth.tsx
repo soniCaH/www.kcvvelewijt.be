@@ -282,8 +282,11 @@ export const CalendarMonth = ({
                 className={cn(
                   "font-mono text-[11px]",
                   !isCurrentMonth && "text-ink-muted",
-                  isCurrentMonth && !isToday && "text-ink",
-                  isToday && "text-jersey-deep font-bold",
+                  isCurrentMonth && (isSelected || !isToday) && "text-ink",
+                  // Today is green, but not on the selected tint (jersey-deep on it is about 4:1 at
+                  // 11px): the selected box already marks the day, so it stays ink there.
+                  isToday && !isSelected && "text-jersey-deep",
+                  isToday && "font-bold",
                 )}
               >
                 {dt.day}

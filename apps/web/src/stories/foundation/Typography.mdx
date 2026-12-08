@@ -110,8 +110,10 @@ The samples below render live from the CSS variables.
 ### Stock steps (legacy)
 
 Tailwind's stock ramp stays in `@theme` while old sites use it. It is legacy: no new use
-(`kcvv/no-stock-text-size`, DESIGN.md → R89), and each step leaves `@theme` when its last
-site moves to a role step above.
+(`kcvv/no-stock-text-size`, DESIGN.md → The Stock Size Rule, R89). The steps leave `@theme` together,
+in a ticket of their own, once the whole guarded list is empty and the uses lint cannot see are
+checked (for example `globals.css` reads `var(--text-base)` on `body`); one step does not go when
+its last class site moves.
 
 <table>
   <thead><tr><th>Token</th><th>rem</th><th>px</th></tr></thead>

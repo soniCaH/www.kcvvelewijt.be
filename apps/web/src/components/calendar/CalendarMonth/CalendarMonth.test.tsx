@@ -104,6 +104,30 @@ describe("CalendarMonth", () => {
     expect(screen.getByTestId("month-grid")).toBeInTheDocument();
   });
 
+  describe("today's day number", () => {
+    const dayNumber = () =>
+      within(screen.getByTestId("month-grid")).getByText("15");
+
+    it("is club green and bold when today is not the selected day", () => {
+      render(
+        <CalendarMonth
+          {...baseProps}
+          selectedDate="2026-03-10"
+          matches={[]}
+          events={[]}
+        />,
+      );
+      expect(dayNumber()).toHaveClass("text-jersey-deep", "font-bold");
+      expect(dayNumber()).not.toHaveClass("text-ink");
+    });
+
+    it("stays ink and bold on the selected tint", () => {
+      render(<CalendarMonth {...baseProps} matches={[]} events={[]} />);
+      expect(dayNumber()).toHaveClass("text-ink", "font-bold");
+      expect(dayNumber()).not.toHaveClass("text-jersey-deep");
+    });
+  });
+
   describe("match pips (no count badge)", () => {
     it("renders a filled card-red pip for a home match", () => {
       render(

@@ -311,7 +311,8 @@ const kcvvPlugin = {
     "no-gradient-fill": builtinRules.get("no-restricted-syntax"),
     "no-arbitrary-shadow": builtinRules.get("no-restricted-syntax"),
     "no-blur": builtinRules.get("no-restricted-syntax"),
-    "no-white-black-surface": builtinRules.get("no-restricted-syntax"),
+    "no-white-surface": builtinRules.get("no-restricted-syntax"),
+    "no-black-surface": builtinRules.get("no-restricted-syntax"),
     "no-colour-literal": builtinRules.get("no-restricted-syntax"),
     "no-alpha-ink-text": builtinRules.get("no-restricted-syntax"),
     "hyphens-with-break-words": builtinRules.get("no-restricted-syntax"),
@@ -1034,7 +1035,15 @@ const eslintConfig = [
     },
   },
   {
-    // R86 (#3959): white is a sheet of paper, black is never a surface. The allow list is the five files
+    // R86 (#3959): `bg-black` is never a surface, in any file (the allow list of the white check below does
+    // not reach it).
+    files: SRC_FILES,
+    ignores: TEST_FILES,
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-black-surface": ["error", ...prose.NO_BLACK_SURFACE] },
+  },
+  {
+    // R86 (#3959): white is a sheet of paper. The allow list is the five files
     // where `bg-white` is paper on purpose: the `<ClippedCard>` primitive, the "Wit" card of
     // `<PackageExplainer>`, and the scheurkalender print sheet (its page, its print button, its skeleton).
     files: SRC_FILES,
@@ -1048,7 +1057,7 @@ const eslintConfig = [
     ],
     plugins: { kcvv: kcvvPlugin },
     rules: {
-      "kcvv/no-white-black-surface": ["error", ...prose.NO_WHITE_BLACK_SURFACE],
+      "kcvv/no-white-surface": ["error", ...prose.NO_WHITE_SURFACE],
     },
   },
   {
