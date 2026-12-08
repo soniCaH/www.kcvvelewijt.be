@@ -17,13 +17,6 @@ import { kickoffMs } from "../psd/wall-clock";
 
 const HOUR_MS = 60 * 60 * 1000;
 
-// #2491: `transformPsdGame` gained a `venue` field — see the matching
-// `CACHE_VERSION` comment in `handlers/matches.ts`. A cached pre-#2491
-// entry under the old key would keep every opponent-history match venue-
-// less for up to `TTL.OPPONENT_HISTORY * 2` (the stale-serve window) after
-// this deploys. Versioned with every match cache key — see
-// `CACHE_VERSION` in `handlers/matches.ts`.
-
 /**
  * Soft cache TTL (seconds) for one squad's history against one opponent.
  *
@@ -69,6 +62,12 @@ export const OpponentHandlers = HttpApiBuilder.group(
         // Read once, before the cache: the soft TTL and `refreshInline` below
         // both judge the cached history against this instant.
         const now = yield* Clock.currentTimeMillis;
+        // #2491: `transformPsdGame` gained a `venue` field — see the matching
+        // `CACHE_VERSION` comment in `handlers/matches.ts`. A cached pre-#2491
+        // entry under the old key would keep every opponent-history match venue-
+        // less for up to `TTL.OPPONENT_HISTORY * 2` (the stale-serve window) after
+        // this deploys. Versioned with every match cache key — see
+        // `CACHE_VERSION` in `handlers/matches.ts`.
         return yield* opponentHistoryCache.getOrFetch(
           `opponent:team:${CACHE_VERSION}:${teamId}:club:${clubId}`,
           psd.getOpponentHistory(teamId, clubId),

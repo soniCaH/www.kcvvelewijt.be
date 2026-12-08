@@ -4,7 +4,7 @@
  * fake `PsdService`: the real group, the real `TypedKvCacheService`, an
  * in-memory KV and gate, the inline runner, and a `TestClock` (#3983).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Effect, Layer } from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApiTest } from "effect/http-api";
@@ -85,6 +85,7 @@ type Client = Effect.Success<typeof opponentClient>;
 const run = <A, E>(
   getOpponentHistory: GetOpponentHistory,
   program: (client: Client) => Effect.Effect<A, E, KvCacheService>,
+  runner: Layer.Layer<BackgroundRunnerService> = BackgroundRunnerService.layerTest,
 ) => {
   const services = Layer.mergeAll(
     Layer.succeed(PsdService, psdAnswering(getOpponentHistory)),
@@ -94,7 +95,7 @@ const run = <A, E>(
       Layer.mergeAll(
         KvCacheService.layerMemory,
         PsdGateService.layerMemory(),
-        BackgroundRunnerService.layerTest,
+        runner,
       ),
     ),
   );
@@ -216,6 +217,40 @@ export const opponentScenarios = () => {
         if (answer._tag === "Success") {
           expect(answer.success.matches[0]?.status).toBe("finished");
         }
+      });
+
+      // The other side of the flag: a stale copy with nothing to correct is
+      // served as it is and refreshed behind the read, never in front of it.
+      describe.each([
+        ["a match is in play", withMatches([-H, "scheduled"])],
+        ["no match is pending", withMatches([-20 * 24 * H, "finished"])],
+      ] as const)("a stale copy while %s", (_label, cached) => {
+        it("is served as it is, the refresh left to the background", async () => {
+          const calls = vi.fn();
+          const forked: unknown[] = [];
+          const collect = Layer.succeed(BackgroundRunnerService, {
+            fork: (_name, effect) =>
+              Effect.sync(() => void forked.push(effect)),
+          });
+          const answer = await run(
+            () =>
+              Effect.andThen(
+                Effect.sync(calls),
+                Effect.succeed(withMatches([-H, "finished"])),
+              ),
+            (client) =>
+              Effect.andThen(seed(cached, NOW - 8 * 24 * H), read(client)),
+            collect,
+          );
+          expect(calls).not.toHaveBeenCalled();
+          expect(forked.length).toBeGreaterThan(0);
+          expect(answer._tag).toBe("Success");
+          if (answer._tag === "Success") {
+            expect(answer.success.matches[0]?.status).toBe(
+              cached.matches[0]?.status,
+            );
+          }
+        });
       });
 
       it("a copy that has aged past its tier by the clock alone is refreshed", async () => {
