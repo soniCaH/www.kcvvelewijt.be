@@ -24,7 +24,7 @@ import {
   TeamRepository,
   type TeamRepositoryInterface,
 } from "@/lib/repositories/team.repository";
-import type { Match } from "@/lib/effect/schemas";
+import type { Match } from "@/lib/effect/match.schema";
 import {
   getFirstTeamStripData,
   getTeamMatches,

@@ -10,13 +10,10 @@
 import type { Metadata } from "next";
 import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import {
-  BffService,
-  BFF_FAN_OUT_CONCURRENCY,
-} from "@/lib/effect/services/BffService";
+import { BffService, BFF_FAN_OUT_CONCURRENCY } from "@/lib/effect/bff-service";
 import { TeamRepository } from "@/lib/repositories/team.repository";
 import { selectSeniorTeams } from "@/lib/utils/first-teams";
-import type { Match } from "@/lib/effect/schemas/match.schema";
+import type { Match } from "@/lib/effect/match.schema";
 import { KCVV_CLUB_ID } from "@/lib/constants";
 import { clubToday, toMatchDisplayZone } from "@/lib/utils/dates";
 import { deriveSeason } from "@/lib/utils/season";

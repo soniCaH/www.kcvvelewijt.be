@@ -160,7 +160,7 @@ const fetchTeamMatches = async (
     const { Effect } = await import("effect");
     const { runPromise } = await import("@/lib/effect/runtime");
     const { BffService, BFF_FAN_OUT_CONCURRENCY } =
-      await import("@/lib/effect/services/BffService");
+      await import("@/lib/effect/bff-service");
 
     const validTeams = teamPsdIds.flatMap((teamPsdId) => {
       const teamId = parsePsdId(teamPsdId);

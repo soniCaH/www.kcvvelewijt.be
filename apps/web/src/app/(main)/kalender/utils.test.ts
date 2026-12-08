@@ -17,7 +17,7 @@ import {
   formatEventTime,
   formatMatchTime,
 } from "./utils";
-import type { Match } from "@/lib/effect/schemas/match.schema";
+import type { Match } from "@/lib/effect/match.schema";
 import type { EventListItemVM } from "@/lib/repositories/event.repository";
 import type {
   CalendarMatchFixture,

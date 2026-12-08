@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Effect } from "effect";
-import { BffService, BffServiceLive } from "./BffService";
-import { isPermanentBffFailure } from "@/lib/effect/classify-bff-failure";
+import { BffError, BffService } from "../bff-service";
+import { isPermanentBffFailure } from "../classify-bff-failure";
 
 // Minimal fixture that satisfies the Match schema from @kcvv/api-contract.
 // date/time must be ISO strings because JSON.stringify converts Date objects.
@@ -69,7 +69,7 @@ const mockFetchWithRawBody = (body: string, status: number) => {
  * installed and reports both how the failure classifies (per
  * `isPermanentBffFailure`) and its `_tag`, mirroring
  * `classify-bff-failure.test.ts`'s `runAndCatch` helper — but through the
- * real `BffServiceLive` client rather than a synthetic fixture, so it
+ * real `BffService.layer` client rather than a synthetic fixture, so it
  * exercises the actual decode path a stale/misconfigured worker hits.
  */
 const runRankingAndClassify = async (): Promise<{
@@ -81,7 +81,7 @@ const runRankingAndClassify = async (): Promise<{
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getRanking(1);
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
   } catch (error) {
     const permanent = isPermanentBffFailure(error);
@@ -110,7 +110,7 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getMatches(1);
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
@@ -130,7 +130,7 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getNextMatches();
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
@@ -148,7 +148,7 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getMatchesWindow();
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
@@ -168,7 +168,7 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getUpcomingMatches();
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
@@ -193,7 +193,7 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getMatchDetail(42);
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
@@ -212,7 +212,7 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getRanking(1);
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
@@ -224,17 +224,16 @@ describe("BffService", () => {
     expect(result[0]?.entries[0]?.team_name).toBe("KCVV Elewijt");
   });
 
-  it("preserves the error's _tag, with exactly one BFF call", async () => {
-    // The typed error reaches the call site un-flattened — guarding the
-    // ploegen/[slug]/wedstrijden `catchTag("HttpNotFound") → notFound()` path.
-    // We assert on the specific tag (not catch): anything that flattens the
-    // error to an opaque UnknownException would fall through to "flattened".
-    // A 503 is a status `getMatches` declares (see
+  it("maps a declared 503 to a transient BffError, with exactly one BFF call", async () => {
+    // The typed error reaches the call site un-flattened: anything that
+    // flattens it to an opaque UnknownException would fall through to
+    // "flattened". A 503 is a status `getMatches` declares (see
     // packages/api-contract/src/api/matches.ts), so this exercises a real
     // round-trip through the client's decode map -- the server-declared
     // status is read back off the response and the body decodes as the
-    // matching HttpServiceUnavailable class. This is the only test in the
-    // suite that pins that path for a non-404 declared error; see the test
+    // matching HttpServiceUnavailable class, which the service maps to a
+    // transient `BffError`. This is the only test in the suite that pins that
+    // path for a non-404 declared error; see the test
     // below for the 404/HttpNotFound path, and the one after for what
     // happens on a status the endpoint does NOT declare.
     mockFetchWith(
@@ -249,29 +248,26 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getMatches(1).pipe(
-          Effect.catchTag("HttpServiceUnavailable", () =>
-            Effect.succeed("typed-survived" as const),
-          ),
+          Effect.catchTag("BffError", (error) => Effect.succeed(error.reason)),
           Effect.catch(() => Effect.succeed("flattened" as const)),
         );
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
-    expect(result).toBe("typed-survived");
+    expect(result).toBe("transient");
     // One read, one BFF call — nothing retries or re-runs on the error path.
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
 
-  it("an undeclared status surfaces as an untyped HttpClientError, not a decode error", async () => {
+  it("an undeclared status surfaces as a transient BffError, not a decode error", async () => {
     // `getMatches` declares errors for 503/502/404 only (see
     // packages/api-contract/src/api/matches.ts), so a bare 500 -- which none
     // of those cover -- never reaches the declared error union at all. The
     // client's `HttpApiClient` surfaces it as `HttpClientError`
     // (`effect/http`'s one `HttpClientError` tag, reason `StatusCodeError`), not a
     // decode failure. This pins the mechanism the #2440 deploy-order section
-    // relies on: an undecodable status "falls through ... and surfaces as an
-    // untyped `HttpClientError`", which classifies as transient (not in
-    // PERMANENT_BFF_TAGS) and throws for ISR to retry.
+    // relies on: an undecodable status surfaces as a `BffError` whose reason is
+    // transient, so a page throws for ISR to retry.
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(new Response("", { status: 500 })),
@@ -281,15 +277,13 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getMatches(1).pipe(
-          Effect.catchTag("HttpClientError", () =>
-            Effect.succeed("untyped-response-error" as const),
-          ),
+          Effect.catchTag("BffError", (error) => Effect.succeed(error.reason)),
           Effect.catch(() => Effect.succeed("flattened" as const)),
         );
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
-    expect(result).toBe("untyped-response-error");
+    expect(result).toBe("transient");
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
 
@@ -304,7 +298,7 @@ describe("BffService", () => {
     // actually reads to both serve and decode the
     // response — so the client's decode map has a 404 entry and this
     // resolves through the typed `HttpNotFound` branch below rather than
-    // falling through to an untyped `HttpClientError`.
+    // becoming a `BffError`.
     mockFetchWith({ error: "Not found", _tag: "HttpNotFound" }, 404);
 
     const result = await Effect.runPromise(
@@ -316,7 +310,7 @@ describe("BffService", () => {
           ),
           Effect.catch(() => Effect.succeed("flattened" as const)),
         );
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
     expect(result).toBe("not-found");
@@ -333,7 +327,7 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getMatches(1);
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
     expect(exit._tag).toBe("Failure");
@@ -364,7 +358,7 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getRelated("abc-123");
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
@@ -385,7 +379,7 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getRelated("abc-123", 2);
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
@@ -420,7 +414,7 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getPlayerStats(42);
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
@@ -441,7 +435,7 @@ describe("BffService", () => {
       Effect.gen(function* () {
         const bff = yield* BffService;
         return yield* bff.getMatches(1);
-      }).pipe(Effect.provide(BffServiceLive)),
+      }).pipe(Effect.provide(BffService.layer)),
     );
 
     const init = vi.mocked(fetch).mock.calls[0]?.[1];
@@ -458,7 +452,7 @@ describe("BffService", () => {
         Effect.gen(function* () {
           const bff = yield* BffService;
           return yield* bff.getMatches(1);
-        }).pipe(Effect.provide(BffServiceLive)),
+        }).pipe(Effect.provide(BffService.layer)),
       ),
     ).rejects.toThrow(/BFF_SHARED_SECRET is not set/);
   });
@@ -471,7 +465,7 @@ describe("BffService", () => {
         Effect.gen(function* () {
           const bff = yield* BffService;
           return yield* bff.getMatches(1);
-        }).pipe(Effect.provide(BffServiceLive)),
+        }).pipe(Effect.provide(BffService.layer)),
       ),
     ).rejects.toThrow(/KCVV_API_URL is not set/);
   });
@@ -484,7 +478,7 @@ describe("BffService", () => {
   // staging-on-PR-only) — used to fall through as an untyped, transient
   // `HttpClientError` (pre-#2440). After #2440 it decodes-fails against the
   // declared error schema and surfaces as a bare `SchemaError`, which
-  // `PERMANENT_BFF_TAGS` treats as permanent, so `degradeIfPermanent` /
+  // `BffService` maps to a permanent `BffError`, so `degradeIfPermanent` /
   // `isPermanentBffFailure` swallow it silently and forever instead of
   // throwing for ISR to retry. These cases must go back to transient without
   // making every `SchemaError` transient (that would re-break what #2440 and
@@ -496,7 +490,7 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(false);
-      expect(tag).toBe("HttpClientError");
+      expect(tag).toBe("BffError");
     });
 
     it("HTML-body 404 classifies as transient, not permanent", async () => {
@@ -505,7 +499,7 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(false);
-      expect(tag).toBe("HttpClientError");
+      expect(tag).toBe("BffError");
     });
 
     it("empty-body 502 classifies as transient, not permanent (not 404-specific)", async () => {
@@ -514,19 +508,19 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(false);
-      expect(tag).toBe("HttpClientError");
+      expect(tag).toBe("BffError");
     });
 
     it("the worker's empty 400 for a request it refused classifies as permanent, as its JSON 400 did", async () => {
       // The Effect 3 worker answered a refused request with a JSON 400 the
       // client read as `HttpApiDecodeError` (permanent: retrying the same bad
       // request cannot help). The worker now answers an empty 400; it must
-      // classify the same way, as the `SchemaError` the decode of it fails with.
+      // classify the same way, as a permanent `BffError`.
       mockFetchWithRawBody("", 400);
 
       const { tag, permanent } = await runRankingAndClassify();
       expect(permanent).toBe(true);
-      expect(tag).toBe("SchemaError");
+      expect(tag).toBe("BffError");
     });
 
     it("a 400 whose body is not empty and not the BFF's own (a stale worker, a proxy page) stays transient", async () => {
@@ -535,7 +529,7 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(false);
-      expect(tag).toBe("HttpClientError");
+      expect(tag).toBe("BffError");
     });
 
     it("empty-body 500 (an undeclared status) still classifies as transient — unchanged", async () => {
@@ -544,7 +538,7 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(false);
-      expect(tag).toBe("HttpClientError");
+      expect(tag).toBe("BffError");
     });
 
     it("a genuine BFF error body still decodes to its typed class and classifies as permanent — unchanged", async () => {
@@ -568,10 +562,10 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(false);
-      expect(tag).toBe("HttpClientError");
+      expect(tag).toBe("BffError");
     });
 
-    it("a success-status body that fails the success schema stays a permanent SchemaError — unchanged", async () => {
+    it("a success-status body that fails the success schema stays permanent — unchanged", async () => {
       // 200, but shaped nothing like RankingTableArray. This is a real
       // contract-mismatch SchemaError (this deploy can't decode a genuine BFF
       // response) and must NOT be reclassified by the #2924 fix — only the
@@ -581,7 +575,40 @@ describe("BffService", () => {
       const { tag, permanent } = await runRankingAndClassify();
 
       expect(permanent).toBe(true);
-      expect(tag).toBe("SchemaError");
+      expect(tag).toBe("BffError");
+    });
+  });
+
+  describe("layerTest", () => {
+    it("answers the reads it is given, and a page test fails one with a BffError", async () => {
+      const failing = BffService.layerTest({
+        getMatches: () => Effect.succeed([]),
+        getRanking: () => Effect.fail(new BffError({ reason: "permanent" })),
+      });
+
+      const [matches, ranking] = await Effect.runPromise(
+        Effect.gen(function* () {
+          const bff = yield* BffService;
+          return [
+            yield* bff.getMatches(1),
+            yield* Effect.flip(bff.getRanking(1)),
+          ] as const;
+        }).pipe(Effect.provide(failing)),
+      );
+
+      expect(matches).toEqual([]);
+      expect(ranking).toMatchObject({ _tag: "BffError", reason: "permanent" });
+    });
+
+    it("dies with a defect that names a read it was not given an answer for", async () => {
+      await expect(
+        Effect.runPromise(
+          Effect.gen(function* () {
+            const bff = yield* BffService;
+            return yield* bff.getNextMatches();
+          }).pipe(Effect.provide(BffService.layerTest())),
+        ),
+      ).rejects.toThrow(/no answer for getNextMatches/);
     });
   });
 });

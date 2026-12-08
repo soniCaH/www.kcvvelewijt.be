@@ -38,7 +38,7 @@ import { render, screen } from "@testing-library/react";
 import { Effect, Layer } from "effect";
 import { HttpNotFound, HttpBadGateway } from "@kcvv/api-contract";
 import { createMatchDetail } from "@/app/(main)/wedstrijd/[matchId]/match-detail.fixtures";
-import { makeTaggedBffError } from "@/lib/effect/bff-error.fixtures";
+import { BffError } from "@/lib/effect/bff-service";
 
 // Sanity is unreachable for every read in this file. Repositories left
 // unmocked below therefore die; the two mocked below are the page subjects
@@ -75,21 +75,23 @@ const { mockGetMatchDetail, mockGetRanking } = vi.hoisted(() => ({
   mockGetRanking: vi.fn(),
 }));
 
-vi.mock("@/lib/effect/services/BffService", async (importOriginal) => {
+vi.mock("@/lib/effect/bff-service", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/lib/effect/services/BffService")>();
+    await importOriginal<typeof import("@/lib/effect/bff-service")>();
   return {
     ...actual,
-    BffServiceLive: Layer.succeed(actual.BffService, {
-      getMatches: () => Effect.succeed([]),
-      getNextMatches: () => Effect.succeed([]),
-      getMatchesWindow: () => Effect.succeed([]),
-      getUpcomingMatches: () => Effect.succeed([]),
-      getMatchDetail: mockGetMatchDetail,
-      getRanking: mockGetRanking,
-      getRelated: () => Effect.succeed([]),
-      getOpponentHistory: () => Effect.die("not used by this suite"),
-      getPlayerStats: () => Effect.die("not used by this suite"),
+    BffService: Object.assign(actual.BffService, {
+      layer: Layer.succeed(actual.BffService, {
+        getMatches: () => Effect.succeed([]),
+        getNextMatches: () => Effect.succeed([]),
+        getMatchesWindow: () => Effect.succeed([]),
+        getUpcomingMatches: () => Effect.succeed([]),
+        getMatchDetail: mockGetMatchDetail,
+        getRanking: mockGetRanking,
+        getRelated: () => Effect.succeed([]),
+        getOpponentHistory: () => Effect.die("not used by this suite"),
+        getPlayerStats: () => Effect.die("not used by this suite"),
+      }),
     }),
   };
 });
@@ -274,7 +276,7 @@ describe("/wedstrijd/[matchId] classifies a failed ranking read (#2778)", () => 
     // failure sentinel is reserved for exactly this class of error, not the
     // 404 above.
     mockGetRanking.mockReturnValue(
-      Effect.fail(makeTaggedBffError("SchemaError")),
+      Effect.fail(new BffError({ reason: "permanent" })),
     );
 
     const element = await MatchPage({

@@ -17,21 +17,23 @@ const { mockGetMatches } = vi.hoisted(() => ({ mockGetMatches: vi.fn() }));
 // Only the BFF match fan-out is faked; the sitemap's own window logic and the
 // Effect runtime stay real. Without a team `psdId` the BFF is never called, so
 // the pre-existing tests are unaffected.
-vi.mock("@/lib/effect/services/BffService", async (importOriginal) => {
+vi.mock("@/lib/effect/bff-service", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/lib/effect/services/BffService")>();
+    await importOriginal<typeof import("@/lib/effect/bff-service")>();
   return {
     ...actual,
-    BffServiceLive: Layer.succeed(actual.BffService, {
-      getMatches: mockGetMatches,
-      getNextMatches: () => Effect.succeed([]),
-      getMatchesWindow: () => Effect.succeed([]),
-      getUpcomingMatches: () => Effect.succeed([]),
-      getMatchDetail: () => Effect.die("not used by the sitemap"),
-      getRanking: () => Effect.succeed([]),
-      getRelated: () => Effect.succeed([]),
-      getOpponentHistory: () => Effect.die("not used by the sitemap"),
-      getPlayerStats: () => Effect.die("not used by the sitemap"),
+    BffService: Object.assign(actual.BffService, {
+      layer: Layer.succeed(actual.BffService, {
+        getMatches: mockGetMatches,
+        getNextMatches: () => Effect.succeed([]),
+        getMatchesWindow: () => Effect.succeed([]),
+        getUpcomingMatches: () => Effect.succeed([]),
+        getMatchDetail: () => Effect.die("not used by the sitemap"),
+        getRanking: () => Effect.succeed([]),
+        getRelated: () => Effect.succeed([]),
+        getOpponentHistory: () => Effect.die("not used by the sitemap"),
+        getPlayerStats: () => Effect.die("not used by the sitemap"),
+      }),
     }),
   };
 });

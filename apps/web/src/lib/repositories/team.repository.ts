@@ -6,6 +6,7 @@ import {
   type SanityReadError,
 } from "../sanity/fetch-groq";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
+import { SanityService } from "../sanity/sanity-service";
 import type {
   TEAMS_QUERY_RESULT,
   HIDDEN_TEAM_PSD_IDS_QUERY_RESULT,
@@ -342,17 +343,29 @@ export interface TeamRepositoryInterface {
   ) => Effect.Effect<TeamRelationVM[], SanityReadError>;
 }
 
+/**
+ * Every team shown in the navigation, by name (#3989): a plain query function
+ * that requires `SanityService` (ADR 0002). The rest of this file is still the
+ * old tag, until the team repository moves (#3990); its `findAll` reads
+ * through this.
+ */
+export const findTeams = Effect.fn("findTeams")(function* () {
+  const sanity = yield* SanityService;
+  const rows = yield* sanity.query(
+    TEAMS_QUERY,
+    {},
+    { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.teams] },
+  );
+  return rows.map(toTeamNavVM);
+});
+
 export class TeamRepository extends Context.Service<
   TeamRepository,
   TeamRepositoryInterface
 >()("TeamRepository") {}
 
 export const TeamRepositoryLive = Layer.succeed(TeamRepository, {
-  findAll: () =>
-    fetchGroq<TEAMS_QUERY_RESULT>(TEAMS_QUERY, undefined, {
-      revalidate: SANITY_LIST_REVALIDATE,
-      tags: [SANITY_TAGS.teams],
-    }).pipe(Effect.map((rows) => rows.map(toTeamNavVM))),
+  findAll: () => findTeams().pipe(Effect.provide(SanityService.layer)),
   findHiddenPsdIds: () =>
     fetchGroq<HIDDEN_TEAM_PSD_IDS_QUERY_RESULT>(
       HIDDEN_TEAM_PSD_IDS_QUERY,

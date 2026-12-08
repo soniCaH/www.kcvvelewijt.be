@@ -8,7 +8,7 @@ import { Effect } from "effect";
 import { notFound } from "next/navigation";
 import type { MatchDetail } from "@kcvv/api-contract";
 import { runPromise } from "@/lib/effect/runtime";
-import { BffService } from "@/lib/effect/services/BffService";
+import { BffService } from "@/lib/effect/bff-service";
 import { ArticleRepository } from "@/lib/repositories/article.repository";
 import { formatArticleDate } from "@/lib/utils/dates";
 import { computeReadingTime } from "@/lib/utils/reading-time";

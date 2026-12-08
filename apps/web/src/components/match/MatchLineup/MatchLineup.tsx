@@ -15,7 +15,7 @@
 
 import { cn } from "@/lib/utils/cn";
 import { ArrowUp, ArrowDown } from "@/lib/icons.redesign";
-import type { CardType } from "@/lib/effect/schemas/match.schema";
+import type { CardType } from "@/lib/effect/match.schema";
 import { EmptyState } from "@/components/design-system";
 import { CardGlyph } from "../CardGlyph";
 

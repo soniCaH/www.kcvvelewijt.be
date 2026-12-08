@@ -292,7 +292,6 @@
       "@/components/team/YouthDirectory": [
         "../apps/web/src/components/team/YouthDirectory/index.ts"
       ],
-      "@/lib/effect/schemas": ["../apps/web/src/lib/effect/schemas/index.ts"],
       "@/lib/mappers": ["../apps/web/src/lib/mappers/index.ts"],
       "@/*": ["../apps/web/src/*"],
       "next/image": ["./shims/next-image.tsx"],

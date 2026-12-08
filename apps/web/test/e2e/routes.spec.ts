@@ -151,6 +151,20 @@ test.describe("dynamic routes", () => {
     const id = await discoverOpponentId(request);
     expect(id, "no match page links to an opponent").not.toBeNull();
     await smokeTest(page, { path: `/tegenstander/${id}` });
+    // The loader's squads reach the view (#3989): at least one squad section.
+    await expect(
+      page.getByRole("region").getByRole("heading", { level: 2 }).first(),
+    ).toBeAttached();
+  });
+
+  test("/tegenstander/[clubId] answers 404 for an id that is not a strict PSD id", async ({
+    page,
+  }) => {
+    // The layout and the page both refuse it before any BFF read (#3486).
+    await smokeTest(page, {
+      path: "/tegenstander/123abc",
+      expectedStatus: 404,
+    });
   });
 
   test("/wedstrijd/[matchId]", async ({ page, request }) => {

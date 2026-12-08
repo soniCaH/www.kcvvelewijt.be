@@ -2,10 +2,7 @@
  * Utility functions for match detail pages
  */
 
-import type {
-  MatchDetail,
-  MatchLineupPlayer,
-} from "@/lib/effect/schemas/match.schema";
+import type { MatchDetail, MatchLineupPlayer } from "@/lib/effect/match.schema";
 import type { MatchHeroRow, MatchHeroTeam } from "@/components/match/MatchHero";
 import type { LineupPlayer } from "@/components/match/MatchLineup";
 import { toMatchDisplayZone } from "@/lib/utils/dates";

@@ -50,7 +50,7 @@ import type { PortableTextBlock } from "@portabletext/react";
 import { runPromise } from "@/lib/effect/runtime";
 import { degradeSection } from "@/lib/effect/degrade";
 import { SITE_CONFIG, DEFAULT_OG_IMAGE, KCVV_CLUB_ID } from "@/lib/constants";
-import { BffService } from "@/lib/effect/services/BffService";
+import { BffService } from "@/lib/effect/bff-service";
 import { ArticleRepository } from "@/lib/repositories/article.repository";
 import type { Match, RankingTable } from "@kcvv/api-contract";
 import { JsonLd } from "@/components/seo/JsonLd";

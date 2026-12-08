@@ -25,7 +25,7 @@
  * whichever way the ranking read went.
  *
  * Mirrors the mocking shape of `app/__tests__/failed-read-boundaries.test.ts`
- * (BffService via a replaced `BffServiceLive` layer, Sanity globally
+ * (BffService via a replaced `BffService` layer, Sanity globally
  * unreachable so every other repository degrades through its own section
  * catch) — that file's own docblock left `/ploegen/[slug]` to "its own page
  * tests, because standing its subject up needs a full team + BFF fixture."
@@ -40,7 +40,7 @@ import { Effect, Layer } from "effect";
 import { HttpNotFound } from "@kcvv/api-contract";
 import type { Match } from "@kcvv/api-contract";
 import type { TeamDetailVM } from "@/lib/repositories/team.repository";
-import { makeTaggedBffError } from "@/lib/effect/bff-error.fixtures";
+import { BffError } from "@/lib/effect/bff-service";
 
 // `getTeamMatches` (`lib/server/match-data.ts`) wraps itself in React's
 // request-scoped `cache()`, which has no request boundary to key off of
@@ -110,21 +110,23 @@ vi.mock("@/lib/repositories/team.repository", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/effect/services/BffService", async (importOriginal) => {
+vi.mock("@/lib/effect/bff-service", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/lib/effect/services/BffService")>();
+    await importOriginal<typeof import("@/lib/effect/bff-service")>();
   return {
     ...actual,
-    BffServiceLive: Layer.succeed(actual.BffService, {
-      getMatches: mockGetMatches,
-      getNextMatches: () => Effect.succeed([]),
-      getMatchesWindow: () => Effect.succeed([]),
-      getUpcomingMatches: () => Effect.succeed([]),
-      getMatchDetail: () => Effect.die("not used by this suite"),
-      getRanking: mockGetRanking,
-      getRelated: () => Effect.succeed([]),
-      getOpponentHistory: () => Effect.die("not used by this suite"),
-      getPlayerStats: () => Effect.die("not used by this suite"),
+    BffService: Object.assign(actual.BffService, {
+      layer: Layer.succeed(actual.BffService, {
+        getMatches: mockGetMatches,
+        getNextMatches: () => Effect.succeed([]),
+        getMatchesWindow: () => Effect.succeed([]),
+        getUpcomingMatches: () => Effect.succeed([]),
+        getMatchDetail: () => Effect.die("not used by this suite"),
+        getRanking: mockGetRanking,
+        getRelated: () => Effect.succeed([]),
+        getOpponentHistory: () => Effect.die("not used by this suite"),
+        getPlayerStats: () => Effect.die("not used by this suite"),
+      }),
     }),
   };
 });
@@ -262,7 +264,7 @@ describe("/ploegen/[slug] classifies a failed ranking read against the real BFF 
     // A tag PSD can plausibly send that this deploy cannot decode — reserved
     // for exactly this class of error, never the 404 case above.
     mockGetRanking.mockReturnValue(
-      Effect.fail(makeTaggedBffError("SchemaError")),
+      Effect.fail(new BffError({ reason: "permanent" })),
     );
 
     const element = await TeamPage({

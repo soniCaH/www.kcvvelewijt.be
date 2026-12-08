@@ -1,5 +1,5 @@
 import type { CompetitionType } from "@kcvv/api-contract";
-import type { MatchStatus } from "@/lib/effect/schemas/match.schema";
+import type { MatchStatus } from "@/lib/effect/match.schema";
 import { matchStatusWording } from "@/lib/utils/match-status-wording";
 import { KCVV_CLUB_ID } from "@/lib/constants";
 import type { ScheduleRow } from "@/lib/utils/match-schedule.types";

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
 import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import { BffService } from "@/lib/effect/services/BffService";
+import { BffService } from "@/lib/effect/bff-service";
 import { PlayerRepository } from "@/lib/repositories/player.repository";
 import {
   findMatchbals,
@@ -19,7 +19,7 @@ import {
   type ShareEventRow,
 } from "@/lib/repositories/event.repository";
 import { degradeSection } from "@/lib/effect/degrade";
-import type { Match } from "@/lib/effect/schemas/match.schema";
+import type { Match } from "@/lib/effect/match.schema";
 import { toDisplayZone, toMatchDisplayZone } from "@/lib/utils/dates";
 import { capitalize } from "@/lib/utils/capitalize";
 import { firstParam } from "@/hooks/filterParam";

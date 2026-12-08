@@ -40,7 +40,7 @@ const {
   mockFetchClubPage,
   mockFetchGallery,
   mockFetchEvent,
-  mockFetchOpponentData,
+  mockReadOpponentPage,
   mockFetchMatchOrNotFound,
   mockFetchTeam,
   mockRunPromise,
@@ -51,7 +51,7 @@ const {
   mockFetchClubPage: vi.fn(),
   mockFetchGallery: vi.fn(),
   mockFetchEvent: vi.fn(),
-  mockFetchOpponentData: vi.fn(),
+  mockReadOpponentPage: vi.fn(),
   mockFetchMatchOrNotFound: vi.fn(),
   mockFetchTeam: vi.fn(),
   mockRunPromise: vi.fn(),
@@ -86,8 +86,8 @@ vi.mock("@/app/(main)/evenementen/[slug]/page", () => ({
     !event || !event.dateStart,
 }));
 
-vi.mock("@/app/(main)/tegenstander/[clubId]/page", () => ({
-  fetchOpponentData: mockFetchOpponentData,
+vi.mock("@/app/(main)/tegenstander/[clubId]/read", () => ({
+  readOpponentPage: mockReadOpponentPage,
 }));
 
 vi.mock("@/app/(main)/wedstrijd/[matchId]/page", () => ({
@@ -315,7 +315,7 @@ describe("(main)/evenementen/[slug]/layout — #2968", () => {
 });
 
 describe("(main)/tegenstander/[clubId]/layout — #2968", () => {
-  it("throws notFound()'s digest for a non-numeric clubId, without calling fetchOpponentData", async () => {
+  it("throws notFound()'s digest for a non-numeric clubId, without calling readOpponentPage", async () => {
     await expect(
       OpponentLayout({
         children: CHILDREN,
@@ -324,11 +324,11 @@ describe("(main)/tegenstander/[clubId]/layout — #2968", () => {
     ).rejects.toMatchObject({
       digest: expect.stringMatching(NOT_FOUND_DIGEST),
     });
-    expect(mockFetchOpponentData).not.toHaveBeenCalled();
+    expect(mockReadOpponentPage).not.toHaveBeenCalled();
   });
 
-  it("throws notFound()'s digest when fetchOpponentData resolves no data", async () => {
-    mockFetchOpponentData.mockResolvedValue(null);
+  it("throws notFound()'s digest when readOpponentPage resolves no data", async () => {
+    mockReadOpponentPage.mockResolvedValue(null);
     await expect(
       OpponentLayout({
         children: CHILDREN,
@@ -340,7 +340,7 @@ describe("(main)/tegenstander/[clubId]/layout — #2968", () => {
   });
 
   it("passes children through for a known clubId", async () => {
-    mockFetchOpponentData.mockResolvedValue({
+    mockReadOpponentPage.mockResolvedValue({
       opponentName: "Test FC",
       sections: [],
     });

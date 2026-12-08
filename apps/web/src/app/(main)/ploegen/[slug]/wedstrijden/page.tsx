@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { toMatchDisplayZone } from "@/lib/utils/dates";
 import { runPromise } from "@/lib/effect/runtime";
 import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
-import { BffService } from "@/lib/effect/services/BffService";
+import { BffService } from "@/lib/effect/bff-service";
 import type { Match } from "@kcvv/api-contract";
 import { TeamAgendaRow } from "@/components/team/TeamMatchesSection/TeamAgendaRow";
 import { EmptyState } from "@/components/design-system/EmptyState";

@@ -14,7 +14,7 @@ import {
   reservationView,
   reservationRowLabel,
 } from "./match-display";
-import type { MatchStatus } from "@/lib/effect/schemas/match.schema";
+import type { MatchStatus } from "@/lib/effect/match.schema";
 
 interface MinimalMatch {
   home_team: { score?: number };

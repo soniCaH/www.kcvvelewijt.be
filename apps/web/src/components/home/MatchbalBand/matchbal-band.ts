@@ -7,7 +7,7 @@
  * live match detail call. Kevin, 2026-11-29: a moved kick-off may show the old
  * time, or keep the band up past the real kick-off, for up to a day.
  */
-import type { Match } from "@/lib/effect/schemas";
+import type { Match } from "@/lib/effect/match.schema";
 import type {
   MatchbalEntryVM,
   MatchbalSponsorVM,

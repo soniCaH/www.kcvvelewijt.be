@@ -49,21 +49,23 @@ vi.mock("next/cache", () => ({
   },
 }));
 
-vi.mock("@/lib/effect/services/BffService", async (importOriginal) => {
+vi.mock("@/lib/effect/bff-service", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/lib/effect/services/BffService")>();
+    await importOriginal<typeof import("@/lib/effect/bff-service")>();
   return {
     ...actual,
-    BffServiceLive: Layer.succeed(actual.BffService, {
-      getMatches: mockGetMatches,
-      getNextMatches: () => Effect.succeed([]),
-      getMatchesWindow: () => Effect.succeed([]),
-      getUpcomingMatches: () => Effect.succeed([]),
-      getMatchDetail: () => Effect.die("not used by this route"),
-      getRanking: () => Effect.succeed([]),
-      getRelated: () => Effect.succeed([]),
-      getOpponentHistory: () => Effect.die("not used by this route"),
-      getPlayerStats: () => Effect.die("not used by this route"),
+    BffService: Object.assign(actual.BffService, {
+      layer: Layer.succeed(actual.BffService, {
+        getMatches: mockGetMatches,
+        getNextMatches: () => Effect.succeed([]),
+        getMatchesWindow: () => Effect.succeed([]),
+        getUpcomingMatches: () => Effect.succeed([]),
+        getMatchDetail: () => Effect.die("not used by this route"),
+        getRanking: () => Effect.succeed([]),
+        getRelated: () => Effect.succeed([]),
+        getOpponentHistory: () => Effect.die("not used by this route"),
+        getPlayerStats: () => Effect.die("not used by this route"),
+      }),
     }),
   };
 });

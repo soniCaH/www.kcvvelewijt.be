@@ -3,7 +3,7 @@
  * Transform match data between different formats
  */
 
-import type { Match } from "@/lib/effect/schemas/match.schema";
+import type { Match } from "@/lib/effect/match.schema";
 import { matchRowKind, otherClubSide } from "@/lib/utils/match-display";
 import { assertNever } from "@/lib/utils/assert-never";
 import type { UpcomingRow } from "@/lib/utils/match-schedule.types";

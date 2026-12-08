@@ -37,7 +37,7 @@ import type {
   RelatedContentItem,
   RelatedRowItem,
 } from "@/lib/utils/related-content.types";
-import { BffService } from "@/lib/effect/services/BffService";
+import { BffService } from "@/lib/effect/bff-service";
 import {
   mapBffRelatedItems,
   mapRelatedToRelatedRow,
