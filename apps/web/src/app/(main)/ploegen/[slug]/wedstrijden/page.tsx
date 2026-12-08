@@ -206,10 +206,12 @@ const WedstrijdenPage = async ({ params }: WedstrijdenPageProps) => {
                 {/* Newspaper month heading — display-big, no rule beneath.
                     `text-display-xl` now carries its own -0.035em tracking
                     (D14/Y8, #2617); the hand-applied `tracking-tight` this
-                    replaced was a duplicate of the ramp's own step. */}
+                    replaced was a duplicate of the ramp's own step. The year
+                    is Freight Display italic: Freight Big has no 900 italic
+                    (DESIGN.md, The Missing Italic Rule; #4077). */}
                 <h2 className="font-display-big text-ink text-display-xl mb-4 font-black">
                   {group.monthName}{" "}
-                  <em className="text-jersey-deep italic">
+                  <em className="font-display text-jersey-deep italic">
                     {group.yearSuffix}
                   </em>
                   .
