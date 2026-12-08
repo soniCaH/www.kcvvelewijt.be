@@ -220,7 +220,7 @@ export const RuledWithEmphasisHighlighted: Story = {
  */
 export const RuledTitleExceedsLengthLimit: Story = {
   args: {
-    title: "Van alle duiveltjes tot en met de A-ploeg",
+    title: "Van alle jeugdteams tot en met de A-ploeg",
     kicker: [{ label: "JEUGD" }],
     ruled: true,
   },

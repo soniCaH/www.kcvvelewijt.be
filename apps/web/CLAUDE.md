@@ -31,8 +31,9 @@ Audit/spec generators sometimes flag features as "missing" because no top-level 
 
 ### When to update Foundation MDX
 
-- **New color token** in `src/app/globals.css` `@theme {}` → add a swatch to `src/stories/foundation/Colors.mdx`.
-- **New font/type token** → add to `src/stories/foundation/Typography.mdx`.
+- **New color token** in `src/app/globals.css` `@theme {}` → add a swatch to `src/stories/foundation/Colors.mdx`. A colour is a token: a hex or `rgb()` literal in `src/**` is a lint error (`kcvv/no-colour-literal`, R87; the allow list and its reasons are in DESIGN.md → The Token-Only Colour Rule).
+- **New font/type token** → add to `src/stories/foundation/Typography.mdx`. `apps/web/test/design/design-rules.test.ts` fails a `--color-*`, `--text-*` or `--font-*` token that its page does not name (R41).
+- **New pattern token** (`--pattern-*`) → add it to `src/stories/foundation/Patterns.mdx`; a repeating gradient written in a component is a lint error (`kcvv/no-inline-pattern`, R102).
 - **New spacing / breakpoint token** → add to `src/stories/foundation/SpacingAndIcons.mdx`.
 - **New shadow token** → add a `--shadow-paper-*` token to `globals.css`, a line to DESIGN.md → Shadow Vocabulary and a row to the Paper Shadows table of `src/stories/foundation/Colors.mdx`; a literal `shadow-[...]` is a lint error (`kcvv/no-arbitrary-shadow`) and `test/lint/design-class-rules.test.ts` fails a token DESIGN.md does not name or a count that is not the real one (R85). Nothing blurs (`kcvv/no-blur`, R84).
 - **A value a Foundation page prints** (a hex, a shadow offset, a rotation, a container width, a letter-spacing) must equal its token in `globals.css`: `apps/web/test/design/design-rules.test.ts` fails a printed value that differs, or a token name that no longer exists (R147).

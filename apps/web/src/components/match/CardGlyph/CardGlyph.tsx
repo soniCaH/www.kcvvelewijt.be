@@ -5,7 +5,7 @@ import type { CardType } from "@kcvv/api-contract";
  * glyph cell on `<MatchEventsSection>`. Single source of truth for the
  * Phase 6.B redesign card palette:
  *
- *   - **yellow**         → fill `#f4c430`, ink stroke
+ *   - **yellow**         → fill `--color-card-yellow`, ink stroke
  *   - **red**            → fill `var(--color-card-red)` (Phase 6.B.d5), ink stroke
  *   - **double_yellow**  → yellow rect with a red rect offset 6px right
  *                          (matches the legacy lineup-row stacked layout)
@@ -67,7 +67,7 @@ export const CardGlyph = ({
           width="10"
           height="14"
           rx="1"
-          fill="#f4c430"
+          fill="var(--color-card-yellow)"
           stroke={stroke}
           strokeWidth="1"
         />
@@ -85,7 +85,8 @@ export const CardGlyph = ({
     );
   }
 
-  const fill = type === "yellow" ? "#f4c430" : "var(--color-card-red)";
+  const fill =
+    type === "yellow" ? "var(--color-card-yellow)" : "var(--color-card-red)";
   const height = size * (16 / 12);
 
   return (

@@ -304,7 +304,7 @@ export const OrganigramExplorer = ({
       data-testid="organigram-explorer"
     >
       {/* Top bar */}
-      <div className="border-cream/20 flex items-center gap-3 border-b bg-black/20 px-4 py-2.5">
+      <div className="border-cream/20 bg-ink/20 flex items-center gap-3 border-b px-4 py-2.5">
         <span
           id={titleId}
           className="text-cream font-mono text-[11px] tracking-[0.08em] uppercase"
@@ -412,7 +412,7 @@ export const OrganigramExplorer = ({
                 data-node-id={view.parent.id}
                 onClick={() => navigate(view.parent!.id)}
                 aria-label={`Omhoog naar ${view.parent.title}`}
-                className="border-cream/45 hover:border-cream text-cream-quiet flex items-center gap-1.5 border bg-black/15 px-3 py-1.5 font-mono text-[11px] tracking-[0.04em] uppercase"
+                className="border-cream/45 hover:border-cream text-cream-quiet bg-ink/15 flex items-center gap-1.5 border px-3 py-1.5 font-mono text-[11px] tracking-[0.04em] uppercase"
               >
                 <CaretUp size={11} aria-hidden /> {view.parent.title}
               </button>

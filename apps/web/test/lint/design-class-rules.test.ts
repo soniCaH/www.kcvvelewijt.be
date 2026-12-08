@@ -1,6 +1,6 @@
 /**
  * Proves the design rules of `eslint.config.mjs` that read a class string (#3970, ledger rows R83,
- * R84, R85, R91 to R95, R98, R100, R101, R111, R125 and R210): each must report a known-bad sample and leave
+ * R84, R85, R86, R87, R88, R90, R91 to R95, R98, R100, R101, R102, R103, R110, R111, R125 and R210): each must report a known-bad sample and leave
  * the good form alone, and each allow list must hold. A selector that fails to parse fails
  * silently — the rule loads, `lint` exits 0 and nothing is checked — so the bad sample is the proof.
  */
@@ -253,6 +253,207 @@ const cases: RuleCase[] = [
       'const a = "Thumbnails render with LQIP blur; the first row is priority";',
       'const a = { filter: "blur(4px)" };',
       'const a = { filter: "drop-shadow(0 0 4px red)" };',
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
+    rule: "kcvv/no-white-surface",
+    file: FILE,
+    violations: [
+      'const a = "border-2 bg-white px-3";',
+      'const a = "print:bg-white";',
+      "const a = `bg-white`;",
+    ],
+    allowed: [
+      'const a = "bg-ink/20";',
+      'const a = "bg-cream";',
+      'const a = "text-white";',
+      'const a = "bg-white-smoke";',
+      // Black is the other rule's.
+      'const a = "bg-black/20";',
+    ],
+    exempt: [
+      "src/components/design-system/ClippedCard/ClippedCard.tsx",
+      "src/components/sponsors/PackageExplainer/PackageExplainer.tsx",
+      "src/components/scheurkalender/ScheurkalenderPage.tsx",
+      "src/components/scheurkalender/PrintButton.tsx",
+      "src/app/(main)/scheurkalender/loading.tsx",
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
+    // The paper files are exempt from the white check only: black there is red, white is green.
+    rule: "kcvv/no-black-surface",
+    file: "src/components/design-system/ClippedCard/ClippedCard.tsx",
+    violations: ['const a = "bg-black/20";', 'const a = "hover:bg-black";'],
+    allowed: ['const a = "bg-white";'],
+  },
+  {
+    // Black is red in every file, the five paper files of the white check included.
+    rule: "kcvv/no-black-surface",
+    file: FILE,
+    violations: [
+      'const a = "bg-black/20";',
+      'const a = "hover:bg-black";',
+      "const a = `border bg-black/15`;",
+    ],
+    allowed: [
+      'const a = "bg-ink/20";',
+      'const a = "bg-white";',
+      'const a = "bg-blackish";',
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
+    rule: "kcvv/no-colour-literal",
+    file: FILE,
+    violations: [
+      'const a = "#fff";',
+      'const a = { fill: "#007c46" };',
+      'const a = "bg-[#f5f1e6]";',
+      "const a = `#00000080`;",
+      'const a = <rect fill="#f4c430" />;',
+      'const a = "rgb(0 0 0 / 0.5)";',
+      'const a = { backgroundColor: "rgba(20, 20, 20, 0.94)" };',
+      'const a = "radial-gradient(circle, hsl(120 50% 50%), red)";',
+      'const a = "oklch(66.7% 0.295 322.15)";',
+      'const a = "hsla(120, 50%, 50%, 0.5)";',
+      'const a = "hwb(120 0% 0%)";',
+      'const a = "lab(50% 40 59.5)";',
+      'const a = "lch(50% 80 30)";',
+      'const a = "oklab(59% 0.1 0.1)";',
+      'const a = "color(display-p3 1 0 0)";',
+      // A 3- or 6-digit `#` word that is valid hex counts as a colour, even when it is a word: `#add`.
+      'const a = "#add";',
+      'const a = "#bed";',
+    ],
+    allowed: [
+      'const a = "var(--color-ink)";',
+      'const a = { backgroundColor: "color-mix(in srgb, var(--color-ink) 94%, transparent)" };',
+      'const a = "white";',
+      'const a = <a href="#main-content" />;',
+      'const a = "see issue #2531";',
+      // The 4-digit hex form is not read: a comment in a GROQ template writes an issue that way.
+      'const a = "#abcd";',
+      'const a = "color-scheme(x) colorful(1)";',
+      'const a = "https://example.com/#fff";',
+      'const a = "bg-cream text-ink";',
+      "// a comment about #fff and rgb(0 0 0)\nconst a = 1;",
+    ],
+    exempt: [
+      "src/components/design-system/DownloadButton/DownloadButton.tsx",
+      "src/lib/constants.ts",
+      "src/components/scheurkalender/ScheurkalenderPage.tsx",
+      "src/components/design-system/storybook-mocks.tsx",
+      "src/components/share/shared/ShareElements.tsx",
+      "src/lib/og/share-card.tsx",
+    ],
+    outOfScope: [TEST_FILE, "src/components/fixture.stories.tsx"],
+  },
+  {
+    rule: "kcvv/no-alpha-ink-text",
+    file: FILE,
+    violations: [
+      'const a = "text-ink/40";',
+      'const a = "text-ink-muted/40";',
+      'const a = "placeholder:text-ink/40";',
+      'const a = "[&>option]:text-ink/60";',
+      'const a = "hover:text-ink/80 px-2";',
+    ],
+    allowed: [
+      'const a = "text-ink";',
+      'const a = "text-ink-muted";',
+      'const a = "border-ink/30";',
+      'const a = "bg-ink/20 hover:bg-ink/5";',
+      'const a = "text-ink-muted-ish";',
+    ],
+    exempt: ["src/components/design-system/Input/Input.tsx"],
+    outOfScope: [TEST_FILE],
+  },
+  {
+    rule: "kcvv/hyphens-with-break-words",
+    file: FILE,
+    violations: [
+      'const a = "hyphens-auto";',
+      'const a = "line-clamp-3 hyphens-auto";',
+      'const a = "md:hyphens-auto text-sm";',
+      'const a = cn("mt-2", "hyphens-auto");',
+      'const a = cn("hyphens-auto", "break-words");',
+      "const a = `hyphens-auto ${x}`;",
+    ],
+    allowed: [
+      'const a = "break-words hyphens-auto";',
+      'const a = "hyphens-auto wrap-break-word";',
+      'const a = "max-md:wrap-break-word max-md:hyphens-auto";',
+      "const a = `${className} hyphens-auto break-words`;",
+      // A template literal is one class string: the pair may sit on either side of a hole.
+      "const a = `hyphens-auto ${x} break-words`;",
+      "const a = `break-words ${x} hyphens-auto`;",
+      'const a = "hyphens-manual";',
+      'const a = "break-words";',
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
+    rule: "kcvv/no-inline-pattern",
+    file: FILE,
+    violations: [
+      'const a = "repeating-linear-gradient(135deg, red 0 4px, blue 4px 8px)";',
+      "const a = { backgroundImage: `repeating-linear-gradient(90deg, ${x} 0 8px, transparent 8px 16px)` };",
+      'const a = "repeating-radial-gradient(circle, red, blue 10px)";',
+      'const a = "repeating-conic-gradient(red 0 10deg, blue 10deg 20deg)";',
+      'const a = { backgroundImage: "var(--pattern-paper-grain)" };',
+    ],
+    allowed: [
+      'const a = { backgroundImage: "var(--pattern-hairlines)" };',
+      'const a = "linear-gradient(135deg, red, blue)";',
+      'const a = "radial-gradient(circle at 1px 1px, red 1px, transparent 1.6px)";',
+      'const a = "var(--pattern-jersey-stripes)";',
+    ],
+    exempt: [
+      "src/components/share/looks/AfficheLook.tsx",
+      "src/lib/og/share-card.tsx",
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
+    rule: "kcvv/display-big-with-font-black",
+    file: FILE,
+    violations: [
+      'const a = "font-display-big";',
+      'const a = "font-display-big text-ink text-display-xl";',
+      // The weight needs its own unprefixed `font-black`: a variant one leaves the base weight lighter.
+      'const a = "font-display-big md:font-black";',
+      'const a = "font-display-big hover:font-black";',
+      'const a = "md:font-black font-display-big";',
+      'const a = cn("font-display-big text-[28px]", cell.tone);',
+      "const a = `font-display-big ${x}`;",
+    ],
+    allowed: [
+      'const a = "font-display-big font-black";',
+      'const a = "font-black font-display-big text-xl";',
+      "const a = `font-display-big ${x} font-black`;",
+      // Not read: a display-big that only a variant sets.
+      'const a = "md:font-display-big text-xl";',
+      'const a = "font-display text-xl";',
+      'const a = "font-bold";',
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
+    rule: "kcvv/no-retired-youth-name",
+    file: FILE,
+    violations: [
+      'const a = "Onze scholieren";',
+      'const a = "duiveltjes";',
+      'const a = "Van alle Duiveltjes tot de A-ploeg";',
+      "const a = `de scholieren`;",
+      "const a = <p>de scholieren</p>;",
+    ],
+    allowed: [
+      'const a = "Onderbouw, Middenbouw en Bovenbouw";',
+      // The two patterns of `match-youth-team.ts` recognise an incoming PSD team name: a regex, not copy.
+      "const a = /\\bduiveltjes\\b/i;",
     ],
     outOfScope: [TEST_FILE],
   },

@@ -90,7 +90,7 @@ const PageShell = ({
       ) : null}
       <main className="mx-auto max-w-[1200px] px-4 py-12 lg:px-8">
         <div className="border-paper-edge bg-cream rounded-none border p-8">
-          <p className="font-display text-ink/60 text-[18px] italic">
+          <p className="font-display text-ink-muted text-[18px] italic">
             Page body placeholder — landing-page sections render here.
           </p>
         </div>

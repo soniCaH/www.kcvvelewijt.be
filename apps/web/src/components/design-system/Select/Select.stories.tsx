@@ -65,6 +65,38 @@ export const Filled: Story = {
   ),
 };
 
+export const Clearable: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`clearable` keeps the placeholder option selectable, for an optional field: a pick can be taken back to "not given". The empty selection looks like any placeholder; a chosen value is full ink.',
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <Select
+        className="w-64"
+        placeholder="Maak een keuze…"
+        clearable
+        aria-label="Geen keuze"
+      >
+        {teamOptions}
+      </Select>
+      <Select
+        className="w-64"
+        placeholder="Maak een keuze…"
+        clearable
+        defaultValue="bploeg"
+        aria-label="Gekozen"
+      >
+        {teamOptions}
+      </Select>
+    </div>
+  ),
+};
+
 export const Focused: Story = {
   render: () => (
     <Select

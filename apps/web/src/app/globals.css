@@ -463,6 +463,10 @@
      text. Reserved for an "alert (dead)" severity tier — reusable elsewhere
      once a system-alert vocabulary lands. */
   --color-card-red: #c93f1c;
+  /* The yellow card of `<CardGlyph>`: football's own yellow, not the poster
+     yellow of `--color-warm` (#4003). Reserved for that glyph, the way
+     `--color-card-red` is for the red one. */
+  --color-card-yellow: #f4c430;
 
   /* Edges */
   --color-paper-edge: #d9d2bd;
@@ -766,6 +770,24 @@
     circle at 1px 1px,
     rgb(from var(--color-cream) r g b / 0.05) 1px,
     transparent 1.6px
+  );
+
+  /* One-pixel jersey-deep hairlines at 135deg, one every 13px: the empty-image
+     ground of `<NewsCard>` (the consumer sets the opacity). */
+  --pattern-hairlines: repeating-linear-gradient(
+    135deg,
+    transparent 0,
+    transparent 12px,
+    var(--color-jersey-deep) 12px,
+    var(--color-jersey-deep) 13px
+  );
+
+  /* Faint cream bands at 135deg (18px / 18px, cream at 4.5%): the texture of the
+     `/zoeken` masthead on its jersey-deep-dark band. */
+  --pattern-faint-diagonal: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-cream) 4.5%, transparent) 0 18px,
+    transparent 18px 36px
   );
 
   /* ===== Redesign / Gradient Tokens (Phase 4) ===== */

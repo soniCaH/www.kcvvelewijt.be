@@ -42,8 +42,7 @@ export const SearchMasthead = ({
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
-          background:
-            "repeating-linear-gradient(135deg, rgba(245,241,230,0.045) 0 18px, transparent 18px 36px)",
+          background: "var(--pattern-faint-diagonal)",
         }}
       />
       {/* Radial jersey wash — decorative (8s1). */}
@@ -52,7 +51,7 @@ export const SearchMasthead = ({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(120% 90% at 18% -10%, rgba(74,207,82,0.14), transparent 60%)",
+            "radial-gradient(120% 90% at 18% -10%, color-mix(in srgb, var(--color-jersey) 14%, transparent), transparent 60%)",
         }}
       />
 

@@ -311,6 +311,14 @@ const kcvvPlugin = {
     "no-gradient-fill": builtinRules.get("no-restricted-syntax"),
     "no-arbitrary-shadow": builtinRules.get("no-restricted-syntax"),
     "no-blur": builtinRules.get("no-restricted-syntax"),
+    "no-white-surface": builtinRules.get("no-restricted-syntax"),
+    "no-black-surface": builtinRules.get("no-restricted-syntax"),
+    "no-colour-literal": builtinRules.get("no-restricted-syntax"),
+    "no-alpha-ink-text": builtinRules.get("no-restricted-syntax"),
+    "hyphens-with-break-words": builtinRules.get("no-restricted-syntax"),
+    "no-inline-pattern": builtinRules.get("no-restricted-syntax"),
+    "display-big-with-font-black": builtinRules.get("no-restricted-syntax"),
+    "no-retired-youth-name": builtinRules.get("no-restricted-syntax"),
     "no-suffixed-stamnummer": builtinRules.get("no-restricted-syntax"),
     "no-retired-motto": builtinRules.get("no-restricted-syntax"),
     "no-stray-sparkle": builtinRules.get("no-restricted-syntax"),
@@ -1025,6 +1033,89 @@ const eslintConfig = [
     rules: {
       "kcvv/no-gradient-fill": ["error", ...prose.NO_GRADIENT_FILL],
     },
+  },
+  {
+    // R86 (#3959): `bg-black` is never a surface, in any file (the allow list of the white check below does
+    // not reach it).
+    files: SRC_FILES,
+    ignores: TEST_FILES,
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-black-surface": ["error", ...prose.NO_BLACK_SURFACE] },
+  },
+  {
+    // R86 (#3959): white is a sheet of paper. The allow list is the five files
+    // where `bg-white` is paper on purpose: the `<ClippedCard>` primitive, the "Wit" card of
+    // `<PackageExplainer>`, and the scheurkalender print sheet (its page, its print button, its skeleton).
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "**/src/components/design-system/ClippedCard/ClippedCard.tsx",
+      "**/src/components/sponsors/PackageExplainer/PackageExplainer.tsx",
+      "**/src/components/scheurkalender/ScheurkalenderPage.tsx",
+      "**/src/components/scheurkalender/PrintButton.tsx",
+      "**/src/app/(main)/scheurkalender/loading.tsx",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-white-surface": ["error", ...prose.NO_WHITE_SURFACE],
+    },
+  },
+  {
+    // R87: every colour is a token. The allow list is the seven `FILE_TYPES` values of `<DownloadButton>`
+    // (DESIGN.md → The File-Type Stamp Exception), `BRAND` in `lib/constants.ts` (read by the manifest and
+    // the viewport `themeColor`, where a CSS variable cannot be), the print CSS of the scheurkalender (white
+    // paper on purpose, #3959) and the two satori renderers, which cannot
+    // read a CSS variable either: the `/share` cards (`components/share/`) and the OG card (`lib/og/`). A story holds the
+    // Storybook `backgrounds` values and prose, so a story file is out of scope (like a test); the one mock
+    // that only stories import, a gradient standing in for a photo, is on the list.
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "**/*.stories.{ts,tsx}",
+      "**/src/components/design-system/storybook-mocks.tsx",
+      "**/src/components/design-system/DownloadButton/DownloadButton.tsx",
+      "**/src/lib/constants.ts",
+      "**/src/components/scheurkalender/ScheurkalenderPage.tsx",
+      "**/src/components/share/**",
+      "**/src/lib/og/**",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-colour-literal": ["error", ...prose.NO_COLOUR_LITERAL],
+    },
+  },
+  {
+    // R88 (#3959): alpha ink text only inside `components/design-system/`, where the controls take their
+    // tone from their own primitives (DESIGN.md → The Two-Tier Text Rule).
+    files: SRC_FILES,
+    ignores: [...TEST_FILES, "**/src/components/design-system/**"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-alpha-ink-text": ["error", ...prose.NO_ALPHA_INK_TEXT] },
+  },
+  {
+    // R90 (#3959), R103 and R110: a class string and a text. No allow list, no old sites.
+    files: SRC_FILES,
+    ignores: TEST_FILES,
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/hyphens-with-break-words": [
+        "error",
+        ...prose.HYPHENS_WITH_BREAK_WORDS,
+      ],
+      "kcvv/display-big-with-font-black": [
+        "error",
+        ...prose.DISPLAY_BIG_WITH_FONT_BLACK,
+      ],
+      "kcvv/no-retired-youth-name": ["error", ...prose.NO_RETIRED_YOUTH_NAME],
+    },
+  },
+  {
+    // R102: a flat pattern fill reads `var(--pattern-*)`. The allow list is the two satori renderers, which
+    // cannot read a CSS variable: the `/share` cards (`components/share/`) and the OG card (`lib/og/`).
+    files: SRC_FILES,
+    ignores: [...TEST_FILES, "**/src/components/share/**", "**/src/lib/og/**"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-inline-pattern": ["error", ...prose.NO_INLINE_PATTERN] },
   },
   {
     // R132: JSON-LD renders only through `<JsonLd>`.
