@@ -579,6 +579,30 @@ describe("BffService", () => {
     });
   });
 
+  it("getOpponentHistory calls /matches/opponent/:teamId/:clubId", async () => {
+    mockFetchWith({
+      opponent: { id: 20, name: "Opponent FC" },
+      summary: { wins: 1, draws: 0, losses: 0, goalsFor: 2, goalsAgainst: 0 },
+      matches: [],
+    });
+
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const bff = yield* BffService;
+        return yield* bff.getOpponentHistory(1, 20);
+      }).pipe(Effect.provide(BffService.layer)),
+    );
+
+    expect(result.opponent.name).toBe("Opponent FC");
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+  });
+
+  it("a BffError says its reason and its cause in its message", () => {
+    expect(new BffError({ reason: "transient", cause: "boom" }).message).toBe(
+      "BFF read failed (transient): boom",
+    );
+  });
+
   describe("layerTest", () => {
     it("answers the reads it is given, and a page test fails one with a BffError", async () => {
       const failing = BffService.layerTest({
