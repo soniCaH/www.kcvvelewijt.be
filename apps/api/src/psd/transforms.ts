@@ -11,6 +11,7 @@ import type {
 } from "@kcvv/api-contract";
 import {
   PsdGame,
+  PsdGameRow,
   type PsdCompetition,
   type PsdCompetitionType,
   FootbalistoLineupPlayer,
@@ -364,7 +365,9 @@ export const psdGameToMs = (m: PsdGame): number => {
  *
  * Returns undefined when fewer than 2 games are available (can't distinguish).
  */
-export const deriveOwnClubId = (games: PsdGame[]): number | undefined => {
+export const deriveOwnClubId = (
+  games: ReadonlyArray<typeof PsdGameRow.Type>,
+): number | undefined => {
   if (games.length < 2) return undefined;
   const first = games[0]!;
   const second = games[1]!;

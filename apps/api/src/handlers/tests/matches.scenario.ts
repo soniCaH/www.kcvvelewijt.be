@@ -131,9 +131,11 @@ interface RunOptions {
   readonly psd?: Partial<PsdServiceInterface>;
   /**
    * Run the real `PsdService` over a fake `HttpClient` instead of `psd`: what
-   * PSD answers, per URL (#4085).
+   * PSD answers, per URL (#4085). `undefined` means the test did not expect
+   * the call: `run` then rejects, even when the service swallowed the failure
+   * (a best-effort read would hide it otherwise).
    */
-  readonly psdHttp?: (url: URL) => Response;
+  readonly psdHttp?: (url: URL) => Response | undefined;
   /** KV entries present before the read: a stored value and its age. */
   readonly seed?: Readonly<Record<string, readonly [unknown, number]>>;
   readonly runner?: Layer.Layer<BackgroundRunnerService>;
@@ -158,11 +160,17 @@ const run = <A, E>(
       });
     }),
   ).pipe(Layer.provide(KvCacheService.layerMemory));
+  const unexpectedPsdCalls: string[] = [];
   const psdLayer = options.psdHttp
     ? PsdService.layerWithoutDependencies.pipe(
         Layer.provide(
           Layer.mergeAll(
-            fakeHttpClient(options.psdHttp).layer,
+            fakeHttpClient((url) => {
+              const reply = options.psdHttp?.(url);
+              if (reply !== undefined) return reply;
+              unexpectedPsdCalls.push(url.pathname);
+              throw new Error(`unexpected PSD call: ${url.pathname}`);
+            }).layer,
             Layer.succeed(
               SanityProjectionService,
               makeSanityProjectionStub({
@@ -191,7 +199,7 @@ const run = <A, E>(
     Layer.provideMerge(HttpServer.layerServices),
     Layer.provideMerge(TestClock.layer()),
   );
-  return Effect.runPromise(
+  const ran = Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
         yield* TestClock.setTime(NOW);
@@ -213,6 +221,12 @@ const run = <A, E>(
       }),
     ).pipe(Effect.provide(layer)),
   );
+  return ran.then((done) => {
+    if (unexpectedPsdCalls.length > 0) {
+      throw new Error(`unexpected PSD calls: ${unexpectedPsdCalls.join(", ")}`);
+    }
+    return done;
+  });
 };
 
 const ids = (answer: { readonly _tag: string; readonly success?: unknown }) =>
@@ -491,7 +505,7 @@ export const matchesScenarios = () => {
             ]);
           }
           if (path === "/competitions") return Response.json([]);
-          throw new Error(`unexpected PSD call: ${path}`);
+          return undefined;
         };
       const bad = [
         ["garbage", "garbage", "15:00"],
