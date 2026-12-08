@@ -27,7 +27,7 @@ import {
 } from "../sanity/mutation";
 import { SanityProjection } from "../sanity/projection";
 import { MatchesHandlers } from "../handlers/matches";
-import { OpponentApiLive } from "../handlers/opponent";
+import { OpponentHandlers } from "../handlers/opponent";
 import { RankingHandlers } from "../handlers/ranking";
 import { RelatedApiLive } from "../handlers/related";
 import { SearchApiLive } from "../handlers/search";
@@ -182,7 +182,7 @@ export const buildHandler = (kv: KVNamespace) => {
     HttpApiBuilder.layer(PsdApi).pipe(
       Layer.provide([
         MatchesHandlers,
-        OpponentApiLive,
+        OpponentHandlers,
         RankingHandlers,
         RelatedApiLive,
         SearchApiLive,

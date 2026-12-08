@@ -1,16 +1,20 @@
-import { Effect } from "effect";
+/**
+ * The opponent group, in the target shape (#3983; the model is
+ * `handlers/ranking.ts`): the build function reads the services once, the
+ * handler uses those values, the cache is `TypedKvCacheService.typed(schema)`
+ * and time comes from `Clock`. The test goes through `HttpApiTest`
+ * (`tests/opponent.scenario.ts`).
+ */
+import { Clock, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { PsdApi, OpponentHistory } from "@kcvv/api-contract";
 import { PsdService, isPartialFanout } from "../psd/service";
-import { shouldServeStale, type BffError } from "../psd/errors";
-import { KvCacheService, TTL, TypedKvCache } from "../cache/kv-cache";
-import { WorkerEnvTag } from "../env";
-import { PsdGateService } from "../psd/gate";
+import { shouldServeStale } from "../psd/errors";
+import { TTL, TypedKvCacheService } from "../cache/kv-cache";
 import { withErrorMapping } from "./error-mapping";
 import { CACHE_VERSION, hasValidKickoff, isPastInPlay } from "./matches";
 import { kickoffMs } from "../psd/wall-clock";
 
-const opponentHistoryCache = TypedKvCache(OpponentHistory);
 const HOUR_MS = 60 * 60 * 1000;
 
 // #2491: `transformPsdGame` gained a `venue` field — see the matching
@@ -35,7 +39,7 @@ const HOUR_MS = 60 * 60 * 1000;
  */
 export const opponentHistoryTtl = (
   history: OpponentHistory,
-  now: number = Date.now(),
+  now: number,
 ): number => {
   const pendingFor = history.matches
     .filter((m) => m.status === "scheduled" && hasValidKickoff(m))
@@ -51,41 +55,40 @@ export const opponentHistoryTtl = (
   return TTL.OPPONENT_HISTORY;
 };
 
-export const getOpponentHistoryHandler = (
-  teamId: number,
-  clubId: number,
-): Effect.Effect<
-  OpponentHistory,
-  BffError,
-  PsdService | KvCacheService | WorkerEnvTag | PsdGateService
-> => {
-  const cacheKey = `opponent:team:${CACHE_VERSION}:${teamId}:club:${clubId}`;
-  const fetchHistory = Effect.gen(function* () {
-    const service = yield* PsdService;
-    return yield* service.getOpponentHistory(teamId, clubId);
-  });
-
-  return opponentHistoryCache.getOrFetch(
-    cacheKey,
-    fetchHistory,
-    (history) => opponentHistoryTtl(history),
-    TTL.OPPONENT_HISTORY * 2,
-    {
-      shouldServeStale,
-      isPartial: isPartialFanout,
-      // A stale copy with a played match still "Gepland" is the wrong
-      // answer, and ISR would freeze it into the page for 15 min: fetch now.
-      refreshInline: (history) =>
-        opponentHistoryTtl(history) !== TTL.OPPONENT_HISTORY,
-    },
-  );
-};
-
-export const OpponentApiLive = HttpApiBuilder.group(
+export const OpponentHandlers = HttpApiBuilder.group(
   PsdApi,
   "opponent",
-  (handlers) =>
-    handlers.handle("getOpponentHistory", ({ params: { teamId, clubId } }) =>
-      withErrorMapping(getOpponentHistoryHandler(teamId, clubId)),
-    ),
+  Effect.fn(function* (handlers) {
+    const psd = yield* PsdService;
+    const opponentHistoryCache = (yield* TypedKvCacheService).typed(
+      OpponentHistory,
+    );
+
+    const getOpponentHistory = (teamId: number, clubId: number) =>
+      Effect.gen(function* () {
+        // Read once, before the cache: the soft TTL and `refreshInline` below
+        // both judge the cached history against this instant.
+        const now = yield* Clock.currentTimeMillis;
+        return yield* opponentHistoryCache.getOrFetch(
+          `opponent:team:${CACHE_VERSION}:${teamId}:club:${clubId}`,
+          psd.getOpponentHistory(teamId, clubId),
+          (history) => opponentHistoryTtl(history, now),
+          TTL.OPPONENT_HISTORY * 2,
+          {
+            shouldServeStale,
+            isPartial: isPartialFanout,
+            // A stale copy with a played match still "Gepland" is the wrong
+            // answer, and ISR would freeze it into the page for 15 min: fetch now.
+            refreshInline: (history) =>
+              opponentHistoryTtl(history, now) !== TTL.OPPONENT_HISTORY,
+          },
+        );
+      });
+
+    return handlers.handle(
+      "getOpponentHistory",
+      ({ params: { teamId, clubId } }) =>
+        withErrorMapping(getOpponentHistory(teamId, clubId)),
+    );
+  }),
 );

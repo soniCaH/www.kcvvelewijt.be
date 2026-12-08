@@ -47,7 +47,7 @@ src/
 │   ├── darts.ts              ← `POST /forms/darts` + `GET /forms/darts/spots` (#3812): live count, spot or wachtlijst, persist, mail
 │   ├── matches.ts            ← MatchesHandlers — the matches group in the target shape (#3982), with the TTL ladders of the match caches (pure functions of `now`) and the serve-time filters
 │   ├── ranking.ts            ← RankingHandlers — the example group in the target shape (#3979); copy this one
-│   ├── opponent.ts           ← OpponentApi HttpApiGroup
+│   ├── opponent.ts           ← OpponentHandlers — a group in the target shape (#3983); `opponentHistoryTtl(history, now)` is the TTL ladder
 │   ├── related.ts            ← RelatedApi HttpApiGroup
 │   └── search.ts             ← SearchApi HttpApiGroup + searchWithCeilings (rate limits, response cache, #3468)
 └── sync/
@@ -59,12 +59,12 @@ src/
 
 ## A handler group: copy the ranking group (#3979)
 
-`src/handlers/ranking.ts` and `src/handlers/matches.ts` (#3982) are the groups in the target shape. Copy the ranking group, not a group that still asks by tag (`matches.ts` adds TTL ladders and serve-time filters):
+`src/handlers/ranking.ts`, `src/handlers/matches.ts` (#3982) and `src/handlers/opponent.ts` (#3983) are the groups in the target shape. Copy the ranking group, not a group that still asks by tag (`matches.ts` adds TTL ladders and serve-time filters; `opponent.ts` a TTL ladder over the cached history):
 
 - The `HttpApiBuilder.group` build function reads every service once; the handler and its helpers use those values (#3956). So a refresh handed to the background runner holds its services.
 - The cache is `(yield* TypedKvCacheService).typed(schema)`. Its layer requires `BackgroundRunnerService`, so in `index.ts` it sits above the runner; a wrong order leaves a requirement open and does not compile (`src/handlers/tests/ranking.test.ts`).
 - A ported group is given its services with `Layer.provide(services)` in `index.ts`; the groups not yet ported keep `HttpRouter.provideRequest`. Both lines stay until the last group is ported, and the old runner stays until #4011.
-- Time comes from `Clock`. A TTL that depends on the time is `(value, now) => ttl`: `getOrFetch` gives the `now` it read from the clock (`softTtl` and `refreshInline`), so a ladder is a pure function with a required `now` (`matchDetailTtl` in `src/handlers/matches.ts`). The test runs the group through `HttpApiTest` over fake services (`KvCacheService.layerMemory`, `PsdGateService.layerMemory()`, `BackgroundRunnerService.layerTest`) with a `TestClock`, on Node and in workerd (`src/handlers/tests/ranking.scenario.ts`, `src/handlers/tests/matches.scenario.ts`). A fake's call count is counted when its Effect runs, not when it is built: the group builds a fetch Effect on every read, a hit included.
+- Time comes from `Clock`. A TTL that depends on the time is `(value, now) => ttl`: `getOrFetch` gives the `now` it read from the clock (`softTtl` and `refreshInline`), so a ladder is a pure function with a required `now` (`matchDetailTtl` in `src/handlers/matches.ts`). The test runs the group through `HttpApiTest` over fake services (`KvCacheService.layerMemory`, `PsdGateService.layerMemory()`, `BackgroundRunnerService.layerTest`) with a `TestClock`, on Node and in workerd (`src/handlers/tests/ranking.scenario.ts`, `src/handlers/tests/matches.scenario.ts`, `src/handlers/tests/opponent.scenario.ts`). A fake's call count is counted when its Effect runs, not when it is built: the group builds a fetch Effect on every read, a hit included.
 
 ## Local development
 
