@@ -29,7 +29,7 @@ import { WorkerEnvTag } from "../env";
 import { testEnvLayer } from "../test-helpers/env-layer";
 import { decodeCachedPartial } from "../test-helpers/cached-partial";
 import { wireDate } from "../test-helpers/wire-date";
-import { PsdGateService, PsdGateTest } from "../psd/gate";
+import { PsdGateService } from "../psd/gate";
 import {
   MatchesArray,
   MatchDetail,
@@ -113,7 +113,7 @@ const provide = <A>(
   return effect.pipe(
     Effect.provide(Layer.succeed(PsdService, makeServiceMock(overrides))),
     Effect.provide(Layer.succeed(KvCacheService, makeCacheMock())),
-    Effect.provide(PsdGateTest),
+    Effect.provide(PsdGateService.layerMemory()),
     Effect.provide(testEnvLayer),
   );
 };
@@ -186,7 +186,7 @@ describe("getNextMatchesHandler", () => {
         ),
       ),
       Effect.provide(Layer.succeed(KvCacheService, cache)),
-      Effect.provide(PsdGateTest),
+      Effect.provide(PsdGateService.layerMemory()),
       Effect.provide(testEnvLayer),
     );
   };
@@ -308,7 +308,7 @@ describe("getMatchesWindowHandler", () => {
             ),
           ),
           Effect.provide(Layer.succeed(KvCacheService, cache)),
-          Effect.provide(PsdGateTest),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(testEnvLayer),
         ),
       ).then((result) => ({ result, fanout }));
@@ -383,7 +383,7 @@ describe("partial fan-outs are stored flagged (#3489)", () => {
       handler().pipe(
         Effect.provide(Layer.succeed(PsdService, makeServiceMock(service))),
         Effect.provide(Layer.succeed(KvCacheService, cache)),
-        Effect.provide(PsdGateTest),
+        Effect.provide(PsdGateService.layerMemory()),
         Effect.provide(testEnvLayer),
       ),
     );
@@ -452,7 +452,7 @@ describe("getMatchDetailHandler", () => {
             durable: noopDurableKv,
           }),
         ),
-        Effect.provide(PsdGateTest),
+        Effect.provide(PsdGateService.layerMemory()),
         Effect.provide(testEnvLayer),
         Effect.orDie,
       ),
@@ -1165,7 +1165,7 @@ describe("getUpcomingMatchesHandler (#3920)", () => {
           ),
         ),
         Effect.provide(Layer.succeed(KvCacheService, cache)),
-        Effect.provide(PsdGateTest),
+        Effect.provide(PsdGateService.layerMemory()),
         Effect.provide(testEnvLayer),
       ),
     ).then((result) => ({ result, fanout }));

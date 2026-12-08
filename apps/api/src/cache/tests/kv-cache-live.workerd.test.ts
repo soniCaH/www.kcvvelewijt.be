@@ -1,5 +1,5 @@
 /**
- * `KvCacheLive` and `makeDurableKv` against the REAL PSD_CACHE binding
+ * `KvCacheService.layer` and `makeDurableKv` against the REAL PSD_CACHE binding
  * (Miniflare's KV emulation, via @cloudflare/vitest-plugin — see
  * vitest.workers.config.ts and wrangler.workerd-test.jsonc).
  *
@@ -7,7 +7,7 @@
  * against a hand-rolled `Map`-backed fake KV (deliberately — see the split
  * rule in apps/api/README.md: that fake exists to test OUR OWN logic, and a
  * hand-rolled JS object is a perfectly good stand-in for it). What that fake
- * can never prove is that `KvCacheLive`'s calls are actually shaped the way
+ * can never prove is that `KvCacheService.layer`'s calls are actually shaped the way
  * the real KV API expects — `expirationTtl` really attached, a real
  * `list()` page really shaped the way `makeDurableKv` assumes. That's what
  * these tests are for.
@@ -15,15 +15,15 @@
 import { env } from "cloudflare:test";
 import { describe, it, expect } from "vitest";
 import { Effect } from "effect";
-import { KvCacheService, KvCacheLive, makeDurableKv } from "./kv-cache";
-import { makeTestEnvLayer } from "../test-helpers/env-layer";
+import { KvCacheService, makeDurableKv } from "../kv-cache";
+import { makeTestEnvLayer } from "../../test-helpers/env-layer";
 
 /** Real env layer: every field is the usual test default EXCEPT `PSD_CACHE`,
  * which is the actual Miniflare KV binding — the one thing these tests
  * exist to exercise for real. */
 const realKvEnvLayer = makeTestEnvLayer({ PSD_CACHE: env.PSD_CACHE });
 
-describe("KvCacheLive — real KV binding (workerd)", () => {
+describe("KvCacheService.layer — real KV binding (workerd)", () => {
   it("writes and reads back a value", async () => {
     const key = "workerd:kv-cache-live:round-trip";
     await Effect.runPromise(
@@ -31,14 +31,17 @@ describe("KvCacheLive — real KV binding (workerd)", () => {
         const cache = yield* KvCacheService;
         yield* cache.set(key, "hello", 300);
         expect(yield* cache.get(key)).toBe("hello");
-      }).pipe(Effect.provide(KvCacheLive), Effect.provide(realKvEnvLayer)),
+      }).pipe(
+        Effect.provide(KvCacheService.layer),
+        Effect.provide(realKvEnvLayer),
+      ),
     );
   });
 
   it("returns null for a key that was never written", async () => {
     // Asserts the raw binding, not `KvCacheService.get` — that wrapper
     // `orElseSucceed`s every failure to `null` too (by design, see
-    // KvCacheLive), so going through it here couldn't tell "the real
+    // KvCacheService.layer), so going through it here couldn't tell "the real
     // binding legitimately has no such key" apart from "the real binding
     // call blew up and got papered over."
     const result = await env.PSD_CACHE.get(
@@ -55,7 +58,10 @@ describe("KvCacheLive — real KV binding (workerd)", () => {
         yield* cache.set(key, "temporary", 300);
         yield* cache.delete(key);
         return yield* cache.get(key);
-      }).pipe(Effect.provide(KvCacheLive), Effect.provide(realKvEnvLayer)),
+      }).pipe(
+        Effect.provide(KvCacheService.layer),
+        Effect.provide(realKvEnvLayer),
+      ),
     );
     expect(result).toBeNull();
   });
@@ -71,7 +77,10 @@ describe("KvCacheLive — real KV binding (workerd)", () => {
       Effect.gen(function* () {
         const cache = yield* KvCacheService;
         yield* cache.set(key, "expires-soon", ttlSeconds);
-      }).pipe(Effect.provide(KvCacheLive), Effect.provide(realKvEnvLayer)),
+      }).pipe(
+        Effect.provide(KvCacheService.layer),
+        Effect.provide(realKvEnvLayer),
+      ),
     );
 
     const page = await env.PSD_CACHE.list({ prefix: key });

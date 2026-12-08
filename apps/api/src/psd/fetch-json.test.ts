@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Effect, Layer } from "effect";
 import { PsdService, PsdServiceLive } from "./service";
-import { PsdGateTest } from "./gate";
+import { PsdGateService } from "./gate";
 import { makeTestEnvLayer } from "../test-helpers/env-layer";
 import { makeSanityProjectionStub } from "../test-helpers/sanity-projection-stub";
 import { KvCacheService, type KvCacheInterface } from "../cache/kv-cache";
@@ -50,7 +50,7 @@ const runGetTeamMatches = (teamId: number) => {
     Effect.result(
       program.pipe(
         Effect.provide(PsdServiceLive),
-        Effect.provide(PsdGateTest),
+        Effect.provide(PsdGateService.layerMemory()),
         Effect.provide(makeEnvLayer()),
         Effect.provide(Layer.succeed(KvCacheService, cacheMock)),
         Effect.provide(Layer.succeed(SanityProjection, sanityMock)),

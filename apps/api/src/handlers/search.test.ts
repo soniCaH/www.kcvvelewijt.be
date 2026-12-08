@@ -1,7 +1,7 @@
 /**
  * #3468: `/search` ceilings — the 1-hour response cache, the per-visitor and
  * global rate limits, and the fixed 503 text. Workers AI, Vectorize and the
- * rate-limit bindings are stubbed; the cache runs on the real KvCacheLive.
+ * rate-limit bindings are stubbed; the cache runs on the real KvCacheService.layer.
  */
 import { describe, expect, it, vi } from "vitest";
 import { Effect, Layer } from "effect";
@@ -12,7 +12,7 @@ import {
   teamGuessCacheKey,
   teamGuessWithCeilings,
 } from "./search";
-import { KvCacheLive } from "../cache/kv-cache";
+import { KvCacheService } from "../cache/kv-cache";
 import { makeTestEnvLayer } from "../test-helpers/env-layer";
 import { EmbeddingService, EmbeddingError } from "../search/embedding";
 import { VectorizeService } from "../search/vectorize";
@@ -86,7 +86,7 @@ const setup = (
   const guessTeam = vi.fn(() => Effect.succeed(guessValue));
   const kv = makeKv();
   const layer = Layer.mergeAll(
-    KvCacheLive,
+    KvCacheService.layer,
     Layer.succeed(EmbeddingService, { embed }),
     Layer.succeed(VectorizeService, {
       upsert: () => Effect.void,

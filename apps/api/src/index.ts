@@ -15,12 +15,12 @@ import { WorkerEnvLive, type WorkerEnv } from "./env";
 import { workerConfigProvider } from "./config";
 import { PsdTeamClientLive } from "./sync/psd-team-client";
 import { PsdServiceLive } from "./psd/service";
-import { PsdGateLive } from "./psd/gate";
+import { PsdGateService } from "./psd/gate";
 import { BackgroundRunnerLive } from "./psd/background-live";
-import { KvCacheLive } from "./cache/kv-cache";
+import { KvCacheService, TypedKvCacheService } from "./cache/kv-cache";
 import { MatchesApiLive } from "./handlers/matches";
 import { OpponentApiLive } from "./handlers/opponent";
-import { RankingApiLive } from "./handlers/ranking";
+import { RankingHandlers } from "./handlers/ranking";
 import { RelatedApiLive } from "./handlers/related";
 import { SearchApiLive } from "./handlers/search";
 import { FormsApiLive } from "./handlers/forms";
@@ -60,7 +60,8 @@ export { PsdGate } from "./psd/gate-do";
  * Creates an application layer that builds the PsdApi runtime wired with live service implementations and the provided worker environment.
  *
  * The service layers go to the router with `HttpRouter.provideRequest` (a
- * handler's services are per-request requirements), and `Layer.provideMerge` of
+ * handler's services are per-request requirements) and, for a ported group
+ * that reads them at build, with `Layer.provide`; and `Layer.provideMerge` of
  * `WorkerEnvLive` keeps the config provider in what they output, so a config
  * read inside a handler sees it.
  *
@@ -74,6 +75,9 @@ const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
     Layer.provideMerge(VectorizeServiceLive),
     Layer.provideMerge(AiAnswerServiceLive),
     Layer.provideMerge(PsdServiceLive),
+    // Reads the runner, the gate and KV once, so it sits above all three: a
+    // wrong order leaves a requirement open and does not compile (#3979).
+    Layer.provideMerge(TypedKvCacheService.layerWithoutDependencies),
     // The SWR background runner keeps the read path fresh without storming
     // PSD (#2328).
     Layer.provideMerge(BackgroundRunnerLive(env, ctx)),
@@ -81,20 +85,24 @@ const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
     Layer.provideMerge(SanityMutationLive),
     // Global PSD gate (token bucket + single-flight). Below SanityMutationLive
     // on purpose: the portrait download takes a gate token too (#3469).
-    Layer.provideMerge(PsdGateLive),
-    Layer.provideMerge(KvCacheLive),
+    Layer.provideMerge(PsdGateService.layer),
+    Layer.provideMerge(KvCacheService.layer),
     Layer.provideMerge(WorkerEnvLive(env)),
   );
   return HttpApiBuilder.layer(PsdApi).pipe(
     Layer.provide([
       MatchesApiLive,
       OpponentApiLive,
-      RankingApiLive,
+      RankingHandlers,
       RelatedApiLive,
       SearchApiLive,
       FormsApiLive,
     ]),
+    // Two lines while groups are ported (#3954): a group that still reads in
+    // its handler bodies needs `provideRequest`; a ported group (ranking)
+    // reads at build and needs the plain `Layer.provide`.
     HttpRouter.provideRequest(services),
+    Layer.provide(services),
     Layer.provide(HttpServer.layerServices),
   );
 };
@@ -187,12 +195,12 @@ export default {
     const envLayer = WorkerEnvLive(env);
 
     // Debounced Slack failure/recovery signal for both nightly crons (#2870).
-    // Deliberately independent of PsdGateLive/IncidentTracker — see the
+    // Deliberately independent of PsdGateService.layer/IncidentTracker — see the
     // "scheduled-job failures" rule in apps/api/CLAUDE.md and
     // psd/job-alert.ts's doc comment. Additive: it never replaces the
     // console.error below, and it no-ops silently without
     // SLACK_ALERT_WEBHOOK_URL (staging).
-    const jobAlertLayer = Layer.mergeAll(KvCacheLive, envLayer).pipe(
+    const jobAlertLayer = Layer.mergeAll(KvCacheService.layer, envLayer).pipe(
       Layer.provideMerge(envLayer),
     );
     // Settles a scheduled job into an outcome instead of throwing, so the
@@ -247,14 +255,14 @@ export default {
       // Search embedding index sync — separate invocation budget. Its
       // reconciliation step (#2831) reads/writes its id manifest through
       // KvCacheService's durable operations (#2873) — VectorizeServiceLive's
-      // own manifest bookkeeping needs the same service, hence KvCacheLive
+      // own manifest bookkeeping needs the same service, hence KvCacheService.layer
       // here too.
       const layer = Layer.mergeAll(
         EmbeddingServiceLive,
         VectorizeServiceLive,
-        KvCacheLive,
+        KvCacheService.layer,
         envLayer,
-      ).pipe(Layer.provide(KvCacheLive), Layer.provideMerge(envLayer));
+      ).pipe(Layer.provide(KvCacheService.layer), Layer.provideMerge(envLayer));
       // Awaited, not ctx.waitUntil() — same reason as the PSD sync below
       // (#2900): waitUntil() only buys the ~30s grace after the invocation
       // returns, which a full re-embed can outrun. Awaited, the ceiling is
@@ -296,17 +304,17 @@ export default {
         PsdTeamClientLive,
         SanityMutationLive,
         SanityProjectionLive,
-        KvCacheLive,
+        KvCacheService.layer,
         envLayer,
       ).pipe(
-        // PsdGateLive paces this job's PSD calls against the same global ≤5/s
+        // PsdGateService.layer paces this job's PSD calls against the same global ≤5/s
         // budget the request path uses — without it the nightly fan-out is
         // unmetered. Pacing only: PSD incident alerting (IncidentTracker /
         // gate.reportOutcome) still does not cover this path (see the note in
         // sync/psd-team-client.ts) — that gap is deliberate, not this one.
         // The separate job-failure signal below (#2870) is independent of it.
-        Layer.provide(PsdGateLive),
-        Layer.provide(KvCacheLive),
+        Layer.provide(PsdGateService.layer),
+        Layer.provide(KvCacheService.layer),
         Layer.provideMerge(envLayer),
       );
       // Awaited, not ctx.waitUntil() (#2900). waitUntil() only buys the ~30s

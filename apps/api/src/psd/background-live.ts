@@ -9,10 +9,10 @@
  */
 import { Effect, Layer } from "effect";
 import { WorkerEnvLive, type WorkerEnv } from "../env";
-import { KvCacheLive } from "../cache/kv-cache";
+import { KvCacheService } from "../cache/kv-cache";
 import { SanityProjectionLive } from "../sanity/projection";
 import { PsdServiceLive } from "./service";
-import { PsdGateLive } from "./gate";
+import { PsdGateService } from "./gate";
 import { BackgroundRunnerService, type BackgroundRunner } from "./background";
 import { VectorizeServiceLive } from "../search/vectorize";
 
@@ -23,17 +23,17 @@ const backgroundStackLayer = (env: WorkerEnv) =>
   PsdServiceLive.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        KvCacheLive,
-        PsdGateLive,
+        KvCacheService.layer,
+        PsdGateService.layer,
         SanityProjectionLive,
         VectorizeServiceLive,
       ),
     ),
     // VectorizeServiceLive now needs KvCacheService itself (#2873, manifest
-    // marker recording) — its own `KvCacheLive` sibling above is merged, not
+    // marker recording) — its own `KvCacheService.layer` sibling above is merged, not
     // wired to it, so this second provide resolves that leftover requirement
     // the same way `Layer.mergeAll` never auto-connects sibling layers.
-    Layer.provide(KvCacheLive),
+    Layer.provide(KvCacheService.layer),
     Layer.provideMerge(WorkerEnvLive(env)),
   );
 

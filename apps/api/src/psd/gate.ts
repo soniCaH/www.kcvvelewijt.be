@@ -74,10 +74,6 @@ export const withFlight = <A, E, R, E2, R2>(
     }
   });
 
-export class PsdGateService extends Context.Service<PsdGateService, PsdGate>()(
-  "PsdGateService",
-) {}
-
 /** Structural view of the DO stub's RPC surface (see PsdGate in gate-do.ts). */
 interface PsdGateStub {
   acquireToken(): Promise<void>;
@@ -92,72 +88,79 @@ interface PsdGateStub {
 const GATE_DO_NAME = "global";
 
 /** DO-backed gate. Every op degrades safely if the Durable Object is unreachable. */
-export const PsdGateLive = Layer.effect(
-  PsdGateService,
-  Effect.gen(function* () {
-    const env = yield* WorkerEnvTag;
-    const stub = (): PsdGateStub =>
-      env.PSD_GATE.get(
-        env.PSD_GATE.idFromName(GATE_DO_NAME),
-      ) as unknown as PsdGateStub;
+const makeDoGate = (namespace: DurableObjectNamespace): PsdGate => {
+  const stub = (): PsdGateStub =>
+    namespace.get(namespace.idFromName(GATE_DO_NAME)) as unknown as PsdGateStub;
 
-    return {
-      acquireToken: Effect.tryPromise(() => stub().acquireToken()).pipe(
-        Effect.orElseSucceed(() => undefined),
-      ),
-      getDailyCount: Effect.tryPromise(() => stub().getDailyCount()).pipe(
+  return {
+    acquireToken: Effect.tryPromise(() => stub().acquireToken()).pipe(
+      Effect.orElseSucceed(() => undefined),
+    ),
+    getDailyCount: Effect.tryPromise(() => stub().getDailyCount()).pipe(
+      Effect.orElseSucceed(() => 0),
+    ),
+    beginFlight: (key) =>
+      Effect.tryPromise(() => stub().beginFlight(key)).pipe(
+        // On gate failure, act as leader: the caller does the work rather than
+        // waiting on coordination that isn't available. Token 0 is never
+        // issued by GateLogic, so a late endFlight with it is a no-op there.
         Effect.orElseSucceed(() => 0),
       ),
-      beginFlight: (key) =>
-        Effect.tryPromise(() => stub().beginFlight(key)).pipe(
-          // On gate failure, act as leader: the caller does the work rather than
-          // waiting on coordination that isn't available. Token 0 is never
-          // issued by GateLogic, so a late endFlight with it is a no-op there.
-          Effect.orElseSucceed(() => 0),
-        ),
-      endFlight: (key, token) =>
-        Effect.tryPromise(() => stub().endFlight(key, token)).pipe(
-          Effect.orElseSucceed(() => undefined),
-        ),
-      awaitFlight: (key) =>
-        Effect.tryPromise(() => stub().awaitFlight(key)).pipe(
-          Effect.orElseSucceed(() => undefined),
-        ),
-      reportOutcome: (outcome) =>
-        Effect.tryPromise(() => stub().reportOutcome(outcome)).pipe(
-          // On gate failure, assume no incident — alerting is best-effort and
-          // must never break or escalate the read path on its own.
-          Effect.orElseSucceed(() => ({ incidentOpen: false })),
-        ),
-    };
-  }),
-);
-
-/**
- * In-memory gate backed by a caller-supplied {@link GateLogic}. For tests and as
- * a graceful fallback — NOT for production multi-isolate use (each isolate would
- * get its own limiter). Pass a shared `GateLogic` to exercise coalescing.
- */
-export const makePsdGateLayer = (
-  logic: GateLogic,
-  incident: IncidentTracker = new IncidentTracker(),
-): Layer.Layer<PsdGateService> =>
-  Layer.succeed(PsdGateService, {
-    acquireToken: Effect.promise(() => logic.acquireToken()),
-    getDailyCount: Effect.sync(() => logic.getDailyCount()),
-    beginFlight: (key) => Effect.sync(() => logic.beginFlight(key)),
-    endFlight: (key, token) => Effect.sync(() => logic.endFlight(key, token)),
-    awaitFlight: (key) => Effect.promise(() => logic.awaitFlight(key)),
-    // No Slack post here (no env) — the in-memory layer only tracks state so
-    // tests can observe incident-driven log escalation. The DO does the POST.
+    endFlight: (key, token) =>
+      Effect.tryPromise(() => stub().endFlight(key, token)).pipe(
+        Effect.orElseSucceed(() => undefined),
+      ),
+    awaitFlight: (key) =>
+      Effect.tryPromise(() => stub().awaitFlight(key)).pipe(
+        Effect.orElseSucceed(() => undefined),
+      ),
     reportOutcome: (outcome) =>
-      Effect.sync(() => {
-        incident.report(outcome.ok);
-        return { incidentOpen: incident.isOpen };
-      }),
-  });
+      Effect.tryPromise(() => stub().reportOutcome(outcome)).pipe(
+        // On gate failure, assume no incident — alerting is best-effort and
+        // must never break or escalate the read path on its own.
+        Effect.orElseSucceed(() => ({ incidentOpen: false })),
+      ),
+  };
+};
 
-/** A gate with a very high rate — no throttling, real single-flight. Default test layer. */
-export const PsdGateTest = makePsdGateLayer(
-  new GateLogic({ ratePerSecond: 1e9 }),
-);
+/** A gate over a caller-supplied {@link GateLogic}, in this isolate only. */
+const makeMemoryGate = (
+  logic: GateLogic,
+  incident: IncidentTracker,
+): PsdGate => ({
+  acquireToken: Effect.promise(() => logic.acquireToken()),
+  getDailyCount: Effect.sync(() => logic.getDailyCount()),
+  beginFlight: (key) => Effect.sync(() => logic.beginFlight(key)),
+  endFlight: (key, token) => Effect.sync(() => logic.endFlight(key, token)),
+  awaitFlight: (key) => Effect.promise(() => logic.awaitFlight(key)),
+  // No Slack post here (no env) — the in-memory layer only tracks state so
+  // tests can observe incident-driven log escalation. The DO does the POST.
+  reportOutcome: (outcome) =>
+    Effect.sync(() => {
+      incident.report(outcome.ok);
+      return { incidentOpen: incident.isOpen };
+    }),
+});
+
+export class PsdGateService extends Context.Service<PsdGateService, PsdGate>()(
+  "@kcvv/api/PsdGateService",
+) {
+  /** The one global `PsdGate` Durable Object of the worker env. */
+  static readonly layer = Layer.effect(
+    PsdGateService,
+    Effect.map(WorkerEnvTag, (env) => makeDoGate(env.PSD_GATE)),
+  );
+
+  /**
+   * The gate in memory: the same token bucket, flights and incident state,
+   * for one isolate. For tests only: in production each isolate would get its
+   * own limiter. The default logic has a very high rate (no throttling, real
+   * single-flight); pass a `GateLogic` to throttle, or share one to observe
+   * coalescing. Each call builds a fresh gate.
+   */
+  static readonly layerMemory = (
+    logic: GateLogic = new GateLogic({ ratePerSecond: 1e9 }),
+    incident: IncidentTracker = new IncidentTracker(),
+  ): Layer.Layer<PsdGateService> =>
+    Layer.succeed(PsdGateService, makeMemoryGate(logic, incident));
+}

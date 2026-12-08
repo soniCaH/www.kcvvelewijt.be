@@ -11,7 +11,7 @@
  * This module is a leaf (type-only imports) so `cache/kv-cache.ts` can depend on
  * the tag without a `kv-cache → background → service → kv-cache` runtime cycle.
  */
-import { Context, Effect } from "effect";
+import { Context, Effect, Layer } from "effect";
 import type { WorkerEnvTag } from "../env";
 import type { KvCacheService } from "../cache/kv-cache";
 import type { PsdService } from "./service";
@@ -54,4 +54,16 @@ export interface BackgroundRunner {
 export class BackgroundRunnerService extends Context.Service<
   BackgroundRunnerService,
   BackgroundRunner
->()("BackgroundRunnerService") {}
+>()("@kcvv/api/BackgroundRunnerService") {
+  /**
+   * Runs each refresh inline, in the caller's fiber, and logs its failure as
+   * the live runner does. The cast is safe here: the refresh runs with the
+   * caller's services, so whatever it asks for by tag, the caller had.
+   */
+  static readonly layerTest = Layer.succeed(BackgroundRunnerService, {
+    fork: (label, effect) =>
+      (effect as Effect.Effect<void, unknown>).pipe(
+        Effect.catchCause((cause) => Effect.logError(`[bg:${label}]`, cause)),
+      ),
+  });
+}

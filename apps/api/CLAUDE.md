@@ -16,7 +16,7 @@ src/
 ├── reconciliation.ts         ← reconcileOrphans — shared orphan-reconciliation guard (#2854), used by sync/psd-sanity-sync.ts and search/sanity-index-sync.ts
 ├── cache/
 │   ├── daily-ceiling.ts      ← utcDay, parseCount, oncePerDay — daily counters shared by kv-cache and search/ai-answer (#3468); the ceilings are read in `config.ts`
-│   └── kv-cache.ts           ← KvCacheService + TypedKvCache (SWR read path, TTLs, drift alerting) + `durable` ops (TTL-less write, list, dataset scoping) for non-SWR callers (#2873)
+│   └── kv-cache.ts           ← KvCacheService (`layer`, `layerMemory`) + TypedKvCacheService (SWR read path, TTLs, drift alerting; the by-tag `TypedKvCache` stays for groups not yet ported) + `durable` ops (TTL-less write, list, dataset scoping) for non-SWR callers (#2873)
 ├── psd/
 │   ├── errors.ts             ← BffError discriminated union (typed API errors)
 │   ├── schemas.ts            ← Raw PSD API schemas (internal only)
@@ -45,7 +45,7 @@ src/
 ├── handlers/
 │   ├── darts.ts              ← `POST /forms/darts` + `GET /forms/darts/spots` (#3812): live count, spot or wachtlijst, persist, mail
 │   ├── matches.ts            ← MatchesApi HttpApiGroup
-│   ├── ranking.ts            ← RankingApi HttpApiGroup
+│   ├── ranking.ts            ← RankingHandlers — the example group in the target shape (#3979); copy this one
 │   ├── opponent.ts           ← OpponentApi HttpApiGroup
 │   ├── related.ts            ← RelatedApi HttpApiGroup
 │   └── search.ts             ← SearchApi HttpApiGroup + searchWithCeilings (rate limits, response cache, #3468)
@@ -55,6 +55,15 @@ src/
     ├── staff-gaps-check.ts   ← weekly Slack nudge for staff/coordinator gaps (#3561)
     └── birthday-post.ts      ← daily #general birthday post, plus the week's list on Mondays (#3570)
 ```
+
+## A handler group: copy the ranking group (#3979)
+
+`src/handlers/ranking.ts` is the one group in the target shape. Copy it, not a group that still asks by tag:
+
+- The `HttpApiBuilder.group` build function reads every service once; the handler and its helpers use those values (#3956). So a refresh handed to the background runner holds its services.
+- The cache is `(yield* TypedKvCacheService).typed(schema)`. Its layer requires `BackgroundRunnerService`, so in `index.ts` it sits above the runner; a wrong order leaves a requirement open and does not compile (`src/handlers/tests/ranking.test.ts`).
+- A ported group is given its services with `Layer.provide(services)` in `index.ts`; the groups not yet ported keep `HttpRouter.provideRequest`. Both lines stay until the last group is ported, and the old runner stays until #4011.
+- Time comes from `Clock`. The test runs the group through `HttpApiTest` over fake services (`KvCacheService.layerMemory`, `PsdGateService.layerMemory()`, `BackgroundRunnerService.layerTest`) with a `TestClock`, on Node and in workerd (`src/handlers/tests/ranking.scenario.ts`).
 
 ## Local development
 

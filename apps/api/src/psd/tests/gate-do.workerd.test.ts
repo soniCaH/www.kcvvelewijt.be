@@ -11,15 +11,15 @@
  * DO); what it can't prove is that the thin `PsdGate` DO wrapper itself
  * actually works once the real runtime instantiates it — a real
  * `DurableObjectNamespace` binding, real RPC method calls on the stub
- * (exactly how `psd/gate.ts`'s `PsdGateLive` calls it in production), a real
+ * (exactly how `psd/gate.ts`'s `PsdGateService.layer` calls it in production), a real
  * `durable_objects` migration.
  */
 import { abortAllDurableObjects, env } from "cloudflare:test";
 import { describe, it, expect, vi } from "vitest";
 import { Effect, Schema as S } from "effect";
-import { KvCacheLive, TypedKvCache } from "../cache/kv-cache";
-import { PsdGateLive, PsdGateService } from "./gate";
-import { makeTestEnvLayer } from "../test-helpers/env-layer";
+import { KvCacheService, TypedKvCache } from "../../cache/kv-cache";
+import { PsdGateService } from "../gate";
+import { makeTestEnvLayer } from "../../test-helpers/env-layer";
 
 /** A fresh DO instance per test (unique `idFromName`) — isolates single-flight
  * state the same way the node suite isolates it with `new GateLogic()`.
@@ -94,7 +94,7 @@ describe("PsdGate Durable Object — daily PSD call count (workerd, #3490)", () 
     expect(await freshGateStub(name).getDailyCount()).toBe(7);
   });
 
-  it("PsdGateLive.getDailyCount reads the same count through the Effect service", async () => {
+  it("PsdGateService.layer.getDailyCount reads the same count through the Effect service", async () => {
     const stub = freshGateStub("global");
     await stub.acquireToken();
     const layer = makeTestEnvLayer({
@@ -105,7 +105,7 @@ describe("PsdGate Durable Object — daily PSD call count (workerd, #3490)", () 
       Effect.gen(function* () {
         const gate = yield* PsdGateService;
         return yield* gate.getDailyCount;
-      }).pipe(Effect.provide(PsdGateLive), Effect.provide(layer)),
+      }).pipe(Effect.provide(PsdGateService.layer), Effect.provide(layer)),
     );
     expect(count).toBe(await stub.getDailyCount());
     expect(count).toBeGreaterThanOrEqual(1);
@@ -138,8 +138,8 @@ describe("TypedKvCache single-flight — real KV + real Durable Object together 
         typedCache
           .getOrFetch(key, fetchEffect, 300)
           .pipe(
-            Effect.provide(KvCacheLive),
-            Effect.provide(PsdGateLive),
+            Effect.provide(KvCacheService.layer),
+            Effect.provide(PsdGateService.layer),
             Effect.provide(realEnvLayer),
           ),
       );

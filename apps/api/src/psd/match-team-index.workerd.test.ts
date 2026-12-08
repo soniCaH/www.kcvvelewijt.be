@@ -8,8 +8,8 @@ import { env } from "cloudflare:test";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { Effect, Layer } from "effect";
 import { PsdService, PsdServiceLive } from "./service";
-import { PsdGateLive } from "./gate";
-import { KvCacheLive } from "../cache/kv-cache";
+import { PsdGateService } from "./gate";
+import { KvCacheService } from "../cache/kv-cache";
 import { SanityProjection } from "../sanity/projection";
 import { makeTestEnvLayer } from "../test-helpers/env-layer";
 import { makeSanityProjectionStub } from "../test-helpers/sanity-projection-stub";
@@ -75,8 +75,8 @@ describe("getMatchTeamIndex single flight (workerd)", () => {
     const layer = PsdServiceLive.pipe(
       Layer.provideMerge(
         Layer.mergeAll(
-          KvCacheLive,
-          PsdGateLive,
+          KvCacheService.layer,
+          PsdGateService.layer,
           Layer.succeed(SanityProjection, sanity),
         ),
       ),

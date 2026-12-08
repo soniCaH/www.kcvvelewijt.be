@@ -6,7 +6,7 @@ import {
   logConfigError,
   sanityWebhookSecret,
 } from "../config";
-import { KvCacheLive } from "../cache/kv-cache";
+import { KvCacheService } from "../cache/kv-cache";
 import { sanityClientConfig } from "../sanity/config";
 import { datasetIndexMismatch } from "../search/dataset-index-guard";
 import { EmbeddingService, EmbeddingServiceLive } from "../search/embedding";
@@ -444,11 +444,11 @@ export const handleIndexWebhook = async (
   return await Effect.runPromise(
     webhookEffect(request).pipe(
       Effect.provide(serviceLayer),
-      // KvCacheLive is here only for VectorizeServiceLive's manifest-marker
+      // KvCacheService.layer is here only for VectorizeServiceLive's manifest-marker
       // write (#2873) — webhookEffect itself never asks for KvCacheService,
       // and providing it unconditionally is harmless when `layer` is a test
       // double whose mocked VectorizeService never reaches it.
-      Effect.provide(KvCacheLive),
+      Effect.provide(KvCacheService.layer),
       Effect.provide(envLayer),
       Effect.tapError((error) =>
         Effect.sync(() => {

@@ -860,10 +860,10 @@ export const runSync = Effect.gen(function* () {
           : Effect.try({
               try: () => JSON.parse(raw) as unknown,
               catch: (cause) =>
-                new KvError(
-                  `KV read/parse failed for ${key}: ${String(cause)}`,
+                new KvError({
+                  message: `KV read/parse failed for ${key}: ${String(cause)}`,
                   cause,
-                ),
+                }),
             }).pipe(
               Effect.flatMap((parsed) =>
                 Array.isArray(parsed)
@@ -873,7 +873,9 @@ export const runSync = Effect.gen(function* () {
                       ),
                     )
                   : Effect.fail(
-                      new KvError(`KV value for ${key} is not a JSON array`),
+                      new KvError({
+                        message: `KV value for ${key} is not a JSON array`,
+                      }),
                     ),
               ),
             ),

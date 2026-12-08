@@ -1,11 +1,11 @@
 /**
  * #3468: the AI answer has a daily cap and a token ceiling. Workers AI is
- * stubbed; the counter runs on the real KvCacheLive over an in-memory KV.
+ * stubbed; the counter runs on the real KvCacheService.layer over an in-memory KV.
  */
 import { describe, expect, it, vi } from "vitest";
 import { Effect, Layer, Logger } from "effect";
 import { AiAnswerService, AiAnswerServiceLive } from "./ai-answer";
-import { KvCacheLive } from "../cache/kv-cache";
+import { KvCacheService } from "../cache/kv-cache";
 import { utcDay } from "../cache/daily-ceiling";
 import { makeTestEnvLayer } from "../test-helpers/env-layer";
 
@@ -29,7 +29,7 @@ const setup = (
   const run = vi.fn(async () => ({ response: reply }));
   const errors: string[] = [];
   const layer = AiAnswerServiceLive.pipe(
-    Layer.provideMerge(KvCacheLive),
+    Layer.provideMerge(KvCacheService.layer),
     Layer.provideMerge(
       makeTestEnvLayer({
         PSD_CACHE: kv,

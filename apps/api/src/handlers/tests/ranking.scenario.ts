@@ -1,0 +1,240 @@
+/**
+ * The ranking group's tests, run on Node (`ranking.test.ts`) and in real
+ * workerd (`ranking.workerd.test.ts`). They go through `HttpApiTest` over fake
+ * services: the real group, the real `TypedKvCacheService`, an in-memory KV and
+ * gate, the inline runner, and a `TestClock` (#3979).
+ */
+import { describe, expect, it, vi } from "vitest";
+import { Effect, Layer } from "effect";
+import { HttpServer } from "effect/http";
+import { HttpApiTest } from "effect/http-api";
+import { TestClock } from "effect/testing";
+import { PsdApi, type RankingTable } from "@kcvv/api-contract";
+import { RankingHandlers } from "../ranking";
+import { KvCacheService, TypedKvCacheService } from "../../cache/kv-cache";
+import { PsdGateService } from "../../psd/gate";
+import { BackgroundRunnerService } from "../../psd/background";
+import { PsdService, type PsdServiceInterface } from "../../psd/service";
+import {
+  ResourceNotFoundError,
+  UpstreamUnavailableError,
+  type BffError,
+} from "../../psd/errors";
+import { testEnvLayer } from "../../test-helpers/env-layer";
+
+const rankingTables: readonly RankingTable[] = [
+  {
+    competition_id: 222464,
+    competition_name: "3de Afdeling Voetb Vl A",
+    entries: [
+      {
+        position: 1,
+        team_id: 101,
+        team_name: "KCVV Elewijt",
+        team_logo: "https://cdn.example.com/extra_groot/123.png",
+        played: 20,
+        won: 15,
+        drawn: 3,
+        lost: 2,
+        goals_for: 45,
+        goals_against: 20,
+        goal_difference: 25,
+        points: 48,
+        form: undefined,
+      },
+    ],
+  },
+];
+
+type GetRanking = () => Effect.Effect<readonly RankingTable[], BffError>;
+
+const notNeeded = () => Effect.die("not needed in a ranking test");
+
+/** PSD as the ranking group sees it. `answer` may change between reads. */
+const makePsd = (answer: { getRanking: GetRanking }) => {
+  const calls = vi.fn();
+  const psd: PsdServiceInterface = {
+    getTeamMatches: notNeeded,
+    getNextMatches: notNeeded,
+    getMatchesWindow: notNeeded,
+    getUpcomingMatches: notNeeded,
+    getMatchDetail: notNeeded,
+    getOpponentHistory: notNeeded,
+    getPlayerStats: notNeeded,
+    getCurrentSeasonId: notNeeded,
+    getRanking: () => {
+      calls();
+      return answer.getRanking();
+    },
+  };
+  return { psd, calls };
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const NOTE_KEY = "ranking:none:team:1";
+
+/** Runs `program` with the ranking client and the services behind it. */
+const run = <A, E>(
+  answer: { getRanking: GetRanking },
+  program: (
+    client: Effect.Success<ReturnType<typeof rankingClient>>,
+  ) => Effect.Effect<A, E, KvCacheService>,
+) => {
+  const { psd, calls } = makePsd(answer);
+  const services = Layer.mergeAll(
+    Layer.succeed(PsdService, psd),
+    TypedKvCacheService.layerWithoutDependencies,
+  ).pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        KvCacheService.layerMemory,
+        PsdGateService.layerMemory(),
+        BackgroundRunnerService.layerTest,
+      ),
+    ),
+  );
+  const layer = RankingHandlers.pipe(
+    Layer.provideMerge(services),
+    Layer.provideMerge(testEnvLayer),
+    Layer.provideMerge(HttpServer.layerServices),
+    Layer.provideMerge(TestClock.layer()),
+  );
+  return {
+    calls,
+    result: Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          return yield* program(yield* rankingClient());
+        }),
+      ).pipe(Effect.provide(layer)),
+    ),
+  };
+};
+
+const rankingClient = () => HttpApiTest.groups(PsdApi, ["ranking"]);
+
+const read = (client: Effect.Success<ReturnType<typeof rankingClient>>) =>
+  Effect.result(client.ranking.getRanking({ params: { teamId: 1 } }));
+
+const failureTag = (result: {
+  readonly _tag: string;
+  readonly failure?: unknown;
+}) =>
+  result._tag === "Failure"
+    ? (result.failure as { readonly _tag: string })._tag
+    : "Success";
+
+const psd404 = () =>
+  Effect.fail(
+    new ResourceNotFoundError({
+      message: "HTTP 404: Not Found",
+      resourceType: "psd-resource",
+      resourceId: "/teams/1/ranking",
+    }),
+  );
+
+const psdDown = () =>
+  Effect.fail(
+    new UpstreamUnavailableError({ message: "HTTP 429", status: 429 }),
+  );
+
+export const rankingScenarios = () => {
+  describe("ranking group", () => {
+    it("answers every ranking table", async () => {
+      const { result } = run(
+        { getRanking: () => Effect.succeed(rankingTables) },
+        read,
+      );
+      const answer = await result;
+      expect(answer._tag).toBe("Success");
+      if (answer._tag === "Success") {
+        expect(answer.success[0]?.competition_id).toBe(222464);
+        expect(answer.success[0]?.entries[0]?.points).toBe(48);
+      }
+    });
+
+    it("answers 503 when PSD is down and nothing is cached", async () => {
+      const { result } = run({ getRanking: psdDown }, read);
+      expect(failureTag(await result)).toBe("HttpServiceUnavailable");
+    });
+
+    // #3059 — a team with no table (onderbouw/middenbouw, U19) used to reach
+    // PSD on every read, because "no table" was raised inside the cache and
+    // never stored. Once PSD's daily quota ran out those reads turned into
+    // 503s and took 11 team pages down.
+    it.each([
+      ["an empty table list", () => Effect.succeed([])],
+      ["a PSD 404", psd404],
+    ] as const)(
+      "remembers %s, so the next read never reaches PSD",
+      async (_label, getRanking) => {
+        const { result, calls } = run({ getRanking }, (client) =>
+          Effect.all([read(client), read(client)]),
+        );
+        const [first, second] = await result;
+        expect(calls).toHaveBeenCalledTimes(1);
+        // The wire contract does not move: both reads answer 404.
+        expect(failureTag(first)).toBe("HttpNotFound");
+        expect(failureTag(second)).toBe("HttpNotFound");
+      },
+    );
+
+    // #3059 review — the "no table" answer must never cost a team the table
+    // it already has. A refresh that briefly answers empty keeps the cached
+    // table and never writes the no-table note.
+    it("keeps a cached table when a refresh answers empty", async () => {
+      const answer: { getRanking: GetRanking } = {
+        getRanking: () => Effect.succeed(rankingTables),
+      };
+      const { result, calls } = run(answer, (client) =>
+        Effect.gen(function* () {
+          const fresh = yield* read(client);
+          answer.getRanking = () => Effect.succeed([]);
+          yield* TestClock.adjust(DAY_MS + 60 * 60 * 1000); // past TTL.RANKING
+          const stale = yield* read(client);
+          const after = yield* read(client);
+          const note = yield* (yield* KvCacheService).get(NOTE_KEY);
+          return { reads: [fresh, stale, after], note };
+        }),
+      );
+      const { reads, note } = await result;
+      expect(calls).toHaveBeenCalledTimes(2); // the refresh really ran
+      for (const answered of reads) {
+        expect(answered._tag).toBe("Success");
+        if (answered._tag === "Success") {
+          expect(answered.success[0]?.competition_id).toBe(222464);
+        }
+      }
+      expect(note).toBeNull();
+    });
+
+    // #3059 follow-up — "stale is the floor" (#2321) for the note too. Once
+    // it expires, the next read needs PSD; if PSD is down at that moment the
+    // team still has no table, so the expired note answers.
+    describe("an expired no-table note", () => {
+      const withExpiredNote = (getRanking: GetRanking) =>
+        run({ getRanking }, (client) =>
+          Effect.gen(function* () {
+            yield* TestClock.adjust(2 * DAY_MS);
+            yield* (yield* KvCacheService).set(
+              NOTE_KEY,
+              String(DAY_MS - 60 * 60 * 1000), // 25 h ago
+              60,
+            );
+            return yield* read(client);
+          }),
+        );
+
+      it("still answers 404 when PSD is down", async () => {
+        const { result, calls } = withExpiredNote(psdDown);
+        expect(failureTag(await result)).toBe("HttpNotFound");
+        expect(calls).toHaveBeenCalledTimes(1); // it did try PSD first
+      });
+
+      it("gives way to a table PSD now publishes", async () => {
+        const { result } = withExpiredNote(() => Effect.succeed(rankingTables));
+        expect((await result)._tag).toBe("Success");
+      });
+    });
+  });
+};

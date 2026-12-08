@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Effect, Layer, Schema as S } from "effect";
 import { PsdService, PsdServiceLive, isPartialFanout } from "./service";
-import { PsdGateTest } from "./gate";
+import { PsdGateService } from "./gate";
 import { OpponentHistory } from "@kcvv/api-contract";
 import { UpstreamUnavailableError, type BffError } from "./errors";
 import { makeTestEnvLayer } from "../test-helpers/env-layer";
@@ -50,7 +50,7 @@ const runService = <A>(
     Effect.result(
       program.pipe(
         Effect.provide(PsdServiceLive),
-        Effect.provide(PsdGateTest),
+        Effect.provide(PsdGateService.layerMemory()),
         Effect.provide(makeEnvLayer()),
         Effect.provide(Layer.succeed(KvCacheService, cacheMock)),
         Effect.provide(Layer.succeed(SanityProjection, sanityProjectionMock)),

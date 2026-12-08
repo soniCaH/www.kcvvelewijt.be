@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { GateLogic } from "./gate-logic";
+import { GateLogic } from "../gate-logic";
 
 /**
  * Deterministic fake scheduler: `now()` reads a mutable clock, `sleep(ms)`

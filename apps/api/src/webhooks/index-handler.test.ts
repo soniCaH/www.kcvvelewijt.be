@@ -10,7 +10,7 @@ import { TEST_SECRET, signPayload } from "../test-helpers/webhook-signing";
 import { EmbeddingService } from "../search/embedding";
 import { VectorizeService, VectorizeServiceLive } from "../search/vectorize";
 import { listPendingIds } from "../search/index-manifest";
-import { KvCacheLive, makeDurableKv } from "../cache/kv-cache";
+import { KvCacheService, makeDurableKv } from "../cache/kv-cache";
 import {
   ARTICLE_INDEX_PROJECTION,
   ARTICLE_PUBLISHED_FILTER,
@@ -371,7 +371,7 @@ describe("handleIndexWebhook", () => {
         // VectorizeServiceLive needs KvCacheService now too (#2873, manifest
         // marker recording) — resolved here without widening WebhookLayer's
         // declared output (EmbeddingService | VectorizeService only).
-        Layer.provide(KvCacheLive),
+        Layer.provide(KvCacheService.layer),
         Layer.provideMerge(makeTestEnvLayer(env)),
       );
     };

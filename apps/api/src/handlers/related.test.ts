@@ -9,7 +9,7 @@ import {
   type VectorizeServiceInterface,
 } from "../search/vectorize";
 import { testEnvLayer } from "../test-helpers/env-layer";
-import { PsdGateService, PsdGateTest } from "../psd/gate";
+import { PsdGateService } from "../psd/gate";
 
 const makeCacheMock = (
   overrides: Partial<KvCacheInterface> = {},
@@ -39,7 +39,7 @@ const runWithProviders = <A>(
   effect: Effect.Effect<A, unknown, unknown>,
   cacheMock: KvCacheInterface = makeCacheMock(),
   vectorizeMock: VectorizeServiceInterface = makeVectorizeMock(),
-  gateLayer: Layer.Layer<PsdGateService> = PsdGateTest,
+  gateLayer: Layer.Layer<PsdGateService> = PsdGateService.layerMemory(),
 ) => {
   return Effect.runPromise(
     effect.pipe(
@@ -236,7 +236,7 @@ describe("getRelatedHandler — empty results are never stored (#3468)", () => {
     const spyGate = Layer.effect(
       PsdGateService,
       Effect.map(PsdGateService, (real) => ({ ...real, reportOutcome })),
-    ).pipe(Layer.provide(PsdGateTest));
+    ).pipe(Layer.provide(PsdGateService.layerMemory()));
 
     await runWithProviders(
       getRelatedHandler({ id: "doc-new", limit: 3 }),
