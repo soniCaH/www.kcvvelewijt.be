@@ -209,7 +209,7 @@ const WedstrijdenPage = async ({ params }: WedstrijdenPageProps) => {
                     replaced was a duplicate of the ramp's own step. */}
                 <h2 className="font-display-big text-ink text-display-xl mb-4 font-black">
                   {group.monthName}{" "}
-                  <em className="text-jersey-deep italic">
+                  <em className="text-jersey-deep font-bold italic">
                     {group.yearSuffix}
                   </em>
                   .
