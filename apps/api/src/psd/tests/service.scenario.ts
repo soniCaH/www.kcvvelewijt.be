@@ -2812,4 +2812,30 @@ export const psdServiceScenarios = (world: PsdWorld) => {
       expect(paths.some((p) => p.includes("/games/team/"))).toBe(true);
     });
   });
+
+  describe("PsdService — the harness itself", () => {
+    it("fails the run on a PSD call the test did not answer, even when the service swallows it", async () => {
+      // `/competitions` is best-effort: the service turns its failure into
+      // generic labels, so only the harness sees the unexpected call.
+      const season = {
+        id: 42,
+        name: "s",
+        start: new Date(NOW - DAY_MS).toISOString(),
+        end: new Date(NOW + DAY_MS).toISOString(),
+      };
+      const answer = (url: URL) => {
+        if (url.pathname === "/seasons") return Response.json([season]);
+        if (url.pathname.startsWith("/games/"))
+          return Response.json({ content: [] });
+        return undefined;
+      };
+
+      await expect(
+        run((psd) => psd.getTeamMatches(1), {
+          kv: { "psd:teams-by-id": "{}" },
+          answer,
+        }),
+      ).rejects.toThrow("unexpected PSD calls: /competitions");
+    });
+  });
 };

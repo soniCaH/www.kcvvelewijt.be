@@ -43,8 +43,15 @@ export interface KvWrite {
 }
 
 export interface PsdRun {
-  /** What PSD answers, per URL. Default: every call fails the test loudly. */
-  readonly answer?: (url: URL) => FakeAnswer | Promise<FakeAnswer>;
+  /**
+   * What PSD answers, per URL. `undefined` (or no `answer`) means the test
+   * did not expect the call: `runPsd` then rejects, even when the service
+   * swallowed the failure (a best-effort read would hide it otherwise).
+   * Throw to make a call fail on purpose.
+   */
+  readonly answer?: (
+    url: URL,
+  ) => FakeAnswer | undefined | Promise<FakeAnswer | undefined>;
   /** KV keys present before the read. */
   readonly kv?: Readonly<Record<string, string>>;
   /** Sanity as the service sees it. Default: team "1" is visible. */
@@ -53,10 +60,6 @@ export interface PsdRun {
   /** Changes how the cache behaves, for a test of a failing KV. */
   readonly wrapKv?: (real: KvCacheInterface) => KvCacheInterface;
 }
-
-const noPsd = (url: URL): FakeAnswer => {
-  throw new Error(`unexpected PSD call: ${url.pathname}${url.search}`);
-};
 
 /**
  * Runs `program` against the real `PsdService`. Returns the result (an
@@ -73,7 +76,13 @@ export const runPsd =
     for (const [key, value] of Object.entries(run.kv ?? {})) {
       await namespace.put(key, value);
     }
-    const http = fakeHttpClient(run.answer ?? noPsd);
+    const unexpected: string[] = [];
+    const http = fakeHttpClient(async (url) => {
+      const reply = await run.answer?.(url);
+      if (reply !== undefined) return reply;
+      unexpected.push(`${url.pathname}${url.search}`);
+      throw new Error(`unexpected PSD call: ${url.pathname}${url.search}`);
+    });
     const writes: KvWrite[] = [];
     const recordingKv = Layer.effect(
       KvCacheService,
@@ -122,6 +131,9 @@ export const runPsd =
         return yield* Effect.result(program(yield* PsdService));
       }).pipe(Effect.provide(layer)),
     );
+    if (unexpected.length > 0) {
+      throw new Error(`unexpected PSD calls: ${unexpected.join(", ")}`);
+    }
     return { result, calls: http.calls, writes, namespace };
   };
 

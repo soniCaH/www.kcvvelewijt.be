@@ -23,10 +23,11 @@ import {
   type BffError,
 } from "./errors";
 
-// A PSD call that has not answered by now is hung, not slow (#3489). The two
-// limits add up to the old 8 s, which stays under the cache's 12 s cap on a
-// whole refresh: one hung call fails alone, and the fan-out is only partial.
-export const PSD_RESPONSE_TIMEOUT = Duration.seconds(5);
+// A PSD call that has not answered by now is hung, not slow (#3489). PSD sends
+// its headers once the answer is ready, so the answer keeps the old 8 s; the
+// body then gets 3 s. 11 s at most stays under the cache's 12 s cap on a whole
+// refresh: one hung call fails alone, and the fan-out is only partial.
+export const PSD_RESPONSE_TIMEOUT = Duration.seconds(8);
 export const PSD_BODY_TIMEOUT = Duration.seconds(3);
 
 // A PSD var that cannot be read is an upstream failure the cache can ride out
@@ -49,7 +50,7 @@ export const unavailableOnConfigError = <A>(
  * The PSD client. A request path is relative to `PSD_API_BASE_URL`. Per call,
  * in this order: the credentials are read (a missing one fails naming the var,
  * #3880), then a gate token is taken (R137: ≤ 5 calls a second worldwide; the
- * grant also counts the call, #3490), then PSD gets 5 s to answer. A call that
+ * grant also counts the call, #3490), then PSD gets 8 s to answer. A call that
  * does not reach PSD, or does not answer, fails as `UpstreamUnavailable`.
  */
 export const makePsdHttpClient = Effect.gen(function* () {
@@ -69,6 +70,10 @@ export const makePsdHttpClient = Effect.gen(function* () {
       Effect.as(gate.acquireToken, request),
     ),
     HttpClient.timeout(PSD_RESPONSE_TIMEOUT),
+    // PSD is a third-party API: it gets no trace headers, as before #3980.
+    HttpClient.transform((effect) =>
+      Effect.provideService(effect, HttpClient.TracerPropagationEnabled, false),
+    ),
     HttpClient.catchTag("HttpClientError", (error) =>
       Effect.fail(
         new UpstreamUnavailableError({
@@ -129,21 +134,27 @@ export const readPsdJson =
   ): Effect.Effect<A, BffError> =>
     Effect.gen(function* () {
       if (response.status < 200 || response.status >= 300) {
+        // Read and drop the error body, so its stream does not hold one of
+        // the Worker's 6 connections during a 429 or 5xx storm.
+        yield* response.text.pipe(
+          Effect.timeout(PSD_BODY_TIMEOUT),
+          Effect.ignore,
+        );
         return yield* Effect.fail(classifyStatus(response));
       }
       const url = response.request.url;
       const text = yield* response.text.pipe(
         Effect.timeout(PSD_BODY_TIMEOUT),
-        Effect.mapError((cause) =>
-          Cause.isTimeoutError(cause)
-            ? new UpstreamUnavailableError({
-                message: `PSD body not read within ${Duration.format(PSD_BODY_TIMEOUT)}: ${url}`,
-                cause,
-              })
-            : new UpstreamDecodeError({
-                message: "Failed to read response body",
-                cause,
-              }),
+        // A body that stalls or breaks off is the network, not bad data, so
+        // the cache serves stale. Decode is for JSON and schema only.
+        Effect.mapError(
+          (cause) =>
+            new UpstreamUnavailableError({
+              message: Cause.isTimeoutError(cause)
+                ? `PSD body not read within ${Duration.format(PSD_BODY_TIMEOUT)}: ${url}`
+                : `PSD body broke off: ${url}`,
+              cause,
+            }),
         ),
       );
       if (emptyBodyIsNotFound && text.trim().length === 0) {

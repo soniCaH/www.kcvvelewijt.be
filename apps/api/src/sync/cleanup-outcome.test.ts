@@ -33,13 +33,13 @@ describe("cleanupJobOutcome", () => {
     const result = cleanupJobOutcome({
       kind: "skipped",
       skips: [
-        { kind: "staff-fetch-failed", error: "PsdTeamClientError: boom" },
+        { kind: "staff-fetch-failed", error: "UpstreamUnavailable: boom" },
       ],
     });
 
     expect(result?.ok).toBe(false);
     expect(message(result)).toContain("staff archival skipped");
-    expect(message(result)).toContain("PsdTeamClientError: boom");
+    expect(message(result)).toContain("UpstreamUnavailable: boom");
     expect(message(result)).not.toContain("sync:orphan-cap-override");
   });
 

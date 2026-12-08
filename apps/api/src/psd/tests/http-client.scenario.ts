@@ -75,6 +75,9 @@ export const psdHttpClientScenarios = () => {
       ]);
       expect(headers["x-api-key"]).toBeTruthy();
       expect(headers["x-api-club"]).toBeTruthy();
+      // A third-party API gets no trace headers.
+      expect(headers["traceparent"]).toBeUndefined();
+      expect(headers["b3"]).toBeUndefined();
     });
   });
 
@@ -117,8 +120,21 @@ export const psdHttpClientScenarios = () => {
     });
   });
 
+  describe("PSD client: a body that breaks off", () => {
+    it("is UpstreamUnavailable, so the cache serves stale", async () => {
+      const broken = new ReadableStream({
+        start: (controller) => {
+          controller.enqueue(new TextEncoder().encode('[{"id":'));
+          controller.error(new TypeError("connection reset"));
+        },
+      });
+      const { result } = run(() => new Response(broken), readRows());
+      expect(failureTag(await result)).toBe("UpstreamUnavailable");
+    });
+  });
+
   describe("PSD client: time limits (#3489)", () => {
-    // 5 s for an answer, then 3 s for the body: 8 s at most, under the
+    // 8 s for an answer, then 3 s for the body: 11 s at most, under the
     // cache's 12 s cap on a whole refresh.
     const atLimit = <A, E, R>(read: Effect.Effect<A, E, R>, limitMs: number) =>
       Effect.gen(function* () {
@@ -130,8 +146,8 @@ export const psdHttpClientScenarios = () => {
         return { before, after };
       });
 
-    it("a PSD that does not answer fails after 5 s, not before", async () => {
-      const { result } = run(() => "hang", atLimit(readRows(), 5_000));
+    it("a PSD that does not answer fails after 8 s, not before", async () => {
+      const { result } = run(() => "hang", atLimit(readRows(), 8_000));
       const outcome = await result;
 
       expect(outcome._tag).toBe("Success");
