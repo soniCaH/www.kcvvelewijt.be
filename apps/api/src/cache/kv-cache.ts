@@ -405,8 +405,9 @@ export interface GetOrFetchOptions<A, E> {
    * is served, instead of the stale value. Match detail uses it for a
    * match from kickoff + 2 h on with no result yet (2026-10-19: a forfeit kept
    * its preview for 36 h on a page that is only read once in a while,
-   * because every read served stale and refreshed behind it). */
-  refreshInline?: (value: A) => boolean;
+   * because every read served stale and refreshed behind it). `now` is the
+   * clock the cache just read, like the one a `softTtl` function gets. */
+  refreshInline?: (value: A, now: number) => boolean;
 }
 
 /** What the cache logic holds: read once, by whoever builds it. The by-tag
@@ -422,7 +423,7 @@ export interface TypedCache<A> {
   readonly getOrFetch: <E, R extends PsdRefreshEnv>(
     key: string,
     fetch: Effect.Effect<A, E, R>,
-    softTtl: number | ((value: A) => number),
+    softTtl: number | ((value: A, now: number) => number),
     hardTtl?: number,
     options?: GetOrFetchOptions<A, E>,
   ) => Effect.Effect<A, E, R>;
@@ -490,7 +491,7 @@ const makeTypedKvCache = <A, I>(
     >(
       key: string,
       fetch: Effect.Effect<A, E, R>,
-      softTtl: number | ((value: A) => number),
+      softTtl: number | ((value: A, now: number) => number),
       hardTtl: number = HARD_TTL_DEFAULT,
       options?: GetOrFetchOptions<A, E>,
     ) {
@@ -747,14 +748,15 @@ const makeTypedKvCache = <A, I>(
 
         if (Option.isSome(decoded)) {
           const { value, fetchedAt, partial } = decoded.value;
+          // One read of the clock: the TTL ladder and the freshness test agree.
+          const now = yield* Clock.currentTimeMillis;
           const fullSoftTtl =
-            typeof softTtl === "function" ? softTtl(value) : softTtl;
+            typeof softTtl === "function" ? softTtl(value, now) : softTtl;
           const resolvedSoftTtl = partial
             ? Math.min(fullSoftTtl, TTL.PARTIAL_FANOUT)
             : fullSoftTtl;
           const softExpiry = fetchedAt + resolvedSoftTtl * 1000;
 
-          const now = yield* Clock.currentTimeMillis;
           if (now <= softExpiry) return value; // fresh
 
           // ── Stale ────────────────────────────────────────────────────────
@@ -811,7 +813,7 @@ const makeTypedKvCache = <A, I>(
           // what the runner's layer provides. A test's inline runner runs the
           // same single-flight, bounded refresh in place. Either way there
           // is no unguarded foreground fan-out (#3467).
-          if (options?.refreshInline?.(value)) {
+          if (options?.refreshInline?.(value, now)) {
             // Any failure, timeout or a refresh already in flight leaves
             // `landed` empty: the stale value is served as before.
             const landed = yield* Ref.make(Option.none<A>());
@@ -904,7 +906,7 @@ export const TypedKvCache = <A, I>(
     getOrFetch: <E, R extends PsdRefreshEnv>(
       key: string,
       fetch: Effect.Effect<A, E, R>,
-      softTtl: number | ((value: A) => number),
+      softTtl: number | ((value: A, now: number) => number),
       hardTtl: number = HARD_TTL_DEFAULT,
       options?: GetOrFetchOptions<A, E>,
     ): Effect.Effect<A, E, R | KvCacheService | PsdGateService> =>

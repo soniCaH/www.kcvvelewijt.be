@@ -9,7 +9,7 @@
  * (`unknown-id-ceilings.workerd.test.ts`).
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, type Scope } from "effect";
 import { HttpServer } from "effect/http";
 import { HttpApiTest } from "effect/http-api";
 import { TestClock } from "effect/testing";
@@ -23,11 +23,7 @@ import { makeTestEnvLayer } from "../../test-helpers/env-layer";
 import { makeSanityProjectionStub } from "../../test-helpers/sanity-projection-stub";
 import { fakeHttpClient } from "../../test-helpers/fake-http-client";
 import { SanityProjection } from "../../sanity/projection";
-import {
-  getMatchDetailHandler,
-  getMatchesByTeamHandler,
-  getPlayerStatsHandler,
-} from "../../handlers/matches";
+import { MatchesHandlers } from "../../handlers/matches";
 import { RankingHandlers } from "../../handlers/ranking";
 import { getOpponentHistoryHandler } from "../../handlers/opponent";
 import { DAY_MS, NOW, type PsdWorld } from "./psd-service.harness";
@@ -114,9 +110,20 @@ export const unknownIdCeilingsScenarios = (world: PsdWorld) => {
       ),
     );
 
-  /** A ported group (#3979) is read through its client, not a handler function. */
-  const readRanking = (teamId: number) => {
-    const layer = RankingHandlers.pipe(
+  /** A ported group (#3979, #3982) is read through its client, not a handler function. */
+  const readGroup = <ROut, A, E>(
+    group: Layer.Layer<
+      ROut,
+      never,
+      PsdService | KvCacheService | TypedKvCacheService
+    >,
+    program: Effect.Effect<
+      A,
+      E,
+      ROut | Scope.Scope | Layer.Success<typeof HttpServer.layerServices>
+    >,
+  ) => {
+    const layer = group.pipe(
       Layer.provide(TypedKvCacheService.layerWithoutDependencies),
       Layer.provide(BackgroundRunnerService.layerTest),
       Layer.provideMerge(serviceLayer()),
@@ -124,31 +131,54 @@ export const unknownIdCeilingsScenarios = (world: PsdWorld) => {
       Layer.provideMerge(TestClock.layer()),
     );
     return Effect.runPromise(
-      Effect.result(
-        Effect.scoped(
-          atNow(
-            Effect.flatMap(HttpApiTest.groups(PsdApi, ["ranking"]), (client) =>
-              client.ranking.getRanking({ params: { teamId } }),
-            ),
-          ),
-        ).pipe(Effect.provide(layer)),
-      ),
+      Effect.result(Effect.scoped(atNow(program)).pipe(Effect.provide(layer))),
     );
   };
 
+  const readRanking = (teamId: number) =>
+    readGroup(
+      RankingHandlers,
+      Effect.flatMap(HttpApiTest.groups(PsdApi, ["ranking"]), (client) =>
+        client.ranking.getRanking({ params: { teamId } }),
+      ),
+    );
+
+  const matchesClient = HttpApiTest.groups(PsdApi, ["matches"]);
+  const readTeamMatches = (teamId: number) =>
+    readGroup(
+      MatchesHandlers,
+      Effect.flatMap(matchesClient, (client) =>
+        client.matches.getMatchesByTeam({ params: { teamId } }),
+      ),
+    );
+  const readMatchDetail = (matchId: number) =>
+    readGroup(
+      MatchesHandlers,
+      Effect.flatMap(matchesClient, (client) =>
+        client.matches.getMatchDetail({ params: { matchId } }),
+      ),
+    );
+  const readPlayerStats = (memberId: number) =>
+    readGroup(
+      MatchesHandlers,
+      Effect.flatMap(matchesClient, (client) =>
+        client.matches.getPlayerStats({ params: { memberId } }),
+      ),
+    );
+
   describe("an unknown id requested twice costs one PSD call (#3468)", () => {
     it("/matches/:teamId", async () => {
-      await run(getMatchesByTeamHandler(UNKNOWN));
-      await run(getMatchesByTeamHandler(UNKNOWN));
+      await readTeamMatches(UNKNOWN);
+      await readTeamMatches(UNKNOWN);
       expect(callsTo(`/games/team/${UNKNOWN}/`)).toBe(1);
     });
 
     it("/match/:matchId/detail", async () => {
-      const first = await run(getMatchDetailHandler(UNKNOWN));
-      const second = await run(getMatchDetailHandler(UNKNOWN));
+      const first = await readMatchDetail(UNKNOWN);
+      const second = await readMatchDetail(UNKNOWN);
       expect(callsTo(`/games/${UNKNOWN}/info`)).toBe(1);
-      expect(first).toMatchObject({ failure: { _tag: "ResourceNotFound" } });
-      expect(second).toMatchObject({ failure: { _tag: "ResourceNotFound" } });
+      expect(first).toMatchObject({ failure: { _tag: "HttpNotFound" } });
+      expect(second).toMatchObject({ failure: { _tag: "HttpNotFound" } });
     });
 
     it("/ranking/:teamId", async () => {
@@ -162,11 +192,11 @@ export const unknownIdCeilingsScenarios = (world: PsdWorld) => {
     });
 
     it("/statistics/player/:memberId", async () => {
-      const first = await run(getPlayerStatsHandler(UNKNOWN));
-      const second = await run(getPlayerStatsHandler(UNKNOWN));
+      const first = await readPlayerStats(UNKNOWN);
+      const second = await readPlayerStats(UNKNOWN);
       expect(callsTo(`/statistics/player/${UNKNOWN}/`)).toBe(1);
-      expect(first).toMatchObject({ failure: { _tag: "ResourceNotFound" } });
-      expect(second).toMatchObject({ failure: { _tag: "ResourceNotFound" } });
+      expect(first).toMatchObject({ failure: { _tag: "HttpNotFound" } });
+      expect(second).toMatchObject({ failure: { _tag: "HttpNotFound" } });
     });
 
     it("/matches/opponent/:teamId/:clubId", async () => {

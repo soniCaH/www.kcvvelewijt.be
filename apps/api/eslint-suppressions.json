@@ -47,17 +47,6 @@
       "count": 1
     }
   },
-  "src/handlers/matches.ts": {
-    "kcvv/no-direct-time": {
-      "count": 7
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    },
-    "kcvv/no-service-yield-outside-group": {
-      "count": 6
-    }
-  },
   "src/handlers/opponent.ts": {
     "kcvv/no-direct-time": {
       "count": 1
