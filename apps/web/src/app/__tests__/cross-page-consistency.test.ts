@@ -1295,15 +1295,18 @@ const referencesCaller = (
   );
 };
 
+const IMPORT_DECLARATION = /^\s*import\s[^;]*?\sfrom\s*["'][^"']+["'];?/gm;
+
 /** True when a source file both imports the repository's module and names the
- *  query function `fn` — the query-function shape's two signals. */
+ *  query function `fn` outside its imports — the query-function shape's two signals. */
 const callsQueryFunction = (
   source: string,
   moduleName: string,
   fn: string,
 ): boolean =>
   new RegExp(`["'/]${moduleName.replaceAll(".", "\\.")}["']`).test(source) &&
-  new RegExp(`\\b${fn}\\b`).test(source);
+  // A use outside the import: an unused import is not a caller.
+  new RegExp(`\\b${fn}\\b`).test(source.replace(IMPORT_DECLARATION, ""));
 
 /** Every scannable source that could plausibly call `repo`'s methods —
  *  everything except the repository's own declaration file and its own
@@ -1474,6 +1477,14 @@ describe("rule 10 catches what it claims to (#2505)", () => {
         "findMatchbals",
       ),
     ).toBe(true);
+    // An import with no use is not a caller.
+    expect(
+      callsQueryFunction(
+        `import {\n  findSponsors,\n  findMatchbals,\n} from "@/lib/repositories/sponsor.repository";\nfindMatchbals();`,
+        "sponsor.repository",
+        "findSponsors",
+      ),
+    ).toBe(false);
     // A module whose name only ends the same is not this one.
     expect(
       callsQueryFunction(

@@ -40,6 +40,11 @@ test.describe("static routes", () => {
 
   test("/sponsors", async ({ page }) => {
     await smokeTest(page, { path: "/sponsors" });
+    // The loader's rows reach the view (#3981): the wall, not its empty state.
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Onze sponsors" }),
+    ).toBeAttached();
+    await expect(page.getByText("Nog geen sponsors")).toHaveCount(0);
   });
 
   test("/club/bestuur", async ({ page }) => {
