@@ -5,22 +5,24 @@ const { mockGetUpcomingMatches } = vi.hoisted(() => ({
   mockGetUpcomingMatches: vi.fn(),
 }));
 
-vi.mock("@/lib/effect/services/BffService", async (importOriginal) => {
+vi.mock("@/lib/effect/bff-service", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/lib/effect/services/BffService")>();
+    await importOriginal<typeof import("@/lib/effect/bff-service")>();
   const unused = () => Effect.die("not used by this route");
   return {
     ...actual,
-    BffServiceLive: Layer.succeed(actual.BffService, {
-      getMatches: unused,
-      getNextMatches: unused,
-      getMatchesWindow: unused,
-      getUpcomingMatches: mockGetUpcomingMatches,
-      getMatchDetail: unused,
-      getRanking: unused,
-      getRelated: unused,
-      getOpponentHistory: unused,
-      getPlayerStats: unused,
+    BffService: Object.assign(actual.BffService, {
+      layer: Layer.succeed(actual.BffService, {
+        getMatches: unused,
+        getNextMatches: unused,
+        getMatchesWindow: unused,
+        getUpcomingMatches: mockGetUpcomingMatches,
+        getMatchDetail: unused,
+        getRanking: unused,
+        getRelated: unused,
+        getOpponentHistory: unused,
+        getPlayerStats: unused,
+      }),
     }),
   };
 });

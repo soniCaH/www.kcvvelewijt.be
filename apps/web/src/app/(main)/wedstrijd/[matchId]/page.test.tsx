@@ -96,21 +96,23 @@ vi.mock("@/lib/repositories/team.repository", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/effect/services/BffService", async (importOriginal) => {
+vi.mock("@/lib/effect/bff-service", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/lib/effect/services/BffService")>();
+    await importOriginal<typeof import("@/lib/effect/bff-service")>();
   return {
     ...actual,
-    BffServiceLive: Layer.succeed(actual.BffService, {
-      getMatches: () => Effect.die("not used by this suite"),
-      getNextMatches: () => Effect.succeed([]),
-      getMatchesWindow: () => Effect.succeed([]),
-      getUpcomingMatches: () => Effect.succeed([]),
-      getMatchDetail: mockGetMatchDetail,
-      getRanking: () => Effect.die("not used by this suite"),
-      getRelated: () => Effect.succeed([]),
-      getOpponentHistory: () => Effect.die("not used by this suite"),
-      getPlayerStats: () => Effect.die("not used by this suite"),
+    BffService: Object.assign(actual.BffService, {
+      layer: Layer.succeed(actual.BffService, {
+        getMatches: () => Effect.die("not used by this suite"),
+        getNextMatches: () => Effect.succeed([]),
+        getMatchesWindow: () => Effect.succeed([]),
+        getUpcomingMatches: () => Effect.succeed([]),
+        getMatchDetail: mockGetMatchDetail,
+        getRanking: () => Effect.die("not used by this suite"),
+        getRelated: () => Effect.succeed([]),
+        getOpponentHistory: () => Effect.die("not used by this suite"),
+        getPlayerStats: () => Effect.die("not used by this suite"),
+      }),
     }),
   };
 });

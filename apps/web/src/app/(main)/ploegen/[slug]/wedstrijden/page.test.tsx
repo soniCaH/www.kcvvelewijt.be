@@ -36,8 +36,9 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Effect, Layer, Schema as S } from "effect";
+import { Effect, Layer } from "effect";
 import { HttpNotFound } from "@kcvv/api-contract";
+import { BffError } from "@/lib/effect/bff-service";
 import { render, screen } from "@testing-library/react";
 import type { TeamDetailVM } from "@/lib/repositories/team.repository";
 import { createRawMatch } from "@/lib/utils/match.fixtures";
@@ -62,21 +63,23 @@ vi.mock("@/lib/repositories/team.repository", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/effect/services/BffService", async (importOriginal) => {
+vi.mock("@/lib/effect/bff-service", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@/lib/effect/services/BffService")>();
+    await importOriginal<typeof import("@/lib/effect/bff-service")>();
   return {
     ...actual,
-    BffServiceLive: Layer.succeed(actual.BffService, {
-      getMatches: mockGetMatches,
-      getNextMatches: () => Effect.succeed([]),
-      getMatchesWindow: () => Effect.succeed([]),
-      getUpcomingMatches: () => Effect.succeed([]),
-      getMatchDetail: () => Effect.die("not used by this suite"),
-      getRanking: () => Effect.die("not used by this suite"),
-      getRelated: () => Effect.succeed([]),
-      getOpponentHistory: () => Effect.die("not used by this suite"),
-      getPlayerStats: () => Effect.die("not used by this suite"),
+    BffService: Object.assign(actual.BffService, {
+      layer: Layer.succeed(actual.BffService, {
+        getMatches: mockGetMatches,
+        getNextMatches: () => Effect.succeed([]),
+        getMatchesWindow: () => Effect.succeed([]),
+        getUpcomingMatches: () => Effect.succeed([]),
+        getMatchDetail: () => Effect.die("not used by this suite"),
+        getRanking: () => Effect.die("not used by this suite"),
+        getRelated: () => Effect.succeed([]),
+        getOpponentHistory: () => Effect.die("not used by this suite"),
+        getPlayerStats: () => Effect.die("not used by this suite"),
+      }),
     }),
   };
 });
@@ -154,22 +157,15 @@ describe("/ploegen/[slug]/wedstrijden — a failed matches read never 404s a res
   it("treats HttpNotFound exactly like the other permanent tags on the same read", async () => {
     mockFindBySlug.mockReturnValue(Effect.succeed(teamFixture("9401")));
 
-    // Both tags are in `PERMANENT_BFF_TAGS` (`classify-bff-failure.ts`) — the
-    // comparison is only worth anything against a real permanent peer, not
-    // against a transient one like `HttpBadGateway`.
+    // Both are permanent (`isPermanentBffFailure`, `classify-bff-failure.ts`)
+    // — the comparison is only worth anything against a real permanent peer,
+    // not against a transient one like `new BffError({ reason: "transient" })`.
     mockGetMatches.mockReturnValue(
       Effect.fail(new HttpNotFound({ error: "psd 404'd the endpoint" })),
     );
     const notFoundRejection = await renderAndCatch();
 
-    const decodeFailure = (() => {
-      try {
-        return S.decodeUnknownSync(S.Number)("bad shape");
-      } catch (error) {
-        return error;
-      }
-    })();
-    expect(decodeFailure).toBeInstanceOf(S.SchemaError);
+    const decodeFailure = new BffError({ reason: "permanent" });
     mockGetMatches.mockReturnValue(Effect.fail(decodeFailure));
     const decodeRejection = await renderAndCatch();
 

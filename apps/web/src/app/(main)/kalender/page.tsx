@@ -7,16 +7,13 @@ import { headers } from "next/headers";
 import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { degradeSection } from "@/lib/effect/degrade";
-import {
-  BffService,
-  BFF_FAN_OUT_CONCURRENCY,
-} from "@/lib/effect/services/BffService";
+import { BffService, BFF_FAN_OUT_CONCURRENCY } from "@/lib/effect/bff-service";
 import { TeamRepository } from "@/lib/repositories/team.repository";
 import {
   EventRepository,
   type EventListItemVM,
 } from "@/lib/repositories/event.repository";
-import type { Match } from "@/lib/effect/schemas/match.schema";
+import type { Match } from "@/lib/effect/match.schema";
 import { PageHero } from "@/components/layout";
 import { PageContainer } from "@/components/design-system";
 import { PageViewTracker } from "@/components/analytics";

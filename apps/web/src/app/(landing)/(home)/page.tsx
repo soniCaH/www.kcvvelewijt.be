@@ -42,7 +42,7 @@ import {
   type BannerSlotVM,
 } from "@/lib/repositories/homepage.repository";
 import { TrackInView } from "@/components/analytics";
-import { BffService } from "@/lib/effect/services/BffService";
+import { BffService } from "@/lib/effect/bff-service";
 import { degradeIfPermanent } from "@/lib/effect/degrade-if-permanent";
 import { findMatchbals } from "@/lib/repositories/sponsor.repository";
 import {

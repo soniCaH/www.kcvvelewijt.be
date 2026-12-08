@@ -7,7 +7,7 @@ import {
   mapMatchToUpcomingMatch,
   mapMatchesToUpcomingMatches,
 } from "./match.mapper";
-import type { Match } from "@/lib/effect/schemas/match.schema";
+import type { Match } from "@/lib/effect/match.schema";
 import type {
   UpcomingReservation,
   UpcomingReducedMatch,

@@ -1,7 +1,7 @@
 import { Effect, Result } from "effect";
 import { readBffEnv } from "@/lib/env/server";
 import { runPromise } from "@/lib/effect/runtime";
-import { BffService } from "@/lib/effect/services/BffService";
+import { BffService } from "@/lib/effect/bff-service";
 
 // Rendered per request and cached by the CDN through `s-maxage`, never
 // prerendered: a prerendered route is served frozen at the deploy (#3495),

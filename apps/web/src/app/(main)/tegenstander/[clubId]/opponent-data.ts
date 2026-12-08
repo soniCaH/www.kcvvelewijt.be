@@ -17,19 +17,17 @@
  * Server Component."
  */
 import type { Match, OpponentHistory } from "@kcvv/api-contract";
-import { parsePsdId } from "@/lib/utils/psd-id";
 
 /**
  * The team fields needed to identify a squad and label its section.
- * `psdId` is required (a `string`, never `null`) because every caller has
- * already passed the team through `selectSeniorTeams`, which only admits
- * teams carrying one. `squadLabel` is the canonical display name
+ * `psdId` is the strict PSD id the loader already parsed (`parsePsdId`), so a
+ * squad whose id is blank, has a leading zero or is junk never gets here. `squadLabel` is the canonical display name
  * (`teamDisplayName`, e.g. "A-ploeg" / "B-ploeg") — already resolved by
  * `TeamRepository.findAll()`'s `toTeamNavVM` at the repository boundary, so
  * it is taken as-is here rather than re-derived a second time.
  */
 export interface OpponentSquadTeam {
-  psdId: string;
+  psdId: number;
   squadLabel: string;
 }
 
@@ -94,20 +92,12 @@ export const buildOpponentPageData = (
       (r): r is SquadHistoryResult & { history: OpponentHistory } =>
         r.history != null && r.history.matches.length > 0,
     )
-    .flatMap((r) => {
-      // A psdId `parsePsdId` rejects (blank, leading zero, junk) is no squad to show.
-      const teamPsdId = parsePsdId(r.team.psdId);
-      return teamPsdId === null
-        ? []
-        : [
-            {
-              teamPsdId,
-              squadLabel: r.team.squadLabel,
-              summary: r.history.summary,
-              matches: sortMatchesDescending(r.history.matches),
-            },
-          ];
-    });
+    .map((r) => ({
+      teamPsdId: r.team.psdId,
+      squadLabel: r.team.squadLabel,
+      summary: r.history.summary,
+      matches: sortMatchesDescending(r.history.matches),
+    }));
 
   if (sections.length === 0) return null;
 
@@ -148,4 +138,18 @@ export const buildOpponentPageData = (
 /** `"N wedstrijden"`, singular at one — per squad, never a page-wide total. */
 export const matchCountLabel = (matchCount: number): string => {
   return `${matchCount} ${matchCount === 1 ? "wedstrijd" : "wedstrijden"}`;
+};
+
+/**
+ * Head-to-head description shared by the page's own lead paragraph and its
+ * metadata `description`/`og:description` — one phrasing, two surfaces, so
+ * they never drift apart. Not a Writer Rule fallback-chain case (that
+ * carve-out, in `apps/web/CLAUDE.md` under "The Writer Rule — rendering
+ * absence", licenses metadata *composing a fallback chain* a rendered slot
+ * never would, e.g. `tagline ?? divisionFull ?? division`); this is simpler
+ * — #2464 asks for the page's existing lead verbatim, not a second phrasing
+ * invented beside it, so both surfaces call this one function.
+ */
+export const opponentHistoryDescription = (opponentName: string): string => {
+  return `Alle onderlinge duels tussen KCVV Elewijt en ${opponentName}, per seizoen.`;
 };

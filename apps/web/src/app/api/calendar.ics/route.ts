@@ -4,10 +4,7 @@ import { unstable_cache } from "next/cache";
 import { draftMode } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { runPromise } from "@/lib/effect/runtime";
-import {
-  BffService,
-  BFF_FAN_OUT_CONCURRENCY,
-} from "@/lib/effect/services/BffService";
+import { BffService, BFF_FAN_OUT_CONCURRENCY } from "@/lib/effect/bff-service";
 import { TeamRepository } from "@/lib/repositories/team.repository";
 import {
   EventRepository,

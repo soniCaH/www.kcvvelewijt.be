@@ -1,4 +1,4 @@
-import type { MatchDetail } from "@/lib/effect/schemas/match.schema";
+import type { MatchDetail } from "@/lib/effect/match.schema";
 
 /**
  * A minimal valid `MatchDetail`, overridable per case. Shared by

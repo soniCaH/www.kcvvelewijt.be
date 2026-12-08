@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { parsePsdId } from "@/lib/utils/psd-id";
-import { fetchOpponentData } from "./page";
+import { readOpponentPage } from "./read";
 
 interface OpponentLayoutProps {
   children: React.ReactNode;
@@ -12,11 +12,11 @@ interface OpponentLayoutProps {
  * of a soft one (#2968). See `(main)/spelers/[slug]/layout.tsx` for the full
  * mechanism doc. Mirrors `page.tsx`'s own two-part not-found condition: a
  * `clubId` that is not a strict PSD id (`parsePsdId`, #3486) never reaches
- * `fetchOpponentData` at all, and a valid one that resolves no data (no senior squad, or the squad fan-out
+ * `readOpponentPage` at all, and a valid one that resolves no data (no senior squad, or the squad fan-out
  * came back empty) 404s the same way the page does.
  *
  * **Skeleton trade-off (recorded decision, PR #3057 body):**
- * `fetchOpponentData` already IS the page's entire read — one PSD
+ * `readOpponentPage` already IS the page's entire read — one PSD
  * opponent-history call per senior squad — and `OpponentPage` only renders
  * from its result, so this segment's `loading.tsx` no longer has anything
  * to suspend on and is effectively retired for a server-rendered
@@ -31,8 +31,10 @@ const OpponentLayout = async ({ children, params }: OpponentLayoutProps) => {
   const clubId = parsePsdId(clubIdStr);
   if (clubId === null) notFound();
 
-  const data = await fetchOpponentData(clubId);
-  if (!data) notFound();
+  const read = await readOpponentPage(clubId);
+  if (read._tag === "NotFound") notFound();
+  // Rethrown, so ISR keeps serving the last good render.
+  if (read._tag === "Failed") throw read.error;
   return children;
 };
 

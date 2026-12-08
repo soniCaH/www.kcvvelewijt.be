@@ -3,7 +3,7 @@ import { Data, Effect } from "effect";
 import { notFound, redirect } from "next/navigation";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { SanityReadError } from "@/lib/sanity/fetch-groq";
-import { runPromise } from "./runtime";
+import { runPromise } from "../runtime";
 
 const { DYNAMIC_BAILOUT, connection } = vi.hoisted(() => {
   const DYNAMIC_BAILOUT = new Error("connection() bailout");

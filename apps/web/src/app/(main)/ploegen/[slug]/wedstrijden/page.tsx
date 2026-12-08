@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { toMatchDisplayZone } from "@/lib/utils/dates";
 import { runPromise } from "@/lib/effect/runtime";
 import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
-import { BffService } from "@/lib/effect/services/BffService";
+import { BffService } from "@/lib/effect/bff-service";
 import type { Match } from "@kcvv/api-contract";
 import { TeamAgendaRow } from "@/components/team/TeamMatchesSection/TeamAgendaRow";
 import { EmptyState } from "@/components/design-system/EmptyState";
@@ -121,9 +121,9 @@ const WedstrijdenPage = async ({ params }: WedstrijdenPageProps) => {
           Effect.gen(function* () {
             const bff = yield* BffService;
             // No `catchTag` at all (#3041), and none of `degradeIfPermanent`'s
-            // two-tag split either: `team` above already resolved from Sanity,
-            // so every permanent tag on THIS read — `SchemaError` and
-            // `HttpNotFound` alike — means only the
+            // split either: `team` above already resolved from Sanity,
+            // so every permanent failure on THIS read — a permanent `BffError`
+            // and `HttpNotFound` alike — means only the
             // matches read failed, not the team. Calling `notFound()` for any of
             // them renders "Pagina niet gevonden" for a team whose lookup just
             // succeeded, and under that team's own indexable metadata, since

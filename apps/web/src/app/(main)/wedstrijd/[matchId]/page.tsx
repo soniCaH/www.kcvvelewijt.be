@@ -43,7 +43,7 @@ import { parsePsdId } from "@/lib/utils/psd-id";
 import type { Metadata } from "next";
 import { runPromise } from "@/lib/effect/runtime";
 import { SITE_CONFIG, DEFAULT_OG_IMAGE, KCVV_CLUB_ID } from "@/lib/constants";
-import { BffService } from "@/lib/effect/services/BffService";
+import { BffService, type BffError } from "@/lib/effect/bff-service";
 import { PlayerRepository } from "@/lib/repositories/player.repository";
 import {
   ArticleRepository,
@@ -185,10 +185,10 @@ export const generateMetadata = async ({
  * share one read: they run in the same render pass with the same `matchId`,
  * and Next's `fetch` memoization cannot collapse them because
  * Effect's `FetchHttpClient` always attaches an `AbortSignal`, which opts the request
- * out of it (#2441). Per-render only — no TTL, see `BffServiceLive` (#2389).
+ * out of it (#2441). Per-render only — no TTL, see `BffService` (#2389).
  *
  * **Deliberately narrow (#2782)**, not converged onto `degradeIfPermanent`'s
- * two-tag split. Widening to also catch `SchemaError`
+ * split. Widening to also catch a permanent `BffError`
  * would call `notFound()` for those too — telling a visitor "this match does
  * not exist" about a real match this deploy simply failed to decode. Left to
  * reject, that same failure throws instead, and at this route's 15-minute ISR
@@ -238,7 +238,7 @@ export const fetchMatchOrNotFound = cache(async function fetchMatchOrNotFound(
  * Deliberately no bare `catch` on the ranking read (#2778) — see
  * `/ploegen/[slug]/page.tsx`'s `fetchBffData` docstring for the full
  * transient-throws / permanent-degrades rationale. This read classifies its
- * own two permanent tags by hand below rather than through the shared
+ * own two permanent failures by hand below rather than through the shared
  * `degradeIfPermanent` (`lib/effect/degrade-if-permanent.ts`, still
  * `/ploegen/[slug]`'s tool) — see the `fetchStandings` docblock for why
  * `HttpNotFound` needs different treatment here than the other two.
@@ -279,11 +279,11 @@ export const fetchMatchOrNotFound = cache(async function fetchMatchOrNotFound(
  * `HttpNotFound` therefore degrades to `[]` — not applicable, the same as
  * the guards below — and the `null` sentinel is reserved for the failures
  * that genuinely mean "PSD sent something this deploy could not read"
- * (`SchemaError`). This is why this read cannot reuse
+ * (a permanent `BffError`). This is why this read cannot reuse
  * the shared `degradeIfPermanent` (`lib/effect/degrade-if-permanent.ts`,
- * still `/ploegen/[slug]`'s tool unchanged) — that helper treats all of
- * `PERMANENT_BFF_TAGS` alike, and this route needs `HttpNotFound` split out
- * from the other two.
+ * still `/ploegen/[slug]`'s tool unchanged) — that helper treats
+ * every permanent failure alike, and this route needs `HttpNotFound` split out
+ * from the other.
  *
  * The BFF now hands back every official table this team plays in (#2631), so
  * pick the one holding **both** sides of this match — a fixture belongs to
@@ -310,10 +310,13 @@ const fetchStandings = async (
       const bff = yield* BffService;
       return yield* bff.getRanking(standingsTeamId);
     }).pipe(
-      Effect.catchTags({
-        HttpNotFound: () => Effect.succeed([] as readonly RankingTable[]),
-        SchemaError: (error) => warnAndDegradeRankingRead("SchemaError", error),
-      }),
+      Effect.catchTag("HttpNotFound", () =>
+        Effect.succeed([] as readonly RankingTable[]),
+      ),
+      Effect.catchIf(
+        (error) => error.reason === "permanent",
+        (error) => warnAndDegradeRankingRead(error),
+      ),
       // The remaining (transient) BFF errors are meant to bubble/reject
       // unchanged (see this function's own docblock) — `Effect.orDie` only
       // makes that pre-existing decision visible to the narrowed
@@ -344,12 +347,12 @@ const fetchStandings = async (
   return table?.entries ?? [];
 };
 
-/** Warn-and-degrade for `fetchStandings`'s genuine-failure tag —
- *  `SchemaError` means this deploy cannot read what PSD sent, unlike
+/** Warn-and-degrade for `fetchStandings`'s genuine failure —
+ *  a permanent `BffError` means this deploy cannot read what PSD sent, unlike
  *  `HttpNotFound` (handled inline above; see the docblock). */
-const warnAndDegradeRankingRead = (tag: "SchemaError", error: unknown) => {
+const warnAndDegradeRankingRead = (error: BffError) => {
   console.warn(
-    `[fetchStandings] "${tag}" classified as permanent; degrading instead of retrying.`,
+    `[fetchStandings] ${error.message} classified as permanent; degrading instead of retrying.`,
     { error },
   );
   return Effect.succeed(null);

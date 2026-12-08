@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { Match } from "@/lib/effect/schemas";
+import type { Match } from "@/lib/effect/match.schema";
 import type { MatchbalEntryVM } from "@/lib/repositories/sponsor.repository";
 import { pickMatchbalBand } from "./matchbal-band";
 

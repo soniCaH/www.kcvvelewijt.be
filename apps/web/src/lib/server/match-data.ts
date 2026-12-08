@@ -2,7 +2,7 @@ import { cache } from "react";
 import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { degradeSection } from "@/lib/effect/degrade";
-import { BffService } from "@/lib/effect/services/BffService";
+import { BffService } from "@/lib/effect/bff-service";
 import { TeamRepository } from "@/lib/repositories/team.repository";
 import { transformMatchToSchedule } from "@/lib/utils/match-schedule";
 import {
@@ -72,7 +72,7 @@ export const pickFirstTeamPsdId = (
  * bypasses it and the dedupe has to be explicit (#2441).
  *
  * This is per-render memoization only. It is not a TTL, and no `unstable_cache`
- * belongs in front of it — see the note on `BffServiceLive` (#2389). For the
+ * belongs in front of it — see the note on `BffService` (#2389). For the
  * same reason this helper must stay out of `api/calendar.ics/route.ts`, whose
  * reads *are* wrapped in `unstable_cache`.
  *

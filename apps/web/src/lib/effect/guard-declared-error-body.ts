@@ -99,7 +99,7 @@ const decodesAsDeclaredError = (status: number, text: string): boolean => {
  * that status's declared error — a stale or misconfigured worker's
  * unmatched-route reply, a routing/proxy layer's HTML error page, an older
  * deploy's now-outdated error shape — now fails `HttpApiClient`'s decode and
- * surfaces as a bare `SchemaError`, which `PERMANENT_BFF_TAGS` treats as
+ * surfaces as a bare `SchemaError`, which `BffService` maps to a `BffError` that is
  * permanent. That silently and permanently degrades a block that should
  * instead throw so ISR retries on the next regeneration (#2924).
  *

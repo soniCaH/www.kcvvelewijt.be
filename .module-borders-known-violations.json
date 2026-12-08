@@ -2557,42 +2557,6 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/lib/effect/classify-bff-failure.test.ts",
-    "to": "apps/web/src/lib/effect/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/effect/degrade-if-permanent.test.ts",
-    "to": "apps/web/src/lib/effect/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/effect/runtime.test.ts",
-    "to": "apps/web/src/lib/effect/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/effect/services/BffService.test.ts",
-    "to": "apps/web/src/lib/effect/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/lib/env/client.test.ts",
     "to": "apps/web/src/lib/env/tests/",
     "rule": {

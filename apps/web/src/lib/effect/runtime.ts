@@ -3,7 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { connection } from "next/server";
 import { SanityReadError, SanityService } from "../sanity/sanity-service";
-import { BffService, BffServiceLive } from "./services/BffService";
+import { BffService } from "./bff-service";
 import {
   PlayerRepository,
   PlayerRepositoryLive,
@@ -48,7 +48,7 @@ import { readOptionalServerEnv } from "@/lib/env/server";
 
 const AppLayer = Layer.mergeAll(
   SanityService.layer,
-  BffServiceLive,
+  BffService.layer,
   PlayerRepositoryLive,
   TeamRepositoryLive,
   ArticleRepositoryLive,

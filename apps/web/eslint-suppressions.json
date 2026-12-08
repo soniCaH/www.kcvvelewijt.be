@@ -285,19 +285,6 @@
       "count": 1
     }
   },
-  "src/app/(main)/tegenstander/[clubId]/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 2
-    }
-  },
-  "src/app/(main)/tegenstander/[clubId]/page.tsx": {
-    "kcvv/no-off-ramp-font-size": {
-      "count": 2
-    },
-    "kcvv/no-off-ramp-tracking": {
-      "count": 2
-    }
-  },
   "src/app/(main)/wedstrijd/[matchId]/page.test.tsx": {
     "kcvv/no-mock-own-module": {
       "count": 6
@@ -1575,14 +1562,6 @@
   },
   "src/hooks/useTeamGuess.test.ts": {
     "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/effect/services/BffService.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 2
-    },
-    "kcvv/no-live-layer-name": {
       "count": 1
     }
   },

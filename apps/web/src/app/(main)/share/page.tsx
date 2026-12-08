@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
 import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import { BffService } from "@/lib/effect/services/BffService";
+import { BffService } from "@/lib/effect/bff-service";
 import { PlayerRepository } from "@/lib/repositories/player.repository";
 import {
   findMatchbals,
@@ -19,7 +19,7 @@ import {
   type ShareEventRow,
 } from "@/lib/repositories/event.repository";
 import { degradeSection } from "@/lib/effect/degrade";
-import type { Match } from "@/lib/effect/schemas/match.schema";
+import type { Match } from "@/lib/effect/match.schema";
 import { toDisplayZone, toMatchDisplayZone } from "@/lib/utils/dates";
 import { capitalize } from "@/lib/utils/capitalize";
 import { firstParam } from "@/hooks/filterParam";
@@ -193,8 +193,8 @@ const fetchSharePageData = async (): Promise<{
           // (for pre-game posts). Replaces the old getNextMatches + today-only
           // filter, which dropped a match the moment it started (#2160).
           // Deliberately narrow (#2782), not converged onto
-          // `degradeIfPermanent`'s two-tag split. Widening to also catch
-          // `SchemaError` would degrade a genuine
+          // `degradeIfPermanent`'s split. Widening to also catch
+          // a permanent `BffError` would degrade a genuine
           // contract-decode failure to the same empty picker as "no
           // upcoming matches" — this internal tool would silently render
           // with nothing to post about instead of surfacing the failure.
