@@ -3,7 +3,9 @@
  * `loader.ts` holds the read, `view.tsx` the markup.
  */
 
+import { unstable_rethrow } from "next/navigation";
 import { runPromise } from "@/lib/effect/runtime";
+import { groupTeamsForLanding } from "@/lib/utils/group-teams";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { loadTeamsPage } from "./loader";
 import { PLOEGEN_TITLE } from "./copy";
@@ -20,9 +22,23 @@ export const metadata = buildPageMetadata({
   path: "/ploegen",
 });
 
+const fetchTeamsPage = async () => {
+  // The one allow-listed `try/catch` (apps/web/CLAUDE.md): it covers `AppLayer`
+  // construction failing (e.g. a missing `KCVV_API_URL`), which happens outside
+  // the effect the loader's `degradeSection` wraps — an in-effect catch cannot
+  // see a failure to provide the effect's own context (#2864, same mechanism
+  // as `app/layout.tsx`'s nav-teams read).
+  try {
+    return await runPromise(loadTeamsPage());
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error("[ploegen] failed to fetch teams:", error);
+    return groupTeamsForLanding([]);
+  }
+};
+
 const TeamsPage = async () => {
-  // The loader degrades its one read: a failed read renders an empty listing.
-  const data = await runPromise(loadTeamsPage());
+  const data = await fetchTeamsPage();
   return <TeamsPageView {...data} />;
 };
 

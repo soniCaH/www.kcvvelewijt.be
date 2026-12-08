@@ -134,9 +134,9 @@ export const TeamPageView = ({
   // unit, replacing the two independent `showStandings` / `showMatches`
   // flags this used to derive inline (#2636). `bffData` is `null` only when
   // the team carries no usable PSD id (a deliberate skip, not a failure) and
-  // `"unavailable"` when `fetchBffData` caught a *permanent* failure on the
+  // `"unavailable"` when `readBffData` caught a *permanent* failure on the
   // FIXTURES read (#2636 finding 3) — a *transient* failure never reaches
-  // here at all, since `fetchBffData` lets that one reject and take the
+  // here at all, since `readBffData` lets that one reject and take the
   // render down so ISR can serve the last-good page. A permanent failure on
   // the RANKING read alone does not collapse `bffData` at all (#2795): it
   // still carries the fulfilled fixtures, with `standings: null`.

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { Effect, type Exit } from "effect";
+import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { degradeSection } from "@/lib/effect/degrade";
 import { BffService, type BffFailure } from "@/lib/effect/bff-service";
@@ -64,7 +64,7 @@ export const pickFirstTeamPsdId = (
 
 /** One map per render: the reads of the strip and of a page share its entries. */
 const readsOfThisRender = cache(
-  () => new Map<number, Promise<Exit.Exit<readonly Match[], BffFailure>>>(),
+  () => new Map<number, Effect.Effect<readonly Match[], BffFailure>>(),
 );
 
 /**
@@ -78,12 +78,12 @@ export const readTeamMatches = Effect.fn("readTeamMatches")(function* (
 ) {
   const bff = yield* BffService;
   const reads = readsOfThisRender();
-  const read = reads.get(psdId) ?? Effect.runPromiseExit(bff.getMatches(psdId));
+  // `Effect.cached`: the read runs once, in the fiber of whoever asks first,
+  // and every later caller of this render shares its exit.
+  const read =
+    reads.get(psdId) ?? (yield* Effect.cached(bff.getMatches(psdId)));
   reads.set(psdId, read);
-  return yield* Effect.flatMap(
-    Effect.promise(() => read),
-    (exit) => exit,
-  );
+  return yield* read;
 });
 
 /**

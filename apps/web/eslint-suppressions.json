@@ -267,7 +267,7 @@
   },
   "src/app/api/calendar.ics/route.test.ts": {
     "kcvv/no-mock-own-module": {
-      "count": 3
+      "count": 2
     }
   },
   "src/app/api/calendar.ics/route.ts": {

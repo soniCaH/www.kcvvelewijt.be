@@ -153,26 +153,23 @@ A page is a loader Effect plus a plain view (`docs/adr/0003-a-page-is-a-loader-p
 - **BFF call**: classify first, not `degradeSection`. `BffService` fails with the contract's own `HttpNotFound` or a `BffError` (`lib/effect/bff-service.ts`) whose `reason` is `"permanent"` (a response this deploy cannot decode, or a request the worker refused) or `"transient"` (a timeout, a transport error, a 5xx); a page never names Effect's own error tags. `degradeIfPermanent` (`lib/effect/degrade-if-permanent.ts`) degrades `HttpNotFound` and a permanent `BffError`. A transient failure still rejects, so ISR serves the last good page instead of caching the fallback. Once the read is already a rejected `Promise`, classify with `isPermanentBffFailure` (`lib/effect/classify-bff-failure.ts`). A page test gives `BffService.layerTest({ getRanking: () => Effect.fail(new BffError({ reason: "permanent" })) })`.
 
 ```typescript
-import { runPromise } from "@/lib/effect/runtime";
-import { BffService } from "@/lib/effect/bff-service";
+import { Effect } from "effect";
+import type { BffServiceInterface } from "@/lib/effect/bff-service";
 import { degradeIfPermanent } from "@/lib/effect/degrade-if-permanent";
 
-// From `ploegen/[slug]/(detail)/loader.ts`
-const standings = await runPromise(
+// From `ploegen/[slug]/(detail)/loader.ts`: the loader holds the classified read,
+// `page.tsx` runs the whole loader once.
+const readStandings = (bff: BffServiceInterface, psdTeamId: number) =>
   degradeIfPermanent(
-    Effect.gen(function* () {
-      const bff = yield* BffService;
-      return yield* bff.getRanking(psdTeamId);
-    }).pipe(
-      // A 404 here means "no ranking published yet" — resolve it to an empty
+    bff.getRanking(psdTeamId).pipe(
+      // A 404 here means "no ranking published yet": resolve it to an empty
       // table BEFORE classifying, or the page loses its `no-table` state.
-      Effect.catchTag("HttpNotFound", () => Effect.succeed([])),
+      Effect.catchTag("HttpNotFound", () =>
+        Effect.succeed([] as readonly RankingTable[]),
+      ),
     ),
     null, // other permanent failure → section shows "unavailable"
-    // What is left is transient by construction; orDie only satisfies
-    // runPromise's `never` channel — it still rejects, as intended.
-  ).pipe(Effect.orDie),
-);
+  );
 ```
 
 ## api-contract Rules
