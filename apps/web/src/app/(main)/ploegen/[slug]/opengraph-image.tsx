@@ -7,16 +7,9 @@
  * A-ploeg card. Layout, palette and typography live in `@/lib/og/share-card`.
  */
 
-import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import { degradeSection } from "@/lib/effect/degrade";
-import { TeamRepository } from "@/lib/repositories/team.repository";
-import {
-  OG_CONTENT_TYPE,
-  OG_SIZE,
-  renderShareCard,
-  type ShareCardProps,
-} from "@/lib/og/share-card";
+import { OG_CONTENT_TYPE, OG_SIZE, renderShareCard } from "@/lib/og/share-card";
+import { loadTeamShareCard } from "./opengraph-card";
 
 export const runtime = "nodejs";
 
@@ -39,9 +32,6 @@ interface ImageProps {
   params: Promise<{ slug: string }>;
 }
 
-/** Club-branded card for an unknown or unfetchable team. */
-const FALLBACK: ShareCardProps = { nameTop: "KCVV", nameBottom: "Elewijt" };
-
 /**
  * Generate an Open Graph PNG for a team identified by the provided slug.
  *
@@ -51,35 +41,8 @@ const FALLBACK: ShareCardProps = { nameTop: "KCVV", nameBottom: "Elewijt" };
 const Image = async ({ params }: ImageProps) => {
   const { slug } = await params;
 
-  // An OG route has no error boundary to bubble into — a throw here serves a
-  // broken image to every social crawler, so it degrades to the club card.
-  // `TeamRepository.findBySlug` carries a typed `SanityReadError` (#2864), so
-  // the guard must be `degradeSection` — a plain `Effect.catch` would only
-  // catch that channel, not a stray defect elsewhere in the same
-  // `Effect.gen`.
-  const card = await runPromise(
-    degradeSection(
-      Effect.gen(function* () {
-        const repo = yield* TeamRepository;
-        const team = yield* repo.findBySlug(slug);
-        if (!team) return FALLBACK;
-        // Same helper as the `<h1>` and the `<title>` — the share card used to
-        // be the third of three names one team could go by (#2630).
-        const displayName = team.displayName;
-        if (displayName === "") return FALLBACK;
-        const meta = team.tagline ?? team.divisionFull ?? team.division;
-        return {
-          nameTop: "KCVV Elewijt",
-          nameBottom: displayName,
-          // Falls back to the division: the card has no mono pill of its own,
-          // so unlike the hero this slot is not a duplicate (#2630).
-          ...(meta ? { meta } : {}),
-        } satisfies ShareCardProps;
-      }),
-      FALLBACK,
-      "[ploegen/[slug]/opengraph-image] team read failed; falling back to the club card.",
-    ),
-  );
+  // `loadTeamShareCard` degrades a failed read to the club card.
+  const card = await runPromise(loadTeamShareCard(slug));
 
   return renderShareCard(card);
 };

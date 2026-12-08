@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import { TeamRepository } from "@/lib/repositories/team.repository";
+import { findTeamBySlug } from "@/lib/repositories/team.repository";
 
 /**
  * Subject read shared by both children of this segment —
@@ -11,20 +11,17 @@ import { TeamRepository } from "@/lib/repositories/team.repository";
  * failed read takes the page down with it via `Effect.orDie` (#2864).
  *
  * Wrapped in React `cache()` so every caller in one request's render pass
- * shares a single `findBySlug` — Effect's `FetchHttpClient` always attaches an
- * `AbortSignal`, which opts the request out of Next's own `fetch`
- * memoization (same pattern as `/wedstrijd/[matchId]`'s
- * `fetchMatchOrNotFound`, #2441). Only one of the two child segments ever
- * renders per request, so in practice this dedupes layout + generateMetadata
- * + page down to one read, not three.
+ * shares a single `findTeamBySlug`, so layout + generateMetadata + page make
+ * one read, not three (only one of the two child segments ever renders per
+ * request). The read is untagged: a team publish does not rebuild every
+ * `/ploegen/<slug>` (#3483, #3915).
  */
 export const fetchTeamOrNull = cache(async function fetchTeamOrNull(
   slug: string,
 ) {
   return runPromise(
-    Effect.gen(function* () {
-      const repo = yield* TeamRepository;
-      return yield* repo.findBySlug(slug);
-    }).pipe(Effect.orDie),
+    // Subject read: the team is the whole page, so a failed read takes it down
+    // with it; `null` (no such team) is the only value that gives a 404.
+    findTeamBySlug(slug).pipe(Effect.orDie),
   );
 });

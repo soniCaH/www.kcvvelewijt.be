@@ -28,14 +28,16 @@ import type { PortableTextBlock } from "@portabletext/react";
 import type { Match, RankingEntry, RankingTable } from "@kcvv/api-contract";
 import type { PlayerVM } from "@/lib/repositories/player.repository";
 import type { ScheduleMatch } from "@/lib/utils/match-schedule.types";
-import { TeamHero } from "@/components/team/TeamHero";
-import { StandingsSection } from "@/components/team/StandingsSection";
-import { TeamMatchesSection } from "@/components/team/TeamMatchesSection";
-import { CompetitiveStatusLine } from "@/components/team/CompetitiveStatusLine";
-import { SquadGrid } from "@/components/team/SquadGrid";
-import { TeamStaff } from "@/components/team/TeamStaff";
-import type { TeamStaffMemberData } from "@/components/team/TeamStaff";
-import { TeamEditorial } from "@/components/team/TeamEditorial";
+import {
+  CompetitiveStatusLine,
+  SquadGrid,
+  StandingsSection,
+  TeamEditorial,
+  TeamHero,
+  TeamMatchesSection,
+  TeamStaff,
+  type TeamStaffMemberData,
+} from "@/components/team";
 import { KCVV_CLUB_ID } from "@/lib/constants";
 import {
   StripedSeam,
