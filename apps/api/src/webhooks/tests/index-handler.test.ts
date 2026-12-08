@@ -1,16 +1,14 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { Effect, Layer, Schema as S } from "effect";
-import { handleIndexWebhook, type WebhookLayer } from "./index-handler";
-import {
-  makeTestEnv,
-  makeTestEnvLayer,
-  type TestEnv,
-} from "../test-helpers/env-layer";
-import { TEST_SECRET, signPayload } from "../test-helpers/webhook-signing";
-import { EmbeddingService } from "../search/embedding";
-import { VectorizeService, VectorizeServiceLive } from "../search/vectorize";
-import { listPendingIds } from "../search/index-manifest";
-import { KvCacheService, makeDurableKv } from "../cache/kv-cache";
+import { handleIndexWebhook } from "../index-handler";
+import { SanityClientService } from "../../sanity/client";
+import { WorkerEnvLive, type WorkerEnv } from "../../env";
+import { makeTestEnv, type TestEnv } from "../../test-helpers/env-layer";
+import { TEST_SECRET, signPayload } from "../../test-helpers/webhook-signing";
+import { EmbeddingService } from "../../search/embedding";
+import { VectorizeService, VectorizeServiceLive } from "../../search/vectorize";
+import { listPendingIds } from "../../search/index-manifest";
+import { KvCacheService, makeDurableKv } from "../../cache/kv-cache";
 import {
   ARTICLE_INDEX_PROJECTION,
   ARTICLE_PUBLISHED_FILTER,
@@ -20,13 +18,29 @@ import {
   type PageBlock,
   RESPONSIBILITY_ACTIVE_FILTER,
   RESPONSIBILITY_INDEX_PROJECTION,
-} from "../search/index-queries";
+} from "../../search/index-queries";
 
-// Mock @sanity/client so the inlined webhook fetch returns controlled docs.
+// The Sanity fetch the webhook makes returns controlled docs.
 const mockSanityFetch = vi.fn();
-vi.mock("@sanity/client", () => ({
-  createClient: () => ({ fetch: mockSanityFetch }),
-}));
+const sanity = SanityClientService.layerTest({ fetch: mockSanityFetch });
+
+type WebhookLayer = Layer.Layer<EmbeddingService | VectorizeService>;
+
+/** The handler as the Worker's entry runs it: the services come with the call. */
+const callWebhook = (
+  request: Request,
+  env: WorkerEnv,
+  layer: WebhookLayer,
+): Promise<Response> =>
+  Effect.runPromise(
+    handleIndexWebhook(request).pipe(
+      Effect.provide(layer),
+      // For VectorizeServiceLive's manifest marker write (#2873).
+      Effect.provide(KvCacheService.layer),
+      Effect.provide(sanity),
+      Effect.provide(WorkerEnvLive(env)),
+    ),
+  );
 
 const FAKE_VECTOR = Array(1024).fill(0.1);
 
@@ -132,7 +146,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "doc-1", _type: "responsibility" });
     const request = await makeSignedRequest(body, { missingHeaders: true });
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
     expect(response.status).toBe(401);
   });
 
@@ -140,7 +154,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "doc-1", _type: "responsibility" });
     const request = await makeSignedRequest(body, { invalidSig: true });
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
     expect(response.status).toBe(401);
   });
 
@@ -151,7 +165,7 @@ describe("handleIndexWebhook", () => {
       const body = JSON.stringify({ _id: "doc-1", _type: "responsibility" });
       const request = await makeSignedRequest(body);
 
-      const response = await handleIndexWebhook(
+      const response = await callWebhook(
         request,
         makeEnv({ SANITY_WEBHOOK_SECRET: secret }),
         defaultLayer,
@@ -170,7 +184,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "doc-1", _type: "responsibility" });
     const request = await makeSignedRequest(body, { oldTimestamp: true });
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
     expect(response.status).toBe(401);
   });
 
@@ -181,7 +195,7 @@ describe("handleIndexWebhook", () => {
     });
     const request = await makeSignedRequest(body, { operation: "delete" });
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
     expect(response.status).toBe(200);
 
     const json = await response.json();
@@ -199,7 +213,7 @@ describe("handleIndexWebhook", () => {
     });
     const request = await makeSignedRequest(body, { operation: "delete" });
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true, action: "deleted" });
@@ -213,7 +227,7 @@ describe("handleIndexWebhook", () => {
     const request = await makeSignedRequest(body, { operation: "delete" });
     mockSanityFetch.mockResolvedValue("live-doc");
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ ok: true });
@@ -228,11 +242,32 @@ describe("handleIndexWebhook", () => {
     const request = await makeSignedRequest(body, { operation: "delete" });
     mockSanityFetch.mockRejectedValue(new Error("sanity down"));
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
 
     expect(response.status).toBe(500);
     expect(await response.json()).not.toHaveProperty("action");
     expect(deleteByIdsSpy).not.toHaveBeenCalled();
+  });
+
+  it("answers 500 internal when the Sanity client cannot be configured, never throws", async () => {
+    const body = JSON.stringify({ _id: "doc-1", _type: "article" });
+    const request = await makeSignedRequest(body);
+    const env = makeEnv({ SANITY_PROJECT_ID: undefined });
+
+    const response = await Effect.runPromise(
+      handleIndexWebhook(request).pipe(
+        Effect.provide(defaultLayer),
+        Effect.provide(KvCacheService.layer),
+        Effect.provide(
+          SanityClientService.layer.pipe(Layer.provide(WorkerEnvLive(env))),
+        ),
+        Effect.provide(WorkerEnvLive(env)),
+      ),
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({ code: "internal" });
+    expect(upsertSpy).not.toHaveBeenCalled();
   });
 
   it("skips a draft id as not found without embedding or upserting (#3477)", async () => {
@@ -243,7 +278,7 @@ describe("handleIndexWebhook", () => {
     const request = await makeSignedRequest(body);
     mockSanityFetch.mockResolvedValue(null);
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
 
     expect(await response.json()).toEqual({
       ok: true,
@@ -257,7 +292,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "doc-1", _type: "unknownType" });
     const request = await makeSignedRequest(body);
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
     expect(response.status).toBe(200);
 
     const json = await response.json();
@@ -283,7 +318,7 @@ describe("handleIndexWebhook", () => {
     });
     const request = await makeSignedRequest(body);
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
 
     expect(response.status).toBe(200);
     const json = await response.json();
@@ -372,7 +407,7 @@ describe("handleIndexWebhook", () => {
         // marker recording) — resolved here without widening WebhookLayer's
         // declared output (EmbeddingService | VectorizeService only).
         Layer.provide(KvCacheService.layer),
-        Layer.provideMerge(makeTestEnvLayer(env)),
+        Layer.provideMerge(WorkerEnvLive(env)),
       );
     };
 
@@ -395,7 +430,7 @@ describe("handleIndexWebhook", () => {
         PSD_CACHE: kv,
         SEARCH_INDEX: makeVectorizeIndexMock(),
       });
-      const response = await handleIndexWebhook(
+      const response = await callWebhook(
         await makeSignedRequest(body),
         env,
         liveLayer(env),
@@ -444,8 +479,8 @@ describe("handleIndexWebhook", () => {
       ]);
 
       const [responseA, responseB] = await Promise.all([
-        handleIndexWebhook(requestA, env, layer),
-        handleIndexWebhook(requestB, env, layer),
+        callWebhook(requestA, env, layer),
+        callWebhook(requestB, env, layer),
       ]);
 
       expect(responseA.status).toBe(200);
@@ -469,7 +504,7 @@ describe("handleIndexWebhook", () => {
 
     mockSanityFetch.mockResolvedValue(null);
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
 
     expect(response.status).toBe(200);
     const json = await response.json();
@@ -483,7 +518,7 @@ describe("handleIndexWebhook", () => {
 
     mockSanityFetch.mockResolvedValue(null);
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
@@ -510,7 +545,7 @@ describe("handleIndexWebhook", () => {
 
     mockSanityFetch.mockResolvedValue(null);
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
@@ -540,7 +575,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "article-001", _type: "article" });
     const request = await makeSignedRequest(body);
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
 
     expect(response.status).toBe(200);
     expect(upsertSpy).toHaveBeenCalledWith([
@@ -574,7 +609,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "article-001", _type: "article" });
     const request = await makeSignedRequest(body);
 
-    await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    await callWebhook(request, makeEnv(), defaultLayer);
 
     expect(upsertSpy).toHaveBeenCalledWith([
       expect.objectContaining({
@@ -604,7 +639,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "article-001", _type: "article" });
     const request = await makeSignedRequest(body);
 
-    await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    await callWebhook(request, makeEnv(), defaultLayer);
 
     expect(upsertSpy).toHaveBeenCalledTimes(1);
     const call = upsertSpy.mock.calls[0]![0]![0] as {
@@ -621,11 +656,7 @@ describe("handleIndexWebhook", () => {
     mockSanityFetch.mockResolvedValue(null);
     const body = JSON.stringify({ _id: "article-001", _type: "article" });
 
-    await handleIndexWebhook(
-      await makeSignedRequest(body),
-      makeEnv(),
-      defaultLayer,
-    );
+    await callWebhook(await makeSignedRequest(body), makeEnv(), defaultLayer);
 
     expect(mockSanityFetch.mock.calls[0]?.[0]).toContain("pt::text(title)");
   });
@@ -637,11 +668,7 @@ describe("handleIndexWebhook", () => {
     mockSanityFetch.mockResolvedValue(null);
     const body = JSON.stringify({ _id: "article-001", _type: "article" });
 
-    await handleIndexWebhook(
-      await makeSignedRequest(body),
-      makeEnv(),
-      defaultLayer,
-    );
+    await callWebhook(await makeSignedRequest(body), makeEnv(), defaultLayer);
 
     expect(mockSanityFetch.mock.calls[0]?.[0]).toContain(
       ARTICLE_PUBLISHED_FILTER,
@@ -652,11 +679,7 @@ describe("handleIndexWebhook", () => {
     mockSanityFetch.mockResolvedValue(null);
     const body = JSON.stringify({ _id: "article-001", _type: "article" });
 
-    await handleIndexWebhook(
-      await makeSignedRequest(body),
-      makeEnv(),
-      defaultLayer,
-    );
+    await callWebhook(await makeSignedRequest(body), makeEnv(), defaultLayer);
 
     expect(mockSanityFetch.mock.calls[0]?.[0]).toContain(
       ARTICLE_INDEX_PROJECTION,
@@ -670,11 +693,7 @@ describe("handleIndexWebhook", () => {
       _type: "responsibility",
     });
 
-    await handleIndexWebhook(
-      await makeSignedRequest(body),
-      makeEnv(),
-      defaultLayer,
-    );
+    await callWebhook(await makeSignedRequest(body), makeEnv(), defaultLayer);
 
     expect(mockSanityFetch.mock.calls[0]?.[0]).toContain(
       RESPONSIBILITY_INDEX_PROJECTION,
@@ -688,11 +707,7 @@ describe("handleIndexWebhook", () => {
       _type: "responsibility",
     });
 
-    await handleIndexWebhook(
-      await makeSignedRequest(body),
-      makeEnv(),
-      defaultLayer,
-    );
+    await callWebhook(await makeSignedRequest(body), makeEnv(), defaultLayer);
 
     expect(mockSanityFetch.mock.calls[0]?.[0]).toContain(
       RESPONSIBILITY_ACTIVE_FILTER,
@@ -703,11 +718,7 @@ describe("handleIndexWebhook", () => {
     mockSanityFetch.mockResolvedValue(null);
     const body = JSON.stringify({ _id: "page-001", _type: "page" });
 
-    await handleIndexWebhook(
-      await makeSignedRequest(body),
-      makeEnv(),
-      defaultLayer,
-    );
+    await callWebhook(await makeSignedRequest(body), makeEnv(), defaultLayer);
 
     expect(mockSanityFetch.mock.calls[0]?.[0]).toContain(PAGE_INDEX_PROJECTION);
   });
@@ -743,7 +754,7 @@ describe("handleIndexWebhook", () => {
     );
 
     const body = JSON.stringify({ _id: "article-002", _type: "article" });
-    await handleIndexWebhook(await makeSignedRequest(body), makeEnv(), layer);
+    await callWebhook(await makeSignedRequest(body), makeEnv(), layer);
 
     expect(embedded[0]).toContain("Bocar Sarr");
     expect(embedded[0]).not.toContain("<td>");
@@ -764,11 +775,7 @@ describe("handleIndexWebhook", () => {
     });
 
     const body = JSON.stringify({ _id: "article-003", _type: "article" });
-    await handleIndexWebhook(
-      await makeSignedRequest(body),
-      makeEnv(),
-      defaultLayer,
-    );
+    await callWebhook(await makeSignedRequest(body), makeEnv(), defaultLayer);
 
     expect(upsertSpy).toHaveBeenCalledWith([
       expect.objectContaining({
@@ -794,7 +801,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "page-001", _type: "page" });
     const request = await makeSignedRequest(body);
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
 
     expect(response.status).toBe(200);
     expect(upsertSpy).toHaveBeenCalledWith([
@@ -818,7 +825,7 @@ describe("handleIndexWebhook", () => {
     });
 
     const body = JSON.stringify({ _id: "gallery-001", _type: "photoGallery" });
-    const response = await handleIndexWebhook(
+    const response = await callWebhook(
       await makeSignedRequest(body),
       makeEnv(),
       defaultLayer,
@@ -850,7 +857,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _type: "article" });
     const request = await makeSignedRequest(body);
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
     expect(response.status).toBe(400);
 
     const json = await response.json();
@@ -861,7 +868,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "doc-1" });
     const request = await makeSignedRequest(body);
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
     expect(response.status).toBe(400);
 
     const json = await response.json();
@@ -885,7 +892,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "resp-123", _type: "responsibility" });
     const request = await makeSignedRequest(body);
 
-    const response = await handleIndexWebhook(
+    const response = await callWebhook(
       request,
       makeEnv({ SANITY_DATASET: "staging", SEARCH_INDEX_NAME: "kcvv-search" }),
       defaultLayer,
@@ -909,7 +916,7 @@ describe("handleIndexWebhook", () => {
     });
     const request = await makeSignedRequest(body, { operation: "delete" });
 
-    const response = await handleIndexWebhook(
+    const response = await callWebhook(
       request,
       makeEnv({ SANITY_DATASET: "staging", SEARCH_INDEX_NAME: "kcvv-search" }),
       defaultLayer,
@@ -934,7 +941,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "resp-123", _type: "responsibility" });
     const request = await makeSignedRequest(body);
 
-    const response = await handleIndexWebhook(
+    const response = await callWebhook(
       request,
       makeEnv({
         SANITY_DATASET: "staging",
@@ -958,7 +965,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "resp-123", _type: "responsibility" });
     const request = await makeSignedRequest(body);
 
-    const response = await handleIndexWebhook(
+    const response = await callWebhook(
       request,
       makeEnv({ SANITY_DATASET: "production", SEARCH_INDEX_NAME: undefined }),
       defaultLayer,
@@ -974,7 +981,7 @@ describe("handleIndexWebhook", () => {
     const body = JSON.stringify({ _id: "resp-123", _type: "responsibility" });
     const request = await makeSignedRequest(body);
 
-    const response = await handleIndexWebhook(
+    const response = await callWebhook(
       request,
       makeEnv({ SANITY_DATASET: undefined }),
       defaultLayer,
@@ -994,7 +1001,7 @@ describe("handleIndexWebhook", () => {
     const body = "not valid json{{{";
     const request = await makeSignedRequest(body);
 
-    const response = await handleIndexWebhook(request, makeEnv(), defaultLayer);
+    const response = await callWebhook(request, makeEnv(), defaultLayer);
     expect(response.status).toBe(400);
 
     const json = await response.json();

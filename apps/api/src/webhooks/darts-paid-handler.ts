@@ -1,12 +1,10 @@
-import { createClient } from "@sanity/client";
-import { Result, Effect, Layer, Redacted, Schema as S } from "effect";
+import { Result, DateTime, Effect, Redacted, Schema as S } from "effect";
 import { EmailAddress } from "@kcvv/api-contract";
-import { WorkerEnvLive, type WorkerEnv } from "../env";
 import { sanityWebhookSecret, dieOnConfigError } from "../config";
-import { EmailTransport, EmailTransportLive } from "../email/resend";
+import { EmailTransport } from "../email/resend";
 import { buildDartsPaidEmail } from "../forms/darts-emails";
 import { parseErrorPaths } from "../parse-error-paths";
-import { sanityClientConfig } from "../sanity/config";
+import { SanityClientService } from "../sanity/client";
 import {
   WebhookAuthError,
   WebhookParseError,
@@ -54,6 +52,7 @@ const QUERY = `*[_id == $id && _type == "dartsSignup"][0]{
 const webhookEffect = (request: Request) =>
   Effect.gen(function* () {
     const transport = yield* EmailTransport;
+    const sanity = yield* SanityClientService;
 
     const rawBody = yield* Effect.tryPromise({
       try: () => request.text(),
@@ -101,10 +100,7 @@ const webhookEffect = (request: Request) =>
       return Response.json({ ok: true, action: "skipped_not_applicable" });
     }
 
-    const client = createClient({
-      ...(yield* sanityClientConfig.pipe(dieOnConfigError)),
-      useCdn: false,
-    });
+    const client = yield* sanity.client.pipe(dieOnConfigError);
     const raw = yield* Effect.tryPromise({
       try: () => client.fetch<unknown>(QUERY, { id: _id }),
       catch: (err) =>
@@ -150,10 +146,12 @@ const webhookEffect = (request: Request) =>
     // between must not lose the record. A failed record answers 500 so Sanity
     // retries; the retry carries the same idempotency key, which Resend dedupes
     // for 24 hours, so only the record write is repeated.
+    const recorded = {
+      paidMailSentAt: DateTime.formatIso(yield* DateTime.now),
+    };
     yield* Effect.tryPromise({
       try: async () => {
         const draftId = `drafts.${doc._id}`;
-        const recorded = { paidMailSentAt: new Date().toISOString() };
         // A patch on a missing document fails the whole transaction, so the
         // draft is only patched when it exists.
         const hasDraft = (await client.getDocument(draftId)) != null;
@@ -176,36 +174,23 @@ const webhookEffect = (request: Request) =>
     return Response.json({ ok: true, action: "sent" });
   });
 
-export type DartsPaidWebhookLayer = Layer.Layer<EmailTransport>;
-
-export const handleDartsPaidWebhook = async (
-  request: Request,
-  env: WorkerEnv,
-  layer?: DartsPaidWebhookLayer,
-): Promise<Response> => {
-  const envLayer = WorkerEnvLive(env);
-  const serviceLayer =
-    layer ?? EmailTransportLive.pipe(Layer.provideMerge(envLayer));
-
-  return await Effect.runPromise(
-    webhookEffect(request).pipe(
-      Effect.provide(serviceLayer),
-      Effect.provide(envLayer),
-      Effect.tapError((error) =>
-        Effect.sync(() => {
-          if (error._tag === "WebhookServiceError") {
-            console.error(
-              `[webhook:darts-paid] ${error.code}: ${error.detail}`,
-            );
-          }
-        }),
-      ),
-      Effect.catch((error) => Effect.succeed(toErrorResponse(error))),
-      Effect.catchDefect(() =>
-        Effect.succeed(
-          Response.json({ ok: false, code: "internal" }, { status: 500 }),
-        ),
+/**
+ * The webhook as an Effect that never fails: every error is its response. The
+ * services come from the Worker's composition root (`index.ts`).
+ */
+export const handleDartsPaidWebhook = (request: Request) =>
+  webhookEffect(request).pipe(
+    Effect.tapError((error) =>
+      Effect.sync(() => {
+        if (error._tag === "WebhookServiceError") {
+          console.error(`[webhook:darts-paid] ${error.code}: ${error.detail}`);
+        }
+      }),
+    ),
+    Effect.catch((error) => Effect.succeed(toErrorResponse(error))),
+    Effect.catchDefect(() =>
+      Effect.succeed(
+        Response.json({ ok: false, code: "internal" }, { status: 500 }),
       ),
     ),
   );
-};

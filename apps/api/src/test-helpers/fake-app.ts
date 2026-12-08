@@ -22,10 +22,10 @@ import { EmbeddingService } from "../search/embedding";
 import { VectorizeService } from "../search/vectorize";
 import { AiAnswerService } from "../search/ai-answer";
 import {
-  SanityMutation,
+  SanityMutationService,
   type SanityMutationInterface,
 } from "../sanity/mutation";
-import { SanityProjection } from "../sanity/projection";
+import { SanityProjectionService } from "../sanity/projection";
 import { MatchesHandlers } from "../handlers/matches";
 import { OpponentApiLive } from "../handlers/opponent";
 import { RankingHandlers } from "../handlers/ranking";
@@ -164,8 +164,8 @@ export const buildHandler = (kv: KVNamespace) => {
       generateAnswer: () => Effect.succeed("An answer"),
       guessTeam: () => Effect.succeed(null),
     }),
-    Layer.succeed(SanityProjection, makeSanityProjectionStub()),
-    Layer.succeed(SanityMutation, sanityMutation),
+    Layer.succeed(SanityProjectionService, makeSanityProjectionStub()),
+    Layer.succeed(SanityMutationService, sanityMutation),
     TypedKvCacheService.layerWithoutDependencies,
   ).pipe(
     Layer.provideMerge(

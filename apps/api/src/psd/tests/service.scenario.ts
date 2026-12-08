@@ -30,7 +30,7 @@ import {
 } from "../../cache/kv-cache";
 import { BackgroundRunnerService } from "../background";
 import {
-  SanityProjection,
+  SanityProjectionService,
   type SanityProjectionInterface,
 } from "../../sanity/projection";
 import { makeTestEnvLayer, type TestEnv } from "../../test-helpers/env-layer";
@@ -1279,7 +1279,7 @@ export const psdServiceScenarios = (world: PsdWorld) => {
             KvCacheService.layer,
             PsdGateService.layerMemory(),
             BackgroundRunnerService.layerTest,
-            Layer.succeed(SanityProjection, makeSanityMock()),
+            Layer.succeed(SanityProjectionService, makeSanityMock()),
           ),
         ),
         Layer.provideMerge(

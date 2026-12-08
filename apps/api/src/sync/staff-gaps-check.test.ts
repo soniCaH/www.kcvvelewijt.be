@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Effect, Layer } from "effect";
-import { SanityProjection, type StaffGaps } from "../sanity/projection";
+import { SanityProjectionService, type StaffGaps } from "../sanity/projection";
 import { makeSanityProjectionStub } from "../test-helpers/sanity-projection-stub";
 import { makeTestEnvLayer } from "../test-helpers/env-layer";
 import { runStaffGapsCheck } from "./staff-gaps-check";
@@ -24,7 +24,7 @@ const run = (
         Effect.provide(
           Layer.merge(
             Layer.succeed(
-              SanityProjection,
+              SanityProjectionService,
               makeSanityProjectionStub({ getStaffGaps }),
             ),
             makeTestEnvLayer({ SLACK_ALERT_WEBHOOK_URL: webhook }),

@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Effect, Layer } from "effect";
-import { SanityProjection, type BirthdayPerson } from "../sanity/projection";
+import {
+  SanityProjectionService,
+  type BirthdayPerson,
+} from "../sanity/projection";
 import { makeSanityProjectionStub } from "../test-helpers/sanity-projection-stub";
 import { makeTestEnvLayer } from "../test-helpers/env-layer";
 import {
@@ -126,7 +129,7 @@ describe("runBirthdayPost", () => {
           Effect.provide(
             Layer.merge(
               Layer.succeed(
-                SanityProjection,
+                SanityProjectionService,
                 makeSanityProjectionStub({ getBirthdayPeople }),
               ),
               makeTestEnvLayer({ SLACK_BIRTHDAY_WEBHOOK_URL: webhook }),

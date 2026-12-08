@@ -2,9 +2,9 @@ import { describe, it, expect, vi } from "vitest";
 import { Effect, Result, Layer, Logger, Schema as S } from "effect";
 import { runSync } from "./psd-sanity-sync";
 import type { SanityMutationInterface } from "../sanity/mutation";
-import { SanityMutation, SanityMutationError } from "../sanity/mutation";
+import { SanityMutationService, SanityMutationError } from "../sanity/mutation";
 import type { SanityProjectionInterface } from "../sanity/projection";
-import { SanityProjection } from "../sanity/projection";
+import { SanityProjectionService } from "../sanity/projection";
 import type { PsdTeamClientInterface } from "./psd-team-client";
 import { PsdTeamClientService } from "./psd-team-client";
 import { UpstreamUnavailableError } from "../psd/errors";
@@ -49,7 +49,7 @@ const ONE_PLAYER: PsdMember = {
 // ─── Mock factories ──────────────────────────────────────────────────────────
 
 const makeSanityMocks = () => {
-  // Write methods (SanityMutation)
+  // Write methods (SanityMutationService)
   const upsertPlayer = vi.fn(() => Effect.succeed(undefined as void));
   const upsertTeam = vi.fn(() => Effect.succeed(undefined as void));
   const upsertStaff = vi.fn(() => Effect.succeed(undefined as void));
@@ -68,7 +68,7 @@ const makeSanityMocks = () => {
     Effect.succeed(undefined as void),
   );
 
-  // Read methods (SanityProjection)
+  // Read methods (SanityProjectionService)
   const getPlayersImageState = vi.fn(() =>
     Effect.succeed(
       new Map<string, { psdImageUrl: string | null; hasPsdImage: boolean }>(),
@@ -346,8 +346,8 @@ const buildTestLayer = (
   psdMock: PsdTeamClientInterface,
 ) => {
   return Layer.mergeAll(
-    Layer.succeed(SanityMutation, writerMock),
-    Layer.succeed(SanityProjection, readerMock),
+    Layer.succeed(SanityMutationService, writerMock),
+    Layer.succeed(SanityProjectionService, readerMock),
     Layer.succeed(PsdTeamClientService, psdMock),
     Layer.succeed(KvCacheService, kvStub.cache),
     makeEnvLayer(),
@@ -399,8 +399,8 @@ describe("runSync", () => {
 
     await Effect.runPromise(
       runSync.pipe(
-        Effect.provide(Layer.succeed(SanityMutation, writerMock)),
-        Effect.provide(Layer.succeed(SanityProjection, readerMock)),
+        Effect.provide(Layer.succeed(SanityMutationService, writerMock)),
+        Effect.provide(Layer.succeed(SanityProjectionService, readerMock)),
         Effect.provide(Layer.succeed(PsdTeamClientService, psdMock)),
         Effect.provide(Layer.succeed(KvCacheService, kvStub.cache)),
         Effect.provide(makeEnvLayer()),
@@ -645,7 +645,7 @@ describe("runSync", () => {
     // Make uploadPlayerImage fail
     uploadPlayerImage.mockReturnValue(
       Effect.fail(
-        new SanityMutationError("Sanity asset upload timeout"),
+        new SanityMutationError({ message: "Sanity asset upload timeout" }),
       ) as unknown as Effect.Effect<void>,
     );
 
@@ -749,7 +749,9 @@ describe("runSync", () => {
     // Make uploadStaffImage fail, e.g. a 429 from the Sanity asset endpoint
     uploadStaffImage.mockReturnValue(
       Effect.fail(
-        new SanityMutationError("Sanity asset upload rate limited (429)"),
+        new SanityMutationError({
+          message: "Sanity asset upload rate limited (429)",
+        }),
       ) as unknown as Effect.Effect<void>,
     );
 
@@ -1737,7 +1739,7 @@ describe("runSync", () => {
         makeSanityMocks();
       upsertPlayer.mockImplementation(((doc: { psdId: string }) =>
         doc.psdId === "502"
-          ? Effect.fail(new SanityMutationError("boom"))
+          ? Effect.fail(new SanityMutationError({ message: "boom" }))
           : Effect.succeed(undefined as void)) as never);
 
       const psdMock = makePsdTeamClientMock(
@@ -1881,7 +1883,7 @@ describe("runSync", () => {
         makeSanityMocks();
       uploadPlayerImage.mockReturnValue(
         Effect.fail(
-          new SanityMutationError("rate limited (429)"),
+          new SanityMutationError({ message: "rate limited (429)" }),
         ) as unknown as Effect.Effect<void>,
       );
 
@@ -1981,8 +1983,8 @@ describe("runSync", () => {
           runSync.pipe(
             Effect.provide(
               Layer.mergeAll(
-                Layer.succeed(SanityMutation, mocks.writerMock),
-                Layer.succeed(SanityProjection, mocks.readerMock),
+                Layer.succeed(SanityMutationService, mocks.writerMock),
+                Layer.succeed(SanityProjectionService, mocks.readerMock),
                 Layer.succeed(PsdTeamClientService, psdMock),
                 Layer.succeed(KvCacheService, kvStub.cache),
                 makeTestEnvLayer({ SANITY_WEBHOOK_SECRET: "", ...env }),
@@ -2171,7 +2173,7 @@ describe("runSync", () => {
         (...failing: string[]) =>
         (doc: { psdId: string }) =>
           failing.includes(doc.psdId)
-            ? Effect.fail(new SanityMutationError("boom"))
+            ? Effect.fail(new SanityMutationError({ message: "boom" }))
             : Effect.succeed(undefined as void);
 
       it("finishes the team around a failed NEW player: left out of upsertTeam, kept in the accumulator, cursor advances, run fails naming the psd id", async () => {

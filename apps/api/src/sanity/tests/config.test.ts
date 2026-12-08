@@ -1,8 +1,8 @@
 import { ConfigProvider, Effect, Redacted } from "effect";
 import { describe, expect, it } from "vitest";
-import { workerConfigProvider } from "../config";
-import { makeTestEnv } from "../test-helpers/env-layer";
-import { sanityClientConfig } from "./config";
+import { workerConfigProvider } from "../../config";
+import { makeTestEnv } from "../../test-helpers/env-layer";
+import { sanityClientConfig } from "../config";
 
 const read = (vars = {}) =>
   Effect.runPromise(

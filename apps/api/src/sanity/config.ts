@@ -1,11 +1,5 @@
-import { createClient, type SanityClient } from "@sanity/client";
-import { Config, Effect, Result, Redacted } from "effect";
-import {
-  logConfigError,
-  sanityApiToken,
-  sanityDataset,
-  sanityProjectId,
-} from "../config";
+import { Config, Redacted } from "effect";
+import { sanityApiToken, sanityDataset, sanityProjectId } from "../config";
 
 /**
  * Shared Sanity client config derived from the worker's vars. `published`
@@ -30,25 +24,4 @@ export const sanityClientConfig = Config.all({
     token: token === undefined ? undefined : Redacted.value(token),
     perspective: "published" as const,
   })),
-);
-
-/**
- * A Sanity client built on first use. A service layer calls this while it is
- * built, and every request builds the whole app layer, so a missing
- * SANITY_PROJECT_ID or SANITY_DATASET must not fail there (#3880): it fails the
- * call that touches Sanity, which throws the ConfigError naming the var inside
- * its own `tryPromise`. The error is logged once per build.
- */
-export const makeSanityClient = Effect.map(
-  sanityClientConfig.pipe(Effect.tapError(logConfigError), Effect.result),
-  (config) => {
-    const holder: { client?: SanityClient } = {};
-    return (): SanityClient => {
-      if (Result.isFailure(config)) throw config.failure;
-      return (holder.client ??= createClient({
-        ...config.success,
-        useCdn: false,
-      }));
-    };
-  },
 );

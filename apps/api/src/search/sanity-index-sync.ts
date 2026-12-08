@@ -1,4 +1,3 @@
-import { createClient } from "@sanity/client";
 import {
   Array as Arr,
   Effect,
@@ -15,7 +14,7 @@ import {
 } from "../config";
 import { KvCacheService } from "../cache/kv-cache";
 import { reconcileOrphans } from "../reconciliation";
-import { sanityClientConfig } from "../sanity/config";
+import { SanityClientService } from "../sanity/client";
 import { datasetIndexMismatch } from "./dataset-index-guard";
 import { EmbeddingService } from "./embedding";
 import {
@@ -330,10 +329,9 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
         ),
       );
 
-    const sanity = yield* sanityClientConfig.pipe(dieOnConfigError);
-    const clientHolder: { client?: ReturnType<typeof createClient> } = {};
-    const sanityClient = () =>
-      (clientHolder.client ??= createClient({ ...sanity, useCdn: false }));
+    const sanityClient = yield* (yield* SanityClientService).client.pipe(
+      dieOnConfigError,
+    );
 
     // A failed embedding drops just its own document from the batch.
     const embedDoc = (
@@ -407,7 +405,7 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
     const fetchResponsibility =
       options?.fetchResponsibility ??
       (() =>
-        sanityClient().fetch<SanityResponsibilityDoc[]>(RESPONSIBILITY_QUERY));
+        sanityClient.fetch<SanityResponsibilityDoc[]>(RESPONSIBILITY_QUERY));
 
     const docs = yield* Effect.tryPromise({
       try: fetchResponsibility,
@@ -443,7 +441,7 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
     const articleResult = yield* fetchPhase(
       "articles",
       options?.fetchArticles ??
-        (() => sanityClient().fetch<SanityArticleDoc[]>(ARTICLE_QUERY)),
+        (() => sanityClient.fetch<SanityArticleDoc[]>(ARTICLE_QUERY)),
     );
 
     yield* Effect.log(
@@ -475,7 +473,7 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
     const pageResult = yield* fetchPhase(
       "pages",
       options?.fetchPages ??
-        (() => sanityClient().fetch<SanityPageDoc[]>(PAGE_QUERY)),
+        (() => sanityClient.fetch<SanityPageDoc[]>(PAGE_QUERY)),
     );
 
     yield* Effect.log(`[search-sync] Indexing ${pageResult.length} pages`);
@@ -501,7 +499,7 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
     const galleryResult = yield* fetchPhase(
       "galleries",
       options?.fetchGalleries ??
-        (() => sanityClient().fetch<SanityGalleryDoc[]>(GALLERY_QUERY)),
+        (() => sanityClient.fetch<SanityGalleryDoc[]>(GALLERY_QUERY)),
     );
 
     yield* Effect.log(
@@ -537,13 +535,13 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
     const excludedResponsibilityIds = yield* fetchPhase(
       "excluded responsibilities",
       options?.fetchExcludedResponsibilityIds ??
-        (() => sanityClient().fetch<string[]>(EXCLUDED_RESPONSIBILITY_QUERY)),
+        (() => sanityClient.fetch<string[]>(EXCLUDED_RESPONSIBILITY_QUERY)),
     );
 
     const excludedArticleIds = yield* fetchPhase(
       "excluded articles",
       options?.fetchExcludedArticleIds ??
-        (() => sanityClient().fetch<string[]>(EXCLUDED_ARTICLE_QUERY)),
+        (() => sanityClient.fetch<string[]>(EXCLUDED_ARTICLE_QUERY)),
     );
 
     // ── Reconciliation ───────────────────────────────────────────────────

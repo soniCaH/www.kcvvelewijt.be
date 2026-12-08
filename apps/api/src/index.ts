@@ -33,8 +33,9 @@ import {
   type PrunePhaseOutcome,
 } from "./search/sanity-index-sync";
 import { pruneJobOutcome, type JobOutcome } from "./search/prune-outcome";
-import { SanityMutationLive } from "./sanity/mutation";
-import { SanityProjectionLive } from "./sanity/projection";
+import { SanityClientService } from "./sanity/client";
+import { SanityMutationService } from "./sanity/mutation";
+import { SanityProjectionService } from "./sanity/projection";
 import {
   BIRTHDAY_CRON,
   BIRTHDAY_JOB,
@@ -68,8 +69,8 @@ export { PsdGate } from "./psd/gate-do";
  * @param env - The Worker environment (bindings such as KV namespaces and secrets) to supply to the runtime
  * @returns A Layer supplying the PsdApi implementation composed with live services (matches, ranking, search, embedding, vectorization, HTTP client, KV cache) and required platform services
  */
-const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
-  const services = Layer.empty.pipe(
+const buildServices = (env: WorkerEnv, ctx: ExecutionContext) =>
+  Layer.empty.pipe(
     Layer.provideMerge(EmailTransportLive),
     Layer.provideMerge(EmbeddingServiceLive),
     Layer.provideMerge(VectorizeServiceLive),
@@ -81,14 +82,19 @@ const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
     // The SWR background runner keeps the read path fresh without storming
     // PSD (#2328).
     Layer.provideMerge(BackgroundRunnerLive(env, ctx)),
-    Layer.provideMerge(SanityProjectionLive),
-    Layer.provideMerge(SanityMutationLive),
-    // Global PSD gate (token bucket + single-flight). Below SanityMutationLive
+    // One Sanity client for both services and the webhooks (#3986).
+    Layer.provideMerge(SanityProjectionService.layer),
+    Layer.provideMerge(SanityMutationService.layer),
+    Layer.provideMerge(SanityClientService.layer),
+    // Global PSD gate (token bucket + single-flight). Below SanityMutationService.layer
     // on purpose: the portrait download takes a gate token too (#3469).
     Layer.provideMerge(PsdGateService.layer),
     Layer.provideMerge(KvCacheService.layer),
     Layer.provideMerge(WorkerEnvLive(env)),
   );
+
+const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
+  const services = buildServices(env, ctx);
   return HttpApiBuilder.layer(PsdApi).pipe(
     Layer.provide([
       MatchesHandlers,
@@ -119,7 +125,11 @@ export default {
       new URL(request.url).pathname === "/webhooks/index"
     ) {
       try {
-        return await handleIndexWebhook(request, env);
+        return await Effect.runPromise(
+          handleIndexWebhook(request).pipe(
+            Effect.provide(buildServices(env, ctx)),
+          ),
+        );
       } catch (err) {
         console.error("[webhook] unhandled error:", err);
         return Response.json(
@@ -135,7 +145,11 @@ export default {
       new URL(request.url).pathname === "/webhooks/darts-paid"
     ) {
       try {
-        return await handleDartsPaidWebhook(request, env);
+        return await Effect.runPromise(
+          handleDartsPaidWebhook(request).pipe(
+            Effect.provide(buildServices(env, ctx)),
+          ),
+        );
       } catch (err) {
         console.error("[webhook] unhandled error:", err);
         return Response.json(
@@ -260,6 +274,7 @@ export default {
       const layer = Layer.mergeAll(
         EmbeddingServiceLive,
         VectorizeServiceLive,
+        SanityClientService.layer,
         KvCacheService.layer,
         envLayer,
       ).pipe(Layer.provide(KvCacheService.layer), Layer.provideMerge(envLayer));
@@ -302,8 +317,8 @@ export default {
       // PSD → Sanity player/team/staff sync
       const layer = Layer.mergeAll(
         PsdTeamClientService.layer,
-        SanityMutationLive,
-        SanityProjectionLive,
+        SanityMutationService.layer,
+        SanityProjectionService.layer,
         KvCacheService.layer,
         envLayer,
       ).pipe(
@@ -355,9 +370,10 @@ export default {
       // Weekly staff-gaps nudge (#3561) — one Sanity read and at most one
       // Slack POST, so it runs on its own cron instead of eating into the
       // nightly sync's 15-minute ceiling. Own job name in the job-alert state.
-      const layer = Layer.mergeAll(SanityProjectionLive, envLayer).pipe(
-        Layer.provideMerge(envLayer),
-      );
+      const layer = Layer.mergeAll(
+        SanityProjectionService.layer,
+        envLayer,
+      ).pipe(Layer.provideMerge(envLayer));
       const outcome = await settleJob(STAFF_GAPS_JOB, () =>
         Effect.runPromise(Effect.provide(runStaffGapsCheck, layer)),
       );
@@ -365,9 +381,10 @@ export default {
       if (!outcome.ok) throw outcome.error;
     } else if (event.cron === BIRTHDAY_CRON) {
       // Daily birthday post (#3570) — one Sanity read, at most two Slack POSTs.
-      const layer = Layer.mergeAll(SanityProjectionLive, envLayer).pipe(
-        Layer.provideMerge(envLayer),
-      );
+      const layer = Layer.mergeAll(
+        SanityProjectionService.layer,
+        envLayer,
+      ).pipe(Layer.provideMerge(envLayer));
       const outcome = await settleJob(BIRTHDAY_JOB, () =>
         Effect.runPromise(
           Effect.provide(runBirthdayPost(new Date(event.scheduledTime)), layer),

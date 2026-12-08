@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Effect, Layer } from "effect";
-import { handleDartsPaidWebhook } from "./darts-paid-handler";
+import { handleDartsPaidWebhook } from "../darts-paid-handler";
+import { SanityClientService } from "../../sanity/client";
 import {
   EmailDeliveryError,
   EmailTransport,
   type EmailMessage,
-} from "../email/resend";
-import { makeTestEnv } from "../test-helpers/env-layer";
-import { TEST_SECRET, signPayload } from "../test-helpers/webhook-signing";
+} from "../../email/resend";
+import { WorkerEnvLive, type WorkerEnv } from "../../env";
+import { makeTestEnv } from "../../test-helpers/env-layer";
+import { TEST_SECRET, signPayload } from "../../test-helpers/webhook-signing";
 
 const mockFetch = vi.fn();
 const mockGetDocument = vi.fn();
@@ -21,13 +23,11 @@ const transactionBuilder = {
   ),
   commit: () => mockCommit(),
 };
-vi.mock("@sanity/client", () => ({
-  createClient: () => ({
-    fetch: mockFetch,
-    getDocument: mockGetDocument,
-    transaction: () => transactionBuilder,
-  }),
-}));
+const sanity = SanityClientService.layerTest({
+  fetch: mockFetch,
+  getDocument: mockGetDocument,
+  transaction: (() => transactionBuilder) as never,
+});
 
 const env = makeTestEnv({ SANITY_WEBHOOK_SECRET: TEST_SECRET });
 
@@ -48,6 +48,14 @@ const layer = Layer.succeed(EmailTransport, {
     mail.fails ? Effect.fail(mail.fails) : Effect.sync(() => dispatch(m)),
 });
 
+/** The handler as the Worker's entry runs it: the services come with the call. */
+const handle = (request: Request, env: WorkerEnv) =>
+  Effect.runPromise(
+    handleDartsPaidWebhook(request).pipe(
+      Effect.provide(Layer.mergeAll(layer, sanity, WorkerEnvLive(env))),
+    ),
+  );
+
 const call = async (
   payload: object = { _id: "abc123", _type: "dartsSignup", _rev: "rev1" },
   opts: { badSignature?: boolean; operation?: string } = {},
@@ -56,7 +64,7 @@ const call = async (
   const signature = opts.badSignature
     ? `t=${Date.now()},v1=nope`
     : await signPayload(body);
-  return handleDartsPaidWebhook(
+  return handle(
     new Request("https://kcvv-api.workers.dev/webhooks/darts-paid", {
       method: "POST",
       headers: {
@@ -66,7 +74,6 @@ const call = async (
       body,
     }),
     env,
-    layer,
   );
 };
 
@@ -86,14 +93,13 @@ describe("handleDartsPaidWebhook", () => {
       const log = vi.spyOn(console, "log").mockImplementation(() => {});
       const body = JSON.stringify({ _id: "abc123", _type: "dartsSignup" });
 
-      const res = await handleDartsPaidWebhook(
+      const res = await handle(
         new Request("https://kcvv-api.workers.dev/webhooks/darts-paid", {
           method: "POST",
           headers: { "sanity-webhook-signature": await signPayload(body) },
           body,
         }),
         makeTestEnv({ SANITY_WEBHOOK_SECRET: secret }),
-        layer,
       );
 
       expect(res.status).toBe(401);
@@ -105,6 +111,38 @@ describe("handleDartsPaidWebhook", () => {
       log.mockRestore();
     },
   );
+
+  it("answers 500 internal when the Sanity client cannot be configured, never throws", async () => {
+    const noProject = makeTestEnv({
+      SANITY_WEBHOOK_SECRET: TEST_SECRET,
+      SANITY_PROJECT_ID: undefined,
+    });
+    const body = JSON.stringify({ _id: "abc123", _type: "dartsSignup" });
+
+    const res = await Effect.runPromise(
+      handleDartsPaidWebhook(
+        new Request("https://kcvv-api.workers.dev/webhooks/darts-paid", {
+          method: "POST",
+          headers: { "sanity-webhook-signature": await signPayload(body) },
+          body,
+        }),
+      ).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            layer,
+            SanityClientService.layer.pipe(
+              Layer.provide(WorkerEnvLive(noProject)),
+            ),
+            WorkerEnvLive(noProject),
+          ),
+        ),
+      ),
+    );
+
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ ok: false, code: "internal" });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
 
   it("sends mail 2 to the captain when Betaald is on and no mail went out yet", async () => {
     const res = await call();

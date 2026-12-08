@@ -18,7 +18,7 @@ import {
   memoryNamespace,
   type KvCacheInterface,
 } from "../../cache/kv-cache";
-import { SanityProjection } from "../../sanity/projection";
+import { SanityProjectionService } from "../../sanity/projection";
 import { makeTestEnvLayer, type TestEnv } from "../../test-helpers/env-layer";
 import { makeSanityProjectionStub } from "../../test-helpers/sanity-projection-stub";
 import {
@@ -109,7 +109,7 @@ export const runPsd =
           recordingKv,
           PsdGateService.layerMemory(),
           Layer.succeed(
-            SanityProjection,
+            SanityProjectionService,
             makeSanityProjectionStub({
               getVisibleTeamPsdIds: () => Effect.succeed(["1"]),
               ...run.sanity,
