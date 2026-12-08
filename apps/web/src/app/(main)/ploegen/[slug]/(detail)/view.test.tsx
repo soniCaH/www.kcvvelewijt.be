@@ -319,7 +319,14 @@ describe("/ploegen/[slug] composition", () => {
     expect(
       info.compareDocumentPosition(sponsors) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(document.body.textContent).toContain("Zege tegen Perk");
+    const related = screen.getByRole("region", {
+      name: /Blijf nog even hangen/,
+    });
+    expect(related).toHaveTextContent("Zege tegen Perk");
+    expect(
+      sponsors.compareDocumentPosition(related) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("makes the team photo a button naming the team when there is a full-size photo", () => {

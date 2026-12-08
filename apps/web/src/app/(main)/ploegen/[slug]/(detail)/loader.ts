@@ -51,12 +51,13 @@ export interface TeamPageData {
  *
  * Deliberately no plain catch on either read (#2540 state 4 / #2636 AC 4). A
  * caught BFF failure would *succeed* — the empty render it produces gets
- * written into the 15-minute ISR cache like any other, so an upstream blip on a
+ * written into the ISR cache like any other, so an upstream blip on a
  * Sunday afternoon would silently delete the league table at peak traffic and
  * keep saying "the season hasn't started" for the whole window. Left to fail,
  * the same failure makes this loader fail, so ISR serves the last-good page
- * instead — up to 15 min stale, recovering silently at the next successful
- * regeneration.
+ * instead. `revalidate = 900` is the revalidation interval, not a maximum age:
+ * while regeneration keeps failing the last good page is served past it,
+ * recovering silently at the next successful regeneration.
  *
  * That is the right shape for a *transient* failure. It is the wrong shape for
  * a *permanent* one (#2636 finding 3): `generateStaticParams` returns `[]`, so a
@@ -84,7 +85,9 @@ export interface TeamPageData {
  *   cannot decode — degrades to `null`.
  *
  * Either way, a transient failure fails the loader unchanged, preserving the
- * throw-for-ISR-fallback behaviour above.
+ * throw-for-ISR-fallback behaviour above. The one ordering: a permanent
+ * fixtures failure returns "unavailable" first, so a transient ranking failure
+ * rejects the loader only when the fixtures read did not fail permanently.
  *
  * `degradeIfPermanent` is deliberately not universal (decided, not outstanding —
  * #2782): `/tegenstander/[clubId]` and `/wedstrijd/[matchId]` stay narrow for
