@@ -15,7 +15,11 @@ import { KvCacheService } from "../cache/kv-cache";
 import { SanityProjectionLive } from "../sanity/projection";
 import { PsdServiceLive } from "./service";
 import { PsdGateService } from "./gate";
-import { BackgroundRunnerService, type BackgroundRunner } from "./background";
+import {
+  BackgroundRunnerService,
+  type BackgroundRunner,
+  type PsdRefreshEnv,
+} from "./background";
 import { VectorizeServiceLive } from "../search/vectorize";
 
 /** Every service a background refresh may need, exposing every PsdRefreshEnv
@@ -45,18 +49,20 @@ const makeBackgroundRunner = (
 ): BackgroundRunner => {
   const layer = backgroundStackLayer(env);
   return {
-    fork: (label, effect) =>
-      Effect.sync(() => {
-        ctx.waitUntil(
-          Effect.runPromise(Effect.scoped(Effect.provide(effect, layer))).catch(
-            (e: unknown) =>
-              console.error(
-                `[bg:${label}]`,
-                e instanceof Error ? (e.stack ?? e.message) : String(e),
-              ),
-          ),
-        );
-      }),
+    fork: Effect.fn("BackgroundRunnerService.fork")(function* (
+      label: string,
+      effect: Effect.Effect<void, unknown, PsdRefreshEnv>,
+    ) {
+      ctx.waitUntil(
+        Effect.runPromise(Effect.scoped(Effect.provide(effect, layer))).catch(
+          (e: unknown) =>
+            console.error(
+              `[bg:${label}]`,
+              e instanceof Error ? (e.stack ?? e.message) : String(e),
+            ),
+        ),
+      );
+    }),
   };
 };
 

@@ -99,27 +99,40 @@ const makeDoGate = (namespace: DurableObjectNamespace): PsdGate => {
     getDailyCount: Effect.tryPromise(() => stub().getDailyCount()).pipe(
       Effect.orElseSucceed(() => 0),
     ),
-    beginFlight: (key) =>
-      Effect.tryPromise(() => stub().beginFlight(key)).pipe(
+    beginFlight: Effect.fn("PsdGateService.beginFlight")(function* (
+      key: string,
+    ) {
+      return yield* Effect.tryPromise(() => stub().beginFlight(key)).pipe(
         // On gate failure, act as leader: the caller does the work rather than
         // waiting on coordination that isn't available. Token 0 is never
         // issued by GateLogic, so a late endFlight with it is a no-op there.
         Effect.orElseSucceed(() => 0),
-      ),
-    endFlight: (key, token) =>
-      Effect.tryPromise(() => stub().endFlight(key, token)).pipe(
+      );
+    }),
+    endFlight: Effect.fn("PsdGateService.endFlight")(function* (
+      key: string,
+      token: number,
+    ) {
+      yield* Effect.tryPromise(() => stub().endFlight(key, token)).pipe(
         Effect.orElseSucceed(() => undefined),
-      ),
-    awaitFlight: (key) =>
-      Effect.tryPromise(() => stub().awaitFlight(key)).pipe(
+      );
+    }),
+    awaitFlight: Effect.fn("PsdGateService.awaitFlight")(function* (
+      key: string,
+    ) {
+      yield* Effect.tryPromise(() => stub().awaitFlight(key)).pipe(
         Effect.orElseSucceed(() => undefined),
-      ),
-    reportOutcome: (outcome) =>
-      Effect.tryPromise(() => stub().reportOutcome(outcome)).pipe(
+      );
+    }),
+    reportOutcome: Effect.fn("PsdGateService.reportOutcome")(function* (
+      outcome: PsdOutcome,
+    ) {
+      return yield* Effect.tryPromise(() => stub().reportOutcome(outcome)).pipe(
         // On gate failure, assume no incident — alerting is best-effort and
         // must never break or escalate the read path on its own.
         Effect.orElseSucceed(() => ({ incidentOpen: false })),
-      ),
+      );
+    }),
   };
 };
 
@@ -130,16 +143,26 @@ const makeMemoryGate = (
 ): PsdGate => ({
   acquireToken: Effect.promise(() => logic.acquireToken()),
   getDailyCount: Effect.sync(() => logic.getDailyCount()),
-  beginFlight: (key) => Effect.sync(() => logic.beginFlight(key)),
-  endFlight: (key, token) => Effect.sync(() => logic.endFlight(key, token)),
-  awaitFlight: (key) => Effect.promise(() => logic.awaitFlight(key)),
+  beginFlight: Effect.fn("PsdGateService.beginFlight")(function* (key: string) {
+    return logic.beginFlight(key);
+  }),
+  endFlight: Effect.fn("PsdGateService.endFlight")(function* (
+    key: string,
+    token: number,
+  ) {
+    logic.endFlight(key, token);
+  }),
+  awaitFlight: Effect.fn("PsdGateService.awaitFlight")(function* (key: string) {
+    yield* Effect.promise(() => logic.awaitFlight(key));
+  }),
   // No Slack post here (no env) — the in-memory layer only tracks state so
   // tests can observe incident-driven log escalation. The DO does the POST.
-  reportOutcome: (outcome) =>
-    Effect.sync(() => {
-      incident.report(outcome.ok);
-      return { incidentOpen: incident.isOpen };
-    }),
+  reportOutcome: Effect.fn("PsdGateService.reportOutcome")(function* (
+    outcome: PsdOutcome,
+  ) {
+    incident.report(outcome.ok);
+    return { incidentOpen: incident.isOpen };
+  }),
 });
 
 export class PsdGateService extends Context.Service<PsdGateService, PsdGate>()(

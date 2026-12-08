@@ -59,10 +59,14 @@ export interface BackgroundRunner {
  * result (a KV write), not only that the read answered.
  */
 export const inlineRunner: BackgroundRunner = {
-  fork: (label, effect) =>
-    (effect as Effect.Effect<void, unknown>).pipe(
+  fork: Effect.fn("BackgroundRunnerService.fork")(function* (
+    label: string,
+    effect: Effect.Effect<void, unknown, PsdRefreshEnv>,
+  ) {
+    yield* (effect as Effect.Effect<void, unknown>).pipe(
       Effect.catchCause((cause) => Effect.logError(`[bg:${label}]`, cause)),
-    ),
+    );
+  }),
 };
 
 export class BackgroundRunnerService extends Context.Service<
