@@ -51,21 +51,27 @@ export interface BackgroundRunner {
   ) => Effect.Effect<void>;
 }
 
+/**
+ * Runs each refresh inline, in the caller's fiber, and logs its failure as
+ * the live runner does. The cast hides what the refresh asks for by tag: it
+ * runs with the caller's services, so a service only the refresh needs is
+ * missing, and that failure is only logged. A test must check the refresh's
+ * result (a KV write), not only that the read answered.
+ */
+export const inlineRunner: BackgroundRunner = {
+  fork: (label, effect) =>
+    (effect as Effect.Effect<void, unknown>).pipe(
+      Effect.catchCause((cause) => Effect.logError(`[bg:${label}]`, cause)),
+    ),
+};
+
 export class BackgroundRunnerService extends Context.Service<
   BackgroundRunnerService,
   BackgroundRunner
 >()("@kcvv/api/BackgroundRunnerService") {
-  /**
-   * Runs each refresh inline, in the caller's fiber, and logs its failure as
-   * the live runner does. The cast hides what the refresh asks for by tag: it
-   * runs with the caller's services, so a service only the refresh needs is
-   * missing, and that failure is only logged. A test must check the
-   * refresh's result (a KV write), not only that the read answered.
-   */
-  static readonly layerTest = Layer.succeed(BackgroundRunnerService, {
-    fork: (label, effect) =>
-      (effect as Effect.Effect<void, unknown>).pipe(
-        Effect.catchCause((cause) => Effect.logError(`[bg:${label}]`, cause)),
-      ),
-  });
+  /** {@link inlineRunner}, for tests. */
+  static readonly layerTest = Layer.succeed(
+    BackgroundRunnerService,
+    inlineRunner,
+  );
 }

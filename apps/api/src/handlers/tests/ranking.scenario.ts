@@ -73,12 +73,13 @@ const makePsd = (answer: { getRanking: GetRanking }) => {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOTE_KEY = "ranking:none:team:1";
 
+const rankingClient = HttpApiTest.groups(PsdApi, ["ranking"]);
+type Client = Effect.Success<typeof rankingClient>;
+
 /** Runs `program` with the ranking client and the services behind it. */
 const run = <A, E>(
   answer: { getRanking: GetRanking },
-  program: (
-    client: Effect.Success<ReturnType<typeof rankingClient>>,
-  ) => Effect.Effect<A, E, KvCacheService>,
+  program: (client: Client) => Effect.Effect<A, E, KvCacheService>,
 ) => {
   const { psd, calls } = makePsd(answer);
   const services = Layer.mergeAll(
@@ -104,16 +105,14 @@ const run = <A, E>(
     result: Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
-          return yield* program(yield* rankingClient());
+          return yield* program(yield* rankingClient);
         }),
       ).pipe(Effect.provide(layer)),
     ),
   };
 };
 
-const rankingClient = () => HttpApiTest.groups(PsdApi, ["ranking"]);
-
-const read = (client: Effect.Success<ReturnType<typeof rankingClient>>) =>
+const read = (client: Client) =>
   Effect.result(client.ranking.getRanking({ params: { teamId: 1 } }));
 
 const failureTag = (result: {

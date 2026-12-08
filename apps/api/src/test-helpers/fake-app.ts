@@ -9,7 +9,11 @@ import { HttpApiBuilder } from "effect/http-api";
 import { PsdApi } from "@kcvv/api-contract";
 import { makeTestEnvLayer } from "./env-layer";
 import { makeSanityProjectionStub } from "./sanity-projection-stub";
-import { KvCacheService, TypedKvCacheService } from "../cache/kv-cache";
+import {
+  KvCacheService,
+  memoryNamespace,
+  TypedKvCacheService,
+} from "../cache/kv-cache";
 import { BackgroundRunnerService } from "../psd/background";
 import { PsdGateService } from "../psd/gate";
 import { PsdService, type PsdServiceInterface } from "../psd/service";
@@ -121,15 +125,7 @@ const sanityMutation = {
 /** An empty KV: every read is a miss, every write is kept. */
 export const makeKv = () => {
   const store = new Map<string, string>();
-  return {
-    store,
-    kv: {
-      get: async (key: string) => store.get(key) ?? null,
-      put: async (key: string, value: string) => void store.set(key, value),
-      delete: async (key: string) => void store.delete(key),
-      list: async () => ({ keys: [], list_complete: true }),
-    } as unknown as KVNamespace,
-  };
+  return { store, kv: memoryNamespace(store) };
 };
 
 export const buildHandler = (kv: KVNamespace) => {

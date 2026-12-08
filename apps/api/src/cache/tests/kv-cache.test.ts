@@ -117,23 +117,16 @@ const withRunner = (
   return { runnerLayer, settle: () => Promise.all(pending) };
 };
 
-/** Fresh gate with its OWN incident tracker so state can't leak between tests. */
-const isolatedGate = () =>
-  PsdGateService.layerMemory(
-    new GateLogic({ ratePerSecond: 1e9 }),
-    new IncidentTracker(),
-  );
-
 /** The real gate with only `reportOutcome` swapped for a spy — proves a call
  * was (or, critically, was NOT) made, which "incidentOpen ended up false"
- * can't distinguish from "never reported". Wrapping `isolatedGate` keeps
+ * can't distinguish from "never reported". Wrapping a fresh `PsdGateService.layerMemory()` (its own incident tracker) keeps
  * single-flight behaviour honest and survives `PsdGate` gaining methods. */
 const spyGate = () => {
   const reportOutcome = vi.fn(() => Effect.succeed({ incidentOpen: false }));
   const layer = Layer.effect(
     PsdGateService,
     Effect.map(PsdGateService, (real) => ({ ...real, reportOutcome })),
-  ).pipe(Layer.provide(isolatedGate()));
+  ).pipe(Layer.provide(PsdGateService.layerMemory()));
   return { layer, reportOutcome };
 };
 
@@ -799,9 +792,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
   it("no background runner: 50 concurrent stale reads run ONE refresh and all serve stale (#3467)", async () => {
     const mockKv = makeMockKv();
     mockKv.store.set("test-key", staleWrapper({ name: "old", value: 1 }));
-    const gate = PsdGateService.layerMemory(
-      new GateLogic({ ratePerSecond: 1e9 }),
-    );
+    const gate = PsdGateService.layerMemory();
 
     const fanOut = vi.fn();
     const fetchEffect = Effect.gen(function* () {
@@ -834,9 +825,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
   it("N concurrent misses collapse to ONE fan-out (single-flight)", async () => {
     const mockKv = makeMockKv();
     // Fresh shared gate so single-flight state is isolated to this test.
-    const gate = PsdGateService.layerMemory(
-      new GateLogic({ ratePerSecond: 1e9 }),
-    );
+    const gate = PsdGateService.layerMemory();
 
     const fanOut = vi.fn();
     const fetchEffect = Effect.gen(function* () {
@@ -870,9 +859,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
     // AC3 under failure: followers re-enter single-flight instead of all
     // self-fetching, so at no instant do two fan-outs run for the same key.
     const mockKv = makeMockKv();
-    const gate = PsdGateService.layerMemory(
-      new GateLogic({ ratePerSecond: 1e9 }),
-    );
+    const gate = PsdGateService.layerMemory();
 
     const flight = { current: 0, max: 0 };
     const fetchEffect = Effect.gen(function* () {
@@ -996,7 +983,7 @@ describe("TypedKvCache — PSD incident alerting (#2329)", () => {
       "test-key",
       makeWrapper({ name: "stale", value: 1 }, 2 * 60 * 60 * 1000),
     );
-    const gate = isolatedGate(); // first failure opens the incident
+    const gate = PsdGateService.layerMemory(); // first failure opens the incident
 
     const { entries, layer: capture } = captureLogs();
 
@@ -1041,7 +1028,7 @@ describe("TypedKvCache — PSD incident alerting (#2329)", () => {
           Effect.provide(capture),
           Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
           Effect.provide(KvCacheService.layer),
-          Effect.provide(isolatedGate()),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -1073,7 +1060,7 @@ describe("TypedKvCache — PSD incident alerting (#2329)", () => {
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
           Effect.provide(KvCacheService.layer),
-          Effect.provide(isolatedGate()),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );

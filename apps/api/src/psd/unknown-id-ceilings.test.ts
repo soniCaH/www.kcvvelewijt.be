@@ -12,7 +12,11 @@ import { HttpApiTest } from "effect/http-api";
 import { PsdApi } from "@kcvv/api-contract";
 import { type PsdService, PsdServiceLive } from "./service";
 import { PsdGateService } from "./gate";
-import { KvCacheService, TypedKvCacheService } from "../cache/kv-cache";
+import {
+  KvCacheService,
+  memoryNamespace,
+  TypedKvCacheService,
+} from "../cache/kv-cache";
 import { BackgroundRunnerService } from "./background";
 import type { WorkerEnvTag } from "../env";
 import { makeTestEnvLayer } from "../test-helpers/env-layer";
@@ -63,19 +67,7 @@ const callsTo = (fragment: string) =>
 
 const sanity = makeSanityProjectionStub();
 
-const makeKv = () => {
-  const store = new Map<string, string>();
-  return {
-    get: async (key: string) => store.get(key) ?? null,
-    put: async (key: string, value: string) => {
-      store.set(key, value);
-    },
-    delete: async (key: string) => {
-      store.delete(key);
-    },
-    list: async () => ({ keys: [], list_complete: true, cacheStatus: null }),
-  } as unknown as KVNamespace;
-};
+const makeKv = () => memoryNamespace();
 
 // A fresh KV per test: beforeEach swaps `current.kv`.
 const current = { kv: makeKv() };
