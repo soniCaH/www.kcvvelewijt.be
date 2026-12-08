@@ -13,7 +13,10 @@ import { PsdApi, type RankingTable } from "@kcvv/api-contract";
 import { RankingHandlers } from "../ranking";
 import { KvCacheService, TypedKvCacheService } from "../../cache/kv-cache";
 import { PsdGateService } from "../../psd/gate";
-import { BackgroundRunnerService } from "../../psd/background";
+import {
+  BackgroundRunnerService,
+  type PsdRefreshEnv,
+} from "../../psd/background";
 import { PsdService, type PsdServiceInterface } from "../../psd/service";
 import {
   ResourceNotFoundError,
@@ -80,6 +83,7 @@ type Client = Effect.Success<typeof rankingClient>;
 const run = <A, E>(
   answer: { getRanking: GetRanking },
   program: (client: Client) => Effect.Effect<A, E, KvCacheService>,
+  runner: Layer.Layer<BackgroundRunnerService> = BackgroundRunnerService.layerTest,
 ) => {
   const { psd, calls } = makePsd(answer);
   const services = Layer.mergeAll(
@@ -90,7 +94,7 @@ const run = <A, E>(
       Layer.mergeAll(
         KvCacheService.layerMemory,
         PsdGateService.layerMemory(),
-        BackgroundRunnerService.layerTest,
+        runner,
       ),
     ),
   );
@@ -205,6 +209,55 @@ export const rankingScenarios = () => {
         }
       }
       expect(note).toBeNull();
+    });
+
+    // #3979 — a ported group's refresh holds its services. The runner here
+    // only collects each refresh; the test then runs it in a fresh runtime
+    // with no services at all, as `ctx.waitUntil` does after the request.
+    // A refresh that asks for a service by tag dies with "Service not found".
+    it("refreshes a stale table with no services around it", async () => {
+      const forked: Effect.Effect<void, unknown, PsdRefreshEnv>[] = [];
+      const collect = Layer.succeed(BackgroundRunnerService, {
+        fork: (_label, effect) => Effect.sync(() => void forked.push(effect)),
+      });
+      const newer = [
+        {
+          ...rankingTables[0]!,
+          entries: [{ ...rankingTables[0]!.entries[0]!, points: 51 }],
+        },
+      ];
+      const answer: { getRanking: GetRanking } = {
+        getRanking: () => Effect.succeed(rankingTables),
+      };
+      const { result, calls } = run(
+        answer,
+        (client) =>
+          Effect.gen(function* () {
+            yield* read(client);
+            answer.getRanking = () => Effect.succeed(newer);
+            yield* TestClock.adjust(DAY_MS + 60 * 60 * 1000); // past TTL.RANKING
+            const stale = yield* read(client);
+            const detached = forked.splice(0);
+            yield* Effect.promise(() =>
+              Promise.all(
+                detached.map((refresh) =>
+                  Effect.runPromise(refresh as Effect.Effect<void, unknown>),
+                ),
+              ),
+            );
+            return { stale, after: yield* read(client), detached };
+          }),
+        collect,
+      );
+      const { stale, after, detached } = await result;
+      expect(detached.length).toBeGreaterThan(0);
+      expect(calls).toHaveBeenCalledTimes(2); // the detached refresh reached PSD
+      expect(
+        stale._tag === "Success" && stale.success[0]?.entries[0]?.points,
+      ).toBe(48);
+      expect(
+        after._tag === "Success" && after.success[0]?.entries[0]?.points,
+      ).toBe(51);
     });
 
     // #3059 follow-up — "stale is the floor" (#2321) for the note too. Once

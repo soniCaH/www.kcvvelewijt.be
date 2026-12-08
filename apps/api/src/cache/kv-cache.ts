@@ -409,8 +409,8 @@ export interface GetOrFetchOptions<A, E> {
   refreshInline?: (value: A) => boolean;
 }
 
-/** What the cache logic holds: read once, by whoever builds it. The runner is
- * `None` only on the by-tag {@link TypedKvCache} path (a test without one). */
+/** What the cache logic holds: read once, by whoever builds it. The by-tag
+ * {@link TypedKvCache} path gives `inlineRunner` when no runner is provided. */
 interface TypedKvCacheDeps {
   readonly cache: KvCacheInterface;
   readonly gate: PsdGate;
@@ -920,6 +920,27 @@ export const TypedKvCache = <A, I>(
   };
 };
 
+/** The schema work of {@link makeTypedKvCache}, once per schema and options
+ * per isolate. A group's build function runs on every request, so without
+ * this each request would build the wrapper and its decoder again. */
+const preparedBySchema = new WeakMap<
+  object,
+  Map<string, (deps: TypedKvCacheDeps) => TypedCache<unknown>>
+>();
+const prepared = <A, I>(
+  schema: S.Codec<A, I>,
+  options?: TypedCacheOptions,
+): ((deps: TypedKvCacheDeps) => TypedCache<A>) => {
+  const byOptions = preparedBySchema.get(schema) ?? new Map();
+  preparedBySchema.set(schema, byOptions);
+  const key = String(options?.psdBacked);
+  const hit = byOptions.get(key);
+  if (hit) return hit as (deps: TypedKvCacheDeps) => TypedCache<A>;
+  const made = makeTypedKvCache(schema, options);
+  byOptions.set(key, made as (deps: TypedKvCacheDeps) => TypedCache<unknown>);
+  return made;
+};
+
 /**
  * The stale-while-revalidate cache over KV, the gate and the background
  * runner (#3956 decisions 2 and 4). A handler group reads it once and calls
@@ -947,7 +968,7 @@ export class TypedKvCacheService extends Context.Service<
         runner: yield* BackgroundRunnerService,
       };
       return TypedKvCacheService.of({
-        typed: (schema, options) => makeTypedKvCache(schema, options)(deps),
+        typed: (schema, options) => prepared(schema, options)(deps),
       });
     }),
   );

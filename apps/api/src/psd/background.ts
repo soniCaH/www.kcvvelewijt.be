@@ -52,11 +52,11 @@ export interface BackgroundRunner {
 }
 
 /**
- * Runs each refresh inline, in the caller's fiber, and logs its failure as
- * the live runner does. The cast hides what the refresh asks for by tag: it
- * runs with the caller's services, so a service only the refresh needs is
- * missing, and that failure is only logged. A test must check the refresh's
- * result (a KV write), not only that the read answered.
+ * Runs each refresh inline, in the caller's fiber. A typed failure is logged,
+ * as the live runner does; a defect is not caught, so a refresh that dies
+ * fails the read and turns the test red. The cast hides what the refresh asks
+ * for by tag: it runs with the caller's services, so a test of a group's
+ * refresh runs it detached instead (`handlers/tests/ranking.scenario.ts`).
  */
 export const inlineRunner: BackgroundRunner = {
   fork: Effect.fn("BackgroundRunnerService.fork")(function* (
@@ -64,7 +64,7 @@ export const inlineRunner: BackgroundRunner = {
     effect: Effect.Effect<void, unknown, PsdRefreshEnv>,
   ) {
     yield* (effect as Effect.Effect<void, unknown>).pipe(
-      Effect.catchCause((cause) => Effect.logError(`[bg:${label}]`, cause)),
+      Effect.catch((error) => Effect.logError(`[bg:${label}]`, error)),
     );
   }),
 };
