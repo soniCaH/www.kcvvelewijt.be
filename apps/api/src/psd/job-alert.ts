@@ -11,7 +11,7 @@
  * cache perfectly fine. This module never imports `psd/incident.ts` or
  * `psd/gate.ts`, and `reportScheduledJobOutcome`'s Effect signature below
  * cannot even reach `PsdGateService` — see `job-alert.test.ts` /
- * `cache/kv-cache.test.ts` for the pinning tests.
+ * `cache/tests/kv-cache.test.ts` for the pinning tests.
  *
  * Debounce mirrors `IncidentTracker`'s open/recover shape (#2329): alert on
  * the first failure after healthy, and keep retrying on every subsequent

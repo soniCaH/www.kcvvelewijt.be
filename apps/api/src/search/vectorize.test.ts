@@ -7,7 +7,7 @@ import {
 } from "./vectorize";
 import { listPendingIds } from "./index-manifest";
 import { makeTestEnvLayer } from "../test-helpers/env-layer";
-import { KvCacheLive, makeDurableKv } from "../cache/kv-cache";
+import { KvCacheService, makeDurableKv } from "../cache/kv-cache";
 
 const makeVectorizeMock = (
   overrides: Partial<VectorizeIndex> = {},
@@ -134,8 +134,8 @@ const makeEnvLayer = (
   });
   // VectorizeServiceLive needs KvCacheService now too (#2873, manifest
   // marker recording) — merged in here (not just provided) so it also
-  // satisfies KvCacheLive's own WorkerEnvTag requirement below.
-  return Layer.mergeAll(KvCacheLive, envLayer).pipe(
+  // satisfies KvCacheService.layer's own WorkerEnvTag requirement below.
+  return Layer.mergeAll(KvCacheService.layer, envLayer).pipe(
     Layer.provideMerge(envLayer),
   );
 };

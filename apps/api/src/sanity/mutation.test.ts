@@ -7,8 +7,8 @@ import {
   SanityMutationError,
 } from "./mutation";
 import { makeTestEnvLayer } from "../test-helpers/env-layer";
-import { KvCacheLive } from "../cache/kv-cache";
-import { makePsdGateLayer, PsdGateService, PsdGateTest } from "../psd/gate";
+import { KvCacheService } from "../cache/kv-cache";
+import { PsdGateService } from "../psd/gate";
 import { GateLogic } from "../psd/gate-logic";
 
 // ─── Mock Sanity client ──────────────────────────────────────────────────────
@@ -68,7 +68,9 @@ vi.mock("@sanity/client", () => ({
 
 // ─── Test layer ──────────────────────────────────────────────────────────────
 
-const makeTestLayer = (gate: Layer.Layer<PsdGateService> = PsdGateTest) => {
+const makeTestLayer = (
+  gate: Layer.Layer<PsdGateService> = PsdGateService.layerMemory(),
+) => {
   const envLayer = makeTestEnvLayer({
     PSD_CACHE: {
       get: vi.fn().mockResolvedValue(null),
@@ -79,7 +81,7 @@ const makeTestLayer = (gate: Layer.Layer<PsdGateService> = PsdGateTest) => {
   });
   return SanityMutationLive.pipe(
     Layer.provide(gate),
-    Layer.provide(KvCacheLive),
+    Layer.provide(KvCacheService.layer),
     Layer.provideMerge(envLayer),
   );
 };
@@ -1133,7 +1135,7 @@ describe("portrait download takes a gate token (#3469)", () => {
     vi.spyOn(logic, "acquireToken").mockImplementation(async () => {
       order.push("acquireToken");
     });
-    const gate = makePsdGateLayer(logic);
+    const gate = PsdGateService.layerMemory(logic);
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     fetchSpy.mockImplementationOnce((async (url: string) => {
       order.push(`fetch:${url.split("?")[0]}`);

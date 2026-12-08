@@ -11,7 +11,7 @@
  * This module is a leaf (type-only imports) so `cache/kv-cache.ts` can depend on
  * the tag without a `kv-cache → background → service → kv-cache` runtime cycle.
  */
-import { Context, Effect } from "effect";
+import { Context, Effect, Layer } from "effect";
 import type { WorkerEnvTag } from "../env";
 import type { KvCacheService } from "../cache/kv-cache";
 import type { PsdService } from "./service";
@@ -51,7 +51,31 @@ export interface BackgroundRunner {
   ) => Effect.Effect<void>;
 }
 
+/**
+ * Runs each refresh inline, in the caller's fiber. A typed failure is logged,
+ * as the live runner does; a defect is not caught, so a refresh that dies
+ * fails the read and turns the test red. The cast hides what the refresh asks
+ * for by tag: it runs with the caller's services, so a test of a group's
+ * refresh runs it detached instead (`handlers/tests/ranking.scenario.ts`).
+ */
+export const inlineRunner: BackgroundRunner = {
+  fork: Effect.fn("BackgroundRunnerService.fork")(function* (
+    label: string,
+    effect: Effect.Effect<void, unknown, PsdRefreshEnv>,
+  ) {
+    yield* (effect as Effect.Effect<void, unknown>).pipe(
+      Effect.catch((error) => Effect.logError(`[bg:${label}]`, error)),
+    );
+  }),
+};
+
 export class BackgroundRunnerService extends Context.Service<
   BackgroundRunnerService,
   BackgroundRunner
->()("BackgroundRunnerService") {}
+>()("@kcvv/api/BackgroundRunnerService") {
+  /** {@link inlineRunner}, for tests. */
+  static readonly layerTest = Layer.succeed(
+    BackgroundRunnerService,
+    inlineRunner,
+  );
+}

@@ -3205,24 +3205,6 @@
   },
   {
     "type": "module",
-    "from": "apps/api/src/cache/kv-cache-live.workerd.test.ts",
-    "to": "apps/api/src/cache/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/cache/kv-cache.test.ts",
-    "to": "apps/api/src/cache/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/api/src/config.test.ts",
     "to": "apps/api/src/tests/",
     "rule": {
@@ -3349,15 +3331,6 @@
   },
   {
     "type": "module",
-    "from": "apps/api/src/handlers/ranking.test.ts",
-    "to": "apps/api/src/handlers/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/api/src/handlers/related.test.ts",
     "to": "apps/api/src/handlers/tests/",
     "rule": {
@@ -3413,24 +3386,6 @@
   {
     "type": "module",
     "from": "apps/api/src/psd/fetch-json.test.ts",
-    "to": "apps/api/src/psd/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/psd/gate-do.workerd.test.ts",
-    "to": "apps/api/src/psd/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/psd/gate-logic.test.ts",
     "to": "apps/api/src/psd/tests/",
     "rule": {
       "severity": "error",

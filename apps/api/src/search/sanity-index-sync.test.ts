@@ -14,7 +14,7 @@ import {
   type VectorRecord,
 } from "./vectorize";
 import { makeTestEnvLayer, type TestEnv } from "../test-helpers/env-layer";
-import { KvCacheLive, makeDurableKv } from "../cache/kv-cache";
+import { KvCacheService, makeDurableKv } from "../cache/kv-cache";
 import {
   addToManifest,
   listPendingIds,
@@ -83,8 +83,8 @@ const makeEnvLayer = (overrides: Partial<TestEnv> = {}) => {
   });
   // runSanityIndexSync reads/writes its manifest through KvCacheService's
   // durable operations now (#2873) — merged in (not just provided) so it
-  // also satisfies KvCacheLive's own WorkerEnvTag requirement below.
-  return Layer.mergeAll(KvCacheLive, envLayer).pipe(
+  // also satisfies KvCacheService.layer's own WorkerEnvTag requirement below.
+  return Layer.mergeAll(KvCacheService.layer, envLayer).pipe(
     Layer.provideMerge(envLayer),
   );
 };

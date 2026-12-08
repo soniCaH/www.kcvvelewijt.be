@@ -12,8 +12,8 @@ import { describe, it, expect } from "vitest";
 import { Effect, Layer } from "effect";
 import type { Match } from "@kcvv/api-contract";
 import { CACHE_VERSION, getNextMatchesHandler } from "./matches";
-import { KvCacheLive } from "../cache/kv-cache";
-import { PsdGateLive } from "../psd/gate";
+import { KvCacheService } from "../cache/kv-cache";
+import { PsdGateService } from "../psd/gate";
 import { PsdService, type PsdServiceInterface } from "../psd/service";
 import { BackgroundRunnerService } from "../psd/background";
 import { makeTestEnvLayer } from "../test-helpers/env-layer";
@@ -55,8 +55,8 @@ describe("getNextMatchesHandler — stale read after a kickoff (workerd)", () =>
 
     const baseLayer = Layer.mergeAll(
       Layer.succeed(PsdService, service),
-      KvCacheLive,
-      PsdGateLive,
+      KvCacheService.layer,
+      PsdGateService.layer,
     ).pipe(
       Layer.provideMerge(
         makeTestEnvLayer({ PSD_CACHE: env.PSD_CACHE, PSD_GATE: env.PSD_GATE }),

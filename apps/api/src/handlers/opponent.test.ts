@@ -10,7 +10,7 @@ import type { PsdServiceInterface } from "../psd/service";
 import { KvCacheService, type KvCacheInterface } from "../cache/kv-cache";
 import { decodeCachedPartial } from "../test-helpers/cached-partial";
 import { noopDurableKv } from "../test-helpers/kv-cache-mock";
-import { PsdGateTest } from "../psd/gate";
+import { PsdGateService } from "../psd/gate";
 import { testEnvLayer } from "../test-helpers/env-layer";
 
 const history: OpponentHistory = {
@@ -40,7 +40,7 @@ const storedFor = async (result: OpponentHistory) => {
     getOpponentHistoryHandler(1, 456).pipe(
       Effect.provide(Layer.succeed(PsdService, service)),
       Effect.provide(Layer.succeed(KvCacheService, cache)),
-      Effect.provide(PsdGateTest),
+      Effect.provide(PsdGateService.layerMemory()),
       Effect.provide(testEnvLayer),
     ),
   );
@@ -209,7 +209,7 @@ describe("getOpponentHistoryHandler — played match still scheduled", () => {
       getOpponentHistoryHandler(1, 456).pipe(
         Effect.provide(Layer.succeed(PsdService, service)),
         Effect.provide(Layer.succeed(KvCacheService, cache)),
-        Effect.provide(PsdGateTest),
+        Effect.provide(PsdGateService.layerMemory()),
         Effect.provide(testEnvLayer),
       ),
     );

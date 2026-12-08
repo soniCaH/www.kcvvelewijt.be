@@ -76,26 +76,26 @@ on `node`, named plainly `*.test.ts`. The workerd pool boots a real `workerd`
 instance per test file (Google's "medium" cost); paying for it everywhere
 would be paying for it where it buys nothing.
 
-This is deliberately **not** a rewrite of the existing suite: `kv-cache.test.ts`
+This is deliberately **not** a rewrite of the existing suite: `cache/tests/kv-cache.test.ts`
 keeps testing `TypedKvCache`'s business rules (staleness, drift, incident
 escalation, …) against a hand-rolled `Map`-backed fake KV on `node` — that
 fake exists to test our own logic, which is exactly what `node` is for. What
 moved to `workers` is the two things nothing on `node` could ever prove for
 real:
 
-- `cache/kv-cache-live.workerd.test.ts` — `KvCacheLive` and `makeDurableKv`
+- `cache/tests/kv-cache-live.workerd.test.ts` — `KvCacheService.layer` and `makeDurableKv`
   against the real `PSD_CACHE` binding: read/write round-trips, delete, a
   real `expirationTtl` visible on the key's `list()` metadata,
   and a durable `list()` round-trip into the port's page shape. (Not
   multi-page cursor-following — `makeDurableKv`'s `list` forwards no
   `limit`, so it can't force a real second page; that loop is covered on
   `node` against a mock that can.)
-- `psd/gate-do.workerd.test.ts` — the `PsdGate` Durable Object (`gate-do.ts`)
+- `psd/tests/gate-do.workerd.test.ts` — the `PsdGate` Durable Object (`gate-do.ts`)
   itself, which had **zero** test coverage before this file existed: its own
   doc comment says it "must only ever be imported by the worker entry, never
   by code the Node tests load", since it imports `cloudflare:workers`. Real
   concurrent RPC calls on a real DO stub prove single-flight leadership,
-  `awaitFlight`/`endFlight` ordering, and — end-to-end with `KvCacheLive` and
+  `awaitFlight`/`endFlight` ordering, and — end-to-end with `KvCacheService.layer` and
   the real gate together — that N concurrent `TypedKvCache` misses still
   collapse to one fetch when nothing is faked.
 

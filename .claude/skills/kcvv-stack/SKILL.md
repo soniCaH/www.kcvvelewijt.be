@@ -14,7 +14,7 @@ Consult this when working with Sanity, the BFF, Effect patterns, or the api-cont
 | Sanity reads       | `apps/web/src/lib/repositories/*.repository.ts`  | `defineQuery` + `fetchGroq` (`lib/sanity/fetch-groq.ts`), `Context.Service` |
 | Effect schemas     | `packages/api-contract/src/schemas/`             | `Schema as S` from `effect`, never `S.Unknown`                              |
 | API definition     | `packages/api-contract/src/api/`                 | `effect/http-api` `HttpApiGroup` / `HttpApiEndpoint`, merged `PsdApi`       |
-| BFF handlers       | `apps/api/src/handlers/`                         | `HttpApiBuilder` (`effect/http-api`) on Workers, KV via `TypedKvCache`      |
+| BFF handlers       | `apps/api/src/handlers/`                         | `HttpApiBuilder` group; copy `ranking.ts` (`TypedKvCacheService`, #3979)    |
 | Web BFF client     | `apps/web/src/lib/effect/services/BffService.ts` | `HttpApiClient.make(PsdApi)`                                                |
 | Web Effect runtime | `apps/web/src/lib/effect/runtime.ts`             | `runPromise` — error channel must be `never`                                |
 | Studio schemas     | `packages/sanity-schemas/src/`                   | Sanity schema definitions (shared by both studios)                          |

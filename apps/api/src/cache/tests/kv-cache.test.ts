@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { Effect, Layer, Logger, References, Schema as S } from "effect";
-import { IncidentTracker } from "../psd/incident";
+import { Clock, Effect, Layer, Logger, References, Schema as S } from "effect";
+import { TestClock } from "effect/testing";
+import { IncidentTracker } from "../../psd/incident";
 import {
   KvCacheService,
-  KvCacheLive,
   TypedKvCache,
   TTL,
   HARD_TTL_DEFAULT,
@@ -13,13 +13,16 @@ import {
   NOT_FOUND_TTL,
   KvError,
   makeDurableKv,
-} from "./kv-cache";
-import { makeTestEnvLayer, type TestEnv } from "../test-helpers/env-layer";
-import { ResourceNotFoundError, UpstreamUnavailableError } from "../psd/errors";
-import { PsdGateService, PsdGateTest, makePsdGateLayer } from "../psd/gate";
-import { GateLogic } from "../psd/gate-logic";
-import { BackgroundRunnerService } from "../psd/background";
-import { reportScheduledJobOutcome } from "../psd/job-alert";
+} from "../kv-cache";
+import { makeTestEnvLayer, type TestEnv } from "../../test-helpers/env-layer";
+import {
+  ResourceNotFoundError,
+  UpstreamUnavailableError,
+} from "../../psd/errors";
+import { PsdGateService } from "../../psd/gate";
+import { GateLogic } from "../../psd/gate-logic";
+import { BackgroundRunnerService } from "../../psd/background";
+import { reportScheduledJobOutcome } from "../../psd/job-alert";
 
 /** `pageSize` caps how many keys `list` returns per call regardless of what
  * the caller asks for — real KV pages this way too, and the port's `list`
@@ -78,8 +81,8 @@ const makeEnvLayer = (
 const TestSchema = S.Struct({ name: S.String, value: S.Number });
 
 /** Helper to create a cached wrapper entry */
-const makeWrapper = (value: unknown, ageMs: number) => {
-  return JSON.stringify({ value, fetchedAt: Date.now() - ageMs });
+const makeWrapper = (value: unknown, ageMs: number, now = Date.now()) => {
+  return JSON.stringify({ value, fetchedAt: now - ageMs });
 };
 
 /**
@@ -96,7 +99,7 @@ const withRunner = (
   extra: Layer.Layer<never> = Layer.empty,
 ) => {
   const pending: Promise<void>[] = [];
-  const layer = Layer.mergeAll(KvCacheLive, gateLayer, extra).pipe(
+  const layer = Layer.mergeAll(KvCacheService.layer, gateLayer, extra).pipe(
     Layer.provideMerge(makeEnvLayer(mockKv)),
   );
   const runnerLayer = Layer.succeed(BackgroundRunnerService, {
@@ -114,23 +117,16 @@ const withRunner = (
   return { runnerLayer, settle: () => Promise.all(pending) };
 };
 
-/** Fresh gate with its OWN incident tracker so state can't leak between tests. */
-const isolatedGate = () =>
-  makePsdGateLayer(
-    new GateLogic({ ratePerSecond: 1e9 }),
-    new IncidentTracker(),
-  );
-
 /** The real gate with only `reportOutcome` swapped for a spy — proves a call
  * was (or, critically, was NOT) made, which "incidentOpen ended up false"
- * can't distinguish from "never reported". Wrapping `isolatedGate` keeps
+ * can't distinguish from "never reported". Wrapping a fresh `PsdGateService.layerMemory()` (its own incident tracker) keeps
  * single-flight behaviour honest and survives `PsdGate` gaining methods. */
 const spyGate = () => {
   const reportOutcome = vi.fn(() => Effect.succeed({ incidentOpen: false }));
   const layer = Layer.effect(
     PsdGateService,
     Effect.map(PsdGateService, (real) => ({ ...real, reportOutcome })),
-  ).pipe(Layer.provide(isolatedGate()));
+  ).pipe(Layer.provide(PsdGateService.layerMemory()));
   return { layer, reportOutcome };
 };
 
@@ -141,8 +137,9 @@ const dayMs = 24 * 60 * 60 * 1000;
 const seedStaleSince = (
   mockKv: ReturnType<typeof makeMockKv>,
   ageMs: number,
+  now = Date.now(),
 ) => {
-  mockKv.store.set("stale-since:test-key", String(Date.now() - ageMs));
+  mockKv.store.set("stale-since:test-key", String(now - ageMs));
 };
 
 /** Collect every log entry emitted while the returned layer is provided. */
@@ -243,8 +240,8 @@ describe("TypedKvCache", () => {
       typedCache
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -265,8 +262,8 @@ describe("TypedKvCache", () => {
       typedCache
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -300,8 +297,8 @@ describe("TypedKvCache", () => {
       typedCache
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -331,8 +328,8 @@ describe("TypedKvCache", () => {
       typedCache
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -365,8 +362,8 @@ describe("TypedKvCache", () => {
       typedCache
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -394,8 +391,8 @@ describe("TypedKvCache", () => {
       typedCache
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -418,8 +415,8 @@ describe("TypedKvCache", () => {
       typedCache
         .getOrFetch("test-key", fetchEffect, (v) => v.value * 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -442,8 +439,8 @@ describe("TypedKvCache", () => {
       typedCache
         .getOrFetch("test-key", fetchEffect, 60, customHardTtl)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -462,8 +459,8 @@ describe("TypedKvCache", () => {
       typedCache
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv, { CACHE_LONG_TTL: "true" })),
         ),
     );
@@ -482,8 +479,8 @@ describe("TypedKvCache", () => {
       typedCache
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv, { CACHE_LONG_TTL: "false" })),
         ),
     );
@@ -515,8 +512,8 @@ describe("TypedKvCache", () => {
             (err as { _tag: string })._tag !== "ResourceNotFound",
         })
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -546,8 +543,8 @@ describe("TypedKvCache", () => {
             (err as { _tag: string })._tag !== "ResourceNotFound",
         })
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -568,8 +565,8 @@ describe("TypedKvCache", () => {
       typedCache
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -595,8 +592,8 @@ describe("TypedKvCache", () => {
       typedCache
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -617,7 +614,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
   it("serves stale INSTANTLY, then background-refreshes the cache", async () => {
     const mockKv = makeMockKv();
     mockKv.store.set("test-key", staleWrapper({ name: "old", value: 1 }));
-    const gate = PsdGateTest;
+    const gate = PsdGateService.layerMemory();
     const { runnerLayer, settle } = withRunner(mockKv, gate);
 
     const fetchEffect = Effect.succeed({ name: "fresh", value: 42 });
@@ -628,7 +625,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -646,7 +643,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
   it("refreshInline: a stale value it flags is refreshed in the foreground and the fresh one served", async () => {
     const mockKv = makeMockKv();
     mockKv.store.set("test-key", staleWrapper({ name: "old", value: 1 }));
-    const gate = PsdGateTest;
+    const gate = PsdGateService.layerMemory();
     const { runnerLayer, settle } = withRunner(mockKv, gate);
     const run = (fetchEffect: Effect.Effect<{ name: string; value: number }>) =>
       Effect.runPromise(
@@ -656,7 +653,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
           })
           .pipe(
             Effect.provide(runnerLayer),
-            Effect.provide(KvCacheLive),
+            Effect.provide(KvCacheService.layer),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(mockKv)),
           ),
@@ -676,7 +673,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
   it("refreshInline: a failed inline refresh still serves the stale value", async () => {
     const mockKv = makeMockKv();
     mockKv.store.set("test-key", staleWrapper({ name: "old", value: 1 }));
-    const gate = PsdGateTest;
+    const gate = PsdGateService.layerMemory();
     const { runnerLayer, settle } = withRunner(mockKv, gate);
 
     const result = await Effect.runPromise(
@@ -690,7 +687,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
         )
         .pipe(
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -705,7 +702,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
     const mockKv = makeMockKv();
     mockKv.store.set("test-key", staleWrapper({ name: "old", value: 1 }));
     mockKv.store.set("neg:test-key", "1");
-    const gate = PsdGateTest;
+    const gate = PsdGateService.layerMemory();
     const { runnerLayer, settle } = withRunner(mockKv, gate);
     const fetchCalled = vi.fn();
 
@@ -723,7 +720,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
         )
         .pipe(
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -738,7 +735,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
     const mockKv = makeMockKv();
     mockKv.store.set("test-key", staleWrapper({ name: "stale", value: 7 }));
     mockKv.store.set("neg:test-key", "1");
-    const gate = PsdGateTest;
+    const gate = PsdGateService.layerMemory();
     const { runnerLayer, settle } = withRunner(mockKv, gate);
 
     const fetchCalled = vi.fn();
@@ -752,7 +749,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -766,7 +763,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
   it("background refresh failure keeps stale and sets the negative marker", async () => {
     const mockKv = makeMockKv();
     mockKv.store.set("test-key", staleWrapper({ name: "stale", value: 5 }));
-    const gate = PsdGateTest;
+    const gate = PsdGateService.layerMemory();
     const { runnerLayer, settle } = withRunner(mockKv, gate);
 
     const fetchEffect = Effect.fail(new Error("PSD 429") as never);
@@ -776,7 +773,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -795,7 +792,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
   it("no background runner: 50 concurrent stale reads run ONE refresh and all serve stale (#3467)", async () => {
     const mockKv = makeMockKv();
     mockKv.store.set("test-key", staleWrapper({ name: "old", value: 1 }));
-    const gate = makePsdGateLayer(new GateLogic({ ratePerSecond: 1e9 }));
+    const gate = PsdGateService.layerMemory();
 
     const fanOut = vi.fn();
     const fetchEffect = Effect.gen(function* () {
@@ -809,7 +806,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
         TypedKvCache(TestSchema)
           .getOrFetch("test-key", fetchEffect, 60)
           .pipe(
-            Effect.provide(KvCacheLive),
+            Effect.provide(KvCacheService.layer),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(mockKv)),
           ),
@@ -828,7 +825,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
   it("N concurrent misses collapse to ONE fan-out (single-flight)", async () => {
     const mockKv = makeMockKv();
     // Fresh shared gate so single-flight state is isolated to this test.
-    const gate = makePsdGateLayer(new GateLogic({ ratePerSecond: 1e9 }));
+    const gate = PsdGateService.layerMemory();
 
     const fanOut = vi.fn();
     const fetchEffect = Effect.gen(function* () {
@@ -845,7 +842,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
         typedCache
           .getOrFetch("test-key", fetchEffect, 60)
           .pipe(
-            Effect.provide(KvCacheLive),
+            Effect.provide(KvCacheService.layer),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(mockKv)),
           ),
@@ -862,7 +859,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
     // AC3 under failure: followers re-enter single-flight instead of all
     // self-fetching, so at no instant do two fan-outs run for the same key.
     const mockKv = makeMockKv();
-    const gate = makePsdGateLayer(new GateLogic({ ratePerSecond: 1e9 }));
+    const gate = PsdGateService.layerMemory();
 
     const flight = { current: 0, max: 0 };
     const fetchEffect = Effect.gen(function* () {
@@ -879,7 +876,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
         typedCache
           .getOrFetch("test-key", fetchEffect, 60)
           .pipe(
-            Effect.provide(KvCacheLive),
+            Effect.provide(KvCacheService.layer),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(mockKv)),
           ),
@@ -903,7 +900,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
     // steady-state figure in the low-single-digit % the prototype measured (~4%).
     const mockKv = makeMockKv();
     mockKv.store.set("test-key", staleWrapper({ name: "stale", value: 1 }));
-    const gate = PsdGateTest;
+    const gate = PsdGateService.layerMemory();
 
     const fetchSpy = vi.fn();
     const fetchEffect = Effect.gen(function* () {
@@ -919,7 +916,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
           .getOrFetch("test-key", fetchEffect, 60)
           .pipe(
             Effect.provide(runnerLayer),
-            Effect.provide(KvCacheLive),
+            Effect.provide(KvCacheService.layer),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(mockKv)),
           ),
@@ -936,7 +933,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
     const mockKv = makeMockKv();
     mockKv.store.set("test-key", staleWrapper({ name: "stale", value: 1 }));
     mockKv.store.set("neg:test-key", "1"); // outage marker in place
-    const gate = PsdGateTest;
+    const gate = PsdGateService.layerMemory();
 
     // Marker present → serve stale, no fetch. Then expire the marker.
     const typedCache = TypedKvCache(TestSchema);
@@ -949,7 +946,7 @@ describe("TypedKvCache — stale-while-revalidate + storm gate (#2328)", () => {
           .getOrFetch("test-key", fetchEffect, 60)
           .pipe(
             Effect.provide(runnerLayer),
-            Effect.provide(KvCacheLive),
+            Effect.provide(KvCacheService.layer),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(mockKv)),
           ),
@@ -986,7 +983,7 @@ describe("TypedKvCache — PSD incident alerting (#2329)", () => {
       "test-key",
       makeWrapper({ name: "stale", value: 1 }, 2 * 60 * 60 * 1000),
     );
-    const gate = isolatedGate(); // first failure opens the incident
+    const gate = PsdGateService.layerMemory(); // first failure opens the incident
 
     const { entries, layer: capture } = captureLogs();
 
@@ -998,7 +995,7 @@ describe("TypedKvCache — PSD incident alerting (#2329)", () => {
         .pipe(
           Effect.provide(capture),
           Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -1030,8 +1027,8 @@ describe("TypedKvCache — PSD incident alerting (#2329)", () => {
         .pipe(
           Effect.provide(capture),
           Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
-          Effect.provide(KvCacheLive),
-          Effect.provide(isolatedGate()),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -1062,8 +1059,8 @@ describe("TypedKvCache — PSD incident alerting (#2329)", () => {
       TypedKvCache(TestSchema)
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(isolatedGate()),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -1097,7 +1094,7 @@ describe("TypedKvCache — non-PSD-backed caches never speak for PSD incident st
         .getOrFetch("vec:1:max", fetchEffect, 60)
         .pipe(
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -1130,7 +1127,7 @@ describe("TypedKvCache — non-PSD-backed caches never speak for PSD incident st
         .getOrFetch("vec:1:max", fetchEffect, 60)
         .pipe(
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -1158,7 +1155,7 @@ describe("TypedKvCache — non-PSD-backed caches never speak for PSD incident st
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -1184,7 +1181,7 @@ describe("TypedKvCache — non-PSD-backed caches never speak for PSD incident st
           .getOrFetch("vec:1:max", fetchEffect, 60)
           .pipe(
             Effect.result,
-            Effect.provide(KvCacheLive),
+            Effect.provide(KvCacheService.layer),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(mockKv)),
           ),
@@ -1200,7 +1197,7 @@ describe("Scheduled-job failure signal stays decoupled from PSD incident state (
     const mockKv = makeMockKv();
     const incident = new IncidentTracker();
     const reportSpy = vi.spyOn(incident, "report");
-    const gateLayer = makePsdGateLayer(
+    const gateLayer = PsdGateService.layerMemory(
       new GateLogic({ ratePerSecond: 1e9 }),
       incident,
     );
@@ -1214,7 +1211,7 @@ describe("Scheduled-job failure signal stays decoupled from PSD incident state (
           ok: false,
           error: new Error("PSD 429"),
         }).pipe(
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
       );
@@ -1245,7 +1242,7 @@ describe("Scheduled-job failure signal stays decoupled from PSD incident state (
         .pipe(
           Effect.provide(capture),
           Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gateLayer),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -1287,7 +1284,7 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
         })
         .pipe(
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -1325,7 +1322,7 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
           Effect.provide(capture),
           Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -1351,7 +1348,10 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
       makeWrapper({ name: "stale", value: 1 }, 3 * dayMs),
     );
     seedStaleSince(mockKv, 2 * dayMs);
-    const { runnerLayer, settle } = withRunner(mockKv, PsdGateTest);
+    const { runnerLayer, settle } = withRunner(
+      mockKv,
+      PsdGateService.layerMemory(),
+    );
     const { entries, layer: capture } = captureLogs();
 
     const result = await Effect.runPromise(
@@ -1365,8 +1365,8 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
           Effect.provide(capture),
           Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -1399,7 +1399,7 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
           })
           .pipe(
             Effect.provide(runnerLayer),
-            Effect.provide(KvCacheLive),
+            Effect.provide(KvCacheService.layer),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(mockKv)),
           ),
@@ -1419,7 +1419,10 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
       "test-key",
       makeWrapper({ name: "stale", value: 1 }, dayMs + 60_000),
     );
-    const { runnerLayer, settle } = withRunner(mockKv, PsdGateTest);
+    const { runnerLayer, settle } = withRunner(
+      mockKv,
+      PsdGateService.layerMemory(),
+    );
     const { entries, layer: capture } = captureLogs();
 
     // Schema-invalid refresh: the one keepStale path where drift alone decides
@@ -1437,8 +1440,8 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
           Effect.provide(capture),
           Effect.provide(Layer.succeed(References.MinimumLogLevel, "All")),
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -1468,8 +1471,8 @@ describe("TypedKvCache — silent-drift observability (#2335)", () => {
       TypedKvCache(TestSchema)
         .getOrFetch("test-key", fetchEffect, 60)
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
@@ -1487,15 +1490,22 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
     mockKv.put.mock.calls.filter(([k]) => k === "nudge:test-key");
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
-  /** Only `Date` is faked: Effect's timeouts keep their real timers. */
+  // One `TestClock` per test, by hand (Vitest 4 has no `@effect/vitest` here):
+  // the read and the runner's detached work both get it as their `Clock`.
+  const clock = { current: Effect.runSync(Effect.scoped(TestClock.make())) };
   const startClock = () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-10-01T12:00:00Z"));
+    clock.current = Effect.runSync(Effect.scoped(TestClock.make()));
+    return Effect.runPromise(
+      clock.current.setTime(Date.parse("2026-10-01T12:00:00Z")),
+    );
   };
+  const now = () => clock.current.currentTimeMillisUnsafe();
+  const advance = (ms: number) =>
+    Effect.runPromise(clock.current.setTime(now() + ms));
+  const clockLayer = () => Layer.succeed(Clock.Clock, clock.current);
 
   /** A runner that drops the refresh fork — a `waitUntil` killed before it
    * reports anything — but still runs the drift ping. */
@@ -1506,9 +1516,11 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
     envOverrides: Partial<TestEnv> = {},
   ) => {
     const pending: Promise<void>[] = [];
-    const layer = Layer.mergeAll(KvCacheLive, PsdGateTest).pipe(
-      Layer.provideMerge(makeEnvLayer(mockKv, envOverrides)),
-    );
+    const layer = Layer.mergeAll(
+      KvCacheService.layer,
+      PsdGateService.layerMemory(),
+      clockLayer(),
+    ).pipe(Layer.provideMerge(makeEnvLayer(mockKv, envOverrides)));
     const runnerLayer = Layer.succeed(BackgroundRunnerService, {
       fork: (label, effect) =>
         Effect.sync(() => {
@@ -1527,27 +1539,32 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
     mockKv: ReturnType<typeof makeMockKv>,
     runnerLayer: Layer.Layer<BackgroundRunnerService>,
     fetch: Effect.Effect<{ name: string; value: number }>,
-    gate: Layer.Layer<PsdGateService> = PsdGateTest,
+    gate: Layer.Layer<PsdGateService> = PsdGateService.layerMemory(),
   ) =>
     Effect.runPromise(
       TypedKvCache(TestSchema)
         .getOrFetch("test-key", fetch, 60)
         .pipe(
           Effect.provide(runnerLayer),
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
+          Effect.provide(clockLayer()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );
 
   it("a value read for the first time 3 days past its soft TTL, whose refresh lands, does not nudge", async () => {
-    startClock();
+    await startClock();
     const mockKv = makeMockKv();
     mockKv.store.set(
       "test-key",
-      makeWrapper({ name: "stale", value: 1 }, 3 * dayMs),
+      makeWrapper({ name: "stale", value: 1 }, 3 * dayMs, now()),
     );
-    const { runnerLayer, settle } = withRunner(mockKv, PsdGateTest);
+    const { runnerLayer, settle } = withRunner(
+      mockKv,
+      PsdGateService.layerMemory(),
+      clockLayer(),
+    );
 
     const result = await read(
       mockKv,
@@ -1560,7 +1577,7 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
     // The read started the clock; the landed refresh stopped it again.
     expect(mockKv.put).toHaveBeenCalledWith(
       "stale-since:test-key",
-      String(Date.now()),
+      String(now()),
       { expirationTtl: HARD_TTL_DEFAULT },
     );
     expect(mockKv.store.has("stale-since:test-key")).toBe(false);
@@ -1568,10 +1585,14 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
   });
 
   it("a cold fetch clears the stale-since marker too", async () => {
-    startClock();
+    await startClock();
     const mockKv = makeMockKv();
-    mockKv.store.set("stale-since:test-key", String(Date.now() - 2 * dayMs));
-    const { runnerLayer } = withRunner(mockKv, PsdGateTest);
+    mockKv.store.set("stale-since:test-key", String(now() - 2 * dayMs));
+    const { runnerLayer } = withRunner(
+      mockKv,
+      PsdGateService.layerMemory(),
+      clockLayer(),
+    );
 
     await read(mockKv, runnerLayer, Effect.succeed({ name: "cold", value: 3 }));
 
@@ -1579,10 +1600,17 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
   });
 
   it("a fresh read does no stale-since I/O", async () => {
-    startClock();
+    await startClock();
     const mockKv = makeMockKv();
-    mockKv.store.set("test-key", makeWrapper({ name: "ok", value: 1 }, 1_000));
-    const { runnerLayer } = withRunner(mockKv, PsdGateTest);
+    mockKv.store.set(
+      "test-key",
+      makeWrapper({ name: "ok", value: 1 }, 1_000, now()),
+    );
+    const { runnerLayer } = withRunner(
+      mockKv,
+      PsdGateService.layerMemory(),
+      clockLayer(),
+    );
 
     await read(mockKv, runnerLayer, Effect.succeed({ name: "x", value: 2 }));
 
@@ -1591,14 +1619,14 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
   });
 
   it("a refresh that keeps failing nudges once, after 24 h of stale reads", async () => {
-    startClock();
+    await startClock();
     const mockKv = makeMockKv();
     mockKv.store.set(
       "test-key",
-      makeWrapper({ name: "stale", value: 1 }, 3 * dayMs),
+      makeWrapper({ name: "stale", value: 1 }, 3 * dayMs, now()),
     );
     const { layer: gate } = spyGate();
-    const { runnerLayer, settle } = withRunner(mockKv, gate);
+    const { runnerLayer, settle } = withRunner(mockKv, gate, clockLayer());
     const failing = Effect.fail(new Error("PSD 429") as never);
     const readFailing = async () => {
       mockKv.store.delete("neg:test-key"); // the 2 min marker has lapsed
@@ -1609,11 +1637,11 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
     await readFailing(); // first stale read: starts the clock
     expect(nudgePuts(mockKv)).toHaveLength(0);
 
-    vi.setSystemTime(Date.now() + 23 * hourMs);
+    await advance(23 * hourMs);
     await readFailing();
     expect(nudgePuts(mockKv)).toHaveLength(0);
 
-    vi.setSystemTime(Date.now() + 2 * hourMs); // 25 h after the first stale read
+    await advance(2 * hourMs); // 25 h after the first stale read
     await readFailing();
     expect(nudgePuts(mockKv)).toHaveLength(1);
 
@@ -1622,11 +1650,11 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
   });
 
   it("a killed refresh (no outcome ever reported) nudges after 24 h", async () => {
-    startClock();
+    await startClock();
     const mockKv = makeMockKv();
     mockKv.store.set(
       "test-key",
-      makeWrapper({ name: "stale", value: 1 }, 3 * dayMs),
+      makeWrapper({ name: "stale", value: 1 }, 3 * dayMs, now()),
     );
     const { runnerLayer, settle } = killedRefreshRunner(mockKv);
     const readKilled = async () => {
@@ -1637,20 +1665,20 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
     await readKilled();
     expect(nudgePuts(mockKv)).toHaveLength(0);
 
-    vi.setSystemTime(Date.now() + 25 * hourMs);
+    await advance(25 * hourMs);
     await readKilled();
     expect(nudgePuts(mockKv)).toHaveLength(1);
   });
 
   it("treats a marker dated before the value's fetchedAt as absent and rewrites it", async () => {
-    startClock();
+    await startClock();
     const mockKv = makeMockKv();
     // Left behind by an earlier spell whose delete failed; the value was
     // rewritten since, then sat idle for 3 days.
-    mockKv.store.set("stale-since:test-key", String(Date.now() - 10 * dayMs));
+    mockKv.store.set("stale-since:test-key", String(now() - 10 * dayMs));
     mockKv.store.set(
       "test-key",
-      makeWrapper({ name: "stale", value: 1 }, 3 * dayMs),
+      makeWrapper({ name: "stale", value: 1 }, 3 * dayMs, now()),
     );
     const { runnerLayer, settle } = killedRefreshRunner(mockKv);
 
@@ -1658,20 +1686,20 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
     await settle();
 
     expect(nudgePuts(mockKv)).toHaveLength(0);
-    expect(mockKv.store.get("stale-since:test-key")).toBe(String(Date.now()));
+    expect(mockKv.store.get("stale-since:test-key")).toBe(String(now()));
   });
 
   it("a related:* drift message says 'Cached data', a PSD-backed one 'PSD data'", async () => {
-    startClock();
+    await startClock();
     const slack = vi.fn(async () => new Response("ok"));
     vi.stubGlobal("fetch", slack);
     const run = async (psdBacked: boolean) => {
       const mockKv = makeMockKv();
       mockKv.store.set(
         "test-key",
-        makeWrapper({ name: "stale", value: 1 }, 3 * dayMs),
+        makeWrapper({ name: "stale", value: 1 }, 3 * dayMs, now()),
       );
-      seedStaleSince(mockKv, 26 * hourMs);
+      seedStaleSince(mockKv, 26 * hourMs, now());
       const { runnerLayer, settle } = killedRefreshRunner(mockKv, {
         SLACK_ALERT_WEBHOOK_URL: "https://hooks.slack.test/x",
       });
@@ -1680,8 +1708,9 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
           .getOrFetch("test-key", Effect.never, 60)
           .pipe(
             Effect.provide(runnerLayer),
-            Effect.provide(KvCacheLive),
-            Effect.provide(PsdGateTest),
+            Effect.provide(KvCacheService.layer),
+            Effect.provide(PsdGateService.layerMemory()),
+            Effect.provide(clockLayer()),
             Effect.provide(
               makeEnvLayer(mockKv, {
                 SLACK_ALERT_WEBHOOK_URL: "https://hooks.slack.test/x",
@@ -1714,8 +1743,8 @@ describe("KvCacheService", () => {
     });
     const result = await Effect.runPromise(
       program.pipe(
-        Effect.provide(KvCacheLive),
-        Effect.provide(PsdGateTest),
+        Effect.provide(KvCacheService.layer),
+        Effect.provide(PsdGateService.layerMemory()),
         Effect.provide(makeEnvLayer(mockKv)),
       ),
     );
@@ -1731,8 +1760,8 @@ describe("KvCacheService", () => {
     });
     const result = await Effect.runPromise(
       program.pipe(
-        Effect.provide(KvCacheLive),
-        Effect.provide(PsdGateTest),
+        Effect.provide(KvCacheService.layer),
+        Effect.provide(PsdGateService.layerMemory()),
         Effect.provide(makeEnvLayer(mockKv)),
       ),
     );
@@ -1880,8 +1909,8 @@ describe("TypedKvCache — not-found cache (#3468)", () => {
           .getOrFetch("test-key", fetchEffect, 60)
           .pipe(
             Effect.flip,
-            Effect.provide(KvCacheLive),
-            Effect.provide(PsdGateTest),
+            Effect.provide(KvCacheService.layer),
+            Effect.provide(PsdGateService.layerMemory()),
             Effect.provide(makeEnvLayer(mockKv)),
           ),
       );
@@ -1915,8 +1944,8 @@ describe("TypedKvCache — not-found cache (#3468)", () => {
           .getOrFetch("test-key", fetchEffect, 60)
           .pipe(
             Effect.flip,
-            Effect.provide(KvCacheLive),
-            Effect.provide(PsdGateTest),
+            Effect.provide(KvCacheService.layer),
+            Effect.provide(PsdGateService.layerMemory()),
             Effect.provide(makeEnvLayer(mockKv)),
           ),
       );
@@ -1939,7 +1968,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
       day: new Date().toISOString().slice(0, 10),
       count: n,
     });
-    return makePsdGateLayer(logic);
+    return PsdGateService.layerMemory(logic);
   };
 
   it("a cold miss past the budget fails fast with UpstreamUnavailable and makes no fetch", async () => {
@@ -1952,7 +1981,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
         .getOrFetch("test-key", Effect.sync(fetch), 60)
         .pipe(
           Effect.flip,
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv, budgetEnv)),
         ),
@@ -1968,7 +1997,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
       day: new Date().toISOString().slice(0, 10),
       count: 99,
     });
-    const gate = makePsdGateLayer(logic);
+    const gate = PsdGateService.layerMemory(logic);
     const run = () =>
       Effect.runPromise(
         TypedKvCache(TestSchema)
@@ -1979,7 +2008,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
           )
           .pipe(
             Effect.result,
-            Effect.provide(KvCacheLive),
+            Effect.provide(KvCacheService.layer),
             Effect.provide(gate),
             Effect.provide(makeEnvLayer(makeMockKv(), budgetEnv)),
           ),
@@ -1999,7 +2028,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
       TypedKvCache(TestSchema)
         .getOrFetch("test-key", Effect.sync(fetch), 60)
         .pipe(
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv, budgetEnv)),
         ),
@@ -2016,7 +2045,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
       makeWrapper({ name: "old", value: 1 }, 2 * 60 * 60 * 1000),
     );
     const pending: Promise<void>[] = [];
-    const layer = Layer.mergeAll(KvCacheLive, gate).pipe(
+    const layer = Layer.mergeAll(KvCacheService.layer, gate).pipe(
       Layer.provideMerge(makeEnvLayer(mockKv, budgetEnv)),
     );
     const runnerLayer = Layer.succeed(BackgroundRunnerService, {
@@ -2054,7 +2083,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
           .getOrFetch(key, Effect.succeed({ name: "x", value: 1 }), 60)
           .pipe(
             Effect.flip,
-            Effect.provide(KvCacheLive),
+            Effect.provide(KvCacheService.layer),
             Effect.provide(gate),
             Effect.provide(
               makeEnvLayer(mockKv, {
@@ -2082,7 +2111,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
       TypedKvCache(TestSchema, { psdBacked: false })
         .getOrFetch("test-key", Effect.sync(fetch), 60)
         .pipe(
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv, budgetEnv)),
         ),
@@ -2108,7 +2137,7 @@ describe("TypedKvCache — whole-fetch cap on the cold-miss leader (#3467)", () 
       const layer = Layer.effect(
         PsdGateService,
         Effect.map(PsdGateService, (real) => ({ ...real, reportOutcome })),
-      ).pipe(Layer.provide(makePsdGateLayer(logic)));
+      ).pipe(Layer.provide(PsdGateService.layerMemory(logic)));
       return { layer, reportOutcome };
     })();
 
@@ -2119,7 +2148,7 @@ describe("TypedKvCache — whole-fetch cap on the cold-miss leader (#3467)", () 
         })
         .pipe(
           Effect.result,
-          Effect.provide(KvCacheLive),
+          Effect.provide(KvCacheService.layer),
           Effect.provide(gate),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
@@ -2149,8 +2178,8 @@ describe("TypedKvCache — partial fan-out is cached briefly (#3489)", () => {
           isPartial,
         })
         .pipe(
-          Effect.provide(KvCacheLive),
-          Effect.provide(PsdGateTest),
+          Effect.provide(KvCacheService.layer),
+          Effect.provide(PsdGateService.layerMemory()),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
     );

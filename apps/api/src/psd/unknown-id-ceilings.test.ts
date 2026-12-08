@@ -1,15 +1,23 @@
 /**
  * #3468: an unknown id must cost PSD one call, not one call per request.
  * Every id-keyed route ends in a cached empty value or a cached not-found
- * marker. Real handlers, real PsdServiceLive, real KvCacheLive over an
+ * marker. Real handlers, real PsdServiceLive, real KvCacheService.layer over an
  * in-memory KV; only PSD's HTTP (`fetch`) is faked, with the shapes PSD
  * answers an unknown id with (apps/api/CLAUDE.md, PSD notes).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Effect, Layer } from "effect";
+import { HttpServer } from "effect/http";
+import { HttpApiTest } from "effect/http-api";
+import { PsdApi } from "@kcvv/api-contract";
 import { type PsdService, PsdServiceLive } from "./service";
-import { type PsdGateService, PsdGateTest } from "./gate";
-import { type KvCacheService, KvCacheLive } from "../cache/kv-cache";
+import { PsdGateService } from "./gate";
+import {
+  KvCacheService,
+  memoryNamespace,
+  TypedKvCacheService,
+} from "../cache/kv-cache";
+import { BackgroundRunnerService } from "./background";
 import type { WorkerEnvTag } from "../env";
 import { makeTestEnvLayer } from "../test-helpers/env-layer";
 import { makeSanityProjectionStub } from "../test-helpers/sanity-projection-stub";
@@ -19,7 +27,7 @@ import {
   getMatchesByTeamHandler,
   getPlayerStatsHandler,
 } from "../handlers/matches";
-import { getRankingHandler } from "../handlers/ranking";
+import { RankingHandlers } from "../handlers/ranking";
 import { getOpponentHistoryHandler } from "../handlers/opponent";
 
 const UNKNOWN = 999999;
@@ -59,22 +67,22 @@ const callsTo = (fragment: string) =>
 
 const sanity = makeSanityProjectionStub();
 
-const makeKv = () => {
-  const store = new Map<string, string>();
-  return {
-    get: async (key: string) => store.get(key) ?? null,
-    put: async (key: string, value: string) => {
-      store.set(key, value);
-    },
-    delete: async (key: string) => {
-      store.delete(key);
-    },
-    list: async () => ({ keys: [], list_complete: true, cacheStatus: null }),
-  } as unknown as KVNamespace;
-};
+const makeKv = () => memoryNamespace();
 
 // A fresh KV per test: beforeEach swaps `current.kv`.
 const current = { kv: makeKv() };
+
+const serviceLayer = () => {
+  const env = makeTestEnvLayer({ PSD_CACHE: current.kv });
+  const base = Layer.mergeAll(
+    KvCacheService.layer,
+    PsdGateService.layerMemory(),
+  ).pipe(Layer.provideMerge(env));
+  return PsdServiceLive.pipe(
+    Layer.provideMerge(base),
+    Layer.provide(Layer.succeed(SanityProjection, sanity)),
+  );
+};
 
 const run = <A, E>(
   effect: Effect.Effect<
@@ -82,16 +90,25 @@ const run = <A, E>(
     E,
     PsdService | KvCacheService | WorkerEnvTag | PsdGateService
   >,
-) => {
-  const env = makeTestEnvLayer({ PSD_CACHE: current.kv });
-  const base = Layer.mergeAll(KvCacheLive, PsdGateTest).pipe(
-    Layer.provideMerge(env),
+) => Effect.runPromise(Effect.result(Effect.provide(effect, serviceLayer())));
+
+/** A ported group (#3979) is read through its client, not a handler function. */
+const readRanking = (teamId: number) => {
+  const layer = RankingHandlers.pipe(
+    Layer.provide(TypedKvCacheService.layerWithoutDependencies),
+    Layer.provide(BackgroundRunnerService.layerTest),
+    Layer.provideMerge(serviceLayer()),
+    Layer.provideMerge(HttpServer.layerServices),
   );
-  const layer = PsdServiceLive.pipe(
-    Layer.provideMerge(base),
-    Layer.provide(Layer.succeed(SanityProjection, sanity)),
+  return Effect.runPromise(
+    Effect.result(
+      Effect.scoped(
+        Effect.flatMap(HttpApiTest.groups(PsdApi, ["ranking"]), (client) =>
+          client.ranking.getRanking({ params: { teamId } }),
+        ),
+      ).pipe(Effect.provide(layer)),
+    ),
   );
-  return Effect.runPromise(Effect.result(Effect.provide(effect, layer)));
 };
 
 beforeEach(() => {
@@ -120,8 +137,8 @@ describe("an unknown id requested twice costs one PSD call (#3468)", () => {
   });
 
   it("/ranking/:teamId", async () => {
-    await run(getRankingHandler(UNKNOWN));
-    await run(getRankingHandler(UNKNOWN));
+    await readRanking(UNKNOWN);
+    await readRanking(UNKNOWN);
     expect(callsTo(`/teams/${UNKNOWN}/ranking`)).toBe(1);
     // The marker must not hide the handler's own 24 h "no table" note.
     expect(await current.kv.get(`ranking:none:team:${UNKNOWN}`)).not.toBeNull();

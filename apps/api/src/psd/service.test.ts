@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { makeSanityProjectionStub } from "../test-helpers/sanity-projection-stub";
 import { Effect, Layer, Logger, Schema as S } from "effect";
 import { PsdService, PsdServiceLive, isPartialFanout } from "./service";
-import { PsdGateTest } from "./gate";
+import { PsdGateService } from "./gate";
 import {
   Match,
   MatchDetail,
@@ -165,7 +165,7 @@ const runService = <A>(
     Effect.result(
       program.pipe(
         Effect.provide(PsdServiceLive),
-        Effect.provide(PsdGateTest),
+        Effect.provide(PsdGateService.layerMemory()),
         Effect.provide(makeEnvLayer(options.envOverrides)),
         Effect.provide(Layer.succeed(KvCacheService, kv)),
         Effect.provide(Layer.succeed(SanityProjection, sanity)),
@@ -1388,7 +1388,7 @@ describe("PsdService — a PSD var that cannot be read (#3880)", () => {
         );
       }).pipe(
         Effect.provide(PsdServiceLive),
-        Effect.provide(PsdGateTest),
+        Effect.provide(PsdGateService.layerMemory()),
         Effect.provide(makeEnvLayer({ PSD_API_KEY: undefined })),
         Effect.provide(Layer.succeed(KvCacheService, staleKv)),
         Effect.provide(Layer.succeed(SanityProjection, makeSanityMock())),
@@ -1573,7 +1573,7 @@ describe("PsdService.getRanking", () => {
         return yield* svc.getRanking(1);
       }).pipe(
         Effect.provide(PsdServiceLive),
-        Effect.provide(PsdGateTest),
+        Effect.provide(PsdGateService.layerMemory()),
         Effect.provide(makeEnvLayer()),
         Effect.provide(Layer.succeed(KvCacheService, cacheMock)),
         Effect.provide(Layer.succeed(SanityProjection, makeSanityMock())),

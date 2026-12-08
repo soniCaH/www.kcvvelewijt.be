@@ -427,12 +427,12 @@ describe("worker fetch — the env's vars reach a read inside a handler", () => 
 });
 
 describe("worker fetch — a request builds the service layers once", () => {
-  // `KvCacheLive` reads `env.PSD_CACHE` when it is built, and every other
+  // `KvCacheService.layer` reads `env.PSD_CACHE` when it is built, and every other
   // service layer sits in the same composed layer, so one build of it is one
-  // build of each. A read of the property is a build, unless it is the config
-  // provider enumerating `env` or a KV call.
+  // build of each. The layer holds the binding it read, so a read of the
+  // property is a build, unless it is the config provider enumerating `env`.
   it.each(["/ranking/1", "/matches/next"])(
-    "%s: one build of KvCacheLive and so of the layers around it",
+    "%s: one build of KvCacheService.layer and so of the layers around it",
     async (path) => {
       const seen = { propReads: 0, enumerations: 0, kvCalls: 0 };
       const kvCall = async <T>(value: T) => {
@@ -464,7 +464,7 @@ describe("worker fetch — a request builds the service layers once", () => {
       vi.unstubAllGlobals();
 
       expect(seen.kvCalls).toBeGreaterThan(0);
-      expect(seen.propReads - seen.enumerations - seen.kvCalls).toBe(1);
+      expect(seen.propReads - seen.enumerations).toBe(1);
     },
   );
 });

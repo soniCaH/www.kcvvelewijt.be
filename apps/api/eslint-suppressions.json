@@ -4,20 +4,6 @@
       "count": 1
     }
   },
-  "src/cache/kv-cache.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 2
-    },
-    "kcvv/no-direct-time": {
-      "count": 10
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    },
-    "kcvv/no-own-error-class": {
-      "count": 1
-    }
-  },
   "src/email/resend.ts": {
     "kcvv/effect-service-shape": {
       "count": 3
@@ -83,17 +69,6 @@
       "count": 1
     }
   },
-  "src/handlers/ranking.ts": {
-    "kcvv/no-direct-time": {
-      "count": 2
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    },
-    "kcvv/no-service-yield-outside-group": {
-      "count": 2
-    }
-  },
   "src/handlers/related.ts": {
     "kcvv/no-live-layer-name": {
       "count": 1
@@ -127,11 +102,6 @@
       "count": 1
     }
   },
-  "src/psd/background.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 2
-    }
-  },
   "src/psd/errors.ts": {
     "kcvv/no-own-error-class": {
       "count": 4
@@ -139,14 +109,6 @@
   },
   "src/psd/gate-logic.ts": {
     "kcvv/no-direct-time": {
-      "count": 1
-    }
-  },
-  "src/psd/gate.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 2
-    },
-    "kcvv/no-live-layer-name": {
       "count": 1
     }
   },

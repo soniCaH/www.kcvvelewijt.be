@@ -1,7 +1,7 @@
 /**
  * The worker's app layer with fake services behind the real router and the
  * real handlers: the fakes return plain objects, as the PSD transforms and the
- * handlers do, and the KV is a real `KvCacheLive` over an empty in-memory KV.
+ * handlers do, and the KV is a real `KvCacheService.layer` over an empty in-memory KV.
  */
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
@@ -9,8 +9,13 @@ import { HttpApiBuilder } from "effect/http-api";
 import { PsdApi } from "@kcvv/api-contract";
 import { makeTestEnvLayer } from "./env-layer";
 import { makeSanityProjectionStub } from "./sanity-projection-stub";
-import { KvCacheLive } from "../cache/kv-cache";
-import { PsdGateTest } from "../psd/gate";
+import {
+  KvCacheService,
+  memoryNamespace,
+  TypedKvCacheService,
+} from "../cache/kv-cache";
+import { BackgroundRunnerService } from "../psd/background";
+import { PsdGateService } from "../psd/gate";
 import { PsdService, type PsdServiceInterface } from "../psd/service";
 import { EmailTransport } from "../email/resend";
 import { EmbeddingService } from "../search/embedding";
@@ -23,7 +28,7 @@ import {
 import { SanityProjection } from "../sanity/projection";
 import { MatchesApiLive } from "../handlers/matches";
 import { OpponentApiLive } from "../handlers/opponent";
-import { RankingApiLive } from "../handlers/ranking";
+import { RankingHandlers } from "../handlers/ranking";
 import { RelatedApiLive } from "../handlers/related";
 import { SearchApiLive } from "../handlers/search";
 import { FormsApiLive } from "../handlers/forms";
@@ -120,15 +125,7 @@ const sanityMutation = {
 /** An empty KV: every read is a miss, every write is kept. */
 export const makeKv = () => {
   const store = new Map<string, string>();
-  return {
-    store,
-    kv: {
-      get: async (key: string) => store.get(key) ?? null,
-      put: async (key: string, value: string) => void store.set(key, value),
-      delete: async (key: string) => void store.delete(key),
-      list: async () => ({ keys: [], list_complete: true }),
-    } as unknown as KVNamespace,
-  };
+  return { store, kv: memoryNamespace(store) };
 };
 
 export const buildHandler = (kv: KVNamespace) => {
@@ -169,20 +166,30 @@ export const buildHandler = (kv: KVNamespace) => {
     }),
     Layer.succeed(SanityProjection, makeSanityProjectionStub()),
     Layer.succeed(SanityMutation, sanityMutation),
-    PsdGateTest,
-  ).pipe(Layer.provideMerge(KvCacheLive), Layer.provideMerge(envLayer));
+    TypedKvCacheService.layerWithoutDependencies,
+  ).pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        PsdGateService.layerMemory(),
+        BackgroundRunnerService.layerTest,
+      ),
+    ),
+    Layer.provideMerge(KvCacheService.layer),
+    Layer.provideMerge(envLayer),
+  );
 
   return HttpRouter.toWebHandler(
     HttpApiBuilder.layer(PsdApi).pipe(
       Layer.provide([
         MatchesApiLive,
         OpponentApiLive,
-        RankingApiLive,
+        RankingHandlers,
         RelatedApiLive,
         SearchApiLive,
         FormsApiLive,
       ]),
       HttpRouter.provideRequest(services),
+      Layer.provide(services),
       Layer.provide(HttpServer.layerServices),
     ),
   );

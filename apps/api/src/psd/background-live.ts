@@ -1,19 +1,27 @@
 /**
  * Live background-refresh runner (see background.ts for the seam + rationale).
  *
- * Runs each SWR refresh on a layer built straight from `env` — independent of
- * the per-request Effect runtime, which `index.ts` disposes in a `finally` — and
- * keeps the isolate alive with `ctx.waitUntil`. Imported only by the worker
- * entry, so pulling in the full PSD read stack here can't create an import cycle
- * with `cache/kv-cache.ts`.
+ * Runs each SWR refresh on a layer built straight from `env` and keeps the
+ * isolate alive with `ctx.waitUntil`. That layer builds KV, the gate, PSD, the
+ * Sanity projection and Vectorize for every refresh, independent of the
+ * per-request runtime, which `index.ts` disposes in a `finally`. A by-tag
+ * refresh finds its services there. A refresh from a ported group (ranking,
+ * #3979) holds the request's services and asks for none by tag, so for it that
+ * layer goes unused until #4011 removes it. Imported only by the worker entry,
+ * so pulling in the full PSD read stack here can't create an import cycle with
+ * `cache/kv-cache.ts`.
  */
 import { Effect, Layer } from "effect";
 import { WorkerEnvLive, type WorkerEnv } from "../env";
-import { KvCacheLive } from "../cache/kv-cache";
+import { KvCacheService } from "../cache/kv-cache";
 import { SanityProjectionLive } from "../sanity/projection";
 import { PsdServiceLive } from "./service";
-import { PsdGateLive } from "./gate";
-import { BackgroundRunnerService, type BackgroundRunner } from "./background";
+import { PsdGateService } from "./gate";
+import {
+  BackgroundRunnerService,
+  type BackgroundRunner,
+  type PsdRefreshEnv,
+} from "./background";
 import { VectorizeServiceLive } from "../search/vectorize";
 
 /** Every service a background refresh may need, exposing every PsdRefreshEnv
@@ -23,17 +31,17 @@ const backgroundStackLayer = (env: WorkerEnv) =>
   PsdServiceLive.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        KvCacheLive,
-        PsdGateLive,
+        KvCacheService.layer,
+        PsdGateService.layer,
         SanityProjectionLive,
         VectorizeServiceLive,
       ),
     ),
     // VectorizeServiceLive now needs KvCacheService itself (#2873, manifest
-    // marker recording) — its own `KvCacheLive` sibling above is merged, not
+    // marker recording) — its own `KvCacheService.layer` sibling above is merged, not
     // wired to it, so this second provide resolves that leftover requirement
     // the same way `Layer.mergeAll` never auto-connects sibling layers.
-    Layer.provide(KvCacheLive),
+    Layer.provide(KvCacheService.layer),
     Layer.provideMerge(WorkerEnvLive(env)),
   );
 
@@ -43,18 +51,20 @@ const makeBackgroundRunner = (
 ): BackgroundRunner => {
   const layer = backgroundStackLayer(env);
   return {
-    fork: (label, effect) =>
-      Effect.sync(() => {
-        ctx.waitUntil(
-          Effect.runPromise(Effect.scoped(Effect.provide(effect, layer))).catch(
-            (e: unknown) =>
-              console.error(
-                `[bg:${label}]`,
-                e instanceof Error ? (e.stack ?? e.message) : String(e),
-              ),
-          ),
-        );
-      }),
+    fork: Effect.fn("BackgroundRunnerService.fork")(function* (
+      label: string,
+      effect: Effect.Effect<void, unknown, PsdRefreshEnv>,
+    ) {
+      ctx.waitUntil(
+        Effect.runPromise(Effect.scoped(Effect.provide(effect, layer))).catch(
+          (e: unknown) =>
+            console.error(
+              `[bg:${label}]`,
+              e instanceof Error ? (e.stack ?? e.message) : String(e),
+            ),
+        ),
+      );
+    }),
   };
 };
 

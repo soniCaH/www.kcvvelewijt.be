@@ -7,7 +7,7 @@
  * from, and a Durable Object class can only be bound if it's exported from
  * that module (same rule index.ts's own comment states for the real
  * PSD_GATE binding). This file exists purely to satisfy that — it exports
- * the one DO class the workerd tests exercise directly (`gate-do.workerd.test.ts`)
+ * the one DO class the workerd tests exercise directly (`psd/tests/gate-do.workerd.test.ts`)
  * and a placeholder `fetch` that nothing calls. Deliberately NOT the real
  * `src/index.ts`: that module's import graph pulls in Vectorize, Workers AI
  * and email bindings this test config never declares (see the split-rule

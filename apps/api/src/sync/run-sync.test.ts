@@ -197,25 +197,37 @@ const makeKvStub = () => {
       Effect.tryPromise({
         try: () => get(key),
         catch: (cause) =>
-          new KvError(`KV get failed for "${key}": ${String(cause)}`, cause),
+          new KvError({
+            message: `KV get failed for "${key}": ${String(cause)}`,
+            cause,
+          }),
       }),
     set: (key: string, value: string, ttl: number) =>
       Effect.tryPromise({
         try: () => put(key, value, { expirationTtl: ttl }),
         catch: (cause) =>
-          new KvError(`KV put failed for "${key}": ${String(cause)}`, cause),
+          new KvError({
+            message: `KV put failed for "${key}": ${String(cause)}`,
+            cause,
+          }),
       }),
     setForever: (key: string, value: string) =>
       Effect.tryPromise({
         try: () => put(key, value),
         catch: (cause) =>
-          new KvError(`KV put failed for "${key}": ${String(cause)}`, cause),
+          new KvError({
+            message: `KV put failed for "${key}": ${String(cause)}`,
+            cause,
+          }),
       }),
     delete: (key: string) =>
       Effect.tryPromise({
         try: () => del(key),
         catch: (cause) =>
-          new KvError(`KV delete failed for "${key}": ${String(cause)}`, cause),
+          new KvError({
+            message: `KV delete failed for "${key}": ${String(cause)}`,
+            cause,
+          }),
       }),
     list: () => Effect.succeed({ keys: [] as string[], complete: true }),
   };
