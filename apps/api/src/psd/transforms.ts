@@ -20,6 +20,7 @@ import {
   FootbalistoClub,
 } from "./schemas";
 import { resolveVenue } from "./venue";
+import { gameDateString, parseDateString } from "./date-string";
 import { wallClockToInstantMs } from "./wall-clock";
 
 // ─── Competition label helpers ────────────────────────────────────────────────
@@ -344,49 +345,13 @@ export const isSettledMatchStatus = (status: string): boolean => {
 
 // ─── Date parsing ─────────────────────────────────────────────────────────────
 
-const parseDateString = (dateStr: string): { date: Date; time: string } => {
-  const [datePart, timePart = "00:00"] = dateStr.split(" ");
-  const [year, month, day] = datePart!.split("-").map(Number);
-  const [hour = 0, minute = 0] = timePart.split(":").map(Number);
-  if ([year, month, day].some((n) => n == null || isNaN(n))) {
-    throw new Error(`Invalid date string: "${dateStr}"`);
-  }
-  if (
-    month! < 1 ||
-    month! > 12 ||
-    day! < 1 ||
-    hour! < 0 ||
-    hour! > 23 ||
-    minute! < 0 ||
-    minute! > 59
-  ) {
-    throw new Error(`Invalid date string: "${dateStr}"`);
-  }
-  const date = new Date(Date.UTC(year!, month! - 1, day!, hour, minute));
-  if (isNaN(date.getTime())) {
-    throw new Error(`Invalid date string: "${dateStr}"`);
-  }
-  if (
-    date.getUTCFullYear() !== year! ||
-    date.getUTCMonth() + 1 !== month! ||
-    date.getUTCDate() !== day! ||
-    date.getUTCHours() !== hour! ||
-    date.getUTCMinutes() !== minute!
-  ) {
-    throw new Error(`Invalid date string: "${dateStr}"`);
-  }
-  return { date, time: timePart };
-};
-
 /**
  * A PsdGame's real kickoff instant in epoch ms — comparable with `Date.now()`
  * and sortable (#3491; the wire date stays wall-clock-as-UTC, see `wall-clock.ts`).
  */
 export const psdGameToMs = (m: PsdGame): number => {
-  const datePart = m.date.split(" ")[0]!;
-  const timeStr = m.time ?? m.date.split(" ")[1] ?? "00:00";
   return wallClockToInstantMs(
-    parseDateString(`${datePart} ${timeStr}`).date.getTime(),
+    parseDateString(gameDateString(m)).date.getTime(),
   );
 };
 
@@ -519,10 +484,8 @@ export const transformPsdGame = (
     hideScores?: boolean;
   },
 ): Match => {
-  const datePart = game.date.split(" ")[0]!;
-  const timeStr = game.time ?? game.date.split(" ")[1] ?? "00:00";
   const { date: matchDate, time: timePart } = parseDateString(
-    `${datePart} ${timeStr}`,
+    gameDateString(game),
   );
 
   const isHome = resolveIsHome(

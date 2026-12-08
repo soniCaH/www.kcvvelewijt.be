@@ -3,6 +3,7 @@
  * Normalized types (Match, MatchDetail, etc.) come from @kcvv/api-contract.
  */
 import { Schema as S } from "effect";
+import { gameDateString, isValidDateString } from "./date-string";
 
 export class FootbalistoClub extends S.Class<FootbalistoClub>(
   "FootbalistoClub",
@@ -134,7 +135,9 @@ class FootbalistoMatchDetailGeneral extends S.Class<FootbalistoMatchDetailGenera
   "FootbalistoMatchDetailGeneral",
 )({
   id: S.Number,
-  date: S.String,
+  date: S.String.check(
+    S.makeFilter((date) => isValidDateString(date) || "an invalid date"),
+  ),
   time: S.optional(S.String),
   homeClub: FootbalistoClub,
   awayClub: FootbalistoClub,
@@ -206,11 +209,21 @@ const PsdGameBaseFields = {
  * Validated game — internal contract.
  * Both clubs guaranteed non-null; safe to use in transforms.
  */
-export class PsdGame extends S.Class<PsdGame>("PsdGame")({
-  ...PsdGameBaseFields,
-  homeClub: FootbalistoClub,
-  awayClub: FootbalistoClub,
-}) {}
+export class PsdGame extends S.Class<PsdGame>("PsdGame")(
+  S.Struct({
+    ...PsdGameBaseFields,
+    homeClub: FootbalistoClub,
+    awayClub: FootbalistoClub,
+  }).check(
+    // A date the transforms cannot read is refused here, so the per-row decode
+    // drops that game; `parseDateString` would throw inside the list loop and
+    // kill the whole list (#4085).
+    S.makeFilter(
+      (game) =>
+        isValidDateString(gameDateString(game)) || "an invalid date or time",
+    ),
+  ),
+) {}
 
 export const PsdMatchListSchema = S.Struct({
   content: S.Array(S.Unknown),
