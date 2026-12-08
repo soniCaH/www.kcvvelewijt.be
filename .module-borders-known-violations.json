@@ -3277,24 +3277,6 @@
   },
   {
     "type": "module",
-    "from": "apps/api/src/handlers/matches-stampede.workerd.test.ts",
-    "to": "apps/api/src/handlers/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/handlers/matches.test.ts",
-    "to": "apps/api/src/handlers/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/api/src/handlers/opponent.test.ts",
     "to": "apps/api/src/handlers/tests/",
     "rule": {

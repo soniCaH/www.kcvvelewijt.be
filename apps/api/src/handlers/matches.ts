@@ -1,4 +1,10 @@
-import { Effect } from "effect";
+/**
+ * The matches group in the target shape (#3982): the build function reads the
+ * services once, the handlers use those values, time comes from `Clock` and the
+ * TTL ladders take `now` from the cache. Copy `ranking.ts` for a new group; this
+ * one adds the serve-time filters and the proximity TTLs.
+ */
+import { Clock, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import {
   PsdApi,
@@ -6,20 +12,13 @@ import {
   MatchDetail,
   PlayerSeasonStats,
   type Match,
-  type PlayerSeasonStats as PlayerSeasonStatsType,
 } from "@kcvv/api-contract";
 import { PsdService, isPartialFanout } from "../psd/service";
 import { isSettledMatchStatus } from "../psd/transforms";
 import { kickoffMs, startOfBrusselsDayMs } from "../psd/wall-clock";
-import { shouldServeStale, type BffError } from "../psd/errors";
-import { KvCacheService, TTL, TypedKvCache } from "../cache/kv-cache";
-import { WorkerEnvTag } from "../env";
-import { PsdGateService } from "../psd/gate";
+import { shouldServeStale } from "../psd/errors";
+import { TTL, TypedKvCacheService } from "../cache/kv-cache";
 import { withErrorMapping } from "./error-mapping";
-
-const matchesCache = TypedKvCache(MatchesArray);
-const matchDetailCache = TypedKvCache(MatchDetail);
-const playerStatsCache = TypedKvCache(PlayerSeasonStats);
 
 // #2491: `transformPsdGame`/`getMatchDetail` gained a `venue` field, and
 // `apps/web/src/lib/utils/ical.ts` lost the local fallback that used to
@@ -46,120 +45,33 @@ const playerStatsCache = TypedKvCache(PlayerSeasonStats);
 // shape change can never bump one and forget the other.
 export const CACHE_VERSION = "v5";
 
-export const getMatchesByTeamHandler = (
-  teamId: number,
-): Effect.Effect<
-  readonly Match[],
-  BffError,
-  PsdService | KvCacheService | WorkerEnvTag | PsdGateService
-> => {
-  const cacheKey = `matches:team:${CACHE_VERSION}:${teamId}`;
-  const fetchMatches = Effect.gen(function* () {
-    const service = yield* PsdService;
-    return yield* service.getTeamMatches(teamId);
-  });
-
-  return matchesCache.getOrFetch(
-    cacheKey,
-    fetchMatches,
-    (matches) => teamMatchesTtl(matches),
-    undefined,
-    { shouldServeStale },
-  );
-};
-
-export const getNextMatchesHandler = (): Effect.Effect<
-  readonly Match[],
-  BffError,
-  PsdService | KvCacheService | WorkerEnvTag | PsdGateService
-> => {
-  const cacheKey = `matches:next:${CACHE_VERSION}`;
-  const fetchMatches = Effect.gen(function* () {
-    const service = yield* PsdService;
-    return yield* service.getNextMatches();
-  });
-
-  return matchesCache
-    .getOrFetch(
-      cacheKey,
-      fetchMatches,
-      (matches) => nextMatchesTtl(matches),
-      undefined,
-      { shouldServeStale, isPartial: isPartialFanout },
-    )
-    .pipe(
-      // Serve-time filter (#3467): "next" is computed at fetch time, so a
-      // cached copy can list a match that has since kicked off. Drop it on
-      // every serve rather than blocking on a refresh. The stored value stays
-      // unfiltered, so `nextMatchesTtl` still sees the started match and
-      // refreshes at matchday cadence. Same comparison as `getNextMatches` in
-      // `psd/service.ts` (`psdGameToMs(m) >= now`), both on the real kickoff
-      // instant (#3491).
-      Effect.map((matches) =>
-        matches.filter((m) => kickoffMs(m.date) >= Date.now()),
-      ),
+/**
+ * Serve-time filters: the stored value stays unfiltered, so the TTL ladders
+ * still see every match; each serve (fresh, stale or just fetched) keeps only
+ * the matches whose kickoff is not before `from(now)`.
+ */
+const keepFrom =
+  (from: (now: number) => number) =>
+  (matches: readonly Match[]): Effect.Effect<readonly Match[]> =>
+    Effect.map(Clock.currentTimeMillis, (now) =>
+      matches.filter((m) => kickoffMs(m.date) >= from(now)),
     );
-};
 
 /**
- * Serve-time filter (#3629): a list's lower bound (start of the Brussels day)
- * is fixed at fetch time, and a cached list can outlive its day, so
- * yesterday's matches would keep showing. Applied on every serve (fresh,
- * stale or just fetched).
+ * #3467: "next" is computed at fetch time, so a cached copy can list a match
+ * that has since kicked off. Drop it on every serve rather than blocking on a
+ * refresh, so `nextMatchesTtl` still sees the started match and refreshes at
+ * matchday cadence. Same comparison as `getNextMatches` in `psd/service.ts`
+ * (`psdGameToMs(m) >= now`), both on the real kickoff instant (#3491).
  */
-const dropBeforeToday = (matches: readonly Match[]): readonly Match[] => {
-  const startOfToday = startOfBrusselsDayMs(Date.now());
-  return matches.filter((m) => kickoffMs(m.date) >= startOfToday);
-};
-
-export const getMatchesWindowHandler = (): Effect.Effect<
-  readonly Match[],
-  BffError,
-  PsdService | KvCacheService | WorkerEnvTag | PsdGateService
-> => {
-  const cacheKey = `matches:window:${CACHE_VERSION}`;
-  const fetchMatches = Effect.gen(function* () {
-    const service = yield* PsdService;
-    return yield* service.getMatchesWindow();
-  });
-
-  return matchesCache
-    .getOrFetch(cacheKey, fetchMatches, matchesWindowTtl, undefined, {
-      shouldServeStale,
-      isPartial: isPartialFanout,
-    })
-    .pipe(
-      // Serve-time filter (#3629): the stored value stays unfiltered, so
-      // `matchesWindowTtl` still sees it.
-      Effect.map(dropBeforeToday),
-    );
-};
+const dropStarted = keepFrom((now) => now);
 
 /**
- * Every coming match of every visible team, to the end of the season (#3920):
- * the Studio's Matchbal picker. A flat 24 h tier: the picker stores only the
- * id, so a match added or moved may show up about 3 days late in the Studio:
- * a stale read serves the old copy while it refreshes, and the web route's CDN
- * reads about once a day and keeps its own day (docs/agents/api-ops.md).
+ * #3629: a list's lower bound (start of the Brussels day) is fixed at fetch
+ * time, and a cached list can outlive its day, so yesterday's matches would
+ * keep showing.
  */
-export const getUpcomingMatchesHandler = (): Effect.Effect<
-  readonly Match[],
-  BffError,
-  PsdService | KvCacheService | WorkerEnvTag | PsdGateService
-> => {
-  const cacheKey = `matches:upcoming:${CACHE_VERSION}`;
-  const fetchMatches = Effect.gen(function* () {
-    const service = yield* PsdService;
-    return yield* service.getUpcomingMatches();
-  });
-
-  return matchesCache
-    .getOrFetch(cacheKey, fetchMatches, TTL.UPCOMING_MATCHES, undefined, {
-      shouldServeStale,
-      isPartial: isPartialFanout,
-    })
-    .pipe(Effect.map(dropBeforeToday));
-};
+const dropBeforeToday = keepFrom(startOfBrusselsDayMs);
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -208,7 +120,7 @@ const isResultPending = (m: Match, now: number): boolean => {
  */
 export const teamMatchesTtl = (
   matches: readonly Match[],
-  now: number = Date.now(),
+  now: number,
 ): number => {
   const resultPending = matches.some((m) => isResultPending(m, now));
   return resultPending ? TTL.MATCH_DETAIL_MATCHDAY : TTL.MATCHES_TEAM;
@@ -237,7 +149,7 @@ export const teamMatchesTtl = (
  */
 export const nextMatchesTtl = (
   matches: readonly Match[],
-  now: number = Date.now(),
+  now: number,
 ): number => {
   const kickoffs = validKickoffs(matches);
   if (kickoffs.some((k) => k < now)) return TTL.MATCH_DETAIL_MATCHDAY;
@@ -256,7 +168,7 @@ export const nextMatchesTtl = (
  */
 export const matchesWindowTtl = (
   matches: readonly Match[],
-  now: number = Date.now(),
+  now: number,
 ): number => {
   const valid = matches.filter(hasValidKickoff);
   if (valid.some((m) => isResultPending(m, now))) {
@@ -349,7 +261,7 @@ export const matchDetailTtl = (
   date: Date,
   status: string,
   report: MatchReportState = { hasReportData: true, hasReport: false },
-  now: number = Date.now(),
+  now: number,
 ): number => {
   const kickoff = kickoffMs(date);
   const natural = proximityTtl(kickoff, isSettledMatchStatus(status), now);
@@ -371,7 +283,7 @@ export const matchDetailTtl = (
  */
 export const needsInlineRefresh = (
   detail: Pick<MatchDetail, "date" | "status">,
-  now: number = Date.now(),
+  now: number,
 ): boolean => {
   return (
     detail.status === "scheduled" &&
@@ -380,81 +292,115 @@ export const needsInlineRefresh = (
   );
 };
 
-export const getMatchDetailHandler = (
-  matchId: number,
-): Effect.Effect<
-  MatchDetail,
-  BffError,
-  PsdService | KvCacheService | WorkerEnvTag | PsdGateService
-> => {
-  const cacheKey = `match:detail:${CACHE_VERSION}:${matchId}`;
-  const fetchDetail = Effect.gen(function* () {
-    const service = yield* PsdService;
-    return yield* service.getMatchDetail(matchId);
-  });
-
-  return matchDetailCache.getOrFetch(
-    cacheKey,
-    fetchDetail,
-    (detail) =>
-      matchDetailTtl(detail.date, detail.status, {
-        hasReportData: hasMatchReportData(detail),
-        hasReport: detail.hasReport,
-      }),
-    undefined,
-    {
-      shouldServeStale,
-      // Only a detail built while `/teams` failed (#3705).
-      isPartial: isPartialFanout,
-      refreshInline: (detail) => needsInlineRefresh(detail),
-    },
-  );
-};
-
-export const getPlayerStatsHandler = (
-  memberId: number,
-): Effect.Effect<
-  PlayerSeasonStatsType,
-  BffError,
-  PsdService | KvCacheService | WorkerEnvTag | PsdGateService
-> =>
-  Effect.gen(function* () {
-    const service = yield* PsdService;
-    const seasonId = yield* service.getCurrentSeasonId();
-
-    const fetchStats = service.getPlayerStats(memberId);
-
-    const cacheKey = `stats:player:${memberId}:${seasonId}`;
-    return yield* playerStatsCache.getOrFetch(
-      cacheKey,
-      fetchStats,
-      TTL.PLAYER_STATS,
-      undefined,
-      {
-        shouldServeStale,
-      },
-    );
-  });
-
-export const MatchesApiLive = HttpApiBuilder.group(
+export const MatchesHandlers = HttpApiBuilder.group(
   PsdApi,
   "matches",
-  (handlers) =>
-    handlers
+  Effect.fn(function* (handlers) {
+    const psd = yield* PsdService;
+    const cache = yield* TypedKvCacheService;
+    const matchesCache = cache.typed(MatchesArray);
+    const matchDetailCache = cache.typed(MatchDetail);
+    const playerStatsCache = cache.typed(PlayerSeasonStats);
+
+    const getMatchesByTeam = (teamId: number) =>
+      matchesCache.getOrFetch(
+        `matches:team:${CACHE_VERSION}:${teamId}`,
+        psd.getTeamMatches(teamId),
+        teamMatchesTtl,
+        undefined,
+        { shouldServeStale },
+      );
+
+    const getNextMatches = () =>
+      matchesCache
+        .getOrFetch(
+          `matches:next:${CACHE_VERSION}`,
+          psd.getNextMatches(),
+          nextMatchesTtl,
+          undefined,
+          { shouldServeStale, isPartial: isPartialFanout },
+        )
+        .pipe(Effect.flatMap(dropStarted));
+
+    const getMatchesWindow = () =>
+      matchesCache
+        .getOrFetch(
+          `matches:window:${CACHE_VERSION}`,
+          psd.getMatchesWindow(),
+          matchesWindowTtl,
+          undefined,
+          { shouldServeStale, isPartial: isPartialFanout },
+        )
+        .pipe(Effect.flatMap(dropBeforeToday));
+
+    /**
+     * Every coming match of every visible team, to the end of the season
+     * (#3920): the Studio's Matchbal picker. A flat 24 h tier: the picker
+     * stores only the id, so a match added or moved may show up about 3 days
+     * late in the Studio: a stale read serves the old copy while it
+     * refreshes, and the web route's CDN reads about once a day and keeps its
+     * own day (docs/agents/api-ops.md).
+     */
+    const getUpcomingMatches = () =>
+      matchesCache
+        .getOrFetch(
+          `matches:upcoming:${CACHE_VERSION}`,
+          psd.getUpcomingMatches(),
+          TTL.UPCOMING_MATCHES,
+          undefined,
+          { shouldServeStale, isPartial: isPartialFanout },
+        )
+        .pipe(Effect.flatMap(dropBeforeToday));
+
+    const getMatchDetail = (matchId: number) =>
+      matchDetailCache.getOrFetch(
+        `match:detail:${CACHE_VERSION}:${matchId}`,
+        psd.getMatchDetail(matchId),
+        (detail, now) =>
+          matchDetailTtl(
+            detail.date,
+            detail.status,
+            {
+              hasReportData: hasMatchReportData(detail),
+              hasReport: detail.hasReport,
+            },
+            now,
+          ),
+        undefined,
+        {
+          shouldServeStale,
+          // Only a detail built while `/teams` failed (#3705).
+          isPartial: isPartialFanout,
+          refreshInline: needsInlineRefresh,
+        },
+      );
+
+    const getPlayerStats = (memberId: number) =>
+      Effect.gen(function* () {
+        const seasonId = yield* psd.getCurrentSeasonId();
+        return yield* playerStatsCache.getOrFetch(
+          `stats:player:${memberId}:${seasonId}`,
+          psd.getPlayerStats(memberId),
+          TTL.PLAYER_STATS,
+          undefined,
+          { shouldServeStale },
+        );
+      });
+
+    return handlers
       .handle("getMatchesByTeam", ({ params: { teamId } }) =>
-        withErrorMapping(getMatchesByTeamHandler(teamId)),
+        withErrorMapping(getMatchesByTeam(teamId)),
       )
-      .handle("getNextMatches", () => withErrorMapping(getNextMatchesHandler()))
-      .handle("getMatchesWindow", () =>
-        withErrorMapping(getMatchesWindowHandler()),
-      )
+      .handle("getNextMatches", () => withErrorMapping(getNextMatches()))
+      .handle("getMatchesWindow", () => withErrorMapping(getMatchesWindow()))
       .handle("getUpcomingMatches", () =>
-        withErrorMapping(getUpcomingMatchesHandler()),
+        withErrorMapping(getUpcomingMatches()),
       )
       .handle("getMatchDetail", ({ params: { matchId } }) =>
-        withErrorMapping(getMatchDetailHandler(matchId)),
+        withErrorMapping(getMatchDetail(matchId)),
       )
       .handle("getPlayerStats", ({ params: { memberId } }) =>
-        withErrorMapping(getPlayerStatsHandler(memberId)),
-      ),
+        withErrorMapping(getPlayerStats(memberId)),
+      );
+  }),
 );

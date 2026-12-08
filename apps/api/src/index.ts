@@ -18,7 +18,7 @@ import { PsdService } from "./psd/service";
 import { PsdGateService } from "./psd/gate";
 import { BackgroundRunnerLive } from "./psd/background-live";
 import { KvCacheService, TypedKvCacheService } from "./cache/kv-cache";
-import { MatchesApiLive } from "./handlers/matches";
+import { MatchesHandlers } from "./handlers/matches";
 import { OpponentApiLive } from "./handlers/opponent";
 import { RankingHandlers } from "./handlers/ranking";
 import { RelatedApiLive } from "./handlers/related";
@@ -91,7 +91,7 @@ const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
   );
   return HttpApiBuilder.layer(PsdApi).pipe(
     Layer.provide([
-      MatchesApiLive,
+      MatchesHandlers,
       OpponentApiLive,
       RankingHandlers,
       RelatedApiLive,
@@ -99,7 +99,7 @@ const buildAppLayer = (env: WorkerEnv, ctx: ExecutionContext) => {
       FormsApiLive,
     ]),
     // Two lines while groups are ported (#3954): a group that still reads in
-    // its handler bodies needs `provideRequest`; a ported group (ranking)
+    // its handler bodies needs `provideRequest`; a ported group (ranking, matches)
     // reads at build and needs the plain `Layer.provide`.
     HttpRouter.provideRequest(services),
     Layer.provide(services),
