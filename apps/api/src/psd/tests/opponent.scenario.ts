@@ -160,6 +160,27 @@ export const opponentScenarios = (world: PsdWorld) => {
       }
     });
 
+    // #4085: an unreadable date used to throw inside the season loop.
+    it("drops a game with a bad date and answers the rest", async () => {
+      const { result } = await history(
+        1,
+        psdAnswers(allSeasons, {
+          1: json({
+            content: [
+              ...season1Matches.content,
+              { ...season1Matches.content[0]!, id: 102, date: "garbage" },
+            ],
+          }),
+          2: json(season2Matches),
+        }),
+      );
+
+      expect(result._tag).toBe("Success");
+      if (result._tag === "Success") {
+        expect(result.success.matches.map((m) => m.id)).toEqual([201, 101]);
+      }
+    });
+
     it("returns only scheduled (0 goals) matches without counting them in W/D/L", async () => {
       const scheduledMatch = {
         content: [

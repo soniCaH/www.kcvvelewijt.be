@@ -34,6 +34,9 @@ import {
   UpstreamUnavailableError,
 } from "../../psd/errors";
 import { fakePsd } from "../../test-helpers/fake-psd";
+import { fakeHttpClient } from "../../test-helpers/fake-http-client";
+import { makeSanityProjectionStub } from "../../test-helpers/sanity-projection-stub";
+import { SanityProjectionService } from "../../sanity/projection";
 import { testEnvLayer } from "../../test-helpers/env-layer";
 import { decodeCachedPartial } from "../../test-helpers/cached-partial";
 import { wireDate } from "../../test-helpers/wire-date";
@@ -126,6 +129,13 @@ interface KvWrite {
 
 interface RunOptions {
   readonly psd?: Partial<PsdServiceInterface>;
+  /**
+   * Run the real `PsdService` over a fake `HttpClient` instead of `psd`: what
+   * PSD answers, per URL (#4085). `undefined` means the test did not expect
+   * the call: `run` then rejects, even when the service swallowed the failure
+   * (a best-effort read would hide it otherwise).
+   */
+  readonly psdHttp?: (url: URL) => Response | undefined;
   /** KV entries present before the read: a stored value and its age. */
   readonly seed?: Readonly<Record<string, readonly [unknown, number]>>;
   readonly runner?: Layer.Layer<BackgroundRunnerService>;
@@ -150,8 +160,29 @@ const run = <A, E>(
       });
     }),
   ).pipe(Layer.provide(KvCacheService.layerMemory));
+  const unexpectedPsdCalls: string[] = [];
+  const psdLayer = options.psdHttp
+    ? PsdService.layerWithoutDependencies.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            fakeHttpClient((url) => {
+              const reply = options.psdHttp?.(url);
+              if (reply !== undefined) return reply;
+              unexpectedPsdCalls.push(url.pathname);
+              throw new Error(`unexpected PSD call: ${url.pathname}`);
+            }).layer,
+            Layer.succeed(
+              SanityProjectionService,
+              makeSanityProjectionStub({
+                getVisibleTeamPsdIds: () => Effect.succeed(["1"]),
+              }),
+            ),
+          ),
+        ),
+      )
+    : Layer.succeed(PsdService, makePsd(options.psd));
   const services = Layer.mergeAll(
-    Layer.succeed(PsdService, makePsd(options.psd)),
+    psdLayer,
     TypedKvCacheService.layerWithoutDependencies,
   ).pipe(
     Layer.provideMerge(
@@ -168,7 +199,7 @@ const run = <A, E>(
     Layer.provideMerge(HttpServer.layerServices),
     Layer.provideMerge(TestClock.layer()),
   );
-  return Effect.runPromise(
+  const ran = Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
         yield* TestClock.setTime(NOW);
@@ -190,6 +221,12 @@ const run = <A, E>(
       }),
     ).pipe(Effect.provide(layer)),
   );
+  return ran.then((done) => {
+    if (unexpectedPsdCalls.length > 0) {
+      throw new Error(`unexpected PSD calls: ${unexpectedPsdCalls.join(", ")}`);
+    }
+    return done;
+  });
 };
 
 const ids = (answer: { readonly _tag: string; readonly success?: unknown }) =>
@@ -407,6 +444,169 @@ export const matchesScenarios = () => {
           readUpcoming,
         );
         expect(ids(answer)).toEqual([34]);
+      });
+    });
+
+    // #4085: PSD reads a game's date as plain text. A garbage date used to pass
+    // the per-row decode and then throw inside the list loop: a defect, so one
+    // bad game turned the whole list into a 500.
+    describe("PSD answers one game with a bad date", () => {
+      const game = (id: number, date: string, time = "15:00") => ({
+        id,
+        status: 0,
+        date,
+        time,
+        homeClub: { id: 123, name: "KCVV Elewijt" },
+        awayClub: { id: 456, name: "Opponent FC" },
+        goalsHomeTeam: null,
+        goalsAwayTeam: null,
+        competitionType: { id: 1, name: "3de Nationale", type: "LEAGUE" },
+      });
+      const detail = (date: string) => ({
+        general: {
+          id: 99,
+          date,
+          homeClub: { id: 123, name: "KCVV Elewijt" },
+          awayClub: { id: 456, name: "Opponent FC" },
+          goalsHomeTeam: 2,
+          goalsAwayTeam: 0,
+          viewGameReport: true,
+          status: 0,
+        },
+      });
+      const psdAnswers =
+        (games: readonly unknown[], info?: unknown, teamAge = "A") =>
+        (url: URL) => {
+          const path = url.pathname;
+          if (path.startsWith("/games/team/")) {
+            return Response.json({ content: games });
+          }
+          if (path.endsWith("/info")) return Response.json(info);
+          if (path === "/seasons") {
+            return Response.json([
+              {
+                id: 42,
+                name: "2026-2027",
+                start: new Date(NOW - 30 * 24 * HOUR).toISOString(),
+                end: new Date(NOW + 300 * 24 * HOUR).toISOString(),
+              },
+            ]);
+          }
+          if (path === "/teams") {
+            return Response.json([
+              {
+                id: 1,
+                name: "KCVV Elewijt A",
+                age: teamAge,
+                gender: "mannen",
+                footbelId: 123,
+                active: true,
+              },
+            ]);
+          }
+          if (path === "/competitions") return Response.json([]);
+          return undefined;
+        };
+      const bad = [
+        ["garbage", "garbage", "15:00"],
+        ["a month 13", "2026-13-45 00:00", "15:00"],
+        ["a bad time", "2026-03-20 00:00", "99:99"],
+      ] as const;
+
+      it.each(bad)(
+        "the team list drops the game (%s) and serves the rest",
+        async (_label, date, time) => {
+          const { answer } = await run(
+            {
+              psdHttp: psdAnswers([
+                game(1, "2026-03-20 00:00"),
+                game(2, date, time),
+                game(3, "2026-03-27 00:00"),
+              ]),
+            },
+            readTeam,
+          );
+          expect(ids(answer).sort()).toEqual([1, 3]);
+        },
+      );
+
+      it("the next matches drop the game and serve the rest", async () => {
+        const { answer } = await run(
+          {
+            psdHttp: psdAnswers([
+              game(1, "2026-03-20 00:00"),
+              game(2, "garbage"),
+            ]),
+          },
+          readNext,
+        );
+        expect(ids(answer)).toEqual([1]);
+      });
+
+      it("the matches window drops the game and serves the rest", async () => {
+        const { answer } = await run(
+          {
+            psdHttp: psdAnswers([
+              game(1, "2026-03-10 00:00"),
+              game(2, "garbage"),
+            ]),
+          },
+          readWindow,
+        );
+        expect(ids(answer)).toEqual([1]);
+      });
+
+      it("the upcoming matches drop the game and serve the rest", async () => {
+        const { answer } = await run(
+          {
+            psdHttp: psdAnswers([
+              game(1, "2026-03-20 00:00"),
+              game(2, "garbage"),
+            ]),
+          },
+          readUpcoming,
+        );
+        expect(ids(answer)).toEqual([1]);
+      });
+
+      // The match-team index decides which scores a detail may show (#3428):
+      // a game of a U6-U13 team stays in it whatever its date text says.
+      it("a youth game whose list row has a bad time still hides its score", async () => {
+        const played = {
+          ...game(99, "2026-03-01 00:00"),
+          status: 1,
+          goalsHomeTeam: 2,
+          goalsAwayTeam: 0,
+        };
+        const { answer } = await run(
+          {
+            psdHttp: psdAnswers(
+              [{ ...played, time: "99:99" }],
+              {
+                general: {
+                  ...detail("2026-03-01 15:00").general,
+                  status: 1,
+                },
+              },
+              "U9",
+            ),
+          },
+          readDetail,
+        );
+        expect(answer._tag).toBe("Success");
+        if (answer._tag === "Success") {
+          expect(answer.success.kcvv_team_id).toBe(1);
+          expect(answer.success.home_team.score).toBeUndefined();
+          expect(answer.success.away_team.score).toBeUndefined();
+        }
+      });
+
+      it("a match detail with a bad date answers a typed error", async () => {
+        const { answer } = await run(
+          { psdHttp: psdAnswers([], detail("garbage")) },
+          readDetail,
+        );
+        expect(failureTag(answer)).toBe("HttpBadGateway");
       });
     });
 

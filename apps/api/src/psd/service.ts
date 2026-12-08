@@ -33,6 +33,7 @@ import {
   FootbalistoRankingArray,
   FootbalistoRankingEntry,
   PsdGame,
+  PsdGameRow,
   PsdPlayerGameStatisticsResponse,
 } from "./schemas";
 import { PsdTeamsSchema } from "./schemas-player-team";
@@ -519,9 +520,12 @@ const make = Effect.gen(function* () {
         // Decoded up front, not per-item: `isHome`'s ownClubId fallback
         // (mirrors `transformPsdGame`) needs the whole team's season to
         // derive the club id, the same way `getTeamMatches` does.
-        const games: PsdGame[] = [];
+        const games: (typeof PsdGameRow.Type)[] = [];
         for (const item of content) {
-          const decoded = S.decodeUnknownOption(PsdGame)(item);
+          // `PsdGameRow`, not `PsdGame`: the index holds no date, and a game
+          // with an unreadable date must stay in it, or its youth score would
+          // show on the match detail (#3428).
+          const decoded = S.decodeUnknownOption(PsdGameRow)(item);
           if (Option.isSome(decoded)) games.push(decoded.value);
         }
         const ownClubId = deriveOwnClubId(games);
