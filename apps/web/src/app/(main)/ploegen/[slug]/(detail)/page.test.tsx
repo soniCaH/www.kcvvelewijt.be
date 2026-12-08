@@ -58,14 +58,23 @@ vi.mock("react", async (importOriginal) => {
 // Sanity is unreachable for every read this suite does not explicitly mock —
 // TeamRepository is mocked below (the page's SUBJECT read has no catch), but
 // ArticleRepository's related-articles read and SponsorsSection's own
-// SponsorRepository read are left real: both degrade to `[]` through their
+// sponsors read are left real: both degrade to `[]` through their
 // own section-level catch (`degradeSection` / `SponsorsSection`'s inline
 // `Effect.catch`), so mocking them adds nothing this suite needs.
-vi.mock("@/lib/sanity/client", () => ({
-  sanityClient: {
-    fetch: vi.fn(() => Promise.reject(new Error("Sanity is unreachable"))),
-  },
-}));
+vi.mock("@/lib/sanity/client", () => {
+  // The client module builds the clients when the app runs (#3981).
+  const clients = {
+    sanityClient: {
+      fetch: vi.fn(() => Promise.reject(new Error("Sanity is unreachable"))),
+    },
+  };
+  return {
+    makeSanityClients: () => ({
+      published: clients.sanityClient,
+      preview: clients.sanityClient,
+    }),
+  };
+});
 
 // `<SponsorsSection>` is an async Server Component with no `<Suspense>`
 // boundary of its own (unlike `<MatchStripSlot>`, which wraps its own async

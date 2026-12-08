@@ -9,15 +9,15 @@ Consult this when working with Sanity, the BFF, Effect patterns, or the api-cont
 
 ## Stack Quick Reference
 
-| Concern            | Location                                         | Pattern                                                                     |
-| ------------------ | ------------------------------------------------ | --------------------------------------------------------------------------- |
-| Sanity reads       | `apps/web/src/lib/repositories/*.repository.ts`  | `defineQuery` + `fetchGroq` (`lib/sanity/fetch-groq.ts`), `Context.Service` |
-| Effect schemas     | `packages/api-contract/src/schemas/`             | `Schema as S` from `effect`, never `S.Unknown`                              |
-| API definition     | `packages/api-contract/src/api/`                 | `effect/http-api` `HttpApiGroup` / `HttpApiEndpoint`, merged `PsdApi`       |
-| BFF handlers       | `apps/api/src/handlers/`                         | `HttpApiBuilder` group; copy `ranking.ts` (`TypedKvCacheService`, #3979)    |
-| Web BFF client     | `apps/web/src/lib/effect/services/BffService.ts` | `HttpApiClient.make(PsdApi)`                                                |
-| Web Effect runtime | `apps/web/src/lib/effect/runtime.ts`             | `runPromise` — error channel must be `never`                                |
-| Studio schemas     | `packages/sanity-schemas/src/`                   | Sanity schema definitions (shared by both studios)                          |
+| Concern            | Location                                         | Pattern                                                                  |
+| ------------------ | ------------------------------------------------ | ------------------------------------------------------------------------ |
+| Sanity reads       | `apps/web/src/lib/repositories/*.repository.ts`  | `defineQuery` + query functions that require `SanityService` (ADR 0002)  |
+| Effect schemas     | `packages/api-contract/src/schemas/`             | `Schema as S` from `effect`, never `S.Unknown`                           |
+| API definition     | `packages/api-contract/src/api/`                 | `effect/http-api` `HttpApiGroup` / `HttpApiEndpoint`, merged `PsdApi`    |
+| BFF handlers       | `apps/api/src/handlers/`                         | `HttpApiBuilder` group; copy `ranking.ts` (`TypedKvCacheService`, #3979) |
+| Web BFF client     | `apps/web/src/lib/effect/services/BffService.ts` | `HttpApiClient.make(PsdApi)`                                             |
+| Web Effect runtime | `apps/web/src/lib/effect/runtime.ts`             | `runPromise` — error channel must be `never`                             |
+| Studio schemas     | `packages/sanity-schemas/src/`                   | Sanity schema definitions (shared by both studios)                       |
 
 ## Effect 4
 
@@ -111,21 +111,38 @@ export class EmailDeliveryError extends Schema.TaggedError<EmailDeliveryError>()
 
 ## Sanity Reads
 
-Never call `sanityClient.fetch` directly. Every read goes through `fetchGroq`, which fails with a typed `SanityReadError`. Query result types come from `apps/web/src/lib/sanity/sanity.types.ts` (typegen). In preview mode (an editor's draft-mode cookie) `fetchGroq` reads unpublished changes and ignores cache options — see `apps/web/CLAUDE.md`.
+Never call a Sanity client's `fetch` directly. Every read goes through `SanityService.query` (`apps/web/src/lib/sanity/sanity-service.ts`), which fails with a typed `SanityReadError`. The result type comes from typegen (`apps/web/src/lib/sanity/sanity.types.ts`) through the query string, so a caller writes no result type. In preview mode (an editor's draft-mode cookie) it reads unpublished changes and ignores cache options — see `apps/web/CLAUDE.md`. A repository is a module of query functions, not a tag (`docs/adr/0002-one-sanity-service-repositories-are-query-functions.md`); the old tag repositories still call `fetchGroq`, a thin call through the service, until #3996.
 
 ```typescript
+// apps/web/src/lib/repositories/sponsor.repository.ts
 import { defineQuery } from "groq";
-import { fetchGroq } from "../sanity/fetch-groq";
-import type { PAGE_BY_SLUG_QUERY_RESULT } from "../sanity/sanity.types";
+import { Effect } from "effect";
+import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
+import { SanityService } from "../sanity/sanity-service";
 
-const PAGE_BY_SLUG_QUERY = defineQuery(`*[_type == "page" && slug.current == $slug][0] { ... }`);
+export const SPONSORS_QUERY = defineQuery(
+  `*[_type == "sponsor" && active == true] { ... }`,
+);
 
-// Inside the repository's Layer
-findBySlug: (slug) =>
-  fetchGroq<PAGE_BY_SLUG_QUERY_RESULT>(PAGE_BY_SLUG_QUERY, { slug }).pipe(
-    Effect.map((row) => row ?? null),
-  ),
+export const findSponsors = Effect.fn("findSponsors")(function* () {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(
+    SPONSORS_QUERY,
+    {},
+    {
+      revalidate: SANITY_LIST_REVALIDATE,
+      tags: [SANITY_TAGS.sponsors],
+    },
+  );
+});
+
+// A test answers the query with typed rows; the real function runs.
+findSponsors().pipe(
+  Effect.provide(SanityService.layerTest({ [SPONSORS_QUERY]: rows })),
+);
 ```
+
+A page is a loader Effect plus a plain view (`docs/adr/0003-a-page-is-a-loader-plus-a-view.md`): copy `apps/web/src/app/(landing)/sponsors/`.
 
 ## Running Effects in a Page
 

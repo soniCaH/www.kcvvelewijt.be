@@ -29,7 +29,7 @@ const minimalArticle: ArticleVM = {
 };
 
 // `<SponsorsSection>` is its own async Server Component (reads
-// `SponsorRepository` internally) — react-dom's `render()` cannot resolve an
+// the sponsors internally) — react-dom's `render()` cannot resolve an
 // async component below the root the way the real RSC renderer does, so it
 // throws "Only Server Components can be async at the moment" the moment
 // `HomePage()`'s tree is rendered. Irrelevant to these two findings, so it
@@ -61,11 +61,7 @@ vi.mock("@/lib/repositories/sponsor.repository", async (importOriginal) => {
     >();
   return {
     ...mod,
-    SponsorRepositoryLive: Layer.succeed(mod.SponsorRepository, {
-      findAll: () => Effect.die("not used by this suite"),
-      findMatchbal: () => Effect.die("not used by this suite"),
-      findAllMatchbal: mockFindAllMatchbal,
-    }),
+    findMatchbals: mockFindAllMatchbal,
   };
 });
 

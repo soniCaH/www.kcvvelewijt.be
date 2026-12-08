@@ -13,9 +13,18 @@ vi.mock("@sanity/preview-url-secret", async (importOriginal) => ({
 vi.mock("next/headers", () => ({
   draftMode: async () => ({ isEnabled: false, enable }),
 }));
-vi.mock("@/lib/sanity/client", () => ({
-  sanityClient: { config: () => config() },
-}));
+vi.mock("@/lib/sanity/client", () => {
+  // The client module builds the clients when the app runs (#3981).
+  const clients = {
+    sanityClient: { config: () => config() },
+  };
+  return {
+    makeSanityClients: () => ({
+      published: clients.sanityClient,
+      preview: clients.sanityClient,
+    }),
+  };
+});
 
 import { GET } from "./route";
 

@@ -116,8 +116,8 @@ const fetchFromSanity = async <T>(
   params?: Record<string, unknown>,
 ): Promise<T[]> => {
   try {
-    const { sanityClient } = await import("@/lib/sanity/client");
-    return await sanityClient.fetch<T[]>(query, params ?? {});
+    const { makeSanityClients } = await import("@/lib/sanity/client");
+    return await makeSanityClients().published.fetch<T[]>(query, params ?? {});
   } catch (error) {
     console.error(`[sitemap] ${label} failed:`, error);
     return [];

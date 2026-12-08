@@ -1236,6 +1236,14 @@ describe("rule 9 catches what it claims to (#2570)", () => {
  * narrower, provable claim: a real orphan (#2505's own) has *zero* callers
  * anywhere outside its own repository's test, not merely zero *production*
  * callers.
+ *
+ * **Two shapes while the Sanity slices run (#3981, until #3996).** A
+ * repository in the target shape has no tag: it exports plain query
+ * functions (`export const findSponsors = Effect.fn(...)`) that require
+ * `SanityService`. For it, a caller is a file that names the repository's
+ * module (`sponsor.repository`) AND calls the function (`findSponsors(`):
+ * the same two signals, for an import instead of a tag. Its own test may sit
+ * beside it or in `tests/` (the module rules).
  */
 const REPOSITORY_FILE = /\.repository\.ts$/;
 const repositoryFiles = scannableSources.filter((relPath) =>
@@ -1244,28 +1252,31 @@ const repositoryFiles = scannableSources.filter((relPath) =>
 
 const REPOSITORY_TAG = /export class (\w+) extends Context\.Service/;
 const INTERFACE_METHOD = /readonly (\w+):/g;
+/** A repository in the target shape (#3981): exported query functions. */
+const QUERY_FUNCTION = /export const (\w+) = Effect\.fn\(/g;
 
 interface RepositoryDeclaration {
   file: string;
-  tag: string;
+  /** The Context.Service identifier, or `null` for the query-function shape. */
+  tag: string | null;
   methods: string[];
 }
 
-/** One entry per `*.repository.ts` file — its own Context.Service identifier and
- *  every method its own interface declares, in source order. */
+/** One entry per `*.repository.ts` file — its own Context.Service identifier
+ *  and every method its own interface declares, or (no tag) every query
+ *  function it exports, in source order. */
 const repositories: RepositoryDeclaration[] = repositoryFiles.map((file) => {
   const source = code.get(file)!;
-  const tag = REPOSITORY_TAG.exec(source)?.[1];
-  if (!tag) {
+  const tag = REPOSITORY_TAG.exec(source)?.[1] ?? null;
+  const methods = [
+    ...source.matchAll(tag ? INTERFACE_METHOD : QUERY_FUNCTION),
+  ].map((m) => m[1]!);
+  if (methods.length === 0) {
     throw new Error(
-      `${file}: expected "export class X extends Context.Service<...>()(...)" — the tag this rule keys callers off of.`,
+      `${file}: expected "export class X extends Context.Service<...>()(...)" or "export const findX = Effect.fn(...)" — what this rule keys callers off of.`,
     );
   }
-  return {
-    file,
-    tag,
-    methods: [...source.matchAll(INTERFACE_METHOD)].map((m) => m[1]!),
-  };
+  return { file, tag, methods };
 });
 
 /** True when a source file both references `tag` and calls `.method(` — see
@@ -1283,19 +1294,39 @@ const referencesCaller = (
   );
 };
 
+/** True when a source file both names the repository's module and calls the
+ *  query function `fn(` — the query-function shape's two signals. */
+const callsQueryFunction = (
+  source: string,
+  moduleName: string,
+  fn: string,
+): boolean =>
+  source.includes(moduleName) && new RegExp(`\\b${fn}\\(`).test(source);
+
+/** `lib/repositories/sponsor.repository.ts` → `sponsor.repository`. */
+const moduleNameOf = (file: string) =>
+  file.slice(file.lastIndexOf("/") + 1).replace(/\.ts$/, "");
+
 /** Every scannable source that could plausibly call `repo`'s methods —
  *  everything except the repository's own declaration file and its own
- *  test file (see the docblock's "what this cannot see" for the boundary). */
+ *  test file, beside it or in `tests/` (see the docblock's "what this cannot
+ *  see" for the boundary). */
 const callerCandidates = (repo: RepositoryDeclaration): string[] => {
-  const ownTest = repo.file.replace(/\.ts$/, ".test.ts");
+  const ownTests = [
+    repo.file.replace(/\.ts$/, ".test.ts"),
+    repo.file.replace(/([^/]+)\.ts$/, "tests/$1.test.ts"),
+  ];
   return scannableSources.filter(
-    (relPath) => relPath !== repo.file && relPath !== ownTest,
+    (relPath) => relPath !== repo.file && !ownTests.includes(relPath),
   );
 };
 
 const hasCaller = (repo: RepositoryDeclaration, method: string): boolean => {
+  const { tag } = repo;
   return callerCandidates(repo).some((relPath) =>
-    referencesCaller(code.get(relPath)!, repo.tag, method),
+    tag
+      ? referencesCaller(code.get(relPath)!, tag, method)
+      : callsQueryFunction(code.get(relPath)!, moduleNameOf(repo.file), method),
   );
 };
 
@@ -1412,6 +1443,33 @@ describe("rule 10 catches what it claims to (#2505)", () => {
         "someUnrelatedThing.findAll();",
         "ArticleRepository",
         "findAll",
+      ),
+    ).toBe(false);
+  });
+
+  it("reads the query-function shape (#3981): its functions, called by a file that imports its module", () => {
+    const sponsorRepo = repositories.find(
+      (r) => r.file === "lib/repositories/sponsor.repository.ts",
+    )!;
+    expect(sponsorRepo.tag).toBeNull();
+    expect(sponsorRepo.methods).toEqual([
+      "findSponsors",
+      "findMatchbalSponsor",
+      "findMatchbals",
+    ]);
+    expect(callerCandidates(sponsorRepo)).not.toContain(
+      "lib/repositories/tests/sponsor.repository.test.ts",
+    );
+    const caller = `import { findSponsors } from "@/lib/repositories/sponsor.repository";\nyield* findSponsors();`;
+    expect(
+      callsQueryFunction(caller, "sponsor.repository", "findSponsors"),
+    ).toBe(true);
+    // The same name from another module is not a caller.
+    expect(
+      callsQueryFunction(
+        "yield* findSponsors();",
+        "sponsor.repository",
+        "findSponsors",
       ),
     ).toBe(false);
   });

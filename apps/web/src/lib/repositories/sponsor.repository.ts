@@ -1,10 +1,14 @@
-import { Context, Effect, Layer } from "effect";
+/**
+ * The sponsor reads (#3981): plain query functions that require
+ * `SanityService`, the shape every repository copies (ADR 0002). The result
+ * types come from Sanity typegen through `SanityService.query`.
+ */
+import { Effect } from "effect";
 import { defineQuery } from "groq";
-import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
+import { SanityService } from "../sanity/sanity-service";
 import type {
   MATCHBAL_BY_MATCH_QUERY_RESULT,
-  MATCHBALS_QUERY_RESULT,
   SPONSORS_QUERY_RESULT,
 } from "../sanity/sanity.types";
 
@@ -63,51 +67,46 @@ export type MatchbalEntryVM = {
   sponsor: MatchbalSponsorVM;
 };
 
-// ─── Service ─────────────────────────────────────────────────────────────────
+// ─── Queries ─────────────────────────────────────────────────────────────────
 
-export interface SponsorRepositoryInterface {
-  readonly findAll: () => Effect.Effect<SponsorVM[], SanityReadError>;
-  readonly findMatchbal: (
-    matchId: string,
-  ) => Effect.Effect<MatchbalSponsorVM | null, SanityReadError>;
-  readonly findAllMatchbal: () => Effect.Effect<
-    MatchbalEntryVM[],
-    SanityReadError
-  >;
-}
-
-export class SponsorRepository extends Context.Service<
-  SponsorRepository,
-  SponsorRepositoryInterface
->()("SponsorRepository") {}
-
-export const SponsorRepositoryLive = Layer.succeed(SponsorRepository, {
-  findAll: () =>
-    fetchGroq<SPONSORS_QUERY_RESULT>(SPONSORS_QUERY, undefined, {
+/** Every active Sponsor, by name. */
+export const findSponsors = Effect.fn("findSponsors")(function* () {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(
+    SPONSORS_QUERY,
+    {},
+    {
       revalidate: SANITY_LIST_REVALIDATE,
       tags: [SANITY_TAGS.sponsors],
-    }),
-  // `matchbal`: a Matchbal save refreshes only these reads. `sponsors`: a
-  // renamed or re-logoed Sponsor still reaches the card.
-  findMatchbal: (matchId) =>
-    fetchGroq<MATCHBAL_BY_MATCH_QUERY_RESULT>(
-      MATCHBAL_BY_MATCH_QUERY,
-      { matchId },
-      {
-        revalidate: SANITY_LIST_REVALIDATE,
-        tags: [SANITY_TAGS.matchbal, SANITY_TAGS.sponsors],
-      },
-    ),
-  findAllMatchbal: () =>
-    fetchGroq<MATCHBALS_QUERY_RESULT>(MATCHBALS_QUERY, undefined, {
-      revalidate: SANITY_LIST_REVALIDATE,
-      tags: [SANITY_TAGS.matchbal, SANITY_TAGS.sponsors],
-    }).pipe(
-      // `sponsor->` is typed nullable; the filter already refuses a dangling one.
-      Effect.map((rows) =>
-        rows.flatMap(({ matchId, sponsor }) =>
-          sponsor ? [{ matchId, sponsor }] : [],
-        ),
-      ),
-    ),
+    },
+  );
+});
+
+// `matchbal`: a Matchbal save refreshes only these reads. `sponsors`: a
+// renamed or re-logoed Sponsor still reaches the card.
+const MATCHBAL_CACHE = {
+  revalidate: SANITY_LIST_REVALIDATE,
+  tags: [SANITY_TAGS.matchbal, SANITY_TAGS.sponsors],
+};
+
+/** The matchday sponsor of one Match, or `null`. */
+export const findMatchbalSponsor = Effect.fn("findMatchbalSponsor")(function* (
+  matchId: string,
+) {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(
+    MATCHBAL_BY_MATCH_QUERY,
+    { matchId },
+    MATCHBAL_CACHE,
+  );
+});
+
+/** Every Matchbal whose Sponsor is active, oldest first. */
+export const findMatchbals = Effect.fn("findMatchbals")(function* () {
+  const sanity = yield* SanityService;
+  const rows = yield* sanity.query(MATCHBALS_QUERY, {}, MATCHBAL_CACHE);
+  // `sponsor->` is typed nullable; the filter already refuses a dangling one.
+  return rows.flatMap(({ matchId, sponsor }): MatchbalEntryVM[] =>
+    sponsor ? [{ matchId, sponsor }] : [],
+  );
 });

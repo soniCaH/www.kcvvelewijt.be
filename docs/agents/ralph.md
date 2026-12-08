@@ -25,7 +25,7 @@ EXCLUDE_TITLE_PREFIX=''
 3. `GLOSSARY.md` — use its exact terms, never a synonym.
 4. `.claude/commands/tdd.md` — the KCVV TDD loop. Then follow the `mattpocock-skills:tdd` skill it sends you to.
 5. Any ADR (`docs/adr/`) or design doc the issue names.
-6. Reads Sanity, calls the BFF, runs an Effect in a page, or changes `packages/api-contract` or `apps/api`: `.claude/skills/kcvv-stack/SKILL.md` (`fetchGroq`, `runPromise`, `degradeSection`, the wrangler commands).
+6. Reads Sanity, calls the BFF, runs an Effect in a page, or changes `packages/api-contract` or `apps/api`: `.claude/skills/kcvv-stack/SKILL.md` (`SanityService`, `runPromise`, `degradeSection`, the wrangler commands).
 7. Designs an interface or chases a bug: `docs/agents/code-patterns.md`.
 
 ## Bootstrap

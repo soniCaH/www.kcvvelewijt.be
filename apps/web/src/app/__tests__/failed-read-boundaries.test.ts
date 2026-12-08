@@ -43,11 +43,20 @@ import { makeTaggedBffError } from "@/lib/effect/bff-error.fixtures";
 // Sanity is unreachable for every read in this file. Repositories left
 // unmocked below therefore die; the two mocked below are the page subjects
 // that must survive so their sections can be the thing that fails.
-vi.mock("@/lib/sanity/client", () => ({
-  sanityClient: {
-    fetch: vi.fn(() => Promise.reject(new Error("Sanity is unreachable"))),
-  },
-}));
+vi.mock("@/lib/sanity/client", () => {
+  // The client module builds the clients when the app runs (#3981).
+  const clients = {
+    sanityClient: {
+      fetch: vi.fn(() => Promise.reject(new Error("Sanity is unreachable"))),
+    },
+  };
+  return {
+    makeSanityClients: () => ({
+      published: clients.sanityClient,
+      preview: clients.sanityClient,
+    }),
+  };
+});
 
 // `/wedstrijd/[matchId]` reads `BffService` directly in its own page body
 // (not through a child component), so its match-detail and ranking reads must be mocked

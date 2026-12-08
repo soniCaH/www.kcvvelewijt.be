@@ -44,7 +44,7 @@ import {
 import { TrackInView } from "@/components/analytics";
 import { BffService } from "@/lib/effect/services/BffService";
 import { degradeIfPermanent } from "@/lib/effect/degrade-if-permanent";
-import { SponsorRepository } from "@/lib/repositories/sponsor.repository";
+import { findMatchbals } from "@/lib/repositories/sponsor.repository";
 import {
   EventRepository,
   type EventVM,
@@ -235,7 +235,6 @@ const HomePage = async () => {
       degradeSection(
         Effect.gen(function* () {
           const bff = yield* BffService;
-          const sponsors = yield* SponsorRepository;
           const [matches, matchbals] = yield* Effect.all(
             [
               // A permanent BFF failure (404, undecodable body) is classified
@@ -243,7 +242,7 @@ const HomePage = async () => {
               // section guard below, which drops the band rather than the
               // page, as every other read on this page does.
               degradeIfPermanent(bff.getUpcomingMatches(), null),
-              sponsors.findAllMatchbal(),
+              findMatchbals(),
             ],
             { concurrency: "unbounded" },
           );
