@@ -1,6 +1,7 @@
 import { Context, Effect, Layer } from "effect";
 import { defineQuery } from "groq";
 import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
+import { SanityService } from "../sanity/sanity-service";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
 import type {
   PLAYERS_QUERY_RESULT,
@@ -192,7 +193,7 @@ export const toPlayerVM = (
 // If a future tag-driven invalidation is wired up (e.g. from the PSD sync
 // worker), promote this to `unstable_cache` with a `keepers` tag and drop
 // the module-scope cache.
-const KEEPER_PSD_IDS_QUERY = defineQuery(
+export const KEEPER_PSD_IDS_QUERY = defineQuery(
   `*[_type == "player" && keeper == true && archived != true].psdId`,
 );
 
@@ -209,21 +210,41 @@ export const __resetKeeperCacheForTests = () => {
   keeperCache.entry = null;
 };
 
+/** Every active player, by last name (#3995): a plain query function that requires `SanityService` (ADR 0002). */
+export const findPlayers = Effect.fn("findPlayers")(function* () {
+  const sanity = yield* SanityService;
+  const rows = yield* sanity.query(
+    PLAYERS_QUERY,
+    {},
+    { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.players] },
+  );
+  return rows.map(toPlayerVM);
+});
+
+/**
+ * The PSD ids whose Sanity `player` document is flagged as a keeper, memoised
+ * for 24 hours in this module (#3995). PSD ids are strings in Sanity (and may
+ * not match the `Match.home_team`/`away_team` `id` field type): callers
+ * coerce to string before membership testing.
+ */
+export const findKeeperPsdIds = Effect.fn("findKeeperPsdIds")(function* () {
+  const now = Date.now();
+  if (keeperCache.entry && keeperCache.entry.expiresAt > now) {
+    return keeperCache.entry.value;
+  }
+  const sanity = yield* SanityService;
+  const rows = yield* sanity.query(KEEPER_PSD_IDS_QUERY);
+  const value: ReadonlySet<string> = new Set(
+    rows.filter((id): id is string => typeof id === "string" && id !== ""),
+  );
+  keeperCache.entry = { value, expiresAt: now + KEEPER_CACHE_TTL_MS };
+  return value;
+});
+
 export interface PlayerRepositoryInterface {
-  readonly findAll: () => Effect.Effect<PlayerVM[], SanityReadError>;
   readonly findByPsdId: (
     psdId: string,
   ) => Effect.Effect<PlayerVM | null, SanityReadError>;
-  /**
-   * Returns the set of PSD ids whose Sanity `player` document is flagged
-   * as a keeper. PSD ids are strings in Sanity (and may not match the
-   * `Match.home_team`/`away_team` `id` field type) — callers should
-   * coerce to string before membership testing.
-   */
-  readonly findKeeperPsdIds: () => Effect.Effect<
-    ReadonlySet<string>,
-    SanityReadError
-  >;
 }
 
 export class PlayerRepository extends Context.Service<
@@ -232,27 +253,8 @@ export class PlayerRepository extends Context.Service<
 >()("PlayerRepository") {}
 
 export const PlayerRepositoryLive = Layer.succeed(PlayerRepository, {
-  findAll: () =>
-    fetchGroq<PLAYERS_QUERY_RESULT>(PLAYERS_QUERY, undefined, {
-      revalidate: SANITY_LIST_REVALIDATE,
-      tags: [SANITY_TAGS.players],
-    }).pipe(Effect.map((rows) => rows.map(toPlayerVM))),
   findByPsdId: (psdId) =>
     fetchGroq<PLAYER_BY_PSD_ID_QUERY_RESULT>(PLAYER_BY_PSD_ID_QUERY, {
       psdId,
     }).pipe(Effect.map((row) => (row ? toPlayerVM(row) : null))),
-  findKeeperPsdIds: () =>
-    Effect.gen(function* () {
-      const now = Date.now();
-      if (keeperCache.entry && keeperCache.entry.expiresAt > now) {
-        return keeperCache.entry.value;
-      }
-      const rows =
-        yield* fetchGroq<readonly (string | null)[]>(KEEPER_PSD_IDS_QUERY);
-      const value: ReadonlySet<string> = new Set(
-        rows.filter((id): id is string => typeof id === "string" && id !== ""),
-      );
-      keeperCache.entry = { value, expiresAt: now + KEEPER_CACHE_TTL_MS };
-      return value;
-    }),
 });

@@ -17,28 +17,19 @@ vi.mock("../sanity/client", () => ({
   }),
 }));
 
-import {
-  ResponsibilityRepository,
-  ResponsibilityRepositoryLive,
-} from "./responsibility.repository";
+import { SanityService } from "../sanity/sanity-service";
+import { findResponsibilityPaths } from "./responsibility.repository";
 
 const mockFetch = sanityClient.fetch as unknown as ReturnType<typeof vi.fn>;
 
 const runWithRepo = <A>(
-  effect: Effect.Effect<A, SanityReadError, ResponsibilityRepository>,
+  effect: Effect.Effect<A, SanityReadError, SanityService>,
 ) => {
-  return Effect.runPromise(
-    Effect.provide(effect, ResponsibilityRepositoryLive),
-  );
+  return Effect.runPromise(Effect.provide(effect, SanityService.layer));
 };
 
 const runFindAll = () => {
-  return runWithRepo(
-    Effect.gen(function* () {
-      const repo = yield* ResponsibilityRepository;
-      return yield* repo.findAll();
-    }),
-  );
+  return runWithRepo(findResponsibilityPaths());
 };
 
 type PathRow = RESPONSIBILITY_PATHS_QUERY_RESULT[number];
@@ -112,7 +103,7 @@ const makePathRow = (overrides: Partial<PathRow> = {}): PathRow => {
   };
 };
 
-describe("ResponsibilityRepository", () => {
+describe("findResponsibilityPaths", () => {
   describe("findAll", () => {
     it("maps position contact with members to ResponsibilityPath", async () => {
       const row = makePathRow();

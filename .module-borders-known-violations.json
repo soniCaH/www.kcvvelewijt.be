@@ -2656,15 +2656,6 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/lib/repositories/form-routing.repository.test.ts",
-    "to": "apps/web/src/lib/repositories/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/lib/repositories/homepage.repository.test.ts",
     "to": "apps/web/src/lib/repositories/tests/",
     "rule": {
@@ -2793,33 +2784,6 @@
     "type": "module",
     "from": "apps/web/src/lib/seo/page-metadata.test.ts",
     "to": "apps/web/src/lib/seo/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/server/match-data.test.ts",
-    "to": "apps/web/src/lib/server/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/server/short-link-click.test.ts",
-    "to": "apps/web/src/lib/server/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/server/short-links.test.ts",
-    "to": "apps/web/src/lib/server/tests/",
     "rule": {
       "severity": "error",
       "name": "web-lib-test-location"

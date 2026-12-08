@@ -76,7 +76,7 @@ import {
  */
 
 export interface OrganigramExplorerProps {
-  /** Flat nodes (`StaffRepository.findAll()` shape); the explorer adds the club root. */
+  /** Flat nodes (`findOrgChartNodes()` shape); the explorer adds the club root. */
   nodes: OrgChartNode[];
   open: boolean;
   onClose: () => void;

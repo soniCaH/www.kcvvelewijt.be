@@ -1,11 +1,11 @@
 import { Context, Effect, Layer } from "effect";
 import { defineQuery } from "groq";
 import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
+import { SanityService } from "../sanity/sanity-service";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
 import type {
   GALLERIES_QUERY_RESULT,
   GALLERY_BY_SLUG_QUERY_RESULT,
-  GALLERIES_BY_MATCH_QUERY_RESULT,
   GALLERIES_BY_EVENT_QUERY_RESULT,
 } from "../sanity/sanity.types";
 
@@ -77,7 +77,7 @@ const GALLERY_BY_SLUG_QUERY =
 
 // Galleries linked to a PSD match, oldest-first (chronological per spec: a match
 // can have warmup / match / viering galleries). Same card shape as GALLERIES_QUERY.
-const GALLERIES_BY_MATCH_QUERY =
+export const GALLERIES_BY_MATCH_QUERY =
   defineQuery(`*[_type == "photoGallery" && linkedMatch == $matchId && defined(slug.current)] | order(publishedAt asc) {
   "id": _id,
   "title": coalesce(title, ""),
@@ -111,6 +111,24 @@ export type GalleryDetailVM = NonNullable<GALLERY_BY_SLUG_QUERY_RESULT>;
 /** One image within a gallery, with credit already resolved. */
 export type GalleryImageVM = NonNullable<GalleryDetailVM["images"]>[number];
 
+// ─── Queries ─────────────────────────────────────────────────────────────────
+
+/**
+ * The photo galleries linked to a PSD match, chronologically (#3995, ADR
+ * 0002): a plain query function that requires `SanityService`. The rest of
+ * this file is still the old tag, until the gallery repository moves (#3994).
+ */
+export const findGalleriesByLinkedMatch = Effect.fn(
+  "findGalleriesByLinkedMatch",
+)(function* (matchId: string) {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(
+    GALLERIES_BY_MATCH_QUERY,
+    { matchId },
+    { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.galleries] },
+  );
+});
+
 // ─── Service ─────────────────────────────────────────────────────────────────
 
 export interface PhotoGalleryRepositoryInterface {
@@ -121,9 +139,6 @@ export interface PhotoGalleryRepositoryInterface {
   readonly findBySlug: (
     slug: string,
   ) => Effect.Effect<GalleryDetailVM | null, SanityReadError>;
-  readonly findByLinkedMatch: (
-    matchId: string,
-  ) => Effect.Effect<GalleryCardVM[], SanityReadError>;
   readonly findByLinkedEvent: (
     eventId: string,
   ) => Effect.Effect<GalleryCardVM[], SanityReadError>;
@@ -150,12 +165,6 @@ export const PhotoGalleryRepositoryLive = Layer.succeed(
       fetchGroq<GALLERY_BY_SLUG_QUERY_RESULT>(GALLERY_BY_SLUG_QUERY, {
         slug,
       }).pipe(Effect.map((row) => row ?? null)),
-    findByLinkedMatch: (matchId) =>
-      fetchGroq<GALLERIES_BY_MATCH_QUERY_RESULT>(
-        GALLERIES_BY_MATCH_QUERY,
-        { matchId },
-        { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.galleries] },
-      ),
     findByLinkedEvent: (eventId) =>
       fetchGroq<GALLERIES_BY_EVENT_QUERY_RESULT>(
         GALLERIES_BY_EVENT_QUERY,

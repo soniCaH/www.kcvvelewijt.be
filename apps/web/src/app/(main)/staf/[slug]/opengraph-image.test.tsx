@@ -34,7 +34,6 @@ vi.mock("@/lib/repositories/staff.repository", async (importOriginal) => {
   return {
     ...mod,
     StaffRepositoryLive: Layer.succeed(mod.StaffRepository, {
-      findAll: () => Effect.die(new Error("Sanity is unreachable")),
       findByPsdId: () => Effect.die(new Error("Sanity is unreachable")),
       findKeyContacts: () => Effect.die(new Error("Sanity is unreachable")),
     }),

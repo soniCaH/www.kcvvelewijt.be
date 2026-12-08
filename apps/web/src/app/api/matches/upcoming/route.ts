@@ -1,4 +1,5 @@
 import { Effect, Result } from "effect";
+import { unstable_rethrow } from "next/navigation";
 import { readBffEnv } from "@/lib/env/server";
 import { runPromise } from "@/lib/effect/runtime";
 import { BffService } from "@/lib/effect/bff-service";
@@ -46,6 +47,8 @@ export const GET = async () => {
       headers: { ...CORS, "Cache-Control": `public, s-maxage=${ONE_DAY}` },
     });
   } catch (error) {
+    // Next's own control flow is not a BFF failure.
+    unstable_rethrow(error);
     console.error("[Upcoming matches API] BFF error:", error);
     return failure(502);
   }

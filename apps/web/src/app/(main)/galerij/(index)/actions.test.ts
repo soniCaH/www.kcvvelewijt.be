@@ -23,7 +23,6 @@ vi.mock(
           return Effect.succeed([]);
         },
         findBySlug: () => Effect.die("not used by this suite"),
-        findByLinkedMatch: () => Effect.die("not used by this suite"),
         findByLinkedEvent: () => Effect.die("not used by this suite"),
       }),
     };

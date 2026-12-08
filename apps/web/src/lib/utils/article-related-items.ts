@@ -316,7 +316,7 @@ export const eventVMsToSiblingItems = (
 
 /**
  * Adapt `MatchArticleVM[]` — the `matchPreview`/`matchRecap` article(s)
- * linked to this specific match (`ArticleRepository.findByLinkedMatch`) — to
+ * linked to this specific match (`findArticlesByLinkedMatch`) — to
  * `<RelatedRow>` cards for `/wedstrijd/[matchId]`'s domain tier. `source:
  * "domain"`: the link is a structural field match (`linkedMatch ===
  * matchId`), not an editorial pick, an AI score, or a body-text mention.

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { draftMode } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import "./globals.css";
 import { RootDocument } from "./root-document";
 import { AccentStrip } from "@/components/layout/AccentStrip";
@@ -66,7 +67,9 @@ const loadTeamNav = async (): Promise<TeamNavVM[]> => {
         "[RootLayout] failed to load team nav — degrading to empty list",
       ),
     );
-  } catch {
+  } catch (error) {
+    // Next's own control flow (the build-time bailout) is not a failed read.
+    unstable_rethrow(error);
     return [];
   }
 };

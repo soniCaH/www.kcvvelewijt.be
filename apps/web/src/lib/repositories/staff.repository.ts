@@ -1,6 +1,7 @@
 import { Context, Effect, Layer } from "effect";
 import { defineQuery } from "groq";
 import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
+import { SanityService } from "../sanity/sanity-service";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
 import type {
   ORGANIGRAM_NODES_QUERY_RESULT,
@@ -181,10 +182,26 @@ const toStaffDetailVM = (
   };
 };
 
+// ─── Queries ─────────────────────────────────────────────────────────────────
+
+/**
+ * The organigram nodes with their members (#3995, ADR 0002): a plain query
+ * function that requires `SanityService`. The rest of this file is still the
+ * old tag, until the staff repository moves (#3993).
+ */
+export const findOrgChartNodes = Effect.fn("findOrgChartNodes")(function* () {
+  const sanity = yield* SanityService;
+  const nodes = yield* sanity.query(
+    ORGANIGRAM_NODES_QUERY,
+    {},
+    { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.staff] },
+  );
+  return nodes.map(toOrgChartNode);
+});
+
 // ─── Repository ───────────────────────────────────────────────────────────────
 
 export interface StaffRepositoryInterface {
-  readonly findAll: () => Effect.Effect<OrgChartNode[], SanityReadError>;
   readonly findByPsdId: (
     psdId: string,
   ) => Effect.Effect<StaffDetailVM | null, SanityReadError>;
@@ -200,15 +217,6 @@ export class StaffRepository extends Context.Service<
 >()("StaffRepository") {}
 
 export const StaffRepositoryLive = Layer.succeed(StaffRepository, {
-  findAll: () =>
-    fetchGroq<ORGANIGRAM_NODES_QUERY_RESULT>(
-      ORGANIGRAM_NODES_QUERY,
-      undefined,
-      {
-        revalidate: SANITY_LIST_REVALIDATE,
-        tags: [SANITY_TAGS.staff],
-      },
-    ).pipe(Effect.map((nodes) => nodes.map(toOrgChartNode))),
   findByPsdId: (psdId) =>
     fetchGroq<STAFF_MEMBER_BY_PSD_ID_QUERY_RESULT>(
       STAFF_MEMBER_BY_PSD_ID_QUERY,

@@ -1,12 +1,12 @@
-import { Context, Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { defineQuery } from "groq";
-import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
+import { SanityService } from "../sanity/sanity-service";
 import type { RESPONSIBILITY_PATHS_QUERY_RESULT } from "../sanity/sanity.types";
 import type { Contact, ResponsibilityPath } from "@/types/responsibility";
 
 // ─── GROQ Queries ────────────────────────────────────────────────────────────
 
-const RESPONSIBILITY_PATHS_QUERY =
+export const RESPONSIBILITY_PATHS_QUERY =
   defineQuery(`*[_type == "responsibility" && active == true] | order(title asc) {
   "id": slug.current,
   title,
@@ -171,21 +171,14 @@ const toResponsibilityPath = (p: PathRow): ResponsibilityPath => {
   };
 };
 
-export interface ResponsibilityRepositoryInterface {
-  readonly findAll: () => Effect.Effect<ResponsibilityPath[], SanityReadError>;
-}
-
-export class ResponsibilityRepository extends Context.Service<
-  ResponsibilityRepository,
-  ResponsibilityRepositoryInterface
->()("ResponsibilityRepository") {}
-
-export const ResponsibilityRepositoryLive = Layer.succeed(
-  ResponsibilityRepository,
-  {
-    findAll: () =>
-      fetchGroq<RESPONSIBILITY_PATHS_QUERY_RESULT>(
-        RESPONSIBILITY_PATHS_QUERY,
-      ).pipe(Effect.map((rows) => rows.map(toResponsibilityPath))),
+/**
+ * Every active responsibility path (#3995, ADR 0002): a plain query function
+ * that requires `SanityService`.
+ */
+export const findResponsibilityPaths = Effect.fn("findResponsibilityPaths")(
+  function* () {
+    const sanity = yield* SanityService;
+    const rows = yield* sanity.query(RESPONSIBILITY_PATHS_QUERY);
+    return rows.map(toResponsibilityPath);
   },
 );

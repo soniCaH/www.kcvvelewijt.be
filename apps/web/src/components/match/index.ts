@@ -18,7 +18,7 @@ export type { MatchStatusBadgeProps } from "./MatchStatusBadge";
 
 /** @public */
 export { MatchHero } from "./MatchHero";
-export type { MatchHeroProps, MatchHeroTeam } from "./MatchHero";
+export type { MatchHeroProps, MatchHeroTeam, MatchHeroRow } from "./MatchHero";
 
 /** @public */
 export { MatchEvents } from "./MatchEvents/MatchEvents";
@@ -35,3 +35,6 @@ export type { MatchEventsSectionProps } from "./MatchEventsSection";
 /** @public */
 export { MatchStandingsSection } from "./MatchStandingsSection";
 export type { MatchStandingsSectionProps } from "./MatchStandingsSection";
+
+export { MatchPracticalAnalytics } from "./MatchPracticalAnalytics";
+export { MatchdaySponsor } from "./MatchdaySponsor";

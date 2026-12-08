@@ -16,7 +16,6 @@ vi.mock("@/lib/repositories/article.repository", async (importOriginal) => {
   return {
     ...mod,
     ArticleRepositoryLive: Layer.succeed(mod.ArticleRepository, {
-      findForShare: () => Effect.die("not used by this suite"),
       findAll: () => Effect.die("not used by this suite"),
       findBySlug: () => Effect.die("not used by this suite"),
       findPaginated: (...args: unknown[]) => {
@@ -25,7 +24,6 @@ vi.mock("@/lib/repositories/article.repository", async (importOriginal) => {
       },
       findTags: () => Effect.die("not used by this suite"),
       findRelatedByPerson: () => Effect.die("not used by this suite"),
-      findByLinkedMatch: () => Effect.die("not used by this suite"),
     }),
   };
 });

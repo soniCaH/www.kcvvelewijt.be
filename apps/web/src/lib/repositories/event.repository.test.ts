@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
+import { SanityService } from "../sanity/sanity-service";
 import type { SanityReadError } from "../sanity/fetch-groq";
 import { parseEventDateTime } from "../utils/event-datetime";
 import { buildIcalFeed } from "../utils/ical";
@@ -29,15 +30,21 @@ import {
   EVENT_ARTICLES_QUERY,
   EventRepository,
   EventRepositoryLive,
+  findEventsForShare,
   mergeEventFeed,
 } from "./event.repository";
 
 const mockFetch = sanityClient.fetch as unknown as ReturnType<typeof vi.fn>;
 
 const runWithRepo = <A>(
-  effect: Effect.Effect<A, SanityReadError, EventRepository>,
+  effect: Effect.Effect<A, SanityReadError, EventRepository | SanityService>,
 ) => {
-  return Effect.runPromise(Effect.provide(effect, EventRepositoryLive));
+  return Effect.runPromise(
+    Effect.provide(
+      effect,
+      Layer.mergeAll(EventRepositoryLive, SanityService.layer),
+    ),
+  );
 };
 
 /** Fixture matches the new GROQ projection shape (field renaming + coalescing done in GROQ) */
@@ -378,7 +385,7 @@ describe("EventRepository", () => {
     });
   });
 
-  describe("findForShare (#3540)", () => {
+  describe("findEventsForShare (#3540)", () => {
     afterEach(() => {
       vi.useRealTimers();
     });
@@ -388,12 +395,7 @@ describe("EventRepository", () => {
       vi.setSystemTime(new Date("2026-10-17T10:00:00Z"));
       mockFetch.mockResolvedValueOnce({ list: [], picked: null });
 
-      await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* EventRepository;
-          return yield* repo.findForShare(undefined);
-        }),
-      );
+      await runWithRepo(findEventsForShare(undefined));
 
       expect(mockFetch).toHaveBeenCalledWith(expect.any(String), {
         since: "2026-10-09T22:00:00.000Z",

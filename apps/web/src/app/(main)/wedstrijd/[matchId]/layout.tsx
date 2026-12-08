@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { parsePsdId } from "@/lib/utils/psd-id";
 import { MatchStripSlot } from "@/components/layout/MatchStrip";
-import { fetchMatchOrNotFound } from "./page";
+import { readMatch } from "./read";
 
 interface MatchLayoutProps {
   children: React.ReactNode;
@@ -13,12 +13,11 @@ interface MatchLayoutProps {
  * of a soft one (#2968). See `(main)/spelers/[slug]/layout.tsx` for the full
  * mechanism doc.
  *
- * `fetchMatchOrNotFound` already converts the BFF's `HttpNotFound` tag into
- * `notFound()` internally (`Effect.catchTag`), and #3034 fixed that call to
- * survive `ManagedRuntime.runPromise` with `notFound()`'s own digest intact
- * — so awaiting it here, in the shell, is what actually gets the 404 onto
- * the wire; the page's later `await` of the same `cache()`-memoized promise
- * only re-observes it. A `matchId` that is not a strict PSD id
+ * `readMatch` answers an unknown match with `NotFound`, a value (#3995), so
+ * awaiting it here, in the shell, is what actually gets the 404 onto the
+ * wire; the page's later `await` of the same `cache()`-memoized promise only
+ * re-observes it. A failed read is rethrown, so ISR keeps the last good page.
+ * A `matchId` that is not a strict PSD id
  * (`parsePsdId`, #3486) never reaches the BFF at all.
  *
  * It also mounts `<MatchStripSlot />` above the page, for the same reason
@@ -31,7 +30,10 @@ const MatchLayout = async ({ children, params }: MatchLayoutProps) => {
   const numericId = parsePsdId(matchId);
   if (numericId === null) notFound();
 
-  await fetchMatchOrNotFound(numericId);
+  const read = await readMatch(numericId);
+  if (read._tag === "NotFound") notFound();
+  // Rethrown, so ISR keeps serving the last good render.
+  if (read._tag === "Failed") throw read.error;
   return (
     <>
       <MatchStripSlot />

@@ -1,51 +1,37 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Effect, Layer } from "effect";
+import { GET } from "./route";
 
-const { mockGetUpcomingMatches } = vi.hoisted(() => ({
-  mockGetUpcomingMatches: vi.fn(),
-}));
-
-vi.mock("@/lib/effect/bff-service", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/lib/effect/bff-service")>();
-  const unused = () => Effect.die("not used by this route");
-  return {
-    ...actual,
-    BffService: Object.assign(actual.BffService, {
-      layer: Layer.succeed(actual.BffService, {
-        getMatches: unused,
-        getNextMatches: unused,
-        getMatchesWindow: unused,
-        getUpcomingMatches: mockGetUpcomingMatches,
-        getMatchDetail: unused,
-        getRanking: unused,
-        getRelated: unused,
-        getOpponentHistory: unused,
-        getPlayerStats: unused,
-      }),
-    }),
-  };
-});
-
-const { GET } = await import("./route");
-
-const LIST = [{ id: 3414, date: "2026-11-30T15:00:00.000Z" }];
+// The BFF is reached over `fetch`, the outer boundary: the route, the runtime
+// and `BffService` stay real, so the schema decode and the failure mapping run.
+const LIST = [
+  {
+    id: 3414,
+    date: "2026-11-30T15:00:00.000Z",
+    home_team: { id: 1235, name: "KCVV Elewijt" },
+    away_team: { id: 2, name: "KFC Turnhout" },
+    status: "scheduled",
+    competition: "3e Provinciale A",
+    competitionType: "league",
+    is_home: true,
+  },
+];
 
 describe("GET /api/matches/upcoming (#3920)", () => {
   beforeEach(() => {
-    mockGetUpcomingMatches.mockReset();
+    vi.stubGlobal("fetch", vi.fn());
     vi.stubEnv("KCVV_API_URL", "http://localhost:8787");
     vi.stubEnv("BFF_SHARED_SECRET", "test-bff-secret");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
   it("serves the BFF list, CDN-cached for at least a day, to any origin", async () => {
-    mockGetUpcomingMatches.mockReturnValue(Effect.succeed(LIST));
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json(LIST));
 
     const response = await GET();
 
@@ -59,7 +45,9 @@ describe("GET /api/matches/upcoming (#3920)", () => {
   });
 
   it("never caches a failed BFF answer", async () => {
-    mockGetUpcomingMatches.mockReturnValue(Effect.fail(new Error("503")));
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ error: "down" }, { status: 503 }),
+    );
 
     const response = await GET();
 
@@ -69,7 +57,7 @@ describe("GET /api/matches/upcoming (#3920)", () => {
   });
 
   it("answers 502, uncached, when the BFF call breaks", async () => {
-    mockGetUpcomingMatches.mockReturnValue(Effect.die(new Error("down")));
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("down"));
 
     const response = await GET();
 
@@ -83,6 +71,6 @@ describe("GET /api/matches/upcoming (#3920)", () => {
     const response = await GET();
 
     expect(response.status).toBe(503);
-    expect(mockGetUpcomingMatches).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

@@ -1,10 +1,13 @@
-import { Context, Effect, Layer } from "effect";
+/**
+ * The short link read (#3995): a plain query function that requires
+ * `SanityService` (ADR 0002). `ShortLinkRepository` is gone (#3940): the tag
+ * forwarded one call to one query.
+ */
+import { Effect } from "effect";
 import { defineQuery } from "groq";
-import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
+import { SanityService } from "../sanity/sanity-service";
 import type { SHORT_LINKS_QUERY_RESULT } from "../sanity/sanity.types";
-
-// ─── GROQ Queries ────────────────────────────────────────────────────────────
 
 /** Every short link, in one read: the catch-all never queries per request. */
 export const SHORT_LINKS_QUERY =
@@ -12,26 +15,18 @@ export const SHORT_LINKS_QUERY =
   "name": coalesce(name, ""), "target": coalesce(target, "")
 }`);
 
-// ─── View Models ─────────────────────────────────────────────────────────────
-
 /** GROQ projection is the final shape; `coalesce` keeps both fields `string`. */
 export type ShortLinkVM = SHORT_LINKS_QUERY_RESULT[number];
 
-// ─── Service ─────────────────────────────────────────────────────────────────
-
-export interface ShortLinkRepositoryInterface {
-  readonly findAll: () => Effect.Effect<ShortLinkVM[], SanityReadError>;
-}
-
-export class ShortLinkRepository extends Context.Service<
-  ShortLinkRepository,
-  ShortLinkRepositoryInterface
->()("ShortLinkRepository") {}
-
-export const ShortLinkRepositoryLive = Layer.succeed(ShortLinkRepository, {
-  findAll: () =>
-    fetchGroq<SHORT_LINKS_QUERY_RESULT>(SHORT_LINKS_QUERY, undefined, {
+/** Every short link, by name. */
+export const findShortLinks = Effect.fn("findShortLinks")(function* () {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(
+    SHORT_LINKS_QUERY,
+    {},
+    {
       revalidate: SANITY_LIST_REVALIDATE,
       tags: [SANITY_TAGS.shortLinks],
-    }),
+    },
+  );
 });

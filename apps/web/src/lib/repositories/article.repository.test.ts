@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
+import { SanityService } from "../sanity/sanity-service";
 import type { SanityReadError } from "../sanity/fetch-groq";
 import type {
   ARTICLES_QUERY_RESULT,
@@ -27,6 +28,7 @@ vi.mock("../sanity/client", () => ({
 import {
   ArticleRepository,
   ArticleRepositoryLive,
+  findArticlesForShare,
   pickHomepageArticles,
   type ArticleRepositoryInterface,
 } from "./article.repository";
@@ -43,9 +45,14 @@ beforeEach(() => {
 });
 
 const runWithRepo = <A>(
-  effect: Effect.Effect<A, SanityReadError, ArticleRepository>,
+  effect: Effect.Effect<A, SanityReadError, ArticleRepository | SanityService>,
 ) => {
-  return Effect.runPromise(Effect.provide(effect, ArticleRepositoryLive));
+  return Effect.runPromise(
+    Effect.provide(
+      effect,
+      Layer.mergeAll(ArticleRepositoryLive, SanityService.layer),
+    ),
+  );
 };
 
 const makeArticleListRow = (
@@ -422,18 +429,13 @@ describe("ArticleRepository", () => {
     });
   });
 
-  describe("findForShare (#3540)", () => {
+  describe("findArticlesForShare (#3540)", () => {
     it("passes the deep-linked slug, or an empty one when there is none", async () => {
       mockFetch
         .mockResolvedValueOnce({ list: [], picked: null })
         .mockResolvedValueOnce({ list: [], picked: null });
       const read = (slug: string | undefined) =>
-        runWithRepo(
-          Effect.gen(function* () {
-            const repo = yield* ArticleRepository;
-            return yield* repo.findForShare(slug);
-          }),
-        );
+        runWithRepo(findArticlesForShare(slug));
 
       await read("nieuwe-kantine");
       expect(mockFetch).toHaveBeenLastCalledWith(expect.any(String), {
@@ -1181,11 +1183,6 @@ describe("ArticleRepository", () => {
         "findRelatedByPerson",
         (r: ArticleRepositoryInterface) =>
           r.findRelatedByPerson("doc-1", person),
-        ["articles"],
-      ],
-      [
-        "findByLinkedMatch",
-        (r: ArticleRepositoryInterface) => r.findByLinkedMatch("123"),
         ["articles"],
       ],
     ] as const;

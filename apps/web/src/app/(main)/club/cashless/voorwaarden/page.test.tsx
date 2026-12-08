@@ -20,7 +20,6 @@ vi.mock("next/navigation", () => ({
 
 const mockFindBySlug = vi.fn<(slug: string) => Effect.Effect<PageVM | null>>();
 const testLayer = Layer.succeed(PageRepository, {
-  findAll: () => Effect.succeed([]),
   findBySlug: (slug) => mockFindBySlug(slug),
 });
 

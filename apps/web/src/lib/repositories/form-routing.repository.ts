@@ -1,7 +1,7 @@
-import { Context, Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { defineQuery } from "groq";
 import type { MembershipRole } from "@kcvv/api-contract";
-import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
+import { SanityService } from "../sanity/sanity-service";
 import type { FORM_ROUTING_CONTACTS_QUERY_RESULT } from "../sanity/sanity.types";
 
 // ─── GROQ Query ──────────────────────────────────────────────────────────────
@@ -10,7 +10,7 @@ import type { FORM_ROUTING_CONTACTS_QUERY_RESULT } from "../sanity/sanity.types"
 // which names the holder in the emails: an inactive box is vacant, archived and
 // dangling members are skipped, and only the first live member is named. The
 // card and the mails must agree.
-const FORM_ROUTING_CONTACTS_QUERY =
+export const FORM_ROUTING_CONTACTS_QUERY =
   defineQuery(`*[_type == "formRoutingConfig"][0]{
   "speler": spelerContact->{
     "functionTitle": title,
@@ -38,7 +38,6 @@ const FORM_ROUTING_CONTACTS_QUERY =
 
 /** The box holder a confirmation names; `functionTitle` is null when the box has no title. */
 export interface MembershipContact {
-  // No `readonly` here: cross-page-consistency rule 10 reads every `readonly x:` as a repository method.
   name: string;
   functionTitle: string | null;
 }
@@ -80,23 +79,17 @@ const toMembershipContacts = (
   return contacts;
 };
 
-// ─── Repository ──────────────────────────────────────────────────────────────
+// ─── Query ───────────────────────────────────────────────────────────────────
 
-export interface FormRoutingRepositoryInterface {
-  readonly getContacts: () => Effect.Effect<
-    MembershipContacts,
-    SanityReadError
-  >;
-}
-
-export class FormRoutingRepository extends Context.Service<
-  FormRoutingRepository,
-  FormRoutingRepositoryInterface
->()("FormRoutingRepository") {}
-
-export const FormRoutingRepositoryLive = Layer.succeed(FormRoutingRepository, {
-  getContacts: () =>
-    fetchGroq<FORM_ROUTING_CONTACTS_QUERY_RESULT>(
-      FORM_ROUTING_CONTACTS_QUERY,
-    ).pipe(Effect.map(toMembershipContacts)),
-});
+/**
+ * Who holds each role's contact box (#3640): a plain query function that
+ * requires `SanityService` (ADR 0002, #3995). `FormRoutingRepository` is gone:
+ * the tag forwarded one call to one query.
+ */
+export const findMembershipContacts = Effect.fn("findMembershipContacts")(
+  function* () {
+    const sanity = yield* SanityService;
+    const data = yield* sanity.query(FORM_ROUTING_CONTACTS_QUERY);
+    return toMembershipContacts(data);
+  },
+);

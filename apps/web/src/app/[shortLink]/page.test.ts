@@ -7,8 +7,29 @@ vi.mock("next/server", () => ({
   after: (callback: () => unknown) => afterCallbacks.push(callback),
 }));
 
-const findShortLink = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/server/short-links", () => ({ findShortLink }));
+// The other edges: Next's cache (needs a request scope) and Sanity's SDK. The real runtime, `SanityService`, `findShortLink` and the
+// click counter run.
+vi.mock("next/cache", () => ({
+  unstable_cache:
+    <T>(fn: () => Promise<T>) =>
+    () =>
+      fn(),
+}));
+const sanityFetch = vi.hoisted(() => vi.fn());
+vi.mock("@sanity/client", () => ({
+  createClient: () => {
+    const client = {
+      fetch: (...args: unknown[]) => sanityFetch(...args),
+      withConfig: () => client,
+    };
+    return client;
+  },
+}));
+
+const LINKS = [
+  { name: "stage", target: "/nieuws/herfststage-2026" },
+  { name: "tornooi", target: "https://www.tournify.nl/live/kcvvelewijt2025" },
+];
 
 // `redirect` and `notFound` stay REAL: each throws an error whose `digest`
 // carries the HTTP status Next will answer with (`NEXT_REDIRECT;replace;<url>;307;`
@@ -35,16 +56,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("GA4_MEASUREMENT_ID", "G-TEST123");
   vi.stubEnv("GA4_API_SECRET", "s3cret");
-  findShortLink.mockReset().mockImplementation(
-    async (segment: string) =>
-      ({
-        stage: { name: "stage", target: "/nieuws/herfststage-2026" },
-        tornooi: {
-          name: "tornooi",
-          target: "https://www.tournify.nl/live/kcvvelewijt2025",
-        },
-      })[segment] ?? null,
-  );
+  sanityFetch.mockReset().mockResolvedValue(LINKS);
 });
 
 afterEach(() => {
@@ -85,7 +97,6 @@ describe("/[shortLink]", () => {
   });
 
   it("counts the stored name when the visitor used other casing", async () => {
-    findShortLink.mockResolvedValue({ name: "stage", target: "/nieuws/x" });
     await visit("STAGE");
     await runAfter();
     expect(

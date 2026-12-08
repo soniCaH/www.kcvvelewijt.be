@@ -14,12 +14,14 @@ import {
   matchDetailToHeroRow,
   hasOpponentPage,
   planMatchBody,
+  buildMatchMetadata,
 } from "./utils";
 import type { LineupPlayer } from "@/components/match/MatchLineup";
 import type { MatchLineupPlayer } from "@/lib/effect/match.schema";
 import { asRowKind } from "@/lib/utils/test-narrowing";
 import { RESERVEN_PSD_ID } from "@/lib/utils/group-teams";
 import { createMatchDetail } from "./match-detail.fixtures";
+import { SITE_CONFIG } from "@/lib/constants";
 
 describe("transformHomeTeam", () => {
   it("transforms home team data", () => {
@@ -592,4 +594,21 @@ describe("planMatchBody", () => {
       });
     },
   );
+});
+
+describe("buildMatchMetadata", () => {
+  it("builds the canonical from the numeric id (#3483)", () => {
+    const metadata = buildMatchMetadata(createMatchDetail(), 3602);
+    expect(metadata.alternates?.canonical).toBe(
+      `${SITE_CONFIG.siteUrl}/wedstrijd/3602`,
+    );
+  });
+
+  it("carries the title and description into the Open Graph card", () => {
+    const match = createMatchDetail();
+    const metadata = buildMatchMetadata(match, 3602);
+    expect(metadata.title).toBe(formatMatchTitle(match));
+    expect(metadata.description).toBe(formatMatchDescription(match));
+    expect(metadata.openGraph?.title).toBe(metadata.title);
+  });
 });
