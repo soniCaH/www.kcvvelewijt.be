@@ -13,7 +13,7 @@
     "src/**/*.workerd.test.ts",
     "src/test-helpers/workerd-entry.ts",
     "src/test-helpers/workerd-test-env.d.ts",
-    "src/psd/tests/workerd-world.ts"
+    "src/**/*.workerd.ts"
   ],
   // "include"/"exclude" are replaced wholesale by a descendant config, never
   // merged with the base's — an empty array here is deliberate, not a

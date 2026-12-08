@@ -42,17 +42,12 @@ const layerFor = (answer: (url: URL) => FakeAnswer | Promise<FakeAnswer>) => {
 const run = <A, E>(
   answer: (url: URL) => FakeAnswer | Promise<FakeAnswer>,
   program: Effect.Effect<A, E, PsdGateService | HttpClient.HttpClient>,
-) => {
-  const { layer, calls } = layerFor(answer);
-  return {
-    calls,
-    result: Effect.runPromise(
-      Effect.result(program.pipe(Effect.provide(layer))),
-    ),
-  };
-};
+) =>
+  Effect.runPromise(
+    Effect.result(program.pipe(Effect.provide(layerFor(answer).layer))),
+  );
 
-const failureTag = (result: Awaited<ReturnType<typeof run>["result"]>) =>
+const failureTag = (result: Awaited<ReturnType<typeof run>>) =>
   result._tag === "Failure"
     ? (result.failure as { readonly _tag: string })._tag
     : "Success";
@@ -88,22 +83,19 @@ export const psdHttpClientScenarios = () => {
       [404, "ResourceNotFound"],
       [401, "UpstreamClient"],
     ])("HTTP %i is %s", async (status, tag) => {
-      const { result } = run(() => new Response("", { status }), readRows());
+      const result = run(() => new Response("", { status }), readRows());
       expect(failureTag(await result)).toBe(tag);
     });
 
     it("a call that never reaches PSD is UpstreamUnavailable", async () => {
-      const { result } = run(() => {
+      const result = run(() => {
         throw new TypeError("network down");
       }, readRows());
       expect(failureTag(await result)).toBe("UpstreamUnavailable");
     });
 
     it("a body that does not fit the schema is UpstreamDecode", async () => {
-      const { result } = run(
-        () => Response.json({ invalid: true }),
-        readRows(),
-      );
+      const result = run(() => Response.json({ invalid: true }), readRows());
       expect(failureTag(await result)).toBe("UpstreamDecode");
     });
 
@@ -115,8 +107,8 @@ export const psdHttpClientScenarios = () => {
       );
       const notAsked = run(empty, readRows());
 
-      expect(failureTag(await asked.result)).toBe("ResourceNotFound");
-      expect(failureTag(await notAsked.result)).toBe("UpstreamDecode");
+      expect(failureTag(await asked)).toBe("ResourceNotFound");
+      expect(failureTag(await notAsked)).toBe("UpstreamDecode");
     });
   });
 
@@ -128,7 +120,7 @@ export const psdHttpClientScenarios = () => {
           controller.error(new TypeError("connection reset"));
         },
       });
-      const { result } = run(() => new Response(broken), readRows());
+      const result = run(() => new Response(broken), readRows());
       expect(failureTag(await result)).toBe("UpstreamUnavailable");
     });
   });
@@ -147,7 +139,7 @@ export const psdHttpClientScenarios = () => {
       });
 
     it("a PSD that does not answer fails after 8 s, not before", async () => {
-      const { result } = run(() => "hang", atLimit(readRows(), 8_000));
+      const result = run(() => "hang", atLimit(readRows(), 8_000));
       const outcome = await result;
 
       expect(outcome._tag).toBe("Success");
@@ -157,7 +149,7 @@ export const psdHttpClientScenarios = () => {
     });
 
     it("a body that stalls fails after 3 s as UpstreamUnavailable, not a decode error", async () => {
-      const { result } = run(
+      const result = run(
         () => new Response(new ReadableStream()),
         atLimit(readRows(), 3_000),
       );

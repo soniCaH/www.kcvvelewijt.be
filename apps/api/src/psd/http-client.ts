@@ -7,12 +7,15 @@
  * middleware on `HttpClient`, not a hand-written fetch. No retry: the gate
  * budget is 5 calls a second for the whole club.
  */
-import { Cause, Duration, Effect, Schema as S, type Config } from "effect";
 import {
-  HttpClient,
-  HttpClientRequest,
-  type HttpClientResponse,
-} from "effect/http";
+  Cause,
+  Duration,
+  Effect,
+  Option,
+  Schema as S,
+  type Config,
+} from "effect";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { logConfigError, psdApiRequest } from "../config";
 import { PsdGateService } from "./gate";
 import {
@@ -27,8 +30,8 @@ import {
 // its headers once the answer is ready, so the answer keeps the old 8 s; the
 // body then gets 3 s. 11 s at most stays under the cache's 12 s cap on a whole
 // refresh: one hung call fails alone, and the fan-out is only partial.
-export const PSD_RESPONSE_TIMEOUT = Duration.seconds(8);
-export const PSD_BODY_TIMEOUT = Duration.seconds(3);
+const PSD_RESPONSE_TIMEOUT = Duration.seconds(8);
+const PSD_BODY_TIMEOUT = Duration.seconds(3);
 
 // A PSD var that cannot be read is an upstream failure the cache can ride out
 // by serving stale, not a defect that skips the stale path (#3880). The log
@@ -134,12 +137,13 @@ export const readPsdJson =
   ): Effect.Effect<A, BffError> =>
     Effect.gen(function* () {
       if (response.status < 200 || response.status >= 300) {
-        // Read and drop the error body, so its stream does not hold one of
-        // the Worker's 6 connections during a 429 or 5xx storm.
-        yield* response.text.pipe(
-          Effect.timeout(PSD_BODY_TIMEOUT),
-          Effect.ignore,
-        );
+        // Cancel the error body: an open stream would hold one of the
+        // Worker's 6 connections during a 429 or 5xx storm.
+        yield* Effect.tryPromise(async () => {
+          await Option.getOrUndefined(
+            HttpClientResponse.toWeb(response),
+          )?.body?.cancel();
+        }).pipe(Effect.ignore);
         return yield* Effect.fail(classifyStatus(response));
       }
       const url = response.request.url;

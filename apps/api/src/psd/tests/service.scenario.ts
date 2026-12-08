@@ -141,17 +141,13 @@ type PsdReply = FakeAnswer | Promise<FakeAnswer> | undefined;
 export const psdServiceScenarios = (world: PsdWorld) => {
   const run = runPsd(world);
 
-  /** PSD, one URL at a time. A call no test answered fails as a transport
-   * error, as the old unanswered `fetch` mock did. */
+  /** PSD, one URL at a time. A call no test answered fails the run (the
+   * harness's unexpected-call check). */
   const psd = vi.fn<(url: string) => PsdReply>();
   beforeEach(() => {
     psd.mockReset();
   });
-  const answer = async (url: URL) => {
-    const reply = await psd(url.toString());
-    if (reply === undefined) throw new Error(`unanswered PSD call: ${url}`);
-    return reply;
-  };
+  const answer = (url: URL) => psd(url.toString());
 
   interface ServiceRun {
     readonly sanityMock?: SanityProjectionInterface;
@@ -1268,7 +1264,11 @@ export const psdServiceScenarios = (world: PsdWorld) => {
         "ranking:1",
         JSON.stringify({ value: [], fetchedAt: NOW - 3 * DAY_MS }),
       );
-      const http = fakeHttpClient(answer);
+      const http = fakeHttpClient(async (url) => {
+        const reply = await answer(url);
+        if (reply === undefined) throw new Error(`unexpected PSD call: ${url}`);
+        return reply;
+      });
       const layer = Layer.mergeAll(
         PsdService.layerWithoutDependencies,
         TypedKvCacheService.layerWithoutDependencies,

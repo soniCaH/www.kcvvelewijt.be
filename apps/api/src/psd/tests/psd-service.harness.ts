@@ -73,9 +73,11 @@ export const runPsd =
     run: PsdRun = {},
   ) => {
     const namespace = await world.freshKv();
-    for (const [key, value] of Object.entries(run.kv ?? {})) {
-      await namespace.put(key, value);
-    }
+    await Promise.all(
+      Object.entries(run.kv ?? {}).map(([key, value]) =>
+        namespace.put(key, value),
+      ),
+    );
     const unexpected: string[] = [];
     const http = fakeHttpClient(async (url) => {
       const reply = await run.answer?.(url);

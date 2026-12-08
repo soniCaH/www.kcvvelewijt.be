@@ -28,21 +28,21 @@ const expectEveryCallPaced = (trace: readonly string[]) => {
   }
 };
 
-/** A gate that records every token in the shared trace. */
+/** The memory gate, with every token recorded in the shared trace. */
 const makeCountingGate = (trace: string[], spentToday = 0) =>
-  Layer.succeed(
+  Layer.effect(
     PsdGateService,
-    PsdGateService.of({
-      acquireToken: Effect.sync(() => {
-        trace.push("token");
-      }),
-      getDailyCount: Effect.succeed(spentToday),
-      beginFlight: () => Effect.succeed(1),
-      endFlight: () => Effect.succeed(undefined),
-      awaitFlight: () => Effect.succeed(undefined),
-      reportOutcome: () => Effect.succeed({ incidentOpen: false }),
+    Effect.gen(function* () {
+      const real = yield* PsdGateService;
+      return PsdGateService.of({
+        ...real,
+        acquireToken: real.acquireToken.pipe(
+          Effect.tap(() => Effect.sync(() => trace.push("token"))),
+        ),
+        getDailyCount: Effect.succeed(spentToday),
+      });
     }),
-  );
+  ).pipe(Layer.provide(PsdGateService.layerMemory()));
 
 const TEAM = {
   id: 1,
