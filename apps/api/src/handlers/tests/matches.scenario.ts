@@ -33,6 +33,7 @@ import {
   ResourceNotFoundError,
   UpstreamUnavailableError,
 } from "../../psd/errors";
+import { fakePsd } from "../../test-helpers/fake-psd";
 import { testEnvLayer } from "../../test-helpers/env-layer";
 import { decodeCachedPartial } from "../../test-helpers/cached-partial";
 import { wireDate } from "../../test-helpers/wire-date";
@@ -82,40 +83,37 @@ const counting = (matches: readonly Match[]) => {
   };
 };
 
-const notNeeded = () => Effect.die("not needed in a matches test");
-
 /** PSD as the matches group sees it; `overrides` change what a test cares about. */
 const makePsd = (
   overrides: Partial<PsdServiceInterface> = {},
-): PsdServiceInterface => ({
-  getTeamMatches: () => Effect.succeed([baseMatch]),
-  getNextMatches: () => Effect.succeed([baseMatch]),
-  getMatchesWindow: () => Effect.succeed([baseMatch]),
-  getUpcomingMatches: () => Effect.succeed([baseMatch]),
-  getMatchDetail: () => Effect.succeed(baseDetail),
-  getRanking: notNeeded,
-  getOpponentHistory: notNeeded,
-  getCurrentSeasonId: () => Effect.succeed(123),
-  getPlayerStats: () =>
-    Effect.succeed({
-      memberId: 42,
-      teams: [
-        {
-          team: "KCVV Elewijt A",
-          gamesPlayed: 10,
-          gamesWon: 7,
-          gamesEqual: 2,
-          gamesLost: 1,
-          goals: 5,
-          assists: 3,
-          yellowCards: 1,
-          redCards: 0,
-          minutes: 850,
-        },
-      ],
-    }),
-  ...overrides,
-});
+): PsdServiceInterface =>
+  fakePsd({
+    getTeamMatches: () => Effect.succeed([baseMatch]),
+    getNextMatches: () => Effect.succeed([baseMatch]),
+    getMatchesWindow: () => Effect.succeed([baseMatch]),
+    getUpcomingMatches: () => Effect.succeed([baseMatch]),
+    getMatchDetail: () => Effect.succeed(baseDetail),
+    getCurrentSeasonId: () => Effect.succeed(123),
+    getPlayerStats: () =>
+      Effect.succeed({
+        memberId: 42,
+        teams: [
+          {
+            team: "KCVV Elewijt A",
+            gamesPlayed: 10,
+            gamesWon: 7,
+            gamesEqual: 2,
+            gamesLost: 1,
+            goals: 5,
+            assists: 3,
+            yellowCards: 1,
+            redCards: 0,
+            minutes: 850,
+          },
+        ],
+      }),
+    ...overrides,
+  });
 
 const matchesClient = HttpApiTest.groups(PsdApi, ["matches"]);
 type Client = Effect.Success<typeof matchesClient>;

@@ -15,17 +15,14 @@ import { CACHE_VERSION } from "../matches";
 import { KvCacheService, TTL, TypedKvCacheService } from "../../cache/kv-cache";
 import { PsdGateService } from "../../psd/gate";
 import { BackgroundRunnerService } from "../../psd/background";
-import {
-  PsdService,
-  markPartial,
-  type PsdServiceInterface,
-} from "../../psd/service";
+import { PsdService, markPartial } from "../../psd/service";
 import {
   ResourceNotFoundError,
   UpstreamUnavailableError,
   type BffError,
 } from "../../psd/errors";
 import { testEnvLayer } from "../../test-helpers/env-layer";
+import { fakePsd } from "../../test-helpers/fake-psd";
 import { decodeCachedPartial } from "../../test-helpers/cached-partial";
 import { wireDate } from "../../test-helpers/wire-date";
 
@@ -61,23 +58,6 @@ const withMatches = (
 
 type GetOpponentHistory = () => Effect.Effect<OpponentHistory, BffError>;
 
-const notNeeded = () => Effect.die("not needed in an opponent test");
-
-const psdAnswering = (getOpponentHistory: GetOpponentHistory) => {
-  const psd: PsdServiceInterface = {
-    getTeamMatches: notNeeded,
-    getNextMatches: notNeeded,
-    getMatchesWindow: notNeeded,
-    getUpcomingMatches: notNeeded,
-    getMatchDetail: notNeeded,
-    getRanking: notNeeded,
-    getPlayerStats: notNeeded,
-    getCurrentSeasonId: notNeeded,
-    getOpponentHistory,
-  };
-  return psd;
-};
-
 const opponentClient = HttpApiTest.groups(PsdApi, ["opponent"]);
 type Client = Effect.Success<typeof opponentClient>;
 
@@ -88,7 +68,7 @@ const run = <A, E>(
   runner: Layer.Layer<BackgroundRunnerService> = BackgroundRunnerService.layerTest,
 ) => {
   const services = Layer.mergeAll(
-    Layer.succeed(PsdService, psdAnswering(getOpponentHistory)),
+    Layer.succeed(PsdService, fakePsd({ getOpponentHistory })),
     TypedKvCacheService.layerWithoutDependencies,
   ).pipe(
     Layer.provideMerge(

@@ -2,10 +2,10 @@
  * The opponent group, in the target shape (#3983; the model is
  * `handlers/ranking.ts`): the build function reads the services once, the
  * handler uses those values, the cache is `TypedKvCacheService.typed(schema)`
- * and time comes from `Clock`. The test goes through `HttpApiTest`
+ * and the soft TTL takes `now` from the cache. The test goes through `HttpApiTest`
  * (`tests/opponent.scenario.ts`).
  */
-import { Clock, Effect } from "effect";
+import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { PsdApi, OpponentHistory } from "@kcvv/api-contract";
 import { PsdService, isPartialFanout } from "../psd/service";
@@ -59,9 +59,6 @@ export const OpponentHandlers = HttpApiBuilder.group(
 
     const getOpponentHistory = (teamId: number, clubId: number) =>
       Effect.gen(function* () {
-        // Read once, before the cache: the soft TTL and `refreshInline` below
-        // both judge the cached history against this instant.
-        const now = yield* Clock.currentTimeMillis;
         // #2491: `transformPsdGame` gained a `venue` field — see the matching
         // `CACHE_VERSION` comment in `handlers/matches.ts`. A cached pre-#2491
         // entry under the old key would keep every opponent-history match venue-
@@ -71,14 +68,14 @@ export const OpponentHandlers = HttpApiBuilder.group(
         return yield* opponentHistoryCache.getOrFetch(
           `opponent:team:${CACHE_VERSION}:${teamId}:club:${clubId}`,
           psd.getOpponentHistory(teamId, clubId),
-          (history) => opponentHistoryTtl(history, now),
+          opponentHistoryTtl,
           TTL.OPPONENT_HISTORY * 2,
           {
             shouldServeStale,
             isPartial: isPartialFanout,
             // A stale copy with a played match still "Gepland" is the wrong
             // answer, and ISR would freeze it into the page for 15 min: fetch now.
-            refreshInline: (history) =>
+            refreshInline: (history, now) =>
               opponentHistoryTtl(history, now) !== TTL.OPPONENT_HISTORY,
           },
         );

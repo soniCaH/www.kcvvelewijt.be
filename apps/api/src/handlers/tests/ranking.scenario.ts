@@ -17,13 +17,14 @@ import {
   BackgroundRunnerService,
   type PsdRefreshEnv,
 } from "../../psd/background";
-import { PsdService, type PsdServiceInterface } from "../../psd/service";
+import { PsdService } from "../../psd/service";
 import {
   ResourceNotFoundError,
   UpstreamUnavailableError,
   type BffError,
 } from "../../psd/errors";
 import { testEnvLayer } from "../../test-helpers/env-layer";
+import { fakePsd } from "../../test-helpers/fake-psd";
 
 const rankingTables: readonly RankingTable[] = [
   {
@@ -51,25 +52,15 @@ const rankingTables: readonly RankingTable[] = [
 
 type GetRanking = () => Effect.Effect<readonly RankingTable[], BffError>;
 
-const notNeeded = () => Effect.die("not needed in a ranking test");
-
 /** PSD as the ranking group sees it. `answer` may change between reads. */
 const makePsd = (answer: { getRanking: GetRanking }) => {
   const calls = vi.fn();
-  const psd: PsdServiceInterface = {
-    getTeamMatches: notNeeded,
-    getNextMatches: notNeeded,
-    getMatchesWindow: notNeeded,
-    getUpcomingMatches: notNeeded,
-    getMatchDetail: notNeeded,
-    getOpponentHistory: notNeeded,
-    getPlayerStats: notNeeded,
-    getCurrentSeasonId: notNeeded,
+  const psd = fakePsd({
     getRanking: () => {
       calls();
       return answer.getRanking();
     },
-  };
+  });
   return { psd, calls };
 };
 
