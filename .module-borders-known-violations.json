@@ -3385,15 +3385,6 @@
   },
   {
     "type": "module",
-    "from": "apps/api/src/psd/fetch-json.test.ts",
-    "to": "apps/api/src/psd/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/api/src/psd/incident.test.ts",
     "to": "apps/api/src/psd/tests/",
     "rule": {
@@ -3404,24 +3395,6 @@
   {
     "type": "module",
     "from": "apps/api/src/psd/job-alert.test.ts",
-    "to": "apps/api/src/psd/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/psd/match-team-index.workerd.test.ts",
-    "to": "apps/api/src/psd/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/psd/opponent.test.ts",
     "to": "apps/api/src/psd/tests/",
     "rule": {
       "severity": "error",
@@ -3448,15 +3421,6 @@
   },
   {
     "type": "module",
-    "from": "apps/api/src/psd/service.test.ts",
-    "to": "apps/api/src/psd/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/api/src/psd/slack-alert.test.ts",
     "to": "apps/api/src/psd/tests/",
     "rule": {
@@ -3467,15 +3431,6 @@
   {
     "type": "module",
     "from": "apps/api/src/psd/transforms.test.ts",
-    "to": "apps/api/src/psd/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/psd/unknown-id-ceilings.test.ts",
     "to": "apps/api/src/psd/tests/",
     "rule": {
       "severity": "error",
@@ -3656,15 +3611,6 @@
   {
     "type": "module",
     "from": "apps/api/src/sync/psd-sanity-sync.test.ts",
-    "to": "apps/api/src/sync/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/sync/psd-team-client.test.ts",
     "to": "apps/api/src/sync/tests/",
     "rule": {
       "severity": "error",

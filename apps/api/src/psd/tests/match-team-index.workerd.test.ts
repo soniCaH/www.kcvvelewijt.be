@@ -5,19 +5,22 @@
  * rest wait, then read the leader's cached result.
  */
 import { env } from "cloudflare:test";
-import { afterEach, describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { Effect, Layer } from "effect";
-import { PsdService, PsdServiceLive } from "./service";
-import { PsdGateService } from "./gate";
-import { KvCacheService } from "../cache/kv-cache";
-import { SanityProjection } from "../sanity/projection";
-import { makeTestEnvLayer } from "../test-helpers/env-layer";
-import { makeSanityProjectionStub } from "../test-helpers/sanity-projection-stub";
+import { PsdService } from "../service";
+import { PsdGateService } from "../gate";
+import { KvCacheService } from "../../cache/kv-cache";
+import { SanityProjection } from "../../sanity/projection";
+import { makeTestEnvLayer } from "../../test-helpers/env-layer";
+import { makeSanityProjectionStub } from "../../test-helpers/sanity-projection-stub";
+import { fakeHttpClient } from "../../test-helpers/fake-http-client";
 
 const sanity = makeSanityProjectionStub({
   getVisibleTeamPsdIds: () => Effect.succeed(["1"]),
 });
 
+// Live clock, not a TestClock: the real gate makes followers wait in real
+// time, so the season spans the real today.
 const season = {
   id: 42,
   name: "2024-2025",
@@ -40,20 +43,16 @@ const detail = {
 };
 
 describe("getMatchTeamIndex single flight (workerd)", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   it("N concurrent callers on an expired index trigger exactly one build", async () => {
     // Seed everything but the index, so the only `/games/team/` traffic is the build.
     await env.PSD_CACHE.put("psd:teams-by-id", "{}");
     await env.PSD_CACHE.put("psd:current-season-id", JSON.stringify(season));
     await env.PSD_CACHE.put("psd:competition-labels", "{}");
 
-    const builds = vi.fn();
-    const json = (body: unknown) => new Response(JSON.stringify(body));
-    vi.stubGlobal("fetch", async (input: unknown) => {
+    const json = (body: unknown) => Response.json(body);
+    const http = fakeHttpClient(async (input) => {
       const url = String(input);
       if (url.includes("/games/team/")) {
-        builds();
         await new Promise((r) => setTimeout(r, 150)); // long enough for followers to pile up
         return json({ content: [] });
       }
@@ -72,12 +71,13 @@ describe("getMatchTeamIndex single flight (workerd)", () => {
       return json(detail);
     });
 
-    const layer = PsdServiceLive.pipe(
+    const layer = PsdService.layerWithoutDependencies.pipe(
       Layer.provideMerge(
         Layer.mergeAll(
           KvCacheService.layer,
           PsdGateService.layer,
           Layer.succeed(SanityProjection, sanity),
+          http.layer,
         ),
       ),
       Layer.provideMerge(
@@ -97,6 +97,8 @@ describe("getMatchTeamIndex single flight (workerd)", () => {
 
     expect(results).toHaveLength(5);
     // One team in the index fixture, so one build = one games call.
-    expect(builds).toHaveBeenCalledTimes(1);
+    expect(
+      http.calls.filter((url) => url.pathname.startsWith("/games/team/")),
+    ).toHaveLength(1);
   });
 });

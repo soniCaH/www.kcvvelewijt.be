@@ -9,9 +9,10 @@ import { defineProject } from "vitest/config";
  * (see wrangler.workerd-test.jsonc — a minimal, test-only Worker config,
  * never the real wrangler.toml).
  *
- * Deliberately small: this is the ONE place in the suite that pays workerd's
- * boot cost, so only `*.workerd.test.ts` files land here — everything else
- * stays on the "node" project (vitest.node.config.ts).
+ * Only `*.workerd.test.ts` files land here. A scenario file (`*.scenario.ts`)
+ * runs on both projects: its Node test gives memory fakes, its workerd test
+ * the real KV binding (#3979, #3980). Everything else stays on the "node"
+ * project (vitest.node.config.ts).
  */
 export default defineProject({
   plugins: [

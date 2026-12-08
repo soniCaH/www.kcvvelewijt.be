@@ -1,31 +1,43 @@
-import { Data } from "effect";
+import { Schema as S } from "effect";
 
-export class UpstreamUnavailableError extends Data.TaggedError(
+// The PSD errors. Both PSD services raise them (`service.ts` and the sync's
+// `psd-team-client.ts`, through `http-client.ts`), so they live in this
+// folder's errors file (#3943 rule 6). The tags are what the handlers match on.
+
+export class UpstreamUnavailableError extends S.TaggedError<UpstreamUnavailableError>()(
   "UpstreamUnavailable",
-)<{
-  readonly message: string;
-  readonly status?: number;
-  readonly cause?: unknown;
-}> {}
+  {
+    message: S.String,
+    status: S.optional(S.Number),
+    cause: S.optional(S.Defect()),
+  },
+) {}
 
-export class UpstreamClientError extends Data.TaggedError("UpstreamClient")<{
-  readonly message: string;
-  readonly status: number;
-  readonly url: string;
-}> {}
+export class UpstreamClientError extends S.TaggedError<UpstreamClientError>()(
+  "UpstreamClient",
+  {
+    message: S.String,
+    status: S.Number,
+    url: S.String,
+  },
+) {}
 
-export class UpstreamDecodeError extends Data.TaggedError("UpstreamDecode")<{
-  readonly message: string;
-  readonly cause?: unknown;
-}> {}
+export class UpstreamDecodeError extends S.TaggedError<UpstreamDecodeError>()(
+  "UpstreamDecode",
+  {
+    message: S.String,
+    cause: S.optional(S.Defect()),
+  },
+) {}
 
-export class ResourceNotFoundError extends Data.TaggedError(
+export class ResourceNotFoundError extends S.TaggedError<ResourceNotFoundError>()(
   "ResourceNotFound",
-)<{
-  readonly message: string;
-  readonly resourceType: string;
-  readonly resourceId: string | number;
-}> {}
+  {
+    message: S.String,
+    resourceType: S.String,
+    resourceId: S.Union([S.String, S.Number]),
+  },
+) {}
 
 export type BffError =
   | UpstreamUnavailableError

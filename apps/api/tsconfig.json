@@ -24,6 +24,7 @@
   "exclude": [
     "src/**/*.workerd.test.ts",
     "src/test-helpers/workerd-entry.ts",
-    "src/test-helpers/workerd-test-env.d.ts"
+    "src/test-helpers/workerd-test-env.d.ts",
+    "src/psd/tests/workerd-world.ts"
   ]
 }

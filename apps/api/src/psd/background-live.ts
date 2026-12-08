@@ -15,7 +15,7 @@ import { Effect, Layer } from "effect";
 import { WorkerEnvLive, type WorkerEnv } from "../env";
 import { KvCacheService } from "../cache/kv-cache";
 import { SanityProjectionLive } from "../sanity/projection";
-import { PsdServiceLive } from "./service";
+import { PsdService } from "./service";
 import { PsdGateService } from "./gate";
 import {
   BackgroundRunnerService,
@@ -28,7 +28,7 @@ import { VectorizeServiceLive } from "../search/vectorize";
  * member — the PSD read stack plus VectorizeService, since `handlers/related.ts`
  * also refreshes through this runner (see the comment on PsdRefreshEnv). */
 const backgroundStackLayer = (env: WorkerEnv) =>
-  PsdServiceLive.pipe(
+  PsdService.layer.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         KvCacheService.layer,

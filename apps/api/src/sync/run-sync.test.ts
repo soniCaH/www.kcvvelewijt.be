@@ -6,7 +6,8 @@ import { SanityMutation, SanityMutationError } from "../sanity/mutation";
 import type { SanityProjectionInterface } from "../sanity/projection";
 import { SanityProjection } from "../sanity/projection";
 import type { PsdTeamClientInterface } from "./psd-team-client";
-import { PsdTeamClient, PsdTeamClientError } from "./psd-team-client";
+import { PsdTeamClientService } from "./psd-team-client";
+import { UpstreamUnavailableError } from "../psd/errors";
 import { makeTestEnvLayer, type TestEnv } from "../test-helpers/env-layer";
 import { makeSanityProjectionStub } from "../test-helpers/sanity-projection-stub";
 import {
@@ -347,7 +348,7 @@ const buildTestLayer = (
   return Layer.mergeAll(
     Layer.succeed(SanityMutation, writerMock),
     Layer.succeed(SanityProjection, readerMock),
-    Layer.succeed(PsdTeamClient, psdMock),
+    Layer.succeed(PsdTeamClientService, psdMock),
     Layer.succeed(KvCacheService, kvStub.cache),
     makeEnvLayer(),
   );
@@ -400,7 +401,7 @@ describe("runSync", () => {
       runSync.pipe(
         Effect.provide(Layer.succeed(SanityMutation, writerMock)),
         Effect.provide(Layer.succeed(SanityProjection, readerMock)),
-        Effect.provide(Layer.succeed(PsdTeamClient, psdMock)),
+        Effect.provide(Layer.succeed(PsdTeamClientService, psdMock)),
         Effect.provide(Layer.succeed(KvCacheService, kvStub.cache)),
         Effect.provide(makeEnvLayer()),
       ),
@@ -1059,7 +1060,9 @@ describe("runSync", () => {
       getRawMembers: () => Effect.succeed([ONE_PLAYER]),
       getRawStaff: () => Effect.succeed([{ ...ONE_STAFF, id: 500 }]),
       getRawClubStaff: () =>
-        Effect.fail(new PsdTeamClientError("club-wide fetch boom")),
+        Effect.fail(
+          new UpstreamUnavailableError({ message: "club-wide fetch boom" }),
+        ),
     };
 
     const { cleanup } = await Effect.runPromise(
@@ -1354,7 +1357,9 @@ describe("runSync", () => {
       getRawMembers: () => Effect.succeed([ONE_PLAYER]),
       getRawStaff: () => Effect.succeed([]),
       getRawClubStaff: () =>
-        Effect.fail(new PsdTeamClientError("club staff fetch failed")),
+        Effect.fail(
+          new UpstreamUnavailableError({ message: "club staff fetch failed" }),
+        ),
     };
 
     const { archiveStaff, writerMock, readerMock } = makeSanityMocks();
@@ -1978,7 +1983,7 @@ describe("runSync", () => {
               Layer.mergeAll(
                 Layer.succeed(SanityMutation, mocks.writerMock),
                 Layer.succeed(SanityProjection, mocks.readerMock),
-                Layer.succeed(PsdTeamClient, psdMock),
+                Layer.succeed(PsdTeamClientService, psdMock),
                 Layer.succeed(KvCacheService, kvStub.cache),
                 makeTestEnvLayer({ SANITY_WEBHOOK_SECRET: "", ...env }),
                 capture,
@@ -2255,7 +2260,9 @@ describe("runSync", () => {
       const psd: PsdTeamClientInterface = {
         ...perTeamPsd([team(1), team(2)], {}),
         getRawMembers: () =>
-          Effect.fail(new PsdTeamClientError("PSD down")) as never,
+          Effect.fail(
+            new UpstreamUnavailableError({ message: "PSD down" }),
+          ) as never,
       };
 
       const { result } = await once(kvStub, mocks, psd);
