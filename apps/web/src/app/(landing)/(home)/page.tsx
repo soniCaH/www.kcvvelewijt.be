@@ -49,10 +49,7 @@ import {
   EventRepository,
   type EventVM,
 } from "@/lib/repositories/event.repository";
-import {
-  TeamRepository,
-  type TeamNavVM,
-} from "@/lib/repositories/team.repository";
+import { findTeams, type TeamNavVM } from "@/lib/repositories/team.repository";
 import {
   BannerSlot,
   HomepageAnalytics,
@@ -218,10 +215,7 @@ const HomePage = async () => {
     ),
     runPromise(
       degradeSection(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findAll();
-        }),
+        findTeams(),
         [] as TeamNavVM[],
         "[HomePage] teams read failed; falling back to an empty list.",
       ),

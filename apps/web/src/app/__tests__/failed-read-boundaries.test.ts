@@ -66,10 +66,10 @@ vi.mock("@/lib/sanity/client", () => {
 // other pages below: `/kalender`'s own `fetchCalendarData` calls
 // `bff.getMatches(...)` from its own awaited body too (`kalender/page.tsx`),
 // so this mock silently hands it a working BFF it did not have before — it
-// stays green today only because its `teamRepo.findAll()` dies against the
+// stays green today only because its `findTeams()` dies against the
 // globally-unreachable Sanity mock first, never reaching the BFF fan-out.
 // Harmless while that ordering holds; load-bearing the day someone mocks
-// `TeamRepository` in this file.
+// `findTeams` in this file.
 const { mockGetMatchDetail, mockGetRanking } = vi.hoisted(() => ({
   mockGetMatchDetail: vi.fn(),
   mockGetRanking: vi.fn(),

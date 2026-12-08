@@ -49,10 +49,7 @@ import {
   ArticleRepository,
   type MatchArticleVM,
 } from "@/lib/repositories/article.repository";
-import {
-  TeamRepository,
-  type TeamNavVM,
-} from "@/lib/repositories/team.repository";
+import { findTeams, type TeamNavVM } from "@/lib/repositories/team.repository";
 import {
   findMatchbalSponsor,
   type MatchbalSponsorVM,
@@ -447,16 +444,13 @@ const MatchPage = async ({ params }: MatchPageProps) => {
       ),
       fetchStandings(match),
       // Every one of KCVV's own teams (#2443 domain tier) — the established
-      // `findAll()` workaround (`TeamRepository` has no `findByPsdId`,
+      // `findTeams()` workaround (no `findByPsdId` exists,
       // matching `/tegenstander/[clubId]`'s own precedent) used below to
       // resolve the team that actually played this match via
       // `match.kcvv_team_id`. Resilient: a Sanity outage degrades to "no
       // KCVV team card".
       runPromise(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findAll();
-        }).pipe(
+        findTeams().pipe(
           Effect.catchCause((cause) => {
             console.warn(
               "[wedstrijd/[matchId]] team lookup failed; rendering without the RelatedRow team card.",

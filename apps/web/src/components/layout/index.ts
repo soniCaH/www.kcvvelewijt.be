@@ -31,8 +31,12 @@ export { CookieConsentBanner } from "./CookieConsentBanner";
 export { AccentStrip } from "./AccentStrip";
 
 // PageHero
-export { PageHero } from "./PageHero";
-export type { PageHeroProps, PageHeroSize } from "./PageHero";
+export { PageHero, PageHeroSkeleton } from "./PageHero";
+export type {
+  PageHeroProps,
+  PageHeroSize,
+  PageHeroSkeletonProps,
+} from "./PageHero";
 
 // CookiePreferencesButton
 export { CookiePreferencesButton } from "./SiteFooter/CookiePreferencesButton";

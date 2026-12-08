@@ -19,7 +19,7 @@ import { runPromise } from "@/lib/effect/runtime";
 import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { StaffRepository } from "@/lib/repositories/staff.repository";
 import { ArticleRepository } from "@/lib/repositories/article.repository";
-import { TeamRepository } from "@/lib/repositories/team.repository";
+import { findTeamsByMemberId } from "@/lib/repositories/team.repository";
 import { degradeSection } from "@/lib/effect/degrade";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { buildBreadcrumbJsonLd, buildPersonJsonLd } from "@/lib/seo/jsonld";
@@ -128,10 +128,7 @@ const StafPage = async ({ params }: StaffPageProps) => {
   const [ownTeams, relatedArticles] = await Promise.all([
     runPromise(
       degradeSection(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findByMemberId(member.id);
-        }),
+        findTeamsByMemberId(member.id),
         [],
         "[staf/[slug]] own-team lookup failed; rendering without the RelatedRow team card.",
       ),

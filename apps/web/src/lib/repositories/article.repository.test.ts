@@ -1048,22 +1048,6 @@ describe("ArticleRepository", () => {
     });
   });
 
-  describe("findRelated", () => {
-    it("returns related article VMs", async () => {
-      mockFetch.mockResolvedValueOnce([makeArticleListRow()]);
-
-      const articles = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* ArticleRepository;
-          return yield* repo.findRelated("doc-123");
-        }),
-      );
-
-      expect(articles).toHaveLength(1);
-      expect(articles[0].id).toBe("article-1");
-    });
-  });
-
   describe("findRelatedByPerson", () => {
     const person = { firstName: "Jan", lastName: "Peeters" };
 
@@ -1192,11 +1176,6 @@ describe("ArticleRepository", () => {
         "findBySlug",
         (r: ArticleRepositoryInterface) => r.findBySlug("slug"),
         ["articles", "players", "staff"],
-      ],
-      [
-        "findRelated",
-        (r: ArticleRepositoryInterface) => r.findRelated("doc-1"),
-        ["articles"],
       ],
       [
         "findRelatedByPerson",

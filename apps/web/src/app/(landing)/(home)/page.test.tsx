@@ -82,7 +82,6 @@ vi.mock("@/lib/repositories/article.repository", async (importOriginal) => {
       findBySlug: () => Effect.die("not used by this suite"),
       findPaginated: () => Effect.die("not used by this suite"),
       findTags: () => Effect.die("not used by this suite"),
-      findRelated: () => Effect.die("not used by this suite"),
       findRelatedByPerson: () => Effect.die("not used by this suite"),
       findByLinkedMatch: () => Effect.die("not used by this suite"),
     }),
@@ -179,16 +178,7 @@ const { mockTeamsFindAll } = vi.hoisted(() => ({
 vi.mock("@/lib/repositories/team.repository", async (importOriginal) => {
   const mod =
     await importOriginal<typeof import("@/lib/repositories/team.repository")>();
-  return {
-    ...mod,
-    TeamRepositoryLive: Layer.succeed(mod.TeamRepository, {
-      findAll: mockTeamsFindAll,
-      findHiddenPsdIds: () => Effect.die("not used by this suite"),
-      findBySlug: () => Effect.die("not used by this suite"),
-      findAllForLanding: () => Effect.die("not used by this suite"),
-      findByMemberId: () => Effect.die("not used by this suite"),
-    }),
-  };
+  return { ...mod, findTeams: mockTeamsFindAll };
 });
 
 // Imported at module scope — see CLAUDE.md "Import the module under test at

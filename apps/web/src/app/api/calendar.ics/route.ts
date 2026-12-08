@@ -5,7 +5,10 @@ import { draftMode } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { runPromise } from "@/lib/effect/runtime";
 import { BffService, BFF_FAN_OUT_CONCURRENCY } from "@/lib/effect/bff-service";
-import { TeamRepository } from "@/lib/repositories/team.repository";
+import {
+  findHiddenPsdIds,
+  findTeams,
+} from "@/lib/repositories/team.repository";
 import {
   EventRepository,
   type EventListItemVM,
@@ -43,8 +46,7 @@ const toPsdIds = (psdIds: readonly (string | null)[]): number[] =>
 
 /** Every shown team's `psdId`, in Sanity order — the all-teams feed. */
 const knownTeamIds = Effect.gen(function* () {
-  const repo = yield* TeamRepository;
-  const teams = yield* repo.findAll();
+  const teams = yield* findTeams();
   return toPsdIds(teams.map((t) => t.psdId));
 });
 
@@ -59,9 +61,8 @@ interface SelectableTeamIds {
  * a hidden team is served only when its id is named (#3898).
  */
 const selectableTeamIds = Effect.gen(function* () {
-  const repo = yield* TeamRepository;
   const [shown, hidden] = yield* Effect.all(
-    [knownTeamIds, repo.findHiddenPsdIds()],
+    [knownTeamIds, findHiddenPsdIds()],
     { concurrency: "unbounded" },
   );
   return { shown, hidden: toPsdIds(hidden) };

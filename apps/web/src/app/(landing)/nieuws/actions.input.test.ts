@@ -24,7 +24,6 @@ vi.mock("@/lib/repositories/article.repository", async (importOriginal) => {
         return Effect.succeed([]);
       },
       findTags: () => Effect.die("not used by this suite"),
-      findRelated: () => Effect.die("not used by this suite"),
       findRelatedByPerson: () => Effect.die("not used by this suite"),
       findByLinkedMatch: () => Effect.die("not used by this suite"),
     }),

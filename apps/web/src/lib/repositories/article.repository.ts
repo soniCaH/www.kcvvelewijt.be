@@ -9,6 +9,7 @@ import {
   SANITY_PUBLISH_WINDOW_REVALIDATE,
   SANITY_TAGS,
 } from "../sanity/cache-tags";
+import { SanityService } from "../sanity/sanity-service";
 import type {
   ARTICLES_QUERY_RESULT,
   ARTICLES_PAGINATED_QUERY_RESULT,
@@ -527,9 +528,6 @@ export interface ArticleRepositoryInterface {
     category?: string;
   }) => Effect.Effect<ArticleVM[], SanityReadError>;
   readonly findTags: () => Effect.Effect<TagCount[], SanityReadError>;
-  readonly findRelated: (
-    documentId: string,
-  ) => Effect.Effect<ArticleVM[], SanityReadError>;
   /** Player / staff pages (#3339): articles that reference the person, then
    *  articles that name them in full (first + last, as a phrase — never the
    *  last name alone), each group newest-first, one row per article. A blank
@@ -558,15 +556,29 @@ export class ArticleRepository extends Context.Service<
   ArticleRepositoryInterface
 >()("ArticleRepository") {}
 
-const findRelated = (documentId: string) =>
-  fetchGroq<RELATED_ARTICLES_QUERY_RESULT>(
+/**
+ * The articles related to one document (#3990): a plain query function that
+ * requires `SanityService` (ADR 0002). The rest of this file is still the old
+ * tag, until the article repository moves (#3991); `findRelatedByPerson` falls
+ * back to it for a person with no full name.
+ */
+export const findRelatedArticles = Effect.fn("findRelatedArticles")(function* (
+  documentId: string,
+) {
+  const sanity = yield* SanityService;
+  const rows = yield* sanity.query(
     RELATED_ARTICLES_QUERY,
     { documentId },
     {
       revalidate: SANITY_PUBLISH_WINDOW_REVALIDATE,
       tags: [SANITY_TAGS.articles],
     },
-  ).pipe(Effect.map((rows) => rows.map(widenToArticleVM)));
+  );
+  return rows.map(widenToArticleVM);
+});
+
+const findRelated = (documentId: string) =>
+  findRelatedArticles(documentId).pipe(Effect.provide(SanityService.layer));
 
 export const ArticleRepositoryLive = Layer.succeed(ArticleRepository, {
   // Untagged on purpose: `/share` is `force-dynamic`, an internal tool that
@@ -617,9 +629,6 @@ export const ArticleRepositoryLive = Layer.succeed(ArticleRepository, {
     fetchGroq<ARTICLE_TAGS_QUERY_RESULT>(ARTICLE_TAGS_QUERY).pipe(
       Effect.map(countTags),
     ),
-  // Tagged for the same reason as `findBySlug` — this one is read by four
-  // routes, three of which also had their window shortened by #2563.
-  findRelated,
   findRelatedByPerson: (documentId, { firstName, lastName }) => {
     // Never the last name alone (#3339): without both names there is no
     // phrase to match, so only the reference edge applies.

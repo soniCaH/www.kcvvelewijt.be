@@ -1,30 +1,36 @@
-import { describe, expect, it, vi } from "vitest";
-import { Effect, Layer } from "effect";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { teamRow } from "../ploegen/[slug]/team.fixtures";
 
-const { mockFindBySlug } = vi.hoisted(() => ({ mockFindBySlug: vi.fn() }));
-
-// Run the page's Effect against a stub repository, so the test sees exactly
-// what `createBoardPage` asks the repository for.
-vi.mock("@/lib/effect/runtime", async () => {
-  const { TeamRepository } = await import("@/lib/repositories/team.repository");
-  const layer = Layer.succeed(TeamRepository, {
-    findBySlug: mockFindBySlug,
-  } as unknown as typeof TeamRepository.Service);
+// `fetchBoardTeamOrNotFound` wraps itself in React's request-scoped `cache()`,
+// which has no request boundary under Vitest; pass it through.
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
   return {
-    runPromise: (effect: Effect.Effect<unknown, never, never>) =>
-      Effect.runPromise(
-        (effect as Effect.Effect<unknown, never, unknown>).pipe(
-          Effect.provide(layer),
-        ) as Effect.Effect<unknown>,
-      ),
+    ...actual,
+    cache: <T extends (...args: never[]) => unknown>(fn: T) => fn,
   };
 });
 
+// The edge: the Sanity client library. The real `SanityService` and the team
+// repository run on top of it, so the test sees exactly what `createBoardPage`
+// asks Sanity for.
+const { client } = vi.hoisted(() => {
+  const fake = { fetch: vi.fn(), withConfig: vi.fn() };
+  fake.withConfig.mockReturnValue(fake);
+  return { client: fake };
+});
+vi.mock("@sanity/client", () => ({ createClient: () => client }));
+
+import { TEAM_BY_SLUG_QUERY } from "@/lib/repositories/team.repository";
 import { createBoardPage } from "./createBoardPage";
 
 describe("createBoardPage read (#3483)", () => {
+  beforeEach(() => {
+    client.fetch.mockReset();
+  });
+
   it("tags the board team read with teams, staff and players, and no revalidate", async () => {
-    mockFindBySlug.mockReturnValue(Effect.succeed({ name: "Bestuur" }));
+    client.fetch.mockResolvedValue(teamRow({ slug: "bestuur" }));
     const { Layout } = createBoardPage({
       slug: "bestuur",
       fallbackDescription: "d",
@@ -33,9 +39,10 @@ describe("createBoardPage read (#3483)", () => {
 
     await Layout({ children: null });
 
-    expect(mockFindBySlug).toHaveBeenCalledWith("bestuur", {
-      tags: ["teams", "staff", "players"],
-    });
-    expect(mockFindBySlug.mock.calls[0]![1]).not.toHaveProperty("revalidate");
+    expect(client.fetch).toHaveBeenCalledWith(
+      TEAM_BY_SLUG_QUERY,
+      { slug: "bestuur" },
+      { next: { tags: ["teams", "staff", "players"] } },
+    );
   });
 });

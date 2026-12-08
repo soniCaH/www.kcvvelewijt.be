@@ -1,15 +1,9 @@
-import { Context, Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { defineQuery } from "groq";
-import {
-  fetchGroq,
-  type GroqCacheOptions,
-  type SanityReadError,
-} from "../sanity/fetch-groq";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
-import { SanityService } from "../sanity/sanity-service";
+import { SanityService, type GroqCacheOptions } from "../sanity/sanity-service";
 import type {
   TEAMS_QUERY_RESULT,
-  HIDDEN_TEAM_PSD_IDS_QUERY_RESULT,
   TEAM_BY_SLUG_QUERY_RESULT,
   TEAMS_LANDING_QUERY_RESULT,
   TEAMS_BY_MEMBER_QUERY_RESULT,
@@ -75,13 +69,13 @@ export const TEAM_BY_SLUG_QUERY =
 // `getNextMatches`), so a deliberately hidden team (e.g. `showInNavigation:
 // false`) must not resurface as a "PLOEG" card on a member's own profile
 // (review round 1, #2788).
-const TEAMS_BY_MEMBER_QUERY =
+export const TEAMS_BY_MEMBER_QUERY =
   defineQuery(`*[_type == "team" && archived != true && showInNavigation != false && references($memberId)] | order(name asc) {
   _id, name, displayName, "slug": slug.current, tagline,
   "teamImageUrl": teamImage.asset->url + "?w=1200&h=800&q=80&fm=webp&fit=crop&crop=focalpoint&fp-x=" + string(coalesce(teamImage.hotspot.x, 0.5)) + "&fp-y=" + string(coalesce(teamImage.hotspot.y, 0.5))
 }`);
 
-const TEAMS_LANDING_QUERY =
+export const TEAMS_LANDING_QUERY =
   defineQuery(`*[_type == "team" && archived != true && showInNavigation != false && defined(age)] | order(name asc) {
   _id, psdId, name, displayName, "slug": slug.current, age,
   division, divisionFull, tagline,
@@ -113,7 +107,7 @@ export interface TeamNavVM {
 /**
  * A team as rendered by the domain-tier "own team(s)" card on `<RelatedRow>`
  * (#2443/#2581) — `TEAMS_BY_MEMBER_QUERY`'s result, resolved via
- * `TeamRepository.findByMemberId`.
+ * `findTeamsByMemberId`.
  */
 export interface TeamRelationVM {
   id: string;
@@ -312,43 +306,11 @@ const toTeamLandingItem = (
   };
 };
 
-// ─── Service ─────────────────────────────────────────────────────────────────
+// ─── Queries ─────────────────────────────────────────────────────────────────
 
-export interface TeamRepositoryInterface {
-  readonly findAll: () => Effect.Effect<TeamNavVM[], SanityReadError>;
-  /**
-   * The `psdId` of every non-archived hidden team (`showInNavigation: false`).
-   * Only the match calendar reads it, for a `teamIds` that names one (#3898).
-   */
-  readonly findHiddenPsdIds: () => Effect.Effect<string[], SanityReadError>;
-  /**
-   * `options` forwards Data Cache directives to the read. Only the board pages
-   * pass any (#3483); `/ploegen/<slug>` reads stay untagged.
-   */
-  readonly findBySlug: (
-    slug: string,
-    options?: GroqCacheOptions,
-  ) => Effect.Effect<TeamDetailVM | null, SanityReadError>;
-  readonly findAllForLanding: () => Effect.Effect<
-    TeamLandingItem[],
-    SanityReadError
-  >;
-  /**
-   * Every non-archived team that references `memberId` — a player's or a
-   * staff member's own team(s) (#2443/#2581 domain tier). See
-   * `TEAMS_BY_MEMBER_QUERY`.
-   */
-  readonly findByMemberId: (
-    memberId: string,
-  ) => Effect.Effect<TeamRelationVM[], SanityReadError>;
-}
+// Plain query functions that require `SanityService` (#3990, ADR 0002).
 
-/**
- * Every team shown in the navigation, by name (#3989): a plain query function
- * that requires `SanityService` (ADR 0002). The rest of this file is still the
- * old tag, until the team repository moves (#3990); its `findAll` reads
- * through this.
- */
+/** Every team shown in the navigation, by name. */
 export const findTeams = Effect.fn("findTeams")(function* () {
   const sanity = yield* SanityService;
   const rows = yield* sanity.query(
@@ -359,31 +321,51 @@ export const findTeams = Effect.fn("findTeams")(function* () {
   return rows.map(toTeamNavVM);
 });
 
-export class TeamRepository extends Context.Service<
-  TeamRepository,
-  TeamRepositoryInterface
->()("TeamRepository") {}
+/**
+ * The `psdId` of every non-archived hidden team (`showInNavigation: false`).
+ * Only the match calendar reads it, for a `teamIds` that names one (#3898).
+ */
+export const findHiddenPsdIds = Effect.fn("findHiddenPsdIds")(function* () {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(
+    HIDDEN_TEAM_PSD_IDS_QUERY,
+    {},
+    { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.teams] },
+  );
+});
 
-export const TeamRepositoryLive = Layer.succeed(TeamRepository, {
-  findAll: () => findTeams().pipe(Effect.provide(SanityService.layer)),
-  findHiddenPsdIds: () =>
-    fetchGroq<HIDDEN_TEAM_PSD_IDS_QUERY_RESULT>(
-      HIDDEN_TEAM_PSD_IDS_QUERY,
-      undefined,
-      { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.teams] },
-    ),
-  findBySlug: (slug, options) =>
-    fetchGroq<TEAM_BY_SLUG_QUERY_RESULT>(
-      TEAM_BY_SLUG_QUERY,
-      { slug },
-      options,
-    ).pipe(Effect.map((row) => (row ? toTeamDetailVM(row) : null))),
-  findAllForLanding: () =>
-    fetchGroq<TEAMS_LANDING_QUERY_RESULT>(TEAMS_LANDING_QUERY).pipe(
-      Effect.map((rows) => rows.map(toTeamLandingItem)),
-    ),
-  findByMemberId: (memberId) =>
-    fetchGroq<TEAMS_BY_MEMBER_QUERY_RESULT>(TEAMS_BY_MEMBER_QUERY, {
-      memberId,
-    }).pipe(Effect.map((rows) => rows.map(toTeamRelationVM))),
+/**
+ * One team by slug, or `null`. `options` forwards Data Cache directives to the
+ * read. Only the board pages pass any (#3483); `/ploegen/<slug>` reads stay
+ * untagged.
+ */
+export const findTeamBySlug = Effect.fn("findTeamBySlug")(function* (
+  slug: string,
+  options?: GroqCacheOptions,
+) {
+  const sanity = yield* SanityService;
+  const row = yield* sanity.query(TEAM_BY_SLUG_QUERY, { slug }, options);
+  return row ? toTeamDetailVM(row) : null;
+});
+
+/** Every team the landing page groups, by name. */
+export const findTeamsForLanding = Effect.fn("findTeamsForLanding")(
+  function* () {
+    const sanity = yield* SanityService;
+    const rows = yield* sanity.query(TEAMS_LANDING_QUERY);
+    return rows.map(toTeamLandingItem);
+  },
+);
+
+/**
+ * Every non-archived team that references `memberId` — a player's or a
+ * staff member's own team(s) (#2443/#2581 domain tier). See
+ * `TEAMS_BY_MEMBER_QUERY`.
+ */
+export const findTeamsByMemberId = Effect.fn("findTeamsByMemberId")(function* (
+  memberId: string,
+) {
+  const sanity = yield* SanityService;
+  const rows = yield* sanity.query(TEAMS_BY_MEMBER_QUERY, { memberId });
+  return rows.map(toTeamRelationVM);
 });

@@ -38,7 +38,7 @@ import { runPromise } from "@/lib/effect/runtime";
 import { ArticleRepository } from "@/lib/repositories/article.repository";
 import { EventRepository } from "@/lib/repositories/event.repository";
 import { PageRepository } from "@/lib/repositories/page.repository";
-import { TeamRepository } from "@/lib/repositories/team.repository";
+import { findTeams } from "@/lib/repositories/team.repository";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { buildBreadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { buildSiteContents } from "@/lib/utils/site-contents";
@@ -73,7 +73,6 @@ const ARTICLE_ROW_CEILING = 1000;
 const fetchSiteContents = async () => {
   return runPromise(
     Effect.gen(function* () {
-      const teamRepo = yield* TeamRepository;
       const articleRepo = yield* ArticleRepository;
       const eventRepo = yield* EventRepository;
       const pageRepo = yield* PageRepository;
@@ -81,7 +80,7 @@ const fetchSiteContents = async () => {
       return yield* Effect.all(
         {
           teams: degradeSection(
-            teamRepo.findAll(),
+            findTeams(),
             [],
             "[inhoud] teams unavailable — group omitted",
           ),

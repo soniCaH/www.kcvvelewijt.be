@@ -8,7 +8,7 @@ import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { degradeSection } from "@/lib/effect/degrade";
 import { BffService, BFF_FAN_OUT_CONCURRENCY } from "@/lib/effect/bff-service";
-import { TeamRepository } from "@/lib/repositories/team.repository";
+import { findTeams } from "@/lib/repositories/team.repository";
 import {
   EventRepository,
   type EventListItemVM,
@@ -23,7 +23,7 @@ import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { firstParam } from "@/hooks/filterParam";
 import { SITE_CONFIG } from "@/lib/constants";
 import { CalendarWidget } from "@/components/calendar/CalendarWidget";
-import { KALENDER_ABONNEER_PARAM } from "@/components/calendar/CalendarWidget/abonneer";
+import { KALENDER_ABONNEER_PARAM } from "@/components/calendar/abonneer";
 import { UpcomingMatches } from "@/components/home/UpcomingMatches";
 import { mapMatchesToUpcomingMatches } from "@/lib/mappers";
 import { fetchUpcomingMatchesOrNull } from "@/lib/server/match-data";
@@ -82,7 +82,6 @@ const fetchCalendarData = async (): Promise<CalendarData> => {
   return runPromise(
     Effect.gen(function* () {
       const bff = yield* BffService;
-      const teamRepo = yield* TeamRepository;
       const eventRepo = yield* EventRepository;
 
       // Teams first, to know which PSD IDs to query. The merged event feed —
@@ -94,7 +93,7 @@ const fetchCalendarData = async (): Promise<CalendarData> => {
       // empty feed, not a crash.
       const [allTeams, feedItems] = yield* Effect.all(
         [
-          teamRepo.findAll(),
+          findTeams(),
           degradeSection(
             eventRepo.findUpcomingForList(),
             [] as EventListItemVM[],

@@ -19,7 +19,7 @@ import type {
  * Deliberately untagged: `SANITY_TAGS` has no `pages` key and the
  * `/api/revalidate` webhook would have to grow one to match, so the read
  * inherits the consuming route's `revalidate` instead — the same shape
- * `TeamRepository.findAllForLanding` and the event lists use.
+ * `findTeamsForLanding` and the event lists use.
  *
  * Exported for `sitemap.ts` (#3483): the sitemap lists exactly the pages
  * `/inhoud` lists, so both read the one query.

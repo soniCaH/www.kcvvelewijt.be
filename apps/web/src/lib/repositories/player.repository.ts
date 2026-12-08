@@ -28,7 +28,7 @@ export const PLAYERS_QUERY =
  * player's `teamLabel` or as the "PLOEG" domain-tier card on `<RelatedRow>`
  * (review round 1, #2788). `_id` + `teamImageUrl` feed that card directly —
  * see `toPlayerVM` below — so `/spelers/[slug]` no longer needs a second,
- * near-identical `TeamRepository.findByMemberId` round-trip.
+ * near-identical `findTeamsByMemberId` round-trip.
  */
 export const PLAYER_BY_PSD_ID_QUERY =
   defineQuery(`*[_type == "player" && psdId == $psdId][0] {

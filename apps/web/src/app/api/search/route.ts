@@ -13,7 +13,7 @@ import { runPromise } from "@/lib/effect/runtime";
 import { ArticleRepository } from "@/lib/repositories/article.repository";
 import { PlayerRepository } from "@/lib/repositories/player.repository";
 import { StaffRepository } from "@/lib/repositories/staff.repository";
-import { TeamRepository } from "@/lib/repositories/team.repository";
+import { findTeams } from "@/lib/repositories/team.repository";
 import type { PlayerVM } from "@/lib/repositories/player.repository";
 import type { OrgChartMember } from "@/types/organigram";
 import { LexicalSearchResponse, type SearchResult } from "@/types/search";
@@ -196,8 +196,7 @@ const searchStaff = (query: string) =>
  */
 const searchTeams = (query: string) =>
   Effect.gen(function* () {
-    const repo = yield* TeamRepository;
-    const teams = yield* repo.findAll();
+    const teams = yield* findTeams();
 
     const queryLower = query.toLowerCase();
 

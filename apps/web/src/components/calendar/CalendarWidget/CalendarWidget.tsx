@@ -23,7 +23,7 @@ import { CalendarMonth } from "../CalendarMonth";
 import { CalendarWeek } from "../CalendarWeek";
 import { CalendarAgenda } from "../CalendarAgenda";
 import { CalendarSubscribePanel } from "../CalendarSubscribePanel";
-import { KALENDER_ABONNEER_PARAM } from "./abonneer";
+import { KALENDER_ABONNEER_PARAM } from "../abonneer";
 import {
   formatMonthNavLabel,
   formatWeekRangeLabel,

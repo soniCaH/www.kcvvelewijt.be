@@ -88,12 +88,7 @@ vi.mock("@/lib/repositories/sponsor.repository", async (importOriginal) => {
 vi.mock("@/lib/repositories/team.repository", async (importOriginal) => {
   const mod =
     await importOriginal<typeof import("@/lib/repositories/team.repository")>();
-  return {
-    ...mod,
-    TeamRepositoryLive: Layer.succeed(mod.TeamRepository, {
-      findAll: () => Effect.succeed([]),
-    } as never),
-  };
+  return { ...mod, findTeams: () => Effect.succeed([]) };
 });
 
 vi.mock("@/lib/effect/bff-service", async (importOriginal) => {

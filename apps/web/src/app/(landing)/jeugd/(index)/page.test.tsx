@@ -9,10 +9,6 @@ vi.mock("@/lib/effect/runtime", () => ({
   runPromise: vi.fn().mockResolvedValue([]),
 }));
 
-vi.mock("@/lib/repositories/team.repository", () => ({
-  TeamRepository: {},
-}));
-
 vi.mock("@/lib/repositories/article.repository", () => ({
   ArticleRepository: {},
 }));

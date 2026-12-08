@@ -5,7 +5,7 @@
  * recording each call's key AND raw wrapped function — the latter lets a test
  * invoke the club-activity cache's callback directly to assert it rejects
  * rather than swallowing a failure), `BffService` (the PSD match fan-out),
- * `EventRepository` (the club activities feed) and `TeamRepository` (the
+ * `EventRepository` (the club activities feed) and `findTeams` (the
  * shown and hidden teams whose `psdId`s are the only ids the feed accepts,
  * #3486/#3898). The
  * rest of `AppLayer`'s repositories stay real but unused.
@@ -92,13 +92,8 @@ vi.mock("@/lib/repositories/team.repository", async (importOriginal) => {
     await importOriginal<typeof import("@/lib/repositories/team.repository")>();
   return {
     ...actual,
-    TeamRepositoryLive: Layer.succeed(actual.TeamRepository, {
-      findAll: mockFindAllTeams,
-      findHiddenPsdIds: mockFindHiddenPsdIds,
-      findBySlug: () => Effect.die("not used by this route"),
-      findAllForLanding: () => Effect.die("not used by this route"),
-      findByMemberId: () => Effect.die("not used by this route"),
-    }),
+    findTeams: mockFindAllTeams,
+    findHiddenPsdIds: mockFindHiddenPsdIds,
   };
 });
 

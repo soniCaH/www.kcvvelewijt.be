@@ -66,20 +66,12 @@ vi.mock("@/lib/effect/bff-service", async (importOriginal) => {
   };
 });
 
+// The page must never read the hidden teams (#3898): `findHiddenPsdIds` is not
+// replaced here, so a call to it would hit the real Sanity read and fail.
 vi.mock("@/lib/repositories/team.repository", async (importOriginal) => {
   const mod =
     await importOriginal<typeof import("@/lib/repositories/team.repository")>();
-  return {
-    ...mod,
-    TeamRepositoryLive: Layer.succeed(mod.TeamRepository, {
-      findAll: mockFindAllTeams,
-      // The page must never read the hidden teams (#3898): this read dies.
-      findHiddenPsdIds: () => Effect.die("not used by this suite"),
-      findBySlug: () => Effect.die("not used by this suite"),
-      findAllForLanding: () => Effect.die("not used by this suite"),
-      findByMemberId: () => Effect.die("not used by this suite"),
-    }),
-  };
+  return { ...mod, findTeams: mockFindAllTeams };
 });
 
 vi.mock("@/lib/repositories/event.repository", async (importOriginal) => {

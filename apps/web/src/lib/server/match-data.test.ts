@@ -17,13 +17,10 @@ vi.mock("@/lib/utils/match-schedule", () => ({
   }),
 }));
 
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import { SanityReadError } from "@/lib/sanity/fetch-groq";
-import {
-  TeamRepository,
-  type TeamRepositoryInterface,
-} from "@/lib/repositories/team.repository";
+import { SanityReadError, SanityService } from "@/lib/sanity/sanity-service";
+import { TEAMS_QUERY } from "@/lib/repositories/team.repository";
 import type { Match } from "@/lib/effect/match.schema";
 import {
   getFirstTeamStripData,
@@ -140,12 +137,12 @@ describe("getFirstTeamStripData", () => {
       Effect.runPromise(
         effect.pipe(
           Effect.provide(
-            Layer.succeed(TeamRepository, {
-              findAll: () =>
+            SanityService.layerTest({
+              [TEAMS_QUERY]: () =>
                 Effect.fail(
                   new SanityReadError({ cause: new Error("HTTP 503") }),
                 ),
-            } as unknown as TeamRepositoryInterface),
+            }),
           ),
         ) as Effect.Effect<unknown>,
       ),

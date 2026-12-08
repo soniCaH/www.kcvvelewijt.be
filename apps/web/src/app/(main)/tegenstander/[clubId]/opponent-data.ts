@@ -23,7 +23,7 @@ import type { Match, OpponentHistory } from "@kcvv/api-contract";
  * `psdId` is the strict PSD id the loader already parsed (`parsePsdId`), so a
  * squad whose id is blank, has a leading zero or is junk never gets here. `squadLabel` is the canonical display name
  * (`teamDisplayName`, e.g. "A-ploeg" / "B-ploeg") — already resolved by
- * `TeamRepository.findAll()`'s `toTeamNavVM` at the repository boundary, so
+ * `findTeams()`'s `toTeamNavVM` at the repository boundary, so
  * it is taken as-is here rather than re-derived a second time.
  */
 export interface OpponentSquadTeam {
