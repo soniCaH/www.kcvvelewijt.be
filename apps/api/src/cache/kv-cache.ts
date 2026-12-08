@@ -899,7 +899,8 @@ const makeTypedKvCache = <A, I>(
 
 /** The by-tag entry, for the groups not yet ported to {@link TypedKvCacheService}
  * and for `tests/kv-cache.test.ts`: it reads the three services on every call,
- * and the runner is optional (none → the refresh runs inline). */
+ * the runner is optional (none → the refresh runs inline), and the client is
+ * required: the entry point provides it, so no path reaches the network unseen. */
 export const TypedKvCache = <A, I>(
   schema: S.Codec<A, I>,
   cacheOptions?: TypedCacheOptions,
@@ -912,22 +913,19 @@ export const TypedKvCache = <A, I>(
       softTtl: number | ((value: A, now: number) => number),
       hardTtl: number = HARD_TTL_DEFAULT,
       options?: GetOrFetchOptions<A, E>,
-    ): Effect.Effect<A, E, R | KvCacheService | PsdGateService> =>
+    ): Effect.Effect<
+      A,
+      E,
+      R | KvCacheService | PsdGateService | HttpClient.HttpClient
+    > =>
       Effect.gen(function* () {
         const runner = yield* Effect.serviceOption(BackgroundRunnerService);
-        const http = yield* Effect.serviceOption(HttpClient.HttpClient);
         return yield* forSchema({
           cache: yield* KvCacheService,
           gate: yield* PsdGateService,
           // No runner (a test) → the refresh runs inline, in this fiber.
           runner: Option.getOrElse(runner, () => inlineRunner),
-          // No client in context → the fetch client, so a group that reads by
-          // tag needs no change until it is ported.
-          http: Option.isSome(http)
-            ? http.value
-            : yield* HttpClient.HttpClient.pipe(
-                Effect.provide(FetchHttpClient.layer),
-              ),
+          http: yield* HttpClient.HttpClient,
         }).getOrFetch(key, fetch, softTtl, hardTtl, options);
       }),
   };

@@ -109,12 +109,12 @@ const persistState = (
  * `SLACK_ALERT_WEBHOOK_URL` (staging, deliberately — see apps/api/CLAUDE.md)
  * must never break the scheduled job it observes.
  */
-export const reportScheduledJobOutcome = (
-  job: string,
-  outcome:
-    { readonly ok: true } | { readonly ok: false; readonly error: unknown },
-): Effect.Effect<void, never, KvCacheService | HttpClient.HttpClient> =>
-  Effect.gen(function* () {
+export const reportScheduledJobOutcome = Effect.fn("reportScheduledJobOutcome")(
+  function* (
+    job: string,
+    outcome:
+      { readonly ok: true } | { readonly ok: false; readonly error: unknown },
+  ): Effect.fn.Return<void, never, KvCacheService | HttpClient.HttpClient> {
     const cache = yield* KvCacheService;
     const key = jobAlertKey(job);
     const state = parseState(yield* cache.get(key));
@@ -155,4 +155,5 @@ export const reportScheduledJobOutcome = (
       consecutiveFailures: next.consecutiveFailures,
       announced: posted,
     });
-  });
+  },
+);

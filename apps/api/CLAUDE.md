@@ -9,7 +9,7 @@ implementing `PsdApi` from `@kcvv/api-contract`.
 src/
 ├── index.ts                  ← Worker entry: exports only `export default makeWorker(productionEdges)` and `PsdGate` (Cloudflare reads every named export of the main module as an entrypoint)
 ├── worker.ts                 ← `makeWorker(edges)` (HttpRouter.toWebHandler over HttpApiBuilder.layer, and the five crons) over its two edges, the fetch client and the Sanity client (#3987); imports no Durable Object
-├── env.ts                    ← WorkerEnv (the bindings only) + WorkerEnvService (the one value in context, read by adapters only; `layer(env)` is the bindings and the config provider, as one layer)
+├── env.ts                    ← WorkerEnv (the bindings only) + WorkerEnvService (the one value in context, meant for adapters; `handlers/search.ts` and `handlers/related.ts` still read it until #3984 ports them; `layer(env)` is the bindings and the config provider, as one layer)
 ├── config.ts                 ← every string var and secret, decoded with Effect Config (`Config.NonEmptyString`, `Redacted` for secrets) + workerConfigProvider(env) + dieOnConfigError (#3880)
 ├── auth/
 │   └── bff-key.ts            ← refuseUnlessBffKey — shared-secret front door (#3485)

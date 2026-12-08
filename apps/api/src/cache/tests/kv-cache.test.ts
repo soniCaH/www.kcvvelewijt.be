@@ -71,12 +71,17 @@ const makeEnvLayer = (
   mockKv: ReturnType<typeof makeMockKv>,
   overrides: Partial<TestEnv> = {},
 ) => {
-  return makeTestEnvLayer({
-    PSD_CACHE: mockKv as unknown as KVNamespace,
-    SANITY_PROJECT_ID: "test-project",
-    SANITY_WEBHOOK_SECRET: "",
-    ...overrides,
-  });
+  // Also the client the by-tag cache now requires: an answer to nothing real,
+  // so no test reaches the network (a Slack test gives its own, above this).
+  return Layer.merge(
+    makeTestEnvLayer({
+      PSD_CACHE: mockKv as unknown as KVNamespace,
+      SANITY_PROJECT_ID: "test-project",
+      SANITY_WEBHOOK_SECRET: "",
+      ...overrides,
+    }),
+    fakeSlack().layer,
+  );
 };
 
 const TestSchema = S.Struct({ name: S.String, value: S.Number });

@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
+import type { HttpClient } from "effect/http";
 import {
   HttpServiceUnavailable,
   PsdApi,
@@ -25,7 +26,11 @@ export const getRelatedHandler = (request: {
 }): Effect.Effect<
   readonly (typeof RelatedItem.Type)[],
   HttpServiceUnavailable,
-  VectorizeService | KvCacheService | WorkerEnvService | PsdGateService
+  | VectorizeService
+  | KvCacheService
+  | WorkerEnvService
+  | PsdGateService
+  | HttpClient.HttpClient
 > => {
   const cacheKey = `related:${request.id}:max`;
   // An empty result is returned but never stored (#3468): storing it let any

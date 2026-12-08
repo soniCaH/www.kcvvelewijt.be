@@ -192,7 +192,8 @@ export const buildStaffGapsMessage = (gaps: StaffGaps): string | null => {
 const SLACK_TIMEOUT = Duration.seconds(3);
 
 /**
- * Best-effort POST to a Slack incoming webhook, through `HttpClient`. An
+ * Best-effort POST to a Slack incoming webhook, through `HttpClient`. Untraced
+ * (`Effect.fnUntraced`) on purpose: no span of ours wraps the secret URL. An
  * Effect that requires the client, not a service: the entry point (or the
  * service that wraps it) provides one. Resolves `false` and does nothing when
  * `webhookUrl` is absent (local/dev without the secret). Never fails —
@@ -207,11 +208,8 @@ const SLACK_TIMEOUT = Duration.seconds(3);
  * The webhook URL is the secret, so a failure logs the reason's name, never
  * the request (whose URL is that secret).
  */
-export const postSlack = (
-  webhookUrl: Redacted.Redacted<string> | undefined,
-  text: string,
-): Effect.Effect<boolean, never, HttpClient.HttpClient> =>
-  Effect.gen(function* () {
+export const postSlack = Effect.fnUntraced(
+  function* (webhookUrl: Redacted.Redacted<string> | undefined, text: string) {
     if (!webhookUrl) return false;
     const http = yield* HttpClient.HttpClient;
     // Every caller waits for this — the cron reporter, the DO incident ping and
@@ -239,20 +237,18 @@ export const postSlack = (
       return false;
     }
     return true;
-  }).pipe(
-    // Best-effort: alerting must never break the caller it observes.
-    // Logs the error's tag and, for an HttpClientError, its reason's tag —
-    // never `message` or `request`, which carry the URL.
-    Effect.catch((error) =>
-      Effect.as(
-        Effect.logError(
-          `[slack-alert] postSlack: the POST failed: ${
-            "reason" in error
-              ? `${error._tag}/${error.reason._tag}`
-              : error._tag
-          }`,
-        ),
-        false,
+  },
+  // Best-effort: alerting must never break the caller it observes.
+  // Logs the error's tag and, for an HttpClientError, its reason's tag —
+  // never `message` or `request`, which carry the URL.
+  Effect.catch((error) =>
+    Effect.as(
+      Effect.logError(
+        `[slack-alert] postSlack: the POST failed: ${
+          "reason" in error ? `${error._tag}/${error.reason._tag}` : error._tag
+        }`,
       ),
+      false,
     ),
-  );
+  ),
+);

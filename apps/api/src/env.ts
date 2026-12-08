@@ -15,8 +15,9 @@ export interface WorkerEnv {
 }
 
 /**
- * The Worker's bindings as a value in context. It is the one value in the
- * context, and only adapters (the layers that wrap a binding) read it (#3940).
+ * The Worker's bindings as a value in context. It is meant for adapters (the
+ * layers that wrap a binding), which read it (#3940); `handlers/search.ts` and
+ * `handlers/related.ts` still read it until #3984 ports them.
  * `layer(env)` also installs the config provider that `config.ts` reads from,
  * so an entry point merges it in with `Layer.provideMerge` (#3943 rule 9).
  */

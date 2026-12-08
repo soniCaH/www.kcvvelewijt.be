@@ -20,6 +20,7 @@ import { Effect, Schema as S } from "effect";
 import { KvCacheService, TypedKvCache } from "../../cache/kv-cache";
 import { PsdGateService } from "../gate";
 import { makeTestEnvLayer } from "../../test-helpers/env-layer";
+import { fakeSlack } from "../../test-helpers/fake-slack";
 
 /** A fresh DO instance per test (unique `idFromName`) — isolates single-flight
  * state the same way the node suite isolates it with `new GateLogic()`.
@@ -156,6 +157,7 @@ describe("TypedKvCache single-flight — real KV + real Durable Object together 
           .pipe(
             Effect.provide(KvCacheService.layer),
             Effect.provide(PsdGateService.layer),
+            Effect.provide(fakeSlack().layer),
             Effect.provide(realEnvLayer),
           ),
       );

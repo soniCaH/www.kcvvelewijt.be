@@ -8,6 +8,7 @@ import { HttpRouter, HttpServer } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { PsdApi } from "@kcvv/api-contract";
 import { makeTestEnvLayer } from "./env-layer";
+import { fakeSlack } from "./fake-slack";
 import { makeSanityProjectionStub } from "./sanity-projection-stub";
 import {
   KvCacheService,
@@ -172,6 +173,9 @@ export const buildHandler = (kv: KVNamespace) => {
       Layer.mergeAll(
         PsdGateService.layerMemory(),
         BackgroundRunnerService.layerTest,
+        // The by-tag cache of `related` requires a client; this one answers
+        // nothing real, so no request of these tests reaches the network.
+        fakeSlack().layer,
       ),
     ),
     Layer.provideMerge(KvCacheService.layer),

@@ -139,19 +139,20 @@ export const buildBirthdayMessages = (
   return messages;
 };
 
-export const runBirthdayPost = (now: Date) =>
-  Effect.gen(function* () {
-    const webhook = yield* slackBirthdayWebhookUrl.pipe(dieOnConfigError);
-    // No webhook (staging, local) → nothing could be delivered, so skip the read too.
-    if (!webhook) return;
-    const people = yield* (yield* SanityProjectionService).getBirthdayPeople();
-    for (const text of buildBirthdayMessages(people, brusselsDate(now))) {
-      const delivered = yield* postSlack(webhook, text);
-      // The message IS this job's output: undelivered means the job did not run.
-      if (!delivered) {
-        return yield* new BirthdaySlackError({
-          message: "Slack did not confirm the birthday message",
-        });
-      }
+export const runBirthdayPost = Effect.fn("runBirthdayPost")(function* (
+  now: Date,
+) {
+  const webhook = yield* slackBirthdayWebhookUrl.pipe(dieOnConfigError);
+  // No webhook (staging, local) → nothing could be delivered, so skip the read too.
+  if (!webhook) return;
+  const people = yield* (yield* SanityProjectionService).getBirthdayPeople();
+  for (const text of buildBirthdayMessages(people, brusselsDate(now))) {
+    const delivered = yield* postSlack(webhook, text);
+    // The message IS this job's output: undelivered means the job did not run.
+    if (!delivered) {
+      return yield* new BirthdaySlackError({
+        message: "Slack did not confirm the birthday message",
+      });
     }
-  });
+  }
+});
