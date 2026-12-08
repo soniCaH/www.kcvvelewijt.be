@@ -37,7 +37,8 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Effect, Layer, Schema as S } from "effect";
-import { HttpNotFound } from "@kcvv/api-contract";
+import { HttpNotFound, type Match } from "@kcvv/api-contract";
+import { render, screen } from "@testing-library/react";
 import type { TeamDetailVM } from "@/lib/repositories/team.repository";
 
 const { mockFindBySlug, mockGetMatches } = vi.hoisted(() => ({
@@ -216,4 +217,38 @@ describe("/ploegen/[slug]/wedstrijden parses the team's PSD id strictly (#3642)"
       expect(mockGetMatches).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("/ploegen/[slug]/wedstrijden month heading (#4077)", () => {
+  // Freight Big has no 900 italic. An `<em>` that inherits the heading's
+  // `font-display-big font-black` asks for a face the kit does not have, so
+  // the year carries its own family (DESIGN.md, The Missing Italic Rule).
+  it("sets the italic year in Freight Display, not the heading's Freight Big", async () => {
+    mockFindBySlug.mockReturnValue(Effect.succeed(teamFixture("1235")));
+    mockGetMatches.mockReturnValue(
+      Effect.succeed([
+        {
+          id: 1,
+          date: new Date("2026-07-12T15:00:00.000Z"),
+          time: "15:00",
+          venue: undefined,
+          home_team: { id: 1235, name: "KCVV Elewijt", score: undefined },
+          away_team: { id: 2, name: "KFC Turnhout", score: undefined },
+          status: "scheduled",
+          competition: "2e Nationale",
+        } as Match,
+      ]),
+    );
+
+    render(
+      await WedstrijdenPage({
+        params: Promise.resolve({ slug: "kcvv-elewijt-u13" }),
+      }),
+    );
+
+    const year = screen
+      .getByRole("heading", { level: 2, name: /juli/i })
+      .querySelector("em");
+    expect(year?.className.split(" ")).toContain("font-display");
+  });
 });
