@@ -24,6 +24,10 @@ test.describe("static routes", () => {
 
   test("/ploegen", async ({ page }) => {
     await smokeTest(page, { path: "/ploegen" });
+    // The loader's teams reach the view (#3990): the first team's flagship links to it.
+    await expect(
+      page.locator(`a[href="/ploegen/${FIXTURES.teamSlug}"]`).first(),
+    ).toBeAttached();
   });
 
   test("/jeugd", async ({ page }) => {
@@ -141,6 +145,9 @@ test.describe("dynamic routes", () => {
 
   test("/ploegen/[slug]", async ({ page }) => {
     await smokeTest(page, { path: `/ploegen/${FIXTURES.teamSlug}` });
+    // The loader's team reaches the view (#3990): its own heading, not a fallback.
+    await expect(page.locator("h1").first()).toBeAttached();
+    await expect(page.locator("h1").first()).not.toBeEmpty();
   });
 
   test("/staf/[slug]", async ({ page }) => {

@@ -19,6 +19,10 @@ test.describe("/ploegen/[slug]/wedstrijden", () => {
 
     // h1 should read "Wedstrijden."
     await expect(page.locator("h1").first()).toContainText("Wedstrijden");
+    // The loader's team reaches the view (#3990): the up-link names it.
+    await expect(
+      page.locator(`a[href="/ploegen/${FIXTURES.teamSlug}"]`).first(),
+    ).toBeAttached();
   });
 
   test("returns 200 (no 404) regardless of match data availability", async ({

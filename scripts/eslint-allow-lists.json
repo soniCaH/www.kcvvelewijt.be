@@ -192,7 +192,6 @@
   "apps/web: kcvv/no-try-around-run-promise": [
     "**/src/app/(landing)/jeugd/(index)/page.tsx",
     "**/src/app/(main)/club/word-lid/page.tsx",
-    "**/src/app/(main)/ploegen/(index)/page.tsx",
     "**/src/app/**/route.ts",
     "**/src/app/layout.tsx"
   ],

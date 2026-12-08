@@ -97,7 +97,6 @@ const cases: RuleCase[] = [
       "src/app/layout.tsx",
       "src/app/(landing)/jeugd/(index)/page.tsx",
       "src/app/(main)/club/word-lid/page.tsx",
-      "src/app/(main)/ploegen/(index)/page.tsx",
     ],
     // A route handler answers its own 500.
     outOfScope: [
@@ -236,17 +235,16 @@ proveCleanTarget("the target shape of #3943", [
   ["src/lib/sanity/sanity-service.ts", TARGET_SHAPE],
 ]);
 
-// The allow list lives in the `ignores` of the rule's block, and nothing else holds it: a fifth entry would pass
+// The allow list lives in the `ignores` of the rule's block, and nothing else holds it: a fourth entry would pass
 // lint and the fixtures above. A new `AppLayer` page is a decision, so this list changes only with this test.
 const APP_LAYER_PAGES = [
   "**/src/app/(landing)/jeugd/(index)/page.tsx",
   "**/src/app/(main)/club/word-lid/page.tsx",
-  "**/src/app/(main)/ploegen/(index)/page.tsx",
   "**/src/app/layout.tsx",
 ];
 
 describe("the AppLayer allow list of kcvv/no-try-around-run-promise", () => {
-  it("holds exactly the four pages that wrap runPromise for AppLayer construction", () => {
+  it("holds exactly the three pages that wrap runPromise for AppLayer construction", () => {
     const blocks = eslintConfig as unknown as Array<{
       rules?: Record<string, unknown>;
       ignores?: string[];

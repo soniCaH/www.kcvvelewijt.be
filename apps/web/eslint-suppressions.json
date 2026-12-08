@@ -16,7 +16,7 @@
   },
   "src/app/(landing)/jeugd/(index)/page.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 4
+      "count": 3
     }
   },
   "src/app/(landing)/jeugd/(index)/page.tsx": {
@@ -70,16 +70,6 @@
     }
   },
   "src/app/(main)/club/contact/page.tsx": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/club/createBoardPage.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/club/createBoardPage.tsx": {
     "kcvv/or-die-needs-reason": {
       "count": 1
     }
@@ -174,7 +164,7 @@
   },
   "src/app/(main)/inhoud/page.test.tsx": {
     "kcvv/no-mock-own-module": {
-      "count": 5
+      "count": 4
     }
   },
   "src/app/(main)/kalender/__tests__/page.test.tsx": {
@@ -198,47 +188,12 @@
       "count": 1
     }
   },
-  "src/app/(main)/ploegen/(index)/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 2
-    }
-  },
-  "src/app/(main)/ploegen/(index)/page.tsx": {
-    "kcvv/unstable-rethrow-first": {
-      "count": 1
-    }
-  },
   "src/app/(main)/ploegen/[slug]/(detail)/loading.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 1
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 1
-    }
-  },
-  "src/app/(main)/ploegen/[slug]/(detail)/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 4
-    }
-  },
-  "src/app/(main)/ploegen/[slug]/opengraph-image.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 2
-    }
-  },
-  "src/app/(main)/ploegen/[slug]/team-data.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/ploegen/[slug]/team-data.ts": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/ploegen/[slug]/wedstrijden/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 2
     }
   },
   "src/app/(main)/scheurkalender/page.tsx": {
@@ -1703,19 +1658,6 @@
       "count": 1
     }
   },
-  "src/lib/repositories/team.repository.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/team.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
   "src/lib/server/match-data.test.ts": {
     "kcvv/no-mock-own-module": {
       "count": 2
@@ -1723,9 +1665,6 @@
   },
   "src/lib/server/match-data.ts": {
     "kcvv/no-try-around-run-promise": {
-      "count": 1
-    },
-    "kcvv/or-die-needs-reason": {
       "count": 1
     },
     "kcvv/unstable-rethrow-first": {

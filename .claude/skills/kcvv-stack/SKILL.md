@@ -157,7 +157,7 @@ import { runPromise } from "@/lib/effect/runtime";
 import { BffService } from "@/lib/effect/bff-service";
 import { degradeIfPermanent } from "@/lib/effect/degrade-if-permanent";
 
-// From `ploegen/[slug]/(detail)/page.tsx`
+// From `ploegen/[slug]/(detail)/loader.ts`
 const standings = await runPromise(
   degradeIfPermanent(
     Effect.gen(function* () {
