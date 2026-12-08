@@ -176,7 +176,7 @@ const webhookEffect = (request: Request) =>
 
 /**
  * The webhook as an Effect that never fails: every error is its response. The
- * services come from the Worker's composition root (`index.ts`).
+ * services come from the Worker's composition root (`worker.ts`).
  */
 export const handleDartsPaidWebhook = (request: Request) =>
   webhookEffect(request).pipe(

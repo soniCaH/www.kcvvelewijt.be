@@ -1,25 +1,28 @@
 import { describe, it, expect, vi } from "vitest";
 import { Effect, Result, Layer, Logger, Schema as S } from "effect";
-import { runSync } from "./psd-sanity-sync";
-import type { SanityMutationInterface } from "../sanity/mutation";
-import { SanityMutationService, SanityMutationError } from "../sanity/mutation";
-import type { SanityProjectionInterface } from "../sanity/projection";
-import { SanityProjectionService } from "../sanity/projection";
-import type { PsdTeamClientInterface } from "./psd-team-client";
-import { PsdTeamClientService } from "./psd-team-client";
-import { UpstreamUnavailableError } from "../psd/errors";
-import { makeTestEnvLayer, type TestEnv } from "../test-helpers/env-layer";
-import { makeSanityProjectionStub } from "../test-helpers/sanity-projection-stub";
+import { runSync } from "../psd-sanity-sync";
+import type { SanityMutationInterface } from "../../sanity/mutation";
+import {
+  SanityMutationService,
+  SanityMutationError,
+} from "../../sanity/mutation";
+import type { SanityProjectionInterface } from "../../sanity/projection";
+import { SanityProjectionService } from "../../sanity/projection";
+import type { PsdTeamClientInterface } from "../psd-team-client";
+import { PsdTeamClientService } from "../psd-team-client";
+import { UpstreamUnavailableError } from "../../psd/errors";
+import { makeTestEnvLayer, type TestEnv } from "../../test-helpers/env-layer";
+import { makeSanityProjectionStub } from "../../test-helpers/sanity-projection-stub";
 import {
   KvCacheService,
   KvError,
   type KvCacheInterface,
-} from "../cache/kv-cache";
+} from "../../cache/kv-cache";
 import type {
   PsdClubStaffMember,
   PsdMember,
   PsdTeam,
-} from "../psd/schemas-player-team";
+} from "../../psd/schemas-player-team";
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 

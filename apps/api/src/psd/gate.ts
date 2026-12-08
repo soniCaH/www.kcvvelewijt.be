@@ -14,7 +14,7 @@
  * bound the storm.
  */
 import { Context, Effect, Layer, Option } from "effect";
-import { WorkerEnvTag } from "../env";
+import { WorkerEnvService } from "../env";
 import { GateLogic } from "./gate-logic";
 import { IncidentTracker } from "./incident";
 import type { IncidentContext } from "./slack-alert";
@@ -171,7 +171,7 @@ export class PsdGateService extends Context.Service<PsdGateService, PsdGate>()(
   /** The one global `PsdGate` Durable Object of the worker env. */
   static readonly layer = Layer.effect(
     PsdGateService,
-    Effect.map(WorkerEnvTag, (env) => makeDoGate(env.PSD_GATE)),
+    Effect.map(WorkerEnvService, (env) => makeDoGate(env.PSD_GATE)),
   );
 
   /**

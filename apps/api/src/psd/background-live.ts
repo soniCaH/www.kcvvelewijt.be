@@ -4,7 +4,7 @@
  * Runs each SWR refresh on a layer built straight from `env` and keeps the
  * isolate alive with `ctx.waitUntil`. That layer builds KV, the gate, PSD, the
  * Sanity projection and Vectorize for every refresh, independent of the
- * per-request runtime, which `index.ts` disposes in a `finally`. A by-tag
+ * per-request runtime, which `worker.ts` disposes in a `finally`. A by-tag
  * refresh finds its services there. A refresh from a ported group (ranking,
  * #3979) holds the request's services and asks for none by tag, so for it that
  * layer goes unused until #4011 removes it. Imported only by the worker entry,
@@ -12,7 +12,7 @@
  * `cache/kv-cache.ts`.
  */
 import { Effect, Layer } from "effect";
-import { WorkerEnvLive, type WorkerEnv } from "../env";
+import { WorkerEnvService, type WorkerEnv } from "../env";
 import { KvCacheService } from "../cache/kv-cache";
 import { SanityProjectionService } from "../sanity/projection";
 import { PsdService } from "./service";
@@ -42,7 +42,7 @@ const backgroundStackLayer = (env: WorkerEnv) =>
     // wired to it, so this second provide resolves that leftover requirement
     // the same way `Layer.mergeAll` never auto-connects sibling layers.
     Layer.provide(KvCacheService.layer),
-    Layer.provideMerge(WorkerEnvLive(env)),
+    Layer.provideMerge(WorkerEnvService.layer(env)),
   );
 
 const makeBackgroundRunner = (

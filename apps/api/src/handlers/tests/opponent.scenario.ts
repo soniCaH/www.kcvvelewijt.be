@@ -69,7 +69,7 @@ const run = <A, E>(
 ) => {
   const services = Layer.mergeAll(
     Layer.succeed(PsdService, fakePsd({ getOpponentHistory })),
-    TypedKvCacheService.layerWithoutDependencies,
+    TypedKvCacheService.layer,
   ).pipe(
     Layer.provideMerge(
       Layer.mergeAll(

@@ -19,9 +19,9 @@ describe("TypedKvCacheService layer order", () => {
     );
     // @ts-expect-error BackgroundRunnerService is still required
     const wrong: Layer.Layer<TypedKvCacheService> =
-      TypedKvCacheService.layerWithoutDependencies.pipe(Layer.provide(below));
+      TypedKvCacheService.layer.pipe(Layer.provide(below));
     const right: Layer.Layer<TypedKvCacheService> =
-      TypedKvCacheService.layerWithoutDependencies.pipe(
+      TypedKvCacheService.layer.pipe(
         Layer.provide(Layer.mergeAll(below, BackgroundRunnerService.layerTest)),
       );
     void [wrong, right];

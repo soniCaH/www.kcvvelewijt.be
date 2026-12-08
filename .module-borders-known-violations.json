@@ -3259,24 +3259,6 @@
   },
   {
     "type": "module",
-    "from": "apps/api/src/index.scheduled.test.ts",
-    "to": "apps/api/src/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/index.test.ts",
-    "to": "apps/api/src/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/api/src/lint/no-json-cast-rule.test.ts",
     "to": "apps/api/src/lint/tests/",
     "rule": {
@@ -3304,15 +3286,6 @@
   },
   {
     "type": "module",
-    "from": "apps/api/src/psd/job-alert.test.ts",
-    "to": "apps/api/src/psd/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/api/src/psd/schemas-player-team.test.ts",
     "to": "apps/api/src/psd/tests/",
     "rule": {
@@ -3323,15 +3296,6 @@
   {
     "type": "module",
     "from": "apps/api/src/psd/schemas.test.ts",
-    "to": "apps/api/src/psd/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/psd/slack-alert.test.ts",
     "to": "apps/api/src/psd/tests/",
     "rule": {
       "severity": "error",
@@ -3441,60 +3405,6 @@
     "type": "module",
     "from": "apps/api/src/search/vectorize.test.ts",
     "to": "apps/api/src/search/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/sync/birthday-post.test.ts",
-    "to": "apps/api/src/sync/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/sync/cleanup-outcome.test.ts",
-    "to": "apps/api/src/sync/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/sync/image-upload-utils.test.ts",
-    "to": "apps/api/src/sync/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/sync/psd-sanity-sync.test.ts",
-    "to": "apps/api/src/sync/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/sync/run-sync.test.ts",
-    "to": "apps/api/src/sync/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/sync/staff-gaps-check.test.ts",
-    "to": "apps/api/src/sync/tests/",
     "rule": {
       "severity": "error",
       "name": "api-test-location"

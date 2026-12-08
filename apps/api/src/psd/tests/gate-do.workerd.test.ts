@@ -20,6 +20,7 @@ import { Effect, Schema as S } from "effect";
 import { KvCacheService, TypedKvCache } from "../../cache/kv-cache";
 import { PsdGateService } from "../gate";
 import { makeTestEnvLayer } from "../../test-helpers/env-layer";
+import { fakeSlack } from "../../test-helpers/fake-slack";
 
 /** A fresh DO instance per test (unique `idFromName`) — isolates single-flight
  * state the same way the node suite isolates it with `new GateLogic()`.
@@ -67,6 +68,22 @@ describe("PsdGate Durable Object — real single-flight coordination (workerd)",
   it("acquireToken resolves — the RPC + constructor path works end-to-end", async () => {
     const gate = freshGateStub(`token-${Math.random()}`);
     await expect(gate.acquireToken()).resolves.toBeUndefined();
+  });
+});
+
+describe("PsdGate Durable Object — incident ping (workerd, #3987)", () => {
+  it("a failed refresh opens an incident and, with no webhook, posts nothing", async () => {
+    // The test config has no SLACK_ALERT_WEBHOOK_URL, so `postSlack` resolves
+    // `false` before any request: this proves the DO's own `Effect.runPromise`
+    // (with `FetchHttpClient`) runs, not the POST itself — that is covered by
+    // `slack-post.scenario.ts`.
+    const gate = freshGateStub(`incident-${Math.random()}`);
+    const first = await gate.reportOutcome({
+      ok: false,
+      key: "k",
+      status: 429,
+    });
+    expect(first).toEqual({ incidentOpen: true });
   });
 });
 
@@ -140,6 +157,7 @@ describe("TypedKvCache single-flight — real KV + real Durable Object together 
           .pipe(
             Effect.provide(KvCacheService.layer),
             Effect.provide(PsdGateService.layer),
+            Effect.provide(fakeSlack().layer),
             Effect.provide(realEnvLayer),
           ),
       );

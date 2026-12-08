@@ -23,6 +23,7 @@ import { PsdGateService } from "../../psd/gate";
 import { GateLogic } from "../../psd/gate-logic";
 import { BackgroundRunnerService } from "../../psd/background";
 import { reportScheduledJobOutcome } from "../../psd/job-alert";
+import { fakeSlack } from "../../test-helpers/fake-slack";
 
 /** `pageSize` caps how many keys `list` returns per call regardless of what
  * the caller asks for — real KV pages this way too, and the port's `list`
@@ -70,12 +71,17 @@ const makeEnvLayer = (
   mockKv: ReturnType<typeof makeMockKv>,
   overrides: Partial<TestEnv> = {},
 ) => {
-  return makeTestEnvLayer({
-    PSD_CACHE: mockKv as unknown as KVNamespace,
-    SANITY_PROJECT_ID: "test-project",
-    SANITY_WEBHOOK_SECRET: "",
-    ...overrides,
-  });
+  // Also the client the by-tag cache now requires: an answer to nothing real,
+  // so no test reaches the network (a Slack test gives its own, above this).
+  return Layer.merge(
+    makeTestEnvLayer({
+      PSD_CACHE: mockKv as unknown as KVNamespace,
+      SANITY_PROJECT_ID: "test-project",
+      SANITY_WEBHOOK_SECRET: "",
+      ...overrides,
+    }),
+    fakeSlack().layer,
+  );
 };
 
 const TestSchema = S.Struct({ name: S.String, value: S.Number });
@@ -1251,13 +1257,14 @@ describe("Scheduled-job failure signal stays decoupled from PSD incident state (
           error: new Error("PSD 429"),
         }).pipe(
           Effect.provide(KvCacheService.layer),
+          Effect.provide(fakeSlack().layer),
           Effect.provide(makeEnvLayer(mockKv)),
         ),
       );
     }
 
-    // The job-alert reporter's Effect signature requires only KvCacheService
-    // and WorkerEnvTag — it was never given a PsdGateService to call.
+    // The job-alert reporter's Effect signature requires only KvCacheService,
+    // the HTTP client and WorkerEnvService — it was never given a PsdGateService to call.
     expect(reportSpy).not.toHaveBeenCalled();
     expect(incident.isOpen).toBe(false);
 
@@ -1730,8 +1737,7 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
 
   it("a related:* drift message says 'Cached data', a PSD-backed one 'PSD data'", async () => {
     await startClock();
-    const slack = vi.fn(async () => new Response("ok"));
-    vi.stubGlobal("fetch", slack);
+    const slack = fakeSlack();
     const run = async (psdBacked: boolean) => {
       const mockKv = makeMockKv();
       mockKv.store.set(
@@ -1749,6 +1755,7 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
             Effect.provide(runnerLayer),
             Effect.provide(KvCacheService.layer),
             Effect.provide(PsdGateService.layerMemory()),
+            Effect.provide(slack.layer),
             Effect.provide(clockLayer()),
             Effect.provide(
               makeEnvLayer(mockKv, {
@@ -1759,10 +1766,7 @@ describe("TypedKvCache — drift is measured from the first unfixed stale read (
       );
       await settle();
     };
-    const lastText = () => {
-      const calls = slack.mock.calls as unknown as [string, RequestInit][];
-      return JSON.parse(String(calls[calls.length - 1]?.[1].body)).text;
-    };
+    const lastText = () => slack.posts[slack.posts.length - 1]?.text ?? "";
 
     await run(false);
     expect(lastText()).toContain("Cached data drifting stale");
@@ -2113,9 +2117,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
   it("sends one Slack alert per UTC day when the budget is hit", async () => {
     const mockKv = makeMockKv();
     const gate = gateWith(100);
-    const slack = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(new Response("ok"));
+    const slack = fakeSlack();
     const run = (key: string) =>
       Effect.runPromise(
         TypedKvCache(TestSchema)
@@ -2124,6 +2126,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
             Effect.flip,
             Effect.provide(KvCacheService.layer),
             Effect.provide(gate),
+            Effect.provide(slack.layer),
             Effect.provide(
               makeEnvLayer(mockKv, {
                 ...budgetEnv,
@@ -2136,9 +2139,8 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
     await run("key-a");
     await run("key-b");
 
-    expect(slack).toHaveBeenCalledTimes(1);
-    expect(slack.mock.calls[0]![0]).toBe("https://hooks.slack.test/x");
-    slack.mockRestore();
+    expect(slack.posts).toHaveLength(1);
+    expect(slack.posts[0]?.url).toBe("https://hooks.slack.test/x");
   });
 
   it("a non-PSD cache (psdBacked: false) ignores the budget", async () => {

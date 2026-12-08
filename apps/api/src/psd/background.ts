@@ -12,7 +12,7 @@
  * the tag without a `kv-cache → background → service → kv-cache` runtime cycle.
  */
 import { Context, Effect, Layer } from "effect";
-import type { WorkerEnvTag } from "../env";
+import type { WorkerEnvService } from "../env";
 import type { KvCacheService } from "../cache/kv-cache";
 import type { PsdService } from "./service";
 import type { PsdGateService } from "./gate";
@@ -40,7 +40,7 @@ export type PsdRefreshEnv =
   | PsdService
   | KvCacheService
   | PsdGateService
-  | WorkerEnvTag
+  | WorkerEnvService
   | VectorizeService;
 
 export interface BackgroundRunner {

@@ -9,6 +9,7 @@ import {
   type VectorizeServiceInterface,
 } from "../search/vectorize";
 import { testEnvLayer } from "../test-helpers/env-layer";
+import { fakeSlack } from "../test-helpers/fake-slack";
 import { PsdGateService } from "../psd/gate";
 
 const makeCacheMock = (
@@ -46,6 +47,8 @@ const runWithProviders = <A>(
       Effect.provide(Layer.succeed(KvCacheService, cacheMock)),
       Effect.provide(Layer.succeed(VectorizeService, vectorizeMock)),
       Effect.provide(gateLayer),
+      // The by-tag cache requires a client; this one reaches no network.
+      Effect.provide(fakeSlack().layer),
       Effect.provide(testEnvLayer),
     ) as Effect.Effect<A, never, never>,
   );

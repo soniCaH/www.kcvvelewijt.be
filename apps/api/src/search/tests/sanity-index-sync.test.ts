@@ -84,7 +84,7 @@ const makeEnvLayer = (overrides: Partial<TestEnv> = {}) => {
   });
   // runSanityIndexSync reads/writes its manifest through KvCacheService's
   // durable operations now (#2873) — merged in (not just provided) so it
-  // also satisfies KvCacheService.layer's own WorkerEnvTag requirement below.
+  // also satisfies KvCacheService.layer's own WorkerEnvService requirement below.
   return Layer.mergeAll(KvCacheService.layer, envLayer).pipe(
     Layer.provideMerge(envLayer),
   );

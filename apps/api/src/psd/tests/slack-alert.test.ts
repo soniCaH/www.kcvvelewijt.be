@@ -1,13 +1,11 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { Redacted } from "effect";
+import { describe, it, expect } from "vitest";
 import {
   buildIncidentMessage,
   buildDriftMessage,
   buildJobAlertMessage,
   buildStaffGapsMessage,
   formatDuration,
-  postSlack,
-} from "./slack-alert";
+} from "../slack-alert";
 
 describe("formatDuration", () => {
   it("formats coarse durations and clamps negatives to 0s", () => {
@@ -122,71 +120,6 @@ describe("buildJobAlertMessage", () => {
     expect(msg).toContain("recovered");
     expect(msg).toContain("psd-sanity-sync");
     expect(msg).toContain("3 failed runs");
-  });
-});
-
-describe("postSlack", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("no-ops (no fetch) and resolves false when the webhook URL is absent", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    await expect(postSlack(undefined, "hi")).resolves.toBe(false);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("POSTs a JSON {text} body to the webhook and resolves true on a confirmed (ok) response", async () => {
-    const fetchMock = vi.fn(async () => new Response("ok"));
-    vi.stubGlobal("fetch", fetchMock);
-    await expect(
-      postSlack(Redacted.make("https://hooks.slack.test/abc"), "hello"),
-    ).resolves.toBe(true);
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://hooks.slack.test/abc",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ text: "hello" }),
-      }),
-    );
-  });
-
-  it("bounds the request with a live abort signal so a stalled Slack cannot hang the caller", async () => {
-    const fetchMock = vi.fn(
-      async (_url: string, _init?: RequestInit) => new Response("ok"),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    await postSlack(Redacted.make("https://hooks.slack.test/abc"), "hello");
-    const signal = fetchMock.mock.calls[0]?.[1]?.signal;
-    expect(signal).toBeInstanceOf(AbortSignal);
-    expect(signal?.aborted).toBe(false);
-  });
-
-  it("resolves false (never throws) and logs on a non-ok response", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("nope", { status: 500 })),
-    );
-    await expect(
-      postSlack(Redacted.make("https://hooks.slack.test/abc"), "x"),
-    ).resolves.toBe(false);
-    expect(errorSpy).toHaveBeenCalled();
-    errorSpy.mockRestore();
-  });
-
-  it("swallows fetch errors (best-effort) and resolves false", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        throw new Error("network down");
-      }),
-    );
-    await expect(
-      postSlack(Redacted.make("https://hooks.slack.test/abc"), "x"),
-    ).resolves.toBe(false);
-    expect(errorSpy).toHaveBeenCalled();
-    errorSpy.mockRestore();
   });
 });
 

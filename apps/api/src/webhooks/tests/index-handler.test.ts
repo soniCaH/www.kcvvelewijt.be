@@ -2,7 +2,7 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import { Effect, Layer, Schema as S } from "effect";
 import { handleIndexWebhook } from "../index-handler";
 import { SanityClientService } from "../../sanity/client";
-import { WorkerEnvLive, type WorkerEnv } from "../../env";
+import { WorkerEnvService, type WorkerEnv } from "../../env";
 import { makeTestEnv, type TestEnv } from "../../test-helpers/env-layer";
 import { TEST_SECRET, signPayload } from "../../test-helpers/webhook-signing";
 import { EmbeddingService } from "../../search/embedding";
@@ -38,7 +38,7 @@ const callWebhook = (
       // For VectorizeServiceLive's manifest marker write (#2873).
       Effect.provide(KvCacheService.layer),
       Effect.provide(sanity),
-      Effect.provide(WorkerEnvLive(env)),
+      Effect.provide(WorkerEnvService.layer(env)),
     ),
   );
 
@@ -259,9 +259,11 @@ describe("handleIndexWebhook", () => {
         Effect.provide(defaultLayer),
         Effect.provide(KvCacheService.layer),
         Effect.provide(
-          SanityClientService.layer.pipe(Layer.provide(WorkerEnvLive(env))),
+          SanityClientService.layer.pipe(
+            Layer.provide(WorkerEnvService.layer(env)),
+          ),
         ),
-        Effect.provide(WorkerEnvLive(env)),
+        Effect.provide(WorkerEnvService.layer(env)),
       ),
     );
 
@@ -388,7 +390,7 @@ describe("handleIndexWebhook", () => {
       };
     };
 
-    // Self-contained (WorkerEnvTag provided in) so the result satisfies
+    // Self-contained (WorkerEnvService provided in) so the result satisfies
     // WebhookLayer's R = never — `handleIndexWebhook`'s own default branch
     // gets away with an open requirement only because it isn't explicitly
     // annotated as WebhookLayer; a value passed as the `layer` parameter
@@ -396,7 +398,7 @@ describe("handleIndexWebhook", () => {
     const liveLayer = (env: TestEnv): WebhookLayer => {
       // `env` here is already a fully-populated TestEnv (built by
       // makeEnv), so passing it as makeTestEnvLayer's overrides yields
-      // exactly `env` back, wrapped as a Layer<WorkerEnvTag>.
+      // exactly `env` back, wrapped as a Layer<WorkerEnvService>.
       return Layer.mergeAll(
         Layer.succeed(EmbeddingService, {
           embed: () => Effect.succeed(FAKE_VECTOR),
@@ -407,7 +409,7 @@ describe("handleIndexWebhook", () => {
         // marker recording) — resolved here without widening WebhookLayer's
         // declared output (EmbeddingService | VectorizeService only).
         Layer.provide(KvCacheService.layer),
-        Layer.provideMerge(WorkerEnvLive(env)),
+        Layer.provideMerge(WorkerEnvService.layer(env)),
       );
     };
 

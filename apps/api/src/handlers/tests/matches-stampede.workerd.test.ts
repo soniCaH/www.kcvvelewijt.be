@@ -79,7 +79,7 @@ describe("the next matches: a stale read after a kickoff (workerd)", () => {
         Layer.provideMerge(
           Layer.mergeAll(
             Layer.succeed(PsdService, service),
-            TypedKvCacheService.layerWithoutDependencies,
+            TypedKvCacheService.layer,
           ).pipe(
             Layer.provideMerge(
               Layer.mergeAll(

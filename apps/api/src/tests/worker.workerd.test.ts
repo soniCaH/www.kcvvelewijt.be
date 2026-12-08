@@ -1,16 +1,22 @@
 /**
+ * The Worker's entry points, in real workerd (#3987, spec #3965 seam 4): the
+ * `fetch` path here, the five `scheduled` paths in `worker.scheduled.workerd.test.ts`.
+ * The Worker is built over fake edges (`makeWorker`): a fake `HttpClient` and, where
+ * a test needs Sanity, `SanityClientService.layerTest`. No test replaces the
+ * global `fetch` or mocks a module of ours.
+ *
  * The worker's front door (#3485): every request except the Sanity webhook
  * must carry `x-kcvv-bff-key` equal to `BFF_SHARED_SECRET`, checked before
  * any service layer is built.
  */
-import { timingSafeEqual } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Effect, Layer } from "effect";
 import { BFF_KEY_HEADER, CLIENT_IP_HEADER } from "@kcvv/api-contract";
-import { makeTestEnv, type TestEnv } from "./test-helpers/env-layer";
-import { TEST_SECRET, signPayload } from "./test-helpers/webhook-signing";
-
-// gate-do.ts imports `cloudflare:workers`, which only workerd can load.
-vi.mock("./psd/gate-do", () => ({ PsdGate: class {} }));
+import { makeWorker } from "../worker";
+import { SanityClientService } from "../sanity/client";
+import { makeTestEnv, type TestEnv } from "../test-helpers/env-layer";
+import { fakeHttpClient } from "../test-helpers/fake-http-client";
+import { TEST_SECRET, signPayload } from "../test-helpers/webhook-signing";
 
 // The app is "reached" when a request gets past the front door: the router (or
 // a handler) answers instead of the 401, and a KV read happens only then. A
@@ -24,26 +30,13 @@ const kv = {
   delete: async () => {},
 } as unknown as KVNamespace;
 
-// Lets one test make the webhook handler throw; every other test runs the
-// real one.
-const webhookOverride = vi.hoisted(() => ({
-  fail: undefined as Error | undefined,
-}));
-vi.mock("./webhooks/index-handler", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("./webhooks/index-handler")>();
-  return {
-    ...actual,
-    handleIndexWebhook: (
-      ...args: Parameters<typeof actual.handleIndexWebhook>
-    ) => {
-      if (webhookOverride.fail) throw webhookOverride.fail;
-      return actual.handleIndexWebhook(...args);
-    },
-  };
+// PSD answers every call with a 503 unless a test says otherwise; `psd.requests`
+// lists what reached the transport.
+const psd = fakeHttpClient(() => new Response("", { status: 503 }));
+const worker = makeWorker({
+  http: psd.layer,
+  sanityClient: SanityClientService.layer,
 });
-
-const { default: worker } = await import("./index");
 
 const SECRET = "test-bff-shared-secret";
 const ctx = {
@@ -63,18 +56,9 @@ const env = (overrides: Partial<TestEnv> = {}) =>
 const get = (path: string, headers: Record<string, string> = {}) =>
   new Request(`https://kcvv-api.workers.dev${path}`, { headers });
 
-beforeEach(() => {
-  // Node has no `crypto.subtle.timingSafeEqual` (a Workers extension); the
-  // workerd project tests the real one (auth/bff-key.workerd.test.ts).
-  Object.defineProperty(crypto.subtle, "timingSafeEqual", {
-    configurable: true,
-    value: (a: Uint8Array, b: Uint8Array) => timingSafeEqual(a, b),
-  });
-});
-
 afterEach(() => {
-  webhookOverride.fail = undefined;
   kvReads.mockClear();
+  psd.requests.length = 0;
   vi.restoreAllMocks();
 });
 
@@ -269,10 +253,6 @@ describe("worker fetch — a missing required var", () => {
   it("reads the Sanity vars when Sanity is touched, never while the app layer builds", async () => {
     // Every request builds the whole app layer, so a Sanity var read there would
     // 500 PSD-only routes too. An empty token reads anonymously, as before.
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response("", { status: 503 })),
-    );
     const status = async (overrides: Partial<TestEnv>) =>
       (
         await worker.fetch(
@@ -287,7 +267,6 @@ describe("worker fetch — a missing required var", () => {
     expect(await status({ SANITY_API_TOKEN: "" })).toBe(baseline);
     expect(await status({ SANITY_API_TOKEN: undefined })).toBe(baseline);
     expect(await status({ SANITY_PROJECT_ID: undefined })).toBe(baseline);
-    vi.unstubAllGlobals();
   });
 
   it("leaves a route that never reads it alone", async () => {
@@ -343,10 +322,18 @@ describe("worker fetch — /calendar redirects old subscribers (#3578)", () => {
 
 describe("worker fetch — /webhooks/index catch-all (#3477)", () => {
   it("answers internal_error without echoing the exception message", async () => {
-    webhookOverride.fail = new Error("secret internal detail");
+    // A layer that fails to build is answered by the same catch-all as a
+    // handler that throws: the layer is provided inside it.
+    const broken = makeWorker({
+      http: psd.layer,
+      sanityClient: Layer.effect(
+        SanityClientService,
+        Effect.die(new Error("secret internal detail")),
+      ),
+    });
     vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const res = await worker.fetch(
+    const res = await broken.fetch(
       new Request("https://kcvv-api.workers.dev/webhooks/index", {
         method: "POST",
         body: "{}",
@@ -406,23 +393,13 @@ describe("worker fetch — the env's vars reach a read inside a handler", () => 
   // built. Effect 4 gives a config provider only to what the layer it rides in
   // outputs, so the app layer must merge the env layer in (`provideMerge`).
   it("calls PSD with the key that is on env", async () => {
-    const psd = vi.fn(
-      async (_url: unknown, _init?: RequestInit) =>
-        new Response("", { status: 503 }),
-    );
-    vi.stubGlobal("fetch", psd);
-
     await worker.fetch(
       get("/matches/1", { [BFF_KEY_HEADER]: SECRET }),
       env({ PSD_API_KEY: "key-from-env" }),
       ctx,
     );
 
-    const init = psd.mock.calls[0]?.[1] as RequestInit | undefined;
-    expect((init?.headers as Record<string, string>)["x-api-key"]).toBe(
-      "key-from-env",
-    );
-    vi.unstubAllGlobals();
+    expect(psd.requests[0]?.headers["x-api-key"]).toBe("key-from-env");
   });
 });
 
@@ -455,13 +432,8 @@ describe("worker fetch — a request builds the service layers once", () => {
           return Reflect.ownKeys(target);
         },
       });
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(async () => new Response("", { status: 503 })),
-      );
 
       await worker.fetch(get(path, { [BFF_KEY_HEADER]: SECRET }), counted, ctx);
-      vi.unstubAllGlobals();
 
       expect(seen.kvCalls).toBeGreaterThan(0);
       expect(seen.propReads - seen.enumerations).toBe(1);

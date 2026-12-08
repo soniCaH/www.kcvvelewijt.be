@@ -1,13 +1,16 @@
 /**
  * Slack incident/drift alert payloads for PSD failures (#2329).
  *
- * Framework-free so both the `PsdGate` Durable Object (incident pings, plain
- * async) and the Effect-based KV cache serve-stale path (slow-drift nudge) can
- * share it. `postSlack` is best-effort and a no-op when the webhook secret is
+ * The payload builders are framework-free so both the `PsdGate` Durable
+ * Object (incident pings, plain async: it runs `postSlack` with
+ * `Effect.runPromise`) and the Effect-based KV cache serve-stale path
+ * (slow-drift nudge) can share them. `postSlack` is an Effect that requires
+ * `HttpClient` (#3987), best-effort and a no-op when the webhook secret is
  * absent (same pattern as RESEND_API_KEY) — a down Slack must never break the
  * read path.
  */
-import { Redacted } from "effect";
+import { Duration, Effect, Redacted } from "effect";
+import { HttpClient, HttpClientRequest } from "effect/http";
 import type { IncidentAlert } from "./incident";
 import type { StaffGaps } from "../sanity/projection";
 
@@ -186,46 +189,66 @@ export const buildStaffGapsMessage = (gaps: StaffGaps): string | null => {
 };
 
 /** Slack must answer within this or the ping is dropped (resolves `false`). */
-const SLACK_TIMEOUT_MS = 3000;
+const SLACK_TIMEOUT = Duration.seconds(3);
 
 /**
- * Best-effort POST to a Slack incoming webhook. No-op (resolves `false`)
- * when `webhookUrl` is absent (local/dev without the secret). Never throws —
+ * Best-effort POST to a Slack incoming webhook, through `HttpClient`. Untraced
+ * (`Effect.fnUntraced`) on purpose: no span of ours wraps the secret URL. An
+ * Effect that requires the client, not a service: the entry point (or the
+ * service that wraps it) provides one. Resolves `false` and does nothing when
+ * `webhookUrl` is absent (local/dev without the secret). Never fails —
  * resolves `true` only once the webhook has actually confirmed the POST
- * (`response.ok`), and logs (never throws on) a non-2xx response or a
- * network failure. The boolean return exists so a caller that needs
- * delivery confirmation — `psd/job-alert.ts`'s failure-alert retry — can
- * tell "confirmed delivered" apart from "dropped silently", which used to
- * look identical from the outside (#2870 review: a dropped webhook POST
- * used to debounce a whole outage into never being announced at all).
+ * (2xx), and logs (never fails on) a non-2xx answer or a network failure. The
+ * boolean exists so a caller that needs delivery confirmation —
+ * `psd/job-alert.ts`'s failure-alert retry — can tell "confirmed delivered"
+ * apart from "dropped silently", which used to look identical from the
+ * outside (#2870 review: a dropped webhook POST used to debounce a whole
+ * outage into never being announced at all).
+ *
+ * The webhook URL is the secret, so a failure logs the reason's name, never
+ * the request (whose URL is that secret).
  */
-export const postSlack = async (
-  webhookUrl: Redacted.Redacted<string> | undefined,
-  text: string,
-): Promise<boolean> => {
-  if (!webhookUrl) return false;
-  try {
-    const response = await fetch(Redacted.value(webhookUrl), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text }),
-      // Every caller awaits this — the cron reporter, the DO incident ping and
-      // the serve-stale nudge — so a Slack that accepts the connection and then
-      // stalls would hang the very thing it is observing. Aborting lands in the
-      // catch below as `false`, which is the honest answer: not delivered, so a
-      // failure alert stays unannounced and the next run retries it.
-      signal: AbortSignal.timeout(SLACK_TIMEOUT_MS),
-    });
-    if (!response.ok) {
-      console.error(
-        `[slack-alert] postSlack: webhook responded HTTP ${response.status}`,
+export const postSlack = Effect.fnUntraced(
+  function* (webhookUrl: Redacted.Redacted<string> | undefined, text: string) {
+    if (!webhookUrl) return false;
+    const http = yield* HttpClient.HttpClient;
+    // Every caller waits for this — the cron reporter, the DO incident ping and
+    // the serve-stale nudge — so a Slack that accepts the connection and then
+    // stalls would hang the very thing it is observing. The timeout lands in
+    // the catch below as `false`, which is the honest answer: not delivered,
+    // so a failure alert stays unannounced and the next run retries it.
+    const status = yield* HttpClientRequest.post(
+      Redacted.value(webhookUrl),
+    ).pipe(
+      HttpClientRequest.bodyJsonUnsafe({ text }),
+      http.execute,
+      Effect.tap((response) => response.text),
+      Effect.map((response) => response.status),
+      Effect.timeout(SLACK_TIMEOUT),
+      // The webhook URL is the secret and sits in the path: Slack gets no
+      // trace headers and the client span (which records the full URL) is off.
+      Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+      Effect.provideService(HttpClient.TracerDisabledWhen, () => true),
+    );
+    if (status < 200 || status >= 300) {
+      yield* Effect.logError(
+        `[slack-alert] postSlack: webhook responded HTTP ${status}`,
       );
       return false;
     }
     return true;
-  } catch (e) {
-    // Best-effort: alerting must never break the caller it observes.
-    console.error("[slack-alert] postSlack: fetch failed:", String(e));
-    return false;
-  }
-};
+  },
+  // Best-effort: alerting must never break the caller it observes.
+  // Logs the error's tag and, for an HttpClientError, its reason's tag —
+  // never `message` or `request`, which carry the URL.
+  Effect.catch((error) =>
+    Effect.as(
+      Effect.logError(
+        `[slack-alert] postSlack: the POST failed: ${
+          "reason" in error ? `${error._tag}/${error.reason._tag}` : error._tag
+        }`,
+      ),
+      false,
+    ),
+  ),
+);

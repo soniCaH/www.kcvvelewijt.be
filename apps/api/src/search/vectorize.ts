@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from "effect";
 import { sanityDataset, dieOnConfigError } from "../config";
-import { WorkerEnvTag } from "../env";
+import { WorkerEnvService } from "../env";
 import { KvCacheService } from "../cache/kv-cache";
 import { addToManifest } from "./index-manifest";
 
@@ -52,7 +52,7 @@ export class VectorizeService extends Context.Service<
 export const VectorizeServiceLive = Layer.effect(
   VectorizeService,
   Effect.gen(function* () {
-    const env = yield* WorkerEnvTag;
+    const env = yield* WorkerEnvService;
     const cache = yield* KvCacheService;
 
     /**

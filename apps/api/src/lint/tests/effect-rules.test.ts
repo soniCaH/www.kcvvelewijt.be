@@ -145,7 +145,7 @@ const cases: RuleCase[] = [
       // a helper of a handler
       "export const getRanking = (id: number) => Effect.gen(function* () { const kv = yield* KvCacheService; return kv; });",
       "export const getRanking = Effect.fn(function* (id: number) { const service = yield* PsdService; return service; });",
-      "export const getRanking = Effect.gen(function* () { const env = yield* WorkerEnvTag; return env; });",
+      "export const getRanking = Effect.gen(function* () { const env = yield* WorkerEnvService; return env; });",
       "export const getRanking = Effect.gen(function* () { const gate = yield* ns.PsdGateService; return gate; });",
       // inside a handler body: the group has read its services by then
       'export const G = HttpApiBuilder.group(PsdApi, "g", (handlers) => handlers.handle("x", () => Effect.gen(function* () { const s = yield* PsdService; return s; })));',
@@ -231,7 +231,7 @@ const cases: RuleCase[] = [
       "const run = async () => { try { await runSync(); await reportScheduledJobOutcome(job, ok); } catch (e) { log(e); } };",
       "const run = async () => { try { await runSync(); await jobAlert.reportScheduledJobOutcome(job, ok); } catch { log(); } };",
       "const run = async () => { try { if (x) { await reportScheduledJobOutcome(job, ok); } } finally { done(); } };",
-      // the wrapper that `index.ts` calls
+      // the wrapper that `worker.ts` calls
       'const run = async () => { try { await runSync(); await reportJobOutcome("psd-sanity-sync", outcome); } catch (e) { log(e); } };',
     ],
     allowed: [

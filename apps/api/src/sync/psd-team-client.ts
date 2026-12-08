@@ -41,7 +41,7 @@ const make = Effect.gen(function* () {
   // only gate call is the token, which also counts the call (#3490). A sync that
   // fails against a 429-ing PSD still opens no PSD incident — deliberate,
   // see `psd/job-alert.ts`'s doc comment and apps/api/CLAUDE.md. It DOES
-  // now ping Slack: `index.ts`'s `scheduled()` reports the outcome to the
+  // now ping Slack: `worker.ts`'s `scheduled()` reports the outcome to the
   // separate, debounced job-failure signal (#2870), which never touches
   // `IncidentTracker` and cannot escalate the read path's serve-stale logs.
   //

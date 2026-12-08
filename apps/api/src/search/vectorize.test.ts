@@ -134,7 +134,7 @@ const makeEnvLayer = (
   });
   // VectorizeServiceLive needs KvCacheService now too (#2873, manifest
   // marker recording) — merged in here (not just provided) so it also
-  // satisfies KvCacheService.layer's own WorkerEnvTag requirement below.
+  // satisfies KvCacheService.layer's own WorkerEnvService requirement below.
   return Layer.mergeAll(KvCacheService.layer, envLayer).pipe(
     Layer.provideMerge(envLayer),
   );

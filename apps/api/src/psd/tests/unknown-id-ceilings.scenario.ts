@@ -107,7 +107,7 @@ export const unknownIdCeilingsScenarios = (world: PsdWorld) => {
     >,
   ) => {
     const layer = group.pipe(
-      Layer.provide(TypedKvCacheService.layerWithoutDependencies),
+      Layer.provide(TypedKvCacheService.layer),
       Layer.provide(BackgroundRunnerService.layerTest),
       Layer.provideMerge(serviceLayer()),
       Layer.provideMerge(HttpServer.layerServices),

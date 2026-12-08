@@ -130,7 +130,7 @@ const REPORT_OUTCOME_SELECTORS = [
   ),
 ];
 
-// R116 (apps/api/CLAUDE.md): `reportScheduledJobOutcome`, and `reportJobOutcome` of `index.ts` that wraps it, run after the job, never inside the job's own `try`:
+// R116 (apps/api/CLAUDE.md): `reportScheduledJobOutcome`, and `reportJobOutcome` of `worker.ts` that wraps it, run after the job, never inside the job's own `try`:
 // a throw from the report would then be read as the job failing. A `try` whose only statement is the report is
 // a boundary of its own for the report: the sync's catch never sees it.
 const JOB_OUTCOME_CALL =

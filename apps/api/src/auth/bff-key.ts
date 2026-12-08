@@ -2,7 +2,7 @@
  * The worker's front door (#3485): only the website's Next.js server may call
  * the API. It sends `x-kcvv-bff-key` (`BFF_KEY_HEADER`) equal to the
  * `BFF_SHARED_SECRET` both sides hold; every other caller gets `401`. The
- * Sanity webhook is exempt — `index.ts` routes it before this check, and it
+ * Sanity webhook is exempt — `worker.ts` routes it before this check, and it
  * keeps its own HMAC.
  */
 import { Effect, Redacted } from "effect";

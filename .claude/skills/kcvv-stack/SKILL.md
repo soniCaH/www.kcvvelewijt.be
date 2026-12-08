@@ -41,15 +41,15 @@ The whole repo is on `effect` 4.x (`apps/api`, `apps/web`, `packages/api-contrac
 What compiles and then bites (each has a test):
 
 - **A handler answers with a plain object, so the contract is `S.Struct`, never `S.Class`** (lint rule `kcvv/no-schema-class`): a class schema refuses a plain answer with an HTTP 500 on a cold cache. Why: `docs/adr/0001-the-api-contract-is-plain-structs.md`; `handlers/tests/cold-cache.test.ts` runs all 14 endpoints on an empty KV.
-- **A config provider reaches only what its layer outputs.** Config is read per call inside services, so every Worker entry point merges the env layer with `Layer.provideMerge(WorkerEnvLive(env))`; `Layer.provide` would hand it to the layer build only. A new entry point needs its own test (`index.test.ts`, `index.scheduled.test.ts`, `psd/tests/background-live.test.ts`).
-- **Handlers' services are per-request requirements.** `apps/api/src/index.ts` gives the service layers to the router with `HttpRouter.provideRequest`.
+- **A config provider reaches only what its layer outputs.** Config is read per call inside services, so every Worker entry point merges the env layer with `Layer.provideMerge(WorkerEnvService.layer(env))`; `Layer.provide` would hand it to the layer build only. A new entry point needs its own test (`tests/worker.workerd.test.ts`, `tests/worker.scheduled.workerd.test.ts`, `psd/tests/background-live.test.ts`).
+- **Handlers' services are per-request requirements.** `apps/api/src/worker.ts` gives the service layers to the router with `HttpRouter.provideRequest`.
 - **A path id is `PathId`** (`schemas/common.ts`): `S.NumberFromString` reads `""` and `" "` as `0` and `"1e3"` as 1000.
 - **`S.Date` is "already a `Date`"**; the string form is `S.DateFromString`.
 - **`Effect.partition` returns `[passes, fails]`**, the reverse of Effect 3.
 - **`ConfigProvider.fromUnknown` reads `""` as missing** unless `preserveEmptyStrings` is set (`workerConfigProvider` sets it).
 - **A rejected `runPromise` carries the failure itself**, not a `FiberFailure`: read its `_tag` directly (`isPermanentBffFailure`).
 - **A refused request gets an empty 400**, a POST that is not JSON a 415, and `null` for an optional field reads as absent (`apps/api/CLAUDE.md`). The web reads the empty 400 as a permanent `BffError` (`toBffFailure` in `bff-service.ts`), as it read the old JSON 400.
-- **`HttpRouter.toWebHandler` logs every request unless `{ disableLogger: true }`** (`apps/api/src/index.ts`).
+- **`HttpRouter.toWebHandler` logs every request unless `{ disableLogger: true }`** (`apps/api/src/worker.ts`).
 
 ## The Effect Shape (#3977)
 
