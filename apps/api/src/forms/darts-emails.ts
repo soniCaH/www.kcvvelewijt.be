@@ -167,12 +167,15 @@ export const buildDartsPaidEmail = (input: {
     [
       `Hallo ${input.captainName},`,
       `Betaling ontvangen, merci! ${input.teamName} is er zeker bij op ${formatEventDay(darts.datum.iso)}.`,
-      "Zo begint de dag:",
+      "Zo verloopt de dag:",
       {
         list: [
           `${darts.uren.deuren} — deuren open`,
           `tot ${darts.uren.aanmeldenTot} — aanmelden aan het onthaal, met jullie vier spelers`,
           `${darts.uren.eersteWorp} — eerste pijl`,
+          `tot ${darts.uren.kwalificatieTot} — kwalificatie: drie ontmoetingen, in één ronde zijn jullie vrij`,
+          "daarna — knock-out in reeksen, tot de finales",
+          `${darts.uren.prijsuitreiking} — prijsuitreiking`,
         ],
       },
       "Kom op tijd: na het aanmelden worden de groepen geloot.",
