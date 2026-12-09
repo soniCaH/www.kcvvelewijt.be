@@ -13,6 +13,7 @@ import {
   DartsSignupResponse,
   DartsSpotsResponse,
   EMAIL_PATTERN,
+  dartsFacts as darts,
   dartsPriceAmount,
   isDartsSignupClosed,
 } from "@kcvv/api-contract";
@@ -29,7 +30,6 @@ import {
 import { CheckboxField } from "@/components/club/MembershipForm/MembershipForm";
 import { TurnstileWidget } from "@/components/club/MembershipForm/TurnstileWidget";
 import { useTurnstileGate } from "@/components/club/MembershipForm/useTurnstileGate";
-import darts from "@/data/darts.json";
 import { joinFieldNames } from "@/lib/analytics/field-names";
 import { trackEvent } from "@/lib/analytics/track-event";
 import { makeFormBodyDecoder } from "@/lib/forms/decode-form-body";

@@ -3,7 +3,8 @@
  *
  * The affiche carries a QR to this URL, so it must always answer 200.
  *
- * ⚠️ `darts.json` is a COPY of Kevin's source file
+ * ⚠️ `darts.json` (`packages/api-contract/src/darts.json`, read through
+ * `dartsFacts`) is a COPY of Kevin's source file
  * personal-development/.scratch/darts-tournament/content/darts.json. Never edit
  * facts here — edit the source and copy it in. This repo holds the only copy on
  * the web side (the old Gatsby site is gone). The BFF reads the very same file for
@@ -25,6 +26,7 @@
  * blockquote.
  */
 import type { Metadata } from "next";
+import { dartsFacts as darts } from "@kcvv/api-contract";
 import {
   LeaderDotRow,
   PageContainer,
@@ -37,7 +39,6 @@ import {
   DartsSignup,
   DartsSignupCta,
 } from "@/components/darts/DartsSignup/DartsSignup";
-import darts from "@/data/darts.json";
 
 const POSTER = "/darts/poster-liggend-v2.jpg";
 

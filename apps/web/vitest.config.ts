@@ -48,7 +48,7 @@ export default defineConfig({
       // `src/**` alone also pulls in build/test noise that lives under src/:
       // 204 *.stories.tsx files (0% each — never exercised by Vitest, only by
       // Storybook), test fixtures, and non-source assets (favicon.ico,
-      // globals.css, darts.json). Scoping to .ts/.tsx keeps the denominator to
+      // globals.css). Scoping to .ts/.tsx keeps the denominator to
       // actual source; the exclude list below removes what's still noise
       // after that (measured 2026-09-28, #3152 review round 1).
       include: ["src/**/*.{ts,tsx}"],

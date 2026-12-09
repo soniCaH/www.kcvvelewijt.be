@@ -1,8 +1,13 @@
 /**
- * EK Darts helpers both apps read (#3812). Plain functions over the facts in
- * `apps/web/src/data/darts.json`, so the web form and the worker's mails never
- * hold a second hand-typed copy of the date or the price.
+ * EK Darts facts and helpers both apps read (#3812). `dartsFacts` is
+ * `darts.json` (the date, hours, price and account) and the functions read it,
+ * so the web page, the form and the worker's mails never hold a second
+ * hand-typed copy. The file lives here, not in an app, because no app imports
+ * another app (#3985).
  */
+import dartsFactsJson from "./darts.json";
+
+export const dartsFacts = dartsFactsJson;
 
 const BRUSSELS_DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Brussels",

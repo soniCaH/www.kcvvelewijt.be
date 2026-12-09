@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { dartsFacts as darts } from "@kcvv/api-contract";
 import DartsPage from "./page";
-import darts from "@/data/darts.json";
 
 vi.mock("@/components/club/MembershipForm/TurnstileWidget", () => ({
   TurnstileWidget: () => null,
