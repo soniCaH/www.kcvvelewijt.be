@@ -7,7 +7,7 @@
  * render pass with the same `clubId`, and Next's `fetch` memoization cannot
  * collapse them because Effect's `FetchHttpClient` always attaches an
  * `AbortSignal`, which opts the request out of it (same reason as
- * `/wedstrijd/[matchId]`'s `fetchMatchOrNotFound`, #2441). Per-render only, no
+ * `/wedstrijd/[matchId]`'s `readMatch`, #2441). Per-render only, no
  * TTL: see `BffService` (#2389). Getting this wrong doubles the live PSD hops
  * on a read path that already 429s, on every cold render.
  *

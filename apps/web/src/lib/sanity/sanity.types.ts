@@ -2855,6 +2855,54 @@ export type SHORT_LINKS_QUERY_RESULT = Array<{
   target: string;
 }>;
 
+// Source: ../web/src/lib/repositories/sitemap.repository.ts
+// Variable: ARTICLE_SITEMAP_QUERY
+// Query: *[_type == "article" && defined(slug.current) && publishedAt <= now() && (!defined(unpublishAt) || unpublishAt > now())] | order(publishedAt desc) {  "slug": slug.current,  "updatedAt": _updatedAt}
+export type ARTICLE_SITEMAP_QUERY_RESULT = Array<{
+  slug: string;
+  updatedAt: string;
+}>;
+
+// Source: ../web/src/lib/repositories/sitemap.repository.ts
+// Variable: EVENT_SITEMAP_QUERY
+// Query: *[_type == "event" && defined(slug.current) && coalesce(dateEnd, dateStart) > $cutoff] | order(dateStart asc) {  "slug": slug.current,  "updatedAt": _updatedAt,  "image": coalesce(ogImage.asset->url, coverImage.asset->url) + "?w=1200&h=630&fit=crop&fm=webp&q=80"}
+export type EVENT_SITEMAP_QUERY_RESULT = Array<{
+  slug: string;
+  updatedAt: string;
+  image: string | null;
+}>;
+
+// Source: ../web/src/lib/repositories/sitemap.repository.ts
+// Variable: GALLERY_SITEMAP_QUERY
+// Query: *[_type == "photoGallery" && defined(slug.current)] | order(publishedAt desc) {  "slug": slug.current,  "publishedAt": publishedAt,  "image": images[0].asset->url + "?w=1200&h=630&fit=crop&fm=webp&q=80"}
+export type GALLERY_SITEMAP_QUERY_RESULT = Array<{
+  slug: string;
+  publishedAt: string | null;
+  image: string | null;
+}>;
+
+// Source: ../web/src/lib/repositories/sitemap.repository.ts
+// Variable: PLAYER_SITEMAP_QUERY
+// Query: *[_type == "player" && archived != true && defined(psdId) && psdId != ""] {  "slug": psdId}
+export type PLAYER_SITEMAP_QUERY_RESULT = Array<{
+  slug: string;
+}>;
+
+// Source: ../web/src/lib/repositories/sitemap.repository.ts
+// Variable: STAFF_SITEMAP_QUERY
+// Query: *[_type == "staffMember" && archived != true && defined(psdId) && psdId != ""] {  "slug": psdId}
+export type STAFF_SITEMAP_QUERY_RESULT = Array<{
+  slug: string;
+}>;
+
+// Source: ../web/src/lib/repositories/sitemap.repository.ts
+// Variable: TEAM_SITEMAP_QUERY
+// Query: *[_type == "team" && archived != true && showInNavigation != false && defined(slug.current)] {  "slug": slug.current,  psdId}
+export type TEAM_SITEMAP_QUERY_RESULT = Array<{
+  slug: string;
+  psdId: string | null;
+}>;
+
 // Source: ../web/src/lib/repositories/sponsor.repository.ts
 // Variable: SPONSORS_QUERY
 // Query: *[_type == "sponsor" && active == true] | order(name asc) {  "id": _id, "name": coalesce(name, ""), url, type, tier, "featured": coalesce(featured, false), description,  "logoUrl": logo.asset->url + "?w=400&q=80&fm=webp&fit=max"}
@@ -3155,6 +3203,12 @@ declare global {
     '*[_type == "player" && keeper == true && archived != true].psdId': KEEPER_PSD_IDS_QUERY_RESULT;
     '*[_type == "responsibility" && active == true] | order(title asc) {\n  "id": slug.current,\n  title,\n  "role": audience,\n  question,\n  keywords,\n  summary,\n  category,\n  icon,\n  "primaryContact": primaryContact {\n    contactType,\n    teamRole,\n    "position": organigramNode->title,\n    "roleCode": organigramNode->roleCode,\n    "members": organigramNode->members[@->archived != true]->{\n      "id": _id,\n      "name": coalesce(firstName, "") + " " + coalesce(lastName, ""),\n      "photoUrl": photo.asset->url + "?w=200&q=80&fm=webp&fit=max",\n      "psdImageUrl": psdImage.asset->url + "?w=200&q=80&fm=webp&fit=max",\n      email, phone\n    },\n    "nodeId": organigramNode->_id,\n    "role": role,\n    "email": email,\n    "phone": phone,\n    "department": department\n  },\n  "steps": steps[] {\n    description,\n    link,\n    "contact": select(defined(contact) => contact {\n      contactType,\n      teamRole,\n      "position": organigramNode->title,\n      "roleCode": organigramNode->roleCode,\n      "members": organigramNode->members[@->archived != true]->{\n        "id": _id,\n        "name": coalesce(firstName, "") + " " + coalesce(lastName, ""),\n        email, phone\n      },\n      "nodeId": organigramNode->_id,\n      "role": role,\n      "email": email,\n      "phone": phone,\n      "department": department\n    }, null)\n  },\n  "relatedPaths": coalesce(relatedPaths[]->slug.current, [])\n}': RESPONSIBILITY_PATHS_QUERY_RESULT;
     '*[_type == "shortLink" && defined(name) && defined(target)] | order(name asc) {\n  "name": coalesce(name, ""), "target": coalesce(target, "")\n}': SHORT_LINKS_QUERY_RESULT;
+    '*[_type == "article" && defined(slug.current) && publishedAt <= now() && (!defined(unpublishAt) || unpublishAt > now())] | order(publishedAt desc) {\n  "slug": slug.current,\n  "updatedAt": _updatedAt\n}': ARTICLE_SITEMAP_QUERY_RESULT;
+    '*[_type == "event" && defined(slug.current) && coalesce(dateEnd, dateStart) > $cutoff] | order(dateStart asc) {\n  "slug": slug.current,\n  "updatedAt": _updatedAt,\n  "image": coalesce(ogImage.asset->url, coverImage.asset->url) + "?w=1200&h=630&fit=crop&fm=webp&q=80"\n}': EVENT_SITEMAP_QUERY_RESULT;
+    '*[_type == "photoGallery" && defined(slug.current)] | order(publishedAt desc) {\n  "slug": slug.current,\n  "publishedAt": publishedAt,\n  "image": images[0].asset->url + "?w=1200&h=630&fit=crop&fm=webp&q=80"\n}': GALLERY_SITEMAP_QUERY_RESULT;
+    '*[_type == "player" && archived != true && defined(psdId) && psdId != ""] {\n  "slug": psdId\n}': PLAYER_SITEMAP_QUERY_RESULT;
+    '*[_type == "staffMember" && archived != true && defined(psdId) && psdId != ""] {\n  "slug": psdId\n}': STAFF_SITEMAP_QUERY_RESULT;
+    '*[_type == "team" && archived != true && showInNavigation != false && defined(slug.current)] {\n  "slug": slug.current,\n  psdId\n}': TEAM_SITEMAP_QUERY_RESULT;
     '*[_type == "sponsor" && active == true] | order(name asc) {\n  "id": _id, "name": coalesce(name, ""), url, type, tier, "featured": coalesce(featured, false), description,\n  "logoUrl": logo.asset->url + "?w=400&q=80&fm=webp&fit=max"\n}': SPONSORS_QUERY_RESULT;
     '*[_type == "matchbal" && matchId == $matchId && sponsor->active == true] | order(_updatedAt desc)[0].sponsor->{\n  "id": _id, "name": coalesce(name, ""), url,\n  "logoUrl": logo.asset->url + "?w=400&q=80&fm=webp&fit=max"\n}': MATCHBAL_BY_MATCH_QUERY_RESULT;
     '*[_type == "matchbal" && defined(matchId) && sponsor->active == true] | order(_updatedAt asc) {\n  matchId,\n  "sponsor": sponsor->{\n    "id": _id, "name": coalesce(name, ""), url,\n    "logoUrl": logo.asset->url + "?w=400&q=80&fm=webp&fit=max"\n  }\n}': MATCHBALS_QUERY_RESULT;

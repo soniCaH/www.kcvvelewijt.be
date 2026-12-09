@@ -119,67 +119,77 @@ export const getTeamMatches = (psdId: number): Promise<readonly Match[]> =>
   runPromise(readTeamMatches(psdId).pipe(Effect.orDie));
 
 /**
- * Fetch the first team's last result and next fixture for `<MatchStrip>`.
+ * The strip's data from the A side's season feed: the last result (only when
+ * inside `RESULT_RECENCY_MS`) and the next fixture. The result/fixture split
+ * reuses `pickLastResult` / `pickNextFixture` from `first-teams.ts`, so the
+ * strip and `<FirstTeamsBlock>` cannot disagree about which match is "the last
+ * one". `null` when neither side is there.
+ */
+export const buildStripData = (
+  matches: readonly Match[],
+  now: Date,
+): MatchStripData | null => {
+  const lastResult = pickLastResult(matches, now);
+  const nextFixture = pickNextFixture(matches, now);
+
+  // Symmetric on purpose: `pickLastResult` can return a match dated ahead
+  // of now (a forfeit awarded before kickoff), and a one-sided
+  // `now - date <= WINDOW` is trivially true for any future date — the
+  // window could never expire one (#2423).
+  const isRecent =
+    lastResult !== undefined &&
+    Math.abs(now.getTime() - lastResult.date.getTime()) <= RESULT_RECENCY_MS;
+
+  const result = isRecent ? transformMatchToSchedule(lastResult) : null;
+  const fixture = nextFixture ? transformMatchToSchedule(nextFixture) : null;
+
+  if (!result && !fixture) return null;
+  return { result, fixture };
+};
+
+/**
+ * The first team's last result and next fixture for `<MatchStrip>`.
  *
  * Reads the A side's full season feed rather than the club-wide
  * `getNextMatches()` — that endpoint only ever returns upcoming matches, so
- * the strip was structurally incapable of showing a score (#2387). The
- * result/fixture split reuses `pickLastResult` / `pickNextFixture` from
- * `first-teams.ts`, so the strip and `<FirstTeamsBlock>` cannot disagree about
- * which match is "the last one".
+ * the strip was structurally incapable of showing a score (#2387).
  *
- * Returns `null` when neither side is available or any call fails: the strip
- * is chrome on landing pages, and a dead upstream must not take the page with
- * it. The homepage surfaces the outage separately, in the match sections that
- * own that story.
+ * The feed read is `readTeamMatches`, so it shares one BFF read per render with
+ * a page that asks for the same team. A BFF failure stays typed in the error
+ * channel; `null` here means no team or no match, and the caller hides the
+ * strip on a failure (see `getFirstTeamStripData`).
+ */
+export const loadFirstTeamStrip = Effect.fn("loadFirstTeamStrip")(function* () {
+  const teams = yield* findTeams();
+
+  const psdId = pickFirstTeamPsdId(teams);
+  if (psdId === null) return null;
+
+  const matches = yield* readTeamMatches(psdId);
+  return buildStripData(matches, new Date());
+});
+
+/**
+ * The strip's data, or `null` when neither side is available or any call
+ * fails: the strip is chrome on landing pages, and a dead upstream must not
+ * take the page with it. The homepage surfaces the outage separately, in the
+ * match sections that own that story.
  *
  * Wrapped in React `cache()` for request-level deduplication — multiple Server
  * Components calling this in the same render share a single fetch.
  */
 export const getFirstTeamStripData = cache(
   async function getFirstTeamStripData(): Promise<MatchStripData | null> {
-    try {
-      // The strip is chrome, not a page subject (see this function's own
-      // docblock), so its Sanity read degrades in-effect: no teams → no
-      // `psdId` → `null`. Not `Effect.orDie` under the `try` below — at build
-      // a Sanity defect reaching `runPromise` bails the whole page to
-      // on-demand rendering (#3135), too much for a strip.
-      const teams = await runPromise(
-        degradeSection(
-          findTeams(),
-          [],
-          "[MatchStrip] teams read failed; hiding the strip.",
-        ),
-      );
-
-      const psdId = pickFirstTeamPsdId(teams);
-      if (psdId === null) return null;
-
-      const matches = await getTeamMatches(psdId);
-
-      const now = new Date();
-      const lastResult = pickLastResult(matches, now);
-      const nextFixture = pickNextFixture(matches, now);
-
-      // Symmetric on purpose: `pickLastResult` can return a match dated ahead
-      // of now (a forfeit awarded before kickoff), and a one-sided
-      // `now - date <= WINDOW` is trivially true for any future date — the
-      // window could never expire one (#2423).
-      const isRecent =
-        lastResult !== undefined &&
-        Math.abs(now.getTime() - lastResult.date.getTime()) <=
-          RESULT_RECENCY_MS;
-
-      const result = isRecent ? transformMatchToSchedule(lastResult) : null;
-      const fixture = nextFixture
-        ? transformMatchToSchedule(nextFixture)
-        : null;
-
-      if (!result && !fixture) return null;
-      return { result, fixture };
-    } catch {
-      return null;
-    }
+    // The strip is chrome, not a page subject: any failure, Sanity or BFF, hides
+    // it. Never `Effect.orDie`: at build a defect reaching `runPromise` bails the
+    // whole page to on-demand rendering (#3135), too much for a strip.
+    return runPromise(
+      degradeSection(
+        loadFirstTeamStrip(),
+        null,
+        "[MatchStrip] strip read failed; hiding the strip.",
+      ),
+    );
   },
 );
 

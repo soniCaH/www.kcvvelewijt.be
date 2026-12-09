@@ -1,7 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import { ShortLinkRepository } from "@/lib/repositories/short-link.repository";
+import { findShortLinks } from "@/lib/repositories/short-link.repository";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "@/lib/sanity/cache-tags";
 
 /**
@@ -18,13 +18,7 @@ import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "@/lib/sanity/cache-tags";
  * throw). Answering 404 would tell a flyer's QR code the link is gone.
  */
 export const getShortLinks = unstable_cache(
-  async () =>
-    runPromise(
-      Effect.gen(function* () {
-        const repo = yield* ShortLinkRepository;
-        return yield* repo.findAll();
-      }).pipe(Effect.orDie), // subject read, see above
-    ),
+  async () => runPromise(findShortLinks().pipe(Effect.orDie)), // subject read, see above
   ["short-links"],
   { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.shortLinks] },
 );

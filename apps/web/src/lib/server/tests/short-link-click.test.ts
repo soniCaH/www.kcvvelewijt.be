@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sendShortLinkClick } from "./short-link-click";
+import { sendShortLinkClick } from "../short-link-click";
 
 const fetchMock = vi.fn();
 

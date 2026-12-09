@@ -1395,7 +1395,7 @@ describe("a repository method with no caller renders nothing, silently (#2505)",
  */
 describe("rule 10 catches what it claims to (#2505)", () => {
   it("covers every repository under lib/repositories/", () => {
-    expect(repositoryFiles).toHaveLength(13);
+    expect(repositoryFiles).toHaveLength(14);
     expect(repositoryFiles).toContain(
       "lib/repositories/homepage.repository.ts",
     );
@@ -2448,7 +2448,7 @@ describe("<MatchStripSlot /> mounts in a layout, never a page (#3027)", () => {
  * that element-type difference is deliberate (#3023 review round 2, finding
  * 5) and not what this rule checks.
  */
-const WEDSTRIJD_PAGE = "app/(main)/wedstrijd/[matchId]/page.tsx";
+const WEDSTRIJD_PAGE = "app/(main)/wedstrijd/[matchId]/view.tsx";
 const WEDSTRIJD_LOADING = "app/(main)/wedstrijd/[matchId]/loading.tsx";
 
 /** The `className` of the first `<PageContainer>` that wraps a hero
@@ -2652,7 +2652,7 @@ const SECTION_SPACING_SITES: Record<string, number> = {
   "app/(main)/club/ultras/page.tsx": 1,
   "app/(main)/evenementen/(index)/page.tsx": 1,
   "app/(main)/galerij/(index)/page.tsx": 1,
-  "app/(main)/inhoud/page.tsx": 1,
+  "app/(main)/inhoud/view.tsx": 1,
   "app/(main)/ploegen/(index)/view.tsx": 1,
   "app/(main)/privacy/page.tsx": 1,
   "components/club/SiteContents/SiteContents.tsx": 1,
@@ -2760,7 +2760,7 @@ const SEAM_SPACING_SITES: Record<
   // hero → seam → members (top opening) → <BoardCtaBand>.
   "components/club/BestuurPage/BestuurPage.tsx": { below: 1 },
   // sticky nav → hero + finder + directory (top opening) → <CtaBand>.
-  "app/(main)/hulp/page.tsx": { below: 1 },
+  "app/(main)/hulp/view.tsx": { below: 1 },
   // hero + tiers (top opening) → seam → <PackageExplainer> → <SponsorCtaBand>.
   "components/sponsors/SponsorsPage/SponsorsPage.tsx": { below: 1 },
   // seam above, <SponsorCtaBand>'s seam below.

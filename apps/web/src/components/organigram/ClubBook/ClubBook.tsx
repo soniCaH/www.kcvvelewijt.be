@@ -10,7 +10,7 @@ import { CLUB_BOOK_PRINT_ROOT } from "./print-style";
 import { RowDeepLink } from "./RowDeepLink";
 
 export interface ClubBookProps {
-  /** All organigram nodes (`StaffRepository.findAll()`); the synthetic club root is ignored. */
+  /** All organigram nodes (`findOrgChartNodes()`); the synthetic club root is ignored. */
   nodes: OrgChartNode[];
   /** Responsibility paths — the questions each holder answers. */
   responsibilityPaths: ResponsibilityPath[];

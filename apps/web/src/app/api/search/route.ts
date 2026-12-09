@@ -8,11 +8,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { Effect, Schema as S } from "effect";
 import { unstable_cache } from "next/cache";
 import { draftMode } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { proxyPostToBff } from "@/lib/server/bff-proxy";
 import { runPromise } from "@/lib/effect/runtime";
-import { ArticleRepository } from "@/lib/repositories/article.repository";
-import { PlayerRepository } from "@/lib/repositories/player.repository";
-import { StaffRepository } from "@/lib/repositories/staff.repository";
+import { findArticles } from "@/lib/repositories/article.repository";
+import { findPlayers } from "@/lib/repositories/player.repository";
+import { findOrgChartNodes } from "@/lib/repositories/staff.repository";
 import { findTeams } from "@/lib/repositories/team.repository";
 import type { PlayerVM } from "@/lib/repositories/player.repository";
 import type { OrgChartMember } from "@/types/organigram";
@@ -41,8 +42,7 @@ const debugLog = (...args: unknown[]) => {
  */
 const searchArticles = (query: string) =>
   Effect.gen(function* () {
-    const repo = yield* ArticleRepository;
-    const allArticles = yield* repo.findAll();
+    const allArticles = yield* findArticles();
 
     debugLog(`[Search API] Total articles fetched: ${allArticles.length}`);
 
@@ -74,15 +74,12 @@ const searchArticles = (query: string) =>
  */
 const getAllPlayers = unstable_cache(
   async () => {
-    // Subject read: the player search results are this route's entire
-    // purpose, and the caller (`searchPlayers`, via `Effect.promise`) never
-    // catches a rejection either — a failure is meant to bubble to the outer
-    // `GET` try/catch below (#2864).
     const players = await runPromise(
-      Effect.gen(function* () {
-        const repo = yield* PlayerRepository;
-        return yield* repo.findAll();
-      }).pipe(Effect.orDie),
+      findPlayers().pipe(
+        // Subject read: the player results are this route's entire purpose, and the
+        // caller never catches a rejection either, so a failure bubbles to `GET`'s catch (#2864).
+        Effect.orDie,
+      ),
     );
     debugLog(`[Search API] Fetched ${players.length} players`);
     return players;
@@ -136,8 +133,7 @@ const searchPlayers = (query: string) =>
  */
 const searchStaff = (query: string) =>
   Effect.gen(function* () {
-    const repo = yield* StaffRepository;
-    const allNodes = yield* repo.findAll();
+    const allNodes = yield* findOrgChartNodes();
 
     const queryLower = query.toLowerCase();
 
@@ -319,10 +315,13 @@ export const GET = async (request: NextRequest) => {
       return results;
     });
 
-    // Execute the program. Subject read: the results are this route's
-    // entire purpose, so an unhandled failure bubbles to the `catch` below
-    // (#2864).
-    const results = await runPromise(searchProgram.pipe(Effect.orDie));
+    const results = await runPromise(
+      searchProgram.pipe(
+        // Subject read: the results are this route's entire purpose, so a failure bubbles
+        // to the `catch` below (#2864).
+        Effect.orDie,
+      ),
+    );
 
     // Sort by relevance (simple: prioritize title matches)
     const sorted = results.sort((a, b) => {
@@ -367,6 +366,8 @@ export const GET = async (request: NextRequest) => {
       },
     );
   } catch (error) {
+    // Next's own control flow (a dynamic-usage bailout) is not a search failure.
+    unstable_rethrow(error);
     // Log full error server-side for debugging
     console.error("[Search API] Error:", error);
     // Return only generic error message to client (no internal details)

@@ -194,6 +194,48 @@ test.describe("dynamic routes", () => {
   });
 });
 
+// The route handlers that read through the loaders (#3995): no page to smoke,
+// so each answers its own contract over `request`.
+test.describe("route handlers", () => {
+  test("/sitemap.xml lists the site's routes as valid XML", async ({
+    request,
+  }) => {
+    const response = await request.get("/sitemap.xml");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("xml");
+    const xml = await response.text();
+    expect(xml).toContain("<urlset");
+    // The Sanity reads reached the file: at least one article is in it.
+    expect(xml).toMatch(/<loc>[^<]*\/nieuws\/[^<]+<\/loc>/);
+    // Next writes `<loc>` unescaped: a bare `&` makes the file invalid (#3672).
+    expect(xml).not.toMatch(/<loc>[^<]*&(?!amp;|lt;)/);
+  });
+
+  test("/api/search answers a lexical query with its results", async ({
+    request,
+  }) => {
+    const response = await request.get("/api/search?q=kcvv");
+    expect(response.status()).toBe(200);
+    const body: unknown = await response.json();
+    expect(body).toEqual(
+      expect.objectContaining({
+        query: "kcvv",
+        count: expect.any(Number),
+        results: expect.any(Array),
+      }),
+    );
+  });
+
+  test("/api/matches/upcoming serves the BFF list to any origin", async ({
+    request,
+  }) => {
+    const response = await request.get("/api/matches/upcoming");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["access-control-allow-origin"]).toBe("*");
+    expect(Array.isArray(await response.json())).toBe(true);
+  });
+});
+
 test("404 — unknown route", async ({ page }) => {
   // A one-segment path no real route owns lands in the short-link catch-all
   // (`app/[shortLink]`, #3573), which looks the name up and calls

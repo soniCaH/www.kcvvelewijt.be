@@ -1,10 +1,8 @@
 import { Context, Effect, Layer } from "effect";
 import { defineQuery } from "groq";
 import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
-import type {
-  PAGES_QUERY_RESULT,
-  PAGE_BY_SLUG_QUERY_RESULT,
-} from "../sanity/sanity.types";
+import { SanityService } from "../sanity/sanity-service";
+import type { PAGE_BY_SLUG_QUERY_RESULT } from "../sanity/sanity.types";
 
 // ─── GROQ Queries ────────────────────────────────────────────────────────────
 
@@ -51,19 +49,21 @@ export type PageVM = Omit<PAGE_DETAIL, "title" | "slug"> & {
   slug: string;
 };
 
-/** One row of {@link PAGES_QUERY} — title, slug and when it last changed. */
-export type PageListItemVM = Omit<
-  PAGES_QUERY_RESULT[number],
-  "title" | "slug"
-> & {
-  title: string;
-  slug: string;
-};
+// ─── Queries ─────────────────────────────────────────────────────────────────
+
+/**
+ * Every page document, by title (#3995, ADR 0002): a plain query function that
+ * requires `SanityService`. The by-slug read is still the old tag, until the
+ * page repository moves (#3994).
+ */
+export const findPages = Effect.fn("findPages")(function* () {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(PAGES_QUERY);
+});
 
 // ─── Service ─────────────────────────────────────────────────────────────────
 
 export interface PageRepositoryInterface {
-  readonly findAll: () => Effect.Effect<PageListItemVM[], SanityReadError>;
   readonly findBySlug: (
     slug: string,
   ) => Effect.Effect<PageVM | null, SanityReadError>;
@@ -75,7 +75,6 @@ export class PageRepository extends Context.Service<
 >()("PageRepository") {}
 
 export const PageRepositoryLive = Layer.succeed(PageRepository, {
-  findAll: () => fetchGroq<PAGES_QUERY_RESULT>(PAGES_QUERY),
   findBySlug: (slug) =>
     fetchGroq<PAGE_BY_SLUG_QUERY_RESULT>(PAGE_BY_SLUG_QUERY, { slug }).pipe(
       Effect.map((row) => row ?? null),

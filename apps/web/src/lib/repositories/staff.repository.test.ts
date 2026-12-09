@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
+import { SanityService } from "../sanity/sanity-service";
 import type { SanityReadError } from "../sanity/fetch-groq";
 import type {
   ORGANIGRAM_NODES_QUERY_RESULT,
@@ -24,6 +25,7 @@ vi.mock("../sanity/client", () => ({
 import {
   StaffRepository,
   StaffRepositoryLive,
+  findOrgChartNodes,
   toOrgChartNode,
   toKeyContactVMs,
   type StaffDetailVM,
@@ -33,9 +35,14 @@ import {
 const mockFetch = sanityClient.fetch as unknown as ReturnType<typeof vi.fn>;
 
 const runWithRepo = <A>(
-  effect: Effect.Effect<A, SanityReadError, StaffRepository>,
+  effect: Effect.Effect<A, SanityReadError, StaffRepository | SanityService>,
 ) => {
-  return Effect.runPromise(Effect.provide(effect, StaffRepositoryLive));
+  return Effect.runPromise(
+    Effect.provide(
+      effect,
+      Layer.mergeAll(StaffRepositoryLive, SanityService.layer),
+    ),
+  );
 };
 
 type NodeRow = ORGANIGRAM_NODES_QUERY_RESULT[number];
@@ -288,12 +295,7 @@ describe("StaffRepository", () => {
       const row = makeNodeRow();
       mockFetch.mockResolvedValueOnce([row]);
 
-      const nodes = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const nodes = await runWithRepo(findOrgChartNodes());
 
       // Only the boxes: the synthetic club root is not the repository's to return.
       expect(nodes).toHaveLength(1);
@@ -322,12 +324,7 @@ describe("StaffRepository", () => {
     it("returns no synthetic club root, so nothing downstream has to filter it", async () => {
       mockFetch.mockResolvedValueOnce([makeNodeRow({ _id: "only" })]);
 
-      const nodes = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const nodes = await runWithRepo(findOrgChartNodes());
 
       expect(nodes.map((n) => n.id)).toEqual(["only"]);
     });
@@ -335,12 +332,7 @@ describe("StaffRepository", () => {
     it("parentId null defaults to 'club'", async () => {
       mockFetch.mockResolvedValueOnce([makeNodeRow({ parentId: null })]);
 
-      const nodes = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const nodes = await runWithRepo(findOrgChartNodes());
 
       expect(nodes[0].parentId).toBe("club");
     });
@@ -351,12 +343,7 @@ describe("StaffRepository", () => {
         makeNodeRow({ _id: "child-1", parentId: "parent-1" }),
       ]);
 
-      const nodes = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const nodes = await runWithRepo(findOrgChartNodes());
 
       const child = nodes.find((n) => n.id === "child-1");
       expect(child?.parentId).toBe("parent-1");

@@ -452,8 +452,8 @@ const jerseySvgBreaks = (files: { path: string; code: string }[]): string[] => {
     });
 };
 
-/** `<SiteContents>` is rendered once, by the `/inhoud` page; the manila band inside it renders as often. */
-const MANILA_PAGE = "app/(main)/inhoud/page.tsx";
+/** `<SiteContents>` is rendered once, by the `/inhoud` view; the manila band inside it renders as often. */
+const MANILA_PAGE = "app/(main)/inhoud/view.tsx";
 
 const manilaRenderBreaks = (
   files: { path: string; code: string }[],

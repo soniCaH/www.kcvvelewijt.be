@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
+import { SanityService } from "../sanity/sanity-service";
 import type { SanityReadError } from "../sanity/fetch-groq";
 import type { PLAYERS_QUERY_RESULT } from "../sanity/sanity.types";
 
@@ -20,6 +21,8 @@ vi.mock("../sanity/client", () => ({
 import {
   PlayerRepository,
   PlayerRepositoryLive,
+  findPlayers,
+  findKeeperPsdIds,
   __resetKeeperCacheForTests,
   type PlayerVM,
 } from "./player.repository";
@@ -27,10 +30,20 @@ import {
 const mockFetch = sanityClient.fetch as unknown as ReturnType<typeof vi.fn>;
 
 const runWithRepo = <A>(
-  effect: Effect.Effect<A, SanityReadError, PlayerRepository>,
+  effect: Effect.Effect<A, SanityReadError, PlayerRepository | SanityService>,
 ) => {
-  return Effect.runPromise(Effect.provide(effect, PlayerRepositoryLive));
+  return Effect.runPromise(
+    Effect.provide(
+      effect,
+      Layer.mergeAll(PlayerRepositoryLive, SanityService.layer),
+    ),
+  );
 };
+
+const readKeepers = () =>
+  Effect.runPromise(
+    findKeeperPsdIds().pipe(Effect.provide(SanityService.layer)),
+  );
 
 // Fixture: a full player row as returned by the GROQ query
 const makePlayerRow = (
@@ -67,12 +80,7 @@ describe("PlayerRepository", () => {
       const row = makePlayerRow();
       mockFetch.mockResolvedValueOnce([row]);
 
-      const players = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const players = await runWithRepo(findPlayers());
 
       expect(players).toHaveLength(1);
       const p = players[0];
@@ -96,12 +104,7 @@ describe("PlayerRepository", () => {
         makePlayerRow({ keeper: true, position: "Verdediger" }),
       ]);
 
-      const [p] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const [p] = await runWithRepo(findPlayers());
 
       expect(p.position).toBe("Keeper");
     });
@@ -117,12 +120,7 @@ describe("PlayerRepository", () => {
         }),
       ]);
 
-      const [p1] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const [p1] = await runWithRepo(findPlayers());
       expect(p1.position).toBe("Verdediger");
 
       // When both null, position is left undefined — never a generic literal.
@@ -130,12 +128,7 @@ describe("PlayerRepository", () => {
         makePlayerRow({ keeper: false, position: null, positionPsd: null }),
       ]);
 
-      const [p2] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const [p2] = await runWithRepo(findPlayers());
       expect(p2.position).toBeUndefined();
     });
 
@@ -167,12 +160,7 @@ describe("PlayerRepository", () => {
         }),
       ]);
 
-      const players = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const players = await runWithRepo(findPlayers());
       expect(players.map((p) => p.position)).toEqual([
         "Keeper",
         "Verdediger",
@@ -190,12 +178,7 @@ describe("PlayerRepository", () => {
         }),
       ]);
 
-      const [p] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const [p] = await runWithRepo(findPlayers());
       expect(p.position).toBeUndefined();
     });
 
@@ -221,12 +204,7 @@ describe("PlayerRepository", () => {
         }),
       ]);
 
-      const players = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const players = await runWithRepo(findPlayers());
       expect(players.map((p) => p.position)).toEqual([
         undefined,
         undefined,
@@ -239,12 +217,7 @@ describe("PlayerRepository", () => {
         makePlayerRow({ keeper: null, position: null, positionPsd: null }),
       ]);
 
-      const [p] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const [p] = await runWithRepo(findPlayers());
       expect(p.position).toBeUndefined();
     });
 
@@ -257,12 +230,7 @@ describe("PlayerRepository", () => {
         }),
       ]);
 
-      const [p1] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const [p1] = await runWithRepo(findPlayers());
       expect(p1.imageUrl).toBe("https://cdn.sanity.io/transparent.webp");
 
       // Falls back to psdImageUrl
@@ -270,12 +238,7 @@ describe("PlayerRepository", () => {
         makePlayerRow({ transparentImageUrl: null }),
       ]);
 
-      const [p2] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const [p2] = await runWithRepo(findPlayers());
       expect(p2.imageUrl).toBe("https://cdn.sanity.io/psd.webp");
 
       // Both null → undefined
@@ -283,12 +246,7 @@ describe("PlayerRepository", () => {
         makePlayerRow({ transparentImageUrl: null, psdImageUrl: null }),
       ]);
 
-      const [p3] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const [p3] = await runWithRepo(findPlayers());
       expect(p3.imageUrl).toBeUndefined();
     });
 
@@ -297,12 +255,7 @@ describe("PlayerRepository", () => {
         makePlayerRow({ firstName: null, lastName: null }),
       ]);
 
-      const [p] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const [p] = await runWithRepo(findPlayers());
       expect(p.firstName).toBe("");
       expect(p.lastName).toBe("");
     });
@@ -316,12 +269,7 @@ describe("PlayerRepository", () => {
         }),
       ]);
 
-      const [p] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const [p] = await runWithRepo(findPlayers());
       expect(p.number).toBeUndefined();
       expect(p.birthDate).toBeUndefined();
       expect(p.bio).toBeUndefined();
@@ -330,12 +278,7 @@ describe("PlayerRepository", () => {
     it("player with null psdId has undefined href", async () => {
       mockFetch.mockResolvedValueOnce([makePlayerRow({ psdId: null })]);
 
-      const [p] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const [p] = await runWithRepo(findPlayers());
       expect(p.href).toBeUndefined();
     });
   });
@@ -374,12 +317,7 @@ describe("PlayerRepository", () => {
       __resetKeeperCacheForTests();
       mockFetch.mockResolvedValueOnce(["12345", "67890", null]);
 
-      const result = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findKeeperPsdIds();
-        }),
-      );
+      const result = await readKeepers();
 
       expect(result.has("12345")).toBe(true);
       expect(result.has("67890")).toBe(true);
@@ -391,18 +329,8 @@ describe("PlayerRepository", () => {
       mockFetch.mockClear();
       mockFetch.mockResolvedValueOnce(["12345"]);
 
-      const first = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findKeeperPsdIds();
-        }),
-      );
-      const second = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findKeeperPsdIds();
-        }),
-      );
+      const first = await readKeepers();
+      const second = await readKeepers();
 
       // The Sanity client should have been hit exactly once across the two
       // calls — the second read came from the module-scope cache.
@@ -414,12 +342,7 @@ describe("PlayerRepository", () => {
       __resetKeeperCacheForTests();
       mockFetch.mockResolvedValueOnce([null, "", "42"]);
 
-      const result = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findKeeperPsdIds();
-        }),
-      );
+      const result = await readKeepers();
 
       expect(result.size).toBe(1);
       expect(result.has("42")).toBe(true);

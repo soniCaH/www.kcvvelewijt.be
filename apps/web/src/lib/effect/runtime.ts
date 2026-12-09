@@ -25,10 +25,6 @@ import {
   EventRepositoryLive,
 } from "../repositories/event.repository";
 import {
-  ResponsibilityRepository,
-  ResponsibilityRepositoryLive,
-} from "../repositories/responsibility.repository";
-import {
   PageRepository,
   PageRepositoryLive,
 } from "../repositories/page.repository";
@@ -36,10 +32,6 @@ import {
   PhotoGalleryRepository,
   PhotoGalleryRepositoryLive,
 } from "../repositories/photoGallery.repository";
-import {
-  ShortLinkRepository,
-  ShortLinkRepositoryLive,
-} from "../repositories/short-link.repository";
 import { readOptionalServerEnv } from "@/lib/env/server";
 
 const AppLayer = Layer.mergeAll(
@@ -50,10 +42,8 @@ const AppLayer = Layer.mergeAll(
   StaffRepositoryLive,
   HomepageRepositoryLive,
   EventRepositoryLive,
-  ResponsibilityRepositoryLive,
   PageRepositoryLive,
   PhotoGalleryRepositoryLive,
-  ShortLinkRepositoryLive,
 );
 const runtime = ManagedRuntime.make(AppLayer);
 
@@ -133,10 +123,8 @@ export const runPromise = <A>(
     | StaffRepository
     | HomepageRepository
     | EventRepository
-    | ResponsibilityRepository
     | PageRepository
     | PhotoGalleryRepository
-    | ShortLinkRepository
   >,
 ) =>
   runtime.runPromise(effect).catch(async (error: unknown) => {
@@ -159,8 +147,6 @@ export {
   StaffRepository,
   HomepageRepository,
   EventRepository,
-  ResponsibilityRepository,
   PageRepository,
   PhotoGalleryRepository,
-  ShortLinkRepository,
 };

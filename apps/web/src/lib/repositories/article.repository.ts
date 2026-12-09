@@ -5,11 +5,11 @@ import {
   readPreviewMode,
   type SanityReadError,
 } from "../sanity/fetch-groq";
+import { SanityService } from "../sanity/sanity-service";
 import {
   SANITY_PUBLISH_WINDOW_REVALIDATE,
   SANITY_TAGS,
 } from "../sanity/cache-tags";
-import { SanityService } from "../sanity/sanity-service";
 import type {
   ARTICLES_QUERY_RESULT,
   ARTICLES_PAGINATED_QUERY_RESULT,
@@ -80,7 +80,7 @@ const ARTICLE_TAGS_QUERY = defineQuery(
 // section on /jeugd (`app/(landing)/jeugd/(index)/page.tsx`). Archive UX assumes
 // strict date ordering so readers can scan by publication date; the
 // featured-first rule applies only to the homepage feed (ARTICLES_QUERY).
-const ARTICLES_PAGINATED_QUERY =
+export const ARTICLES_PAGINATED_QUERY =
   defineQuery(`*[_type == "article" && publishedAt <= now() && (!defined(unpublishAt) || unpublishAt > now()) && select($category == "" => true, $category in tags)] | order(publishedAt desc) [$offset...$end] {
   "id": _id, "title": coalesce(pt::text(title), title, ""), "lead": coalesce(lead, ""), "slug": coalesce(slug.current, ""), publishedAt, "featured": coalesce(featured, false), "tags": coalesce(tags, []), articleType,
   "coverImageUrl": coverImage.asset->url + "?w=1200&h=675&q=80&fm=webp&fit=crop&crop=focalpoint&fp-x=" + string(coalesce(coverImage.hotspot.x, 0.5)) + "&fp-y=" + string(coalesce(coverImage.hotspot.y, 0.5))
@@ -119,7 +119,7 @@ const RELATED_ARTICLES_BY_PERSON_QUERY =
 // newest-first so a same-type duplicate (data anomaly) keeps the most
 // recent. `pt::text(title)` flattens the constrained-PT title to a plain
 // string — the hero heading renders verbatim, no accent decorator.
-const MATCH_ARTICLES_QUERY =
+export const MATCH_ARTICLES_QUERY =
   defineQuery(`*[_type == "article" && linkedMatch == $matchId && articleType in ["matchPreview", "matchRecap"] && publishedAt <= now() && (!defined(unpublishAt) || unpublishAt > now())] | order(publishedAt desc) {
   "id": _id,
   "title": coalesce(pt::text(title), title, ""),
@@ -515,6 +515,76 @@ const countTags = (tags: ARTICLE_TAGS_QUERY_RESULT): TagCount[] => {
   return [...counts].map(([name, count]) => ({ name, count }));
 };
 
+// ─── Queries ─────────────────────────────────────────────────────────────────
+
+const ARTICLE_LIST_CACHE = {
+  revalidate: SANITY_PUBLISH_WINDOW_REVALIDATE,
+  tags: [SANITY_TAGS.articles, SANITY_TAGS.players, SANITY_TAGS.staff],
+};
+
+/**
+ * The plain query functions of #3995 (ADR 0002): they require `SanityService`.
+ * The rest of this file is still the old tag, until the article repository
+ * moves (#3991); its methods read through these.
+ */
+
+/** Every published article, featured first. */
+export const findArticles = Effect.fn("findArticles")(function* () {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(ARTICLES_QUERY, {}, ARTICLE_LIST_CACHE);
+});
+
+/** One page of published articles, newest first, optionally of one tag. */
+export const findArticlesPaginated = Effect.fn("findArticlesPaginated")(
+  function* (params: { offset: number; limit: number; category?: string }) {
+    const sanity = yield* SanityService;
+    const rows = yield* sanity.query(ARTICLES_PAGINATED_QUERY, {
+      offset: params.offset,
+      end: params.offset + params.limit,
+      category: params.category ?? "",
+    });
+    return rows.map(widenToArticleVM);
+  },
+);
+
+/**
+ * The match preview/recap articles linked to a PSD match by its string id
+ * (#1914). The GROQ filter already constrains `articleType` to the two match
+ * variants, but typegen widens it to the full article union. Narrow back to
+ * `MatchArticleVM` with a type-guard `filter` rather than a bare cast: it
+ * drops any anomalous row (a null `articleType`) instead of mislabeling it.
+ */
+export const findArticlesByLinkedMatch = Effect.fn("findArticlesByLinkedMatch")(
+  function* (matchId: string) {
+    const sanity = yield* SanityService;
+    const rows = yield* sanity.query(
+      MATCH_ARTICLES_QUERY,
+      { matchId },
+      {
+        revalidate: SANITY_PUBLISH_WINDOW_REVALIDATE,
+        tags: [SANITY_TAGS.articles],
+      },
+    );
+    return rows.filter(
+      (row): row is MatchArticleVM =>
+        row.articleType === "matchPreview" || row.articleType === "matchRecap",
+    );
+  },
+);
+
+/**
+ * The `/share` story picker's read (#3540): the 20 newest published articles
+ * plus the deep-linked one by slug. Untagged on purpose: `/share` is
+ * `force-dynamic`, an internal tool that must see an article the moment it is
+ * published.
+ */
+export const findArticlesForShare = Effect.fn("findArticlesForShare")(
+  function* (slug: string | undefined) {
+    const sanity = yield* SanityService;
+    return yield* sanity.query(SHARE_ARTICLES_QUERY, { slug: slug ?? "" });
+  },
+);
+
 // ─── Service ─────────────────────────────────────────────────────────────────
 
 export interface ArticleRepositoryInterface {
@@ -536,19 +606,6 @@ export interface ArticleRepositoryInterface {
     documentId: string,
     person: { firstName: string; lastName: string },
   ) => Effect.Effect<ArticleVM[], SanityReadError>;
-  /** Match preview/recap articles linked to a PSD match by its string id
-   *  (#1914). Returns 0–2 rows, newest-first. */
-  readonly findByLinkedMatch: (
-    matchId: string,
-  ) => Effect.Effect<MatchArticleVM[], SanityReadError>;
-  /** `/share` story picker (#3540): the 20 newest published articles, plus
-   *  the deep-linked one by slug (`picked`, `null` for none or unknown). */
-  readonly findForShare: (
-    slug: string | undefined,
-  ) => Effect.Effect<
-    { list: ShareArticleRow[]; picked: ShareArticleRow | null },
-    SanityReadError
-  >;
 }
 
 export class ArticleRepository extends Context.Service<
@@ -581,17 +638,7 @@ const findRelated = (documentId: string) =>
   findRelatedArticles(documentId).pipe(Effect.provide(SanityService.layer));
 
 export const ArticleRepositoryLive = Layer.succeed(ArticleRepository, {
-  // Untagged on purpose: `/share` is `force-dynamic`, an internal tool that
-  // must see an article the moment it is published.
-  findForShare: (slug) =>
-    fetchGroq<SHARE_ARTICLES_QUERY_RESULT>(SHARE_ARTICLES_QUERY, {
-      slug: slug ?? "",
-    }),
-  findAll: () =>
-    fetchGroq<ARTICLES_QUERY_RESULT>(ARTICLES_QUERY, undefined, {
-      revalidate: SANITY_PUBLISH_WINDOW_REVALIDATE,
-      tags: [SANITY_TAGS.articles, SANITY_TAGS.players, SANITY_TAGS.staff],
-    }),
+  findAll: () => findArticles().pipe(Effect.provide(SanityService.layer)),
   // Tagged like `findAll` above rather than left to inherit the route segment's
   // window (#2563): an inherited Data-Cache entry would have taken every Sanity
   // read on the prebuilt news corpus down with the segment's 900 s window. The
@@ -619,12 +666,8 @@ export const ArticleRepositoryLive = Layer.succeed(ArticleRepository, {
       ),
       Effect.map((row) => (row ? filterUnpublishedRefs(row) : null)),
     ),
-  findPaginated: ({ offset, limit, category }) =>
-    fetchGroq<ARTICLES_PAGINATED_QUERY_RESULT>(ARTICLES_PAGINATED_QUERY, {
-      offset,
-      end: offset + limit,
-      category: category ?? "",
-    }).pipe(Effect.map((rows) => rows.map(widenToArticleVM))),
+  findPaginated: (params) =>
+    findArticlesPaginated(params).pipe(Effect.provide(SanityService.layer)),
   findTags: () =>
     fetchGroq<ARTICLE_TAGS_QUERY_RESULT>(ARTICLE_TAGS_QUERY).pipe(
       Effect.map(countTags),
@@ -656,26 +699,4 @@ export const ArticleRepositoryLive = Layer.succeed(ArticleRepository, {
       }),
     );
   },
-  findByLinkedMatch: (matchId) =>
-    // The GROQ filter already constrains `articleType` to the two match
-    // variants, but typegen widens it to the full article union. Narrow back
-    // to `MatchArticleVM` with a type-guard `filter` rather than a bare cast —
-    // it drops any anomalous row (e.g. a null `articleType`) instead of
-    // mislabeling it, and mirrors the other repository mappers.
-    fetchGroq<MATCH_ARTICLES_QUERY_RESULT>(
-      MATCH_ARTICLES_QUERY,
-      { matchId },
-      {
-        revalidate: SANITY_PUBLISH_WINDOW_REVALIDATE,
-        tags: [SANITY_TAGS.articles],
-      },
-    ).pipe(
-      Effect.map((rows) =>
-        rows.filter(
-          (row): row is MatchArticleVM =>
-            row.articleType === "matchPreview" ||
-            row.articleType === "matchRecap",
-        ),
-      ),
-    ),
 });

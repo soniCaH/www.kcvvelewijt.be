@@ -9,23 +9,11 @@
  * to `/api/membership`.
  */
 
-import { Effect } from "effect";
+import { unstable_rethrow } from "next/navigation";
 import { runPromise } from "@/lib/effect/runtime";
-import { degradeSection } from "@/lib/effect/degrade";
-import {
-  FormRoutingRepository,
-  FormRoutingRepositoryLive,
-  type MembershipContacts,
-} from "@/lib/repositories/form-routing.repository";
-
-import Link from "next/link";
-import { SITE_CONFIG } from "@/lib/constants";
-import { JsonLd } from "@/components/seo/JsonLd";
-import { buildBreadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
-import { EditorialLink, PageContainer } from "@/components/design-system";
-import { PageHero } from "@/components/layout/PageHero";
-import { MembershipForm } from "@/components/club/MembershipForm/MembershipForm";
+import { loadWordLidPage, type WordLidPageData } from "./loader";
+import { WordLidPageView } from "./view";
 
 export const metadata = buildPageMetadata({
   title: "Word lid",
@@ -50,73 +38,23 @@ export const metadata = buildPageMetadata({
 // An editor's change to a contact box reaches the card within the hour.
 export const revalidate = 3600;
 
-/**
- * The contacts are a section of the page, not its subject: a failed read
- * degrades to no contacts, which the card renders as today's generic sentence,
- * and never blocks the form (#2433 rule 3).
- *
- * The outer try/catch covers `AppLayer` construction failing, which happens
- * outside the effect `degradeSection` wraps (same as `/jeugd`).
- */
-const fetchContacts = async (): Promise<MembershipContacts> => {
+// The loader degrades a failed read to no contacts. The outer try/catch covers
+// `AppLayer` construction failing, which happens outside the effect
+// `degradeSection` wraps (same as `/jeugd`): the form stays, the card keeps
+// the generic sentence.
+const loadData = async (): Promise<WordLidPageData> => {
   try {
-    return await runPromise(
-      degradeSection(
-        Effect.gen(function* () {
-          const repo = yield* FormRoutingRepository;
-          return yield* repo.getContacts();
-        }).pipe(Effect.provide(FormRoutingRepositoryLive)),
-        {},
-        "[word-lid] contact-box lookup failed; the card keeps the generic sentence.",
-      ),
-    );
+    return await runPromise(loadWordLidPage());
   } catch (error) {
+    unstable_rethrow(error);
     console.error("[word-lid] contact-box lookup failed:", error);
-    return {};
+    return { contacts: {} };
   }
 };
 
 const WordLidPage = async () => {
-  const contacts = await fetchContacts();
-
-  return (
-    <div className="bg-cream pb-12 lg:pb-16">
-      <JsonLd
-        data={buildBreadcrumbJsonLd([
-          { name: "Home", url: SITE_CONFIG.siteUrl },
-          { name: "De club", url: `${SITE_CONFIG.siteUrl}/club` },
-          { name: "Word lid", url: `${SITE_CONFIG.siteUrl}/club/word-lid` },
-        ])}
-      />
-      <PageContainer width="prose">
-        <PageHero
-          image="/images/word-lid-trainer.jpg"
-          kicker="Sluit je aan"
-          headline="Doe mee"
-          accent="mee"
-          lead="Speler, jeugdspeler, vrijwilliger, trainer of scheidsrechter — vul het formulier in en we nemen binnenkort contact met je op. Dit is een aanvraag: sommige ploegen zitten vol, dus een plekje is niet altijd gegarandeerd."
-          upLink={{ href: "/club", label: "De club" }}
-        >
-          <p className="mt-4">
-            <EditorialLink href="/club/praktische-informatie">
-              Praktische info
-            </EditorialLink>
-          </p>
-          <p className="text-body-md mt-2">
-            <Link href="/club/reglementen" className="prose-link">
-              Reglementen en beleid
-            </Link>
-          </p>
-        </PageHero>
-
-        {/* The cream band owns no bottom margin (unlike \`register="minimal"\`'s
-            baked-in \`mb-10\`) — same gap /kalender puts under its hero. */}
-        <div className="mt-10">
-          <MembershipForm contacts={contacts} />
-        </div>
-      </PageContainer>
-    </div>
-  );
+  const data = await loadData();
+  return <WordLidPageView {...data} />;
 };
 
 export default WordLidPage;

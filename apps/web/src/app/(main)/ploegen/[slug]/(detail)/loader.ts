@@ -138,7 +138,7 @@ const readStandings = (bff: BffServiceInterface, psdTeamId: number) =>
       // fulfilled for this very `psdTeamId`, so a same-id 404 here
       // overwhelmingly means "not published yet," not "no such team."
       // Resolve it to `[]` BEFORE `degradeIfPermanent` classifies it,
-      // the same split `/wedstrijd/[matchId]`'s `fetchStandings` already
+      // the same split `/wedstrijd/[matchId]`'s `loadStandings` already
       // makes for the identical BFF ambiguity (#2576/#2778) — so
       // `no-table` stays reachable against real data, instead of every
       // not-yet-published youth ranking reading as `ranking-unavailable`.

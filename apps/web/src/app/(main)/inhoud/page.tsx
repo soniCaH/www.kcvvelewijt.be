@@ -22,130 +22,29 @@
  *
  * The route is reachable from the footer only. The nav is flat and stays flat
  * (#2409 / #2415).
+ *
+ * The page runs the loader and renders the view (#3995, ADR 0003).
  */
 
-import { Effect } from "effect";
-
-import { SiteContents } from "@/components/club/SiteContents/SiteContents";
-import { SiteContentsAnalytics } from "@/components/club/SiteContents/SiteContentsAnalytics";
-import { PageViewTracker } from "@/components/analytics";
-import { PageContainer } from "@/components/design-system";
-import { PageHero } from "@/components/layout/PageHero";
-import { JsonLd } from "@/components/seo/JsonLd";
-import { SITE_CONFIG } from "@/lib/constants";
-import { degradeSection } from "@/lib/effect/degrade";
 import { runPromise } from "@/lib/effect/runtime";
-import { ArticleRepository } from "@/lib/repositories/article.repository";
-import { EventRepository } from "@/lib/repositories/event.repository";
-import { PageRepository } from "@/lib/repositories/page.repository";
-import { findTeams } from "@/lib/repositories/team.repository";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
-import { buildBreadcrumbJsonLd } from "@/lib/seo/jsonld";
-import { buildSiteContents } from "@/lib/utils/site-contents";
+import { loadInhoudPage } from "./loader";
+import { InhoudPageView } from "./view";
 
-const INHOUD_TITLE = "Inhoud";
 const INHOUD_DESCRIPTION =
   "Alles wat op deze site staat, op één pagina: elke ploeg, elk nieuwsbericht, elk evenement en elke clubpagina.";
 
 export const metadata = buildPageMetadata({
-  title: INHOUD_TITLE,
+  title: "Inhoud",
   description: INHOUD_DESCRIPTION,
   path: "/inhoud",
   keywords: ["inhoud", "overzicht", "sitemap", "index", "KCVV Elewijt"],
 });
 
-/**
- * `findPaginated` rather than `findAll`: the paginated projection is the light
- * one (id, title, slug, date), where `findAll` also pulls every article's full
- * Portable Text body — a megabyte of prose to print 125 titles. The ceiling is
- * a slice bound, not a design limit; production holds 125 articles.
- */
-const ARTICLE_ROW_CEILING = 1000;
-
-/**
- * Each group is a *section* of the contents page, so a failed read degrades to
- * an absent group and keeps the other three (#2433 rule 3). `degradeSection`
- * and not `Effect.catch`: a Sanity read's typed `SanityReadError` (#2864)
- * is only half the failure surface `catch` would need to see — a stray
- * defect elsewhere in the same `Effect.gen` would still slip past it, where
- * `degradeSection`'s `catchCause` catches both.
- */
-const fetchSiteContents = async () => {
-  return runPromise(
-    Effect.gen(function* () {
-      const articleRepo = yield* ArticleRepository;
-      const eventRepo = yield* EventRepository;
-      const pageRepo = yield* PageRepository;
-
-      return yield* Effect.all(
-        {
-          teams: degradeSection(
-            findTeams(),
-            [],
-            "[inhoud] teams unavailable — group omitted",
-          ),
-          articles: degradeSection(
-            articleRepo.findPaginated({
-              offset: 0,
-              limit: ARTICLE_ROW_CEILING,
-            }),
-            [],
-            "[inhoud] articles unavailable — group omitted",
-          ),
-          // `findAll` is date-gated to upcoming events, and stays that way:
-          // `/evenementen` and the sitemap gate identically, so lifting it
-          // here would make `/inhoud` the only surface on the site that
-          // publishes past events. The decision sheet budgeted 80 rows off the
-          // raw document count; production holds 81 event documents of which
-          // 77 carry no slug, so at most 4 were ever linkable.
-          events: degradeSection(
-            eventRepo.findAll(),
-            [],
-            "[inhoud] events unavailable — group omitted",
-          ),
-          pages: degradeSection(
-            pageRepo.findAll(),
-            [],
-            "[inhoud] club pages unavailable — group omitted",
-          ),
-        },
-        // Four independent Sanity reads. `Effect.all` is sequential by
-        // default, which would make each revalidation four round trips deep
-        // for no reason — `/kalender` runs its two the same way.
-        { concurrency: "unbounded" },
-      );
-    }),
-  );
-};
-
 const InhoudPage = async () => {
-  const groups = buildSiteContents(await fetchSiteContents());
-
-  return (
-    <>
-      <JsonLd
-        data={buildBreadcrumbJsonLd([
-          { name: "Home", url: SITE_CONFIG.siteUrl },
-          { name: INHOUD_TITLE, url: `${SITE_CONFIG.siteUrl}/inhoud` },
-        ])}
-      />
-      <PageViewTracker eventName="inhoud_view" />
-
-      {/* No `as="main"`: the root layout already owns the `<main>` landmark. */}
-      <PageContainer width="index" className="py-12 sm:py-16">
-        <PageHero
-          register="minimal"
-          kicker="KCVV Elewijt · Overzicht"
-          headline={INHOUD_TITLE}
-          lead="Elke ploeg, elk artikel, elk evenement en elke clubpagina — automatisch bijgewerkt."
-        />
-
-        <SiteContentsAnalytics>
-          <SiteContents groups={groups} />
-        </SiteContentsAnalytics>
-      </PageContainer>
-    </>
-  );
+  // Every read is a section the loader degrades, so nothing is left to catch.
+  const data = await runPromise(loadInhoudPage());
+  return <InhoudPageView {...data} />;
 };
 
 export default InhoudPage;

@@ -11,6 +11,8 @@ import {
   otherClubSide,
   reservationTitle,
 } from "@/lib/utils/match-display";
+import type { Metadata } from "next";
+import { DEFAULT_OG_IMAGE, SITE_CONFIG } from "@/lib/constants";
 import { assertNever } from "@/lib/utils/assert-never";
 import { extractMatchTime } from "@/lib/utils/match-time";
 import {
@@ -214,6 +216,32 @@ export const formatMatchDescription = (match: MatchDetail): string => {
   const dateStr = toMatchDisplayZone(match.date).toFormat("cccc d MMMM yyyy");
 
   return `${title} - ${competition} op ${dateStr}`;
+};
+
+/**
+ * The page's metadata for a match that was read: title, description, a
+ * canonical built from the numeric id (so `/wedstrijd/03602` never
+ * canonicalises to itself, #3483) and the Open Graph card.
+ */
+export const buildMatchMetadata = (
+  match: MatchDetail,
+  numericId: number,
+): Metadata => {
+  const title = formatMatchTitle(match);
+  const description = formatMatchDescription(match);
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `${SITE_CONFIG.siteUrl}/wedstrijd/${numericId}`,
+    },
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      images: [DEFAULT_OG_IMAGE],
+    },
+  };
 };
 
 /**

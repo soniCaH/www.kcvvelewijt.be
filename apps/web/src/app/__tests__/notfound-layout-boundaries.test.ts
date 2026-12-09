@@ -16,12 +16,10 @@
  * that string to set `res.statusCode` (see
  * `docs/research/nextjs-notfound-status-under-suspense.md` §2.3). Each case
  * below asserts a layout either produces that digest (unknown param) or
- * passes `children` through untouched (known param) — mirroring the digest
- * assertion `failed-read-boundaries.test.ts` already uses for
- * `/wedstrijd/[matchId]`'s page-level fix (#3034).
+ * passes `children` through untouched (known param).
  *
- * Each route's fetch function is mocked at its own module (`./page` or
- * `./team-data`) rather than through the Effect/repository layer — the
+ * Each route's fetch function is mocked at its own module (`./page`, `./read`
+ * or `./team-data`) rather than through the Effect/repository layer — the
  * repository-level existence semantics are already covered by that route's
  * own `page.test.tsx` / `opponent-data.test.ts`; this file's job is only the
  * layout's placement in the shell, which is orthogonal to how the entity is
@@ -41,7 +39,7 @@ const {
   mockFetchGallery,
   mockFetchEvent,
   mockReadOpponentPage,
-  mockFetchMatchOrNotFound,
+  mockReadMatch,
   mockFetchTeam,
   mockRunPromise,
 } = vi.hoisted(() => ({
@@ -52,7 +50,7 @@ const {
   mockFetchGallery: vi.fn(),
   mockFetchEvent: vi.fn(),
   mockReadOpponentPage: vi.fn(),
-  mockFetchMatchOrNotFound: vi.fn(),
+  mockReadMatch: vi.fn(),
   mockFetchTeam: vi.fn(),
   mockRunPromise: vi.fn(),
 }));
@@ -90,8 +88,8 @@ vi.mock("@/app/(main)/tegenstander/[clubId]/read", () => ({
   readOpponentPage: mockReadOpponentPage,
 }));
 
-vi.mock("@/app/(main)/wedstrijd/[matchId]/page", () => ({
-  fetchMatchOrNotFound: mockFetchMatchOrNotFound,
+vi.mock("@/app/(main)/wedstrijd/[matchId]/read", () => ({
+  readMatch: mockReadMatch,
 }));
 
 vi.mock("@/app/(main)/ploegen/[slug]/team-data", () => ({
@@ -405,7 +403,7 @@ describe("(main)/tegenstander/[clubId] reads only a strict PSD id (#3486)", () =
 });
 
 describe("(main)/wedstrijd/[matchId]/layout — #2968", () => {
-  it("throws notFound()'s digest for a non-numeric matchId, without calling fetchMatchOrNotFound", async () => {
+  it("throws notFound()'s digest for a non-numeric matchId, without reading the match", async () => {
     await expect(
       MatchLayout({
         children: CHILDREN,
@@ -414,17 +412,11 @@ describe("(main)/wedstrijd/[matchId]/layout — #2968", () => {
     ).rejects.toMatchObject({
       digest: expect.stringMatching(NOT_FOUND_DIGEST),
     });
-    expect(mockFetchMatchOrNotFound).not.toHaveBeenCalled();
+    expect(mockReadMatch).not.toHaveBeenCalled();
   });
 
-  it("propagates notFound()'s digest when fetchMatchOrNotFound rejects with it (#3034's fix already restores it)", async () => {
-    const notFoundError = Object.assign(
-      new Error("NEXT_HTTP_ERROR_FALLBACK;404"),
-      {
-        digest: "NEXT_HTTP_ERROR_FALLBACK;404",
-      },
-    );
-    mockFetchMatchOrNotFound.mockRejectedValue(notFoundError);
+  it("throws notFound()'s digest when the match read answers NotFound", async () => {
+    mockReadMatch.mockResolvedValue({ _tag: "NotFound" });
     await expect(
       MatchLayout({
         children: CHILDREN,
@@ -435,8 +427,19 @@ describe("(main)/wedstrijd/[matchId]/layout — #2968", () => {
     });
   });
 
+  it("rethrows a failed read, so ISR keeps the last good page", async () => {
+    const failure = new Error("BFF down");
+    mockReadMatch.mockResolvedValue({ _tag: "Failed", error: failure });
+    await expect(
+      MatchLayout({
+        children: CHILDREN,
+        params: Promise.resolve({ matchId: "3424" }),
+      }),
+    ).rejects.toBe(failure);
+  });
+
   it("mounts the strip, then passes children through, for a known matchId", async () => {
-    mockFetchMatchOrNotFound.mockResolvedValue({ id: 3424 });
+    mockReadMatch.mockResolvedValue({ _tag: "Found", match: { id: 3424 } });
     await expect(
       MatchLayout({
         children: CHILDREN,

@@ -144,7 +144,10 @@ describe("Canonical URLs on dynamic routes", () => {
   });
 
   it("/wedstrijd/[matchId] includes canonical URL", async () => {
-    mockRunPromise.mockResolvedValueOnce(matchFixture);
+    mockRunPromise.mockResolvedValueOnce({
+      _tag: "Found",
+      match: matchFixture,
+    });
     const metadata = await wedstrijd.generateMetadata({
       params: Promise.resolve({ matchId: "12345" }),
     });

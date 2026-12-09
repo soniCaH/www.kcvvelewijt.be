@@ -2,6 +2,7 @@ import { Context, Effect, Layer } from "effect";
 import { defineQuery } from "groq";
 import { DateTime } from "luxon";
 import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
+import { SanityService } from "../sanity/sanity-service";
 import { CLUB_TIMEZONE, clubDayStart, clubToday } from "../utils/dates";
 import type { EventType } from "@/lib/sanity/event-type";
 import type {
@@ -281,6 +282,31 @@ export const mergeEventFeed = (
   );
 };
 
+// ─── Queries ─────────────────────────────────────────────────────────────────
+
+/**
+ * Plain query functions (#3995, ADR 0002): they require `SanityService`. The
+ * rest of this file is still the old tag, until the event repository moves
+ * (#3992); its methods read through these.
+ */
+
+/** The upcoming event documents, from the start of the club's day. */
+export const findEvents = Effect.fn("findEvents")(function* () {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(EVENTS_QUERY, { dayStart: clubDayStart() });
+});
+
+/** The `/share` event picker's read (#3540). */
+export const findEventsForShare = Effect.fn("findEventsForShare")(function* (
+  slug: string | undefined,
+) {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(SHARE_EVENTS_QUERY, {
+    since: clubDayStart(7),
+    slug: slug ?? "",
+  });
+});
+
 // ─── Service ─────────────────────────────────────────────────────────────────
 
 export interface EventRepositoryInterface {
@@ -301,14 +327,6 @@ export interface EventRepositoryInterface {
   readonly findBySlug: (
     slug: string,
   ) => Effect.Effect<EventDetailVM | null, SanityReadError>;
-  /** `/share` story picker (#3540): upcoming events plus the last 7 days,
-   *  plus the deep-linked one by slug (`picked`, `null` for none or unknown). */
-  readonly findForShare: (
-    slug: string | undefined,
-  ) => Effect.Effect<
-    { list: ShareEventRow[]; picked: ShareEventRow | null },
-    SanityReadError
-  >;
 }
 
 export class EventRepository extends Context.Service<
@@ -317,8 +335,7 @@ export class EventRepository extends Context.Service<
 >()("EventRepository") {}
 
 export const EventRepositoryLive = Layer.succeed(EventRepository, {
-  findAll: () =>
-    fetchGroq<EVENTS_QUERY_RESULT>(EVENTS_QUERY, { dayStart: clubDayStart() }),
+  findAll: () => findEvents().pipe(Effect.provide(SanityService.layer)),
   findUpcomingForList: () =>
     Effect.all({
       events: fetchGroq<EVENTS_QUERY_RESULT>(EVENTS_QUERY, {
@@ -339,9 +356,4 @@ export const EventRepositoryLive = Layer.succeed(EventRepository, {
     fetchGroq<EVENT_BY_SLUG_QUERY_RESULT>(EVENT_BY_SLUG_QUERY, { slug }).pipe(
       Effect.map((row) => row ?? null),
     ),
-  findForShare: (slug) =>
-    fetchGroq<SHARE_EVENTS_QUERY_RESULT>(SHARE_EVENTS_QUERY, {
-      since: clubDayStart(7),
-      slug: slug ?? "",
-    }),
 });

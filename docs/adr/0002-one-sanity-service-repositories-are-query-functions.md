@@ -23,5 +23,5 @@ Every web repository was a `Context.Service` tag with a `*Live` layer. Each meth
 ## Consequences
 
 - `runtime.ts`'s `AppLayer` provides `SanityService.layer`; a page that calls a query function needs nothing more.
-- Only the sitemap and the preview endpoint call `makeSanityClients()` directly; they stay on published data.
+- Only the preview endpoint calls `makeSanityClients()` directly; it stays on published data. The sitemap reads through `SanityService` since #3995 (`apps/web/src/lib/repositories/sitemap.repository.ts`).
 - `cross-page-consistency.test.ts` rule 10 accepts both shapes until #3996 sets its final form.

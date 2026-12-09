@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Effect } from "effect";
 
 // A memoising stand-in for `unstable_cache`: the real one needs Next's request
 // scope. It caches per key like the real one, which is what "once per cache
@@ -19,38 +18,24 @@ vi.mock("next/cache", () => ({
   },
 }));
 
+// The edges: Sanity's SDK. The real
+// runtime, `SanityService` and query function run.
 const mockFetch = vi.hoisted(() => vi.fn());
-vi.mock("../sanity/client", () => {
-  // The client module builds the clients when the app runs (#3981).
-  const clients = {
-    sanityClient: { fetch: mockFetch },
-  };
-  return {
-    makeSanityClients: () => ({
-      published: clients.sanityClient,
-      preview: clients.sanityClient,
-    }),
-  };
-});
-vi.mock("@/lib/effect/runtime", async () => {
-  const { ShortLinkRepositoryLive } =
-    await import("@/lib/repositories/short-link.repository");
-  return {
-    runPromise: <A>(effect: Effect.Effect<A, never, unknown>) =>
-      Effect.runPromise(
-        Effect.provide(
-          effect as Effect.Effect<A, never, never>,
-          ShortLinkRepositoryLive,
-        ),
-      ),
-  };
-});
+vi.mock("@sanity/client", () => ({
+  createClient: () => {
+    const client = {
+      fetch: (...args: unknown[]) => mockFetch(...args),
+      withConfig: () => client,
+    };
+    return client;
+  },
+}));
 
 import {
   findShortLink,
   getShortLinks,
   isSafeRedirectTarget,
-} from "./short-links";
+} from "../short-links";
 
 const LINKS = [
   { name: "stage", target: "/nieuws/herfststage-2026" },

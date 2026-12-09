@@ -23,20 +23,18 @@ const { mockSanityFetch, draftModeMock } = vi.hoisted(() => ({
   draftModeMock: vi.fn(),
 }));
 
-// Mock Sanity client to avoid projectId requirement in tests
-vi.mock("@/lib/sanity/client", () => {
-  // The client module builds the clients when the app runs (#3981).
-  const clients = {
-    sanityClient: { fetch: mockSanityFetch },
-    sanityPreviewClient: { fetch: mockSanityFetch },
-  };
-  return {
-    makeSanityClients: () => ({
-      published: clients.sanityClient,
-      preview: clients.sanityPreviewClient,
-    }),
-  };
-});
+// Sanity is mocked at the SDK boundary, below `SanityService` and every
+// repository, so the route, the runtime and the real queries all run.
+vi.mock("@sanity/client", () => ({
+  createClient: () => {
+    const client = {
+      fetch: (...args: unknown[]) => mockSanityFetch(...args),
+      // `client.ts` derives the preview client with `withConfig`.
+      withConfig: () => client,
+    };
+    return client;
+  },
+}));
 
 vi.mock("next/headers", () => ({ draftMode: () => draftModeMock() }));
 

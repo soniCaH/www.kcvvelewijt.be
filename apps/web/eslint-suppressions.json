@@ -92,16 +92,6 @@
       "count": 1
     }
   },
-  "src/app/(main)/club/word-lid/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 3
-    }
-  },
-  "src/app/(main)/club/word-lid/page.tsx": {
-    "kcvv/unstable-rethrow-first": {
-      "count": 1
-    }
-  },
   "src/app/(main)/darts/page.test.tsx": {
     "kcvv/no-mock-own-module": {
       "count": 1
@@ -151,22 +141,6 @@
       "count": 1
     }
   },
-  "src/app/(main)/hulp/page.tsx": {
-    "kcvv/no-off-ramp-leading": {
-      "count": 2
-    },
-    "kcvv/no-stock-text-size": {
-      "count": 2
-    },
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/inhoud/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 4
-    }
-  },
   "src/app/(main)/kalender/__tests__/page.test.tsx": {
     "kcvv/no-mock-own-module": {
       "count": 4
@@ -204,11 +178,6 @@
       "count": 1
     }
   },
-  "src/app/(main)/share/page.tsx": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
   "src/app/(main)/spelers/[slug]/opengraph-image.test.tsx": {
     "kcvv/no-mock-own-module": {
       "count": 2
@@ -240,24 +209,9 @@
       "count": 1
     }
   },
-  "src/app/(main)/wedstrijd/[matchId]/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 6
-    }
-  },
-  "src/app/(main)/wedstrijd/[matchId]/page.tsx": {
-    "kcvv/no-bare-catch-to-empty": {
-      "count": 3
-    }
-  },
-  "src/app/[shortLink]/page.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/app/__tests__/failed-read-boundaries.test.ts": {
     "kcvv/no-mock-own-module": {
-      "count": 4
+      "count": 3
     }
   },
   "src/app/__tests__/notfound-layout-boundaries.test.ts": {
@@ -275,31 +229,8 @@
       "count": 1
     }
   },
-  "src/app/api/matches/upcoming/route.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/app/api/matches/upcoming/route.ts": {
-    "kcvv/unstable-rethrow-first": {
-      "count": 1
-    }
-  },
   "src/app/api/preview/enable/route.test.ts": {
     "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/app/api/search/route.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/app/api/search/route.ts": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    },
-    "kcvv/unstable-rethrow-first": {
       "count": 1
     }
   },
@@ -309,29 +240,10 @@
     },
     "kcvv/no-stock-text-size": {
       "count": 1
-    },
-    "kcvv/unstable-rethrow-first": {
-      "count": 1
     }
   },
   "src/app/legacy-redirects.test.ts": {
     "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/app/sitemap.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/app/sitemap.ts": {
-    "kcvv/no-bare-catch-to-empty": {
-      "count": 1
-    },
-    "kcvv/no-try-around-run-promise": {
-      "count": 1
-    },
-    "kcvv/unstable-rethrow-first": {
       "count": 1
     }
   },
@@ -1546,19 +1458,6 @@
       "count": 1
     }
   },
-  "src/lib/repositories/form-routing.repository.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/form-routing.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
   "src/lib/repositories/homepage.repository.test.ts": {
     "kcvv/no-mock-own-module": {
       "count": 1
@@ -1629,22 +1528,6 @@
       "count": 1
     }
   },
-  "src/lib/repositories/responsibility.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/short-link.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
   "src/lib/repositories/staff.repository.test.ts": {
     "kcvv/no-mock-own-module": {
       "count": 1
@@ -1656,24 +1539,6 @@
     },
     "kcvv/no-live-layer-name": {
       "count": 1
-    }
-  },
-  "src/lib/server/match-data.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 2
-    }
-  },
-  "src/lib/server/match-data.ts": {
-    "kcvv/no-try-around-run-promise": {
-      "count": 1
-    },
-    "kcvv/unstable-rethrow-first": {
-      "count": 1
-    }
-  },
-  "src/lib/server/short-links.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 2
     }
   },
   "src/stories/features/forms/RegistrationCardPattern.stories.tsx": {

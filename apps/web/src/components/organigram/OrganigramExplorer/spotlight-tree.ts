@@ -6,7 +6,7 @@ import type { OrgChartNode } from "@/types/organigram";
  * The explorer navigates the REAL `parentNode` reporting tree (decision 7o3 +
  * the live data audit: there are no afdeling container nodes — `department` is an
  * orthogonal tag). This module turns the flat `OrgChartNode[]` the page already
- * fetches (`StaffRepository.findAll()`, plus the synthetic "club" root that
+ * fetches (`findOrgChartNodes()`, plus the synthetic "club" root that
  * `withClubRoot` adds) into
  * a navigable tree and, for a given focused node, the spotlight "neighbourhood"
  * the UI renders: breadcrumb trail · parent · siblings (with the focus index) ·

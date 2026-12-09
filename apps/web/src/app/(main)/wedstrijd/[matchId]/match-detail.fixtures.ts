@@ -1,10 +1,9 @@
 import type { MatchDetail } from "@/lib/effect/match.schema";
 
 /**
- * A minimal valid `MatchDetail`, overridable per case. Shared by
- * `utils.test.ts` and `apps/web/src/app/__tests__/failed-read-boundaries.test.ts`
- * so both `/wedstrijd/[matchId]` suites build the same base fixture instead of
- * two hand-copies of the same literal shape.
+ * A minimal valid `MatchDetail`, overridable per case. Shared by the
+ * `/wedstrijd/[matchId]` suites (`read`, `loader`, `view`, `utils`) so they
+ * build the same base fixture instead of hand-copies of the same literal shape.
  */
 export const createMatchDetail = (
   overrides: Partial<MatchDetail> = {},

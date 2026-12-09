@@ -91,7 +91,7 @@ export const generateStaticParams = async () => {
 // request instead of three — Effect's `FetchHttpClient` always attaches an
 // `AbortSignal`, which opts the request out of Next's own `fetch`
 // memoization (same pattern as `/wedstrijd/[matchId]`'s
-// `fetchMatchOrNotFound`, #2441).
+// `readMatch`, #2441).
 export const fetchPlayerOrNull = cache(async function fetchPlayerOrNull(
   slug: string,
 ) {
