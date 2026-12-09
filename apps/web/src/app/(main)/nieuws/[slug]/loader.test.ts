@@ -87,6 +87,16 @@ describe("loadArticlePage", () => {
   );
 
   it.effect(
+    "gives an article with no publishedAt no date (a draft in preview)",
+    () =>
+      Effect.gen(function* () {
+        const data = yield* load(articleVM({ publishedAt: null }));
+
+        expect(data.publishedDate).toBeUndefined();
+      }),
+  );
+
+  it.effect(
     "has no body, no tail and carries the credits' gap itself when the body is empty",
     () =>
       Effect.gen(function* () {

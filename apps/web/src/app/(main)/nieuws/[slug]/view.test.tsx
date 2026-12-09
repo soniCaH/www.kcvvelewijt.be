@@ -154,6 +154,156 @@ describe("ArticlePageView", () => {
     });
   });
 
+  describe("the other hero variants", () => {
+    it("draws the credit chip of each subject on an interview hero", () => {
+      render(
+        <ArticlePageView
+          {...props({
+            article: articleVM({
+              articleType: "interview",
+              subjects: [
+                {
+                  _key: "k1",
+                  kind: "custom",
+                  playerRef: null,
+                  staffRef: null,
+                  customName: "Jan Peeters",
+                  customRole: "Trainer",
+                  customPhotoUrl: null,
+                },
+              ],
+            }),
+          })}
+        />,
+      );
+
+      expect(screen.getByTestId("interview-hero")).toBeInTheDocument();
+      expect(screen.getByTestId("hero-credit-chip")).toHaveTextContent(
+        "Jan Peeters",
+      );
+    });
+
+    it("names the transferred player in the h1 of a transfer hero, over the article title", () => {
+      render(
+        <ArticlePageView
+          {...props({
+            article: articleVM({ articleType: "transfer" }),
+            firstTransferFact: {
+              _type: "transferFact",
+              direction: "incoming",
+              playerName: "Lukas Vermeulen",
+              otherClubName: "FC Perk",
+            },
+          })}
+        />,
+      );
+
+      expect(screen.getByTestId("transfer-hero")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        "Lukas Vermeulen",
+      );
+      expect(screen.getByRole("heading", { level: 1 })).not.toHaveTextContent(
+        "Zege tegen Perk",
+      );
+    });
+
+    it("draws the score bar of a match preview from the match data", () => {
+      render(
+        <ArticlePageView
+          {...props({
+            article: articleVM({
+              articleType: "matchPreview",
+              linkedMatch: "12345",
+              coverImageUrl: "https://cdn.sanity.io/cover.webp",
+            }),
+            heroMatch: {
+              homeTeam: { name: "KCVV Elewijt", logo: undefined },
+              awayTeam: { name: "FC Perk", logo: undefined },
+              kcvvSide: "home",
+              homeScore: undefined,
+              awayScore: undefined,
+              kickoffTime: "15:00",
+              status: "scheduled",
+              competition: "3e Provinciale",
+              matchDate: "zondag 15 maart",
+            },
+          })}
+        />,
+      );
+
+      expect(screen.getByTestId("matchPreview-hero")).toBeInTheDocument();
+      expect(screen.getByTestId("hero-match-score-bar")).toHaveAttribute(
+        "data-variant",
+        "matchPreview",
+      );
+    });
+  });
+
+  describe("the Q&A tail", () => {
+    // A `groupAtTail` qaBlock is hoisted out of the in-flow body.
+    const tailQa = (key: string, question: string) => ({
+      _type: "qaBlock",
+      _key: key,
+      groupAtTail: true,
+      pairs: [
+        {
+          _key: `${key}-p`,
+          tag: "standard",
+          question,
+          respondents: [
+            {
+              answer: [
+                {
+                  _type: "block",
+                  _key: `${key}-b`,
+                  style: "normal",
+                  children: [
+                    { _type: "span", _key: `${key}-s`, text: "Een antwoord." },
+                  ],
+                  markDefs: [],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const layout = (blocks: unknown[]) =>
+      splitArticleBody(blocks as PortableTextBlock[], undefined);
+
+    it("renders the tail section after the body, with each hoisted block", () => {
+      const { container } = render(
+        <ArticlePageView
+          {...props({
+            bodyLayout: layout([
+              paragraph("p1", "KCVV won verdiend van Perk."),
+              tailQa("qa1", "Wat was de sleutel?"),
+            ]),
+          })}
+        />,
+      );
+
+      expect(container.querySelector(".article-body")).not.toBeNull();
+      expect(
+        container.querySelector("[data-qa-tail-section]"),
+      ).toBeInTheDocument();
+      expect(screen.getAllByTestId("qa-block")).toHaveLength(1);
+    });
+
+    it("renders only the tail section when the in-flow body is empty", () => {
+      const { container } = render(
+        <ArticlePageView
+          {...props({ bodyLayout: layout([tailQa("qa1", "Eerste?")]) })}
+        />,
+      );
+
+      expect(container.querySelector(".article-body")).toBeNull();
+      expect(
+        container.querySelector("[data-qa-tail-section]"),
+      ).toBeInTheDocument();
+    });
+  });
+
   describe("an event article", () => {
     const eventFact: EventFactValue = {
       _type: "eventFact",
