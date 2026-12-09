@@ -1348,8 +1348,7 @@ const hasCaller = (repo: RepositoryDeclaration, method: string): boolean => {
  * orphan this rule found, deliberately not fixed inside the PR that added
  * the rule, with a follow-up issue tracking its resolution.
  */
-const ORPHAN_EXEMPTIONS: Record<string, readonly string[]> = {
-};
+const ORPHAN_EXEMPTIONS: Record<string, readonly string[]> = {};
 
 const isExempt = (file: string, method: string): boolean => {
   return (ORPHAN_EXEMPTIONS[file] ?? []).includes(method);
