@@ -493,8 +493,14 @@ const renderSegments = (
 // accent — italic + jersey-deep inline emphasis (5.A.1). Hoisted so it can
 // be shared between the main body's `marks.accent` and the constrained
 // `pullQuote.body` sub-tree below — same visual rule, one implementation.
+// It names its family: Freight Display has a 900 italic, a Freight Big or
+// Freight Sans parent does not (DESIGN.md, The Missing Italic Rule; #4079).
 const AccentMark = ({ children }: { children?: ReactNode }) => {
-  return <em className="text-jersey-deep font-black italic">{children}</em>;
+  return (
+    <em className="font-display text-jersey-deep font-black italic">
+      {children}
+    </em>
+  );
 };
 
 /**
