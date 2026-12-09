@@ -1,14 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { Effect, Layer } from "effect";
-import {
-  PageRepository,
-  type PageVM,
-} from "@/lib/repositories/page.repository";
 
-vi.mock("@/lib/effect/runtime", () => ({
-  runPromise: <A,>(effect: Effect.Effect<A, never, PageRepository>) =>
-    Effect.runPromise(Effect.provide(effect, testLayer)),
+// The real runtime reads through a fake `@sanity/client`, the third-party edge.
+const { sanityFetch } = vi.hoisted(() => ({ sanityFetch: vi.fn() }));
+vi.mock("@sanity/client", () => ({
+  createClient: () => ({
+    fetch: (...args: unknown[]) => sanityFetch(...args),
+    withConfig: () => ({}),
+  }),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -18,14 +17,9 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/club/cashless/voorwaarden",
 }));
 
-const mockFindBySlug = vi.fn<(slug: string) => Effect.Effect<PageVM | null>>();
-const testLayer = Layer.succeed(PageRepository, {
-  findBySlug: (slug) => mockFindBySlug(slug),
-});
-
 const { default: CashlessTermsPage, generateMetadata } = await import("./page");
 
-const page: PageVM = {
+const page = {
   id: "page-cashless-voorwaarden",
   title: "Algemene voorwaarden: Cashless Clubkaart",
   slug: "cashless/voorwaarden",
@@ -38,22 +32,24 @@ const page: PageVM = {
 
 describe("/club/cashless/voorwaarden page", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    sanityFetch.mockReset();
   });
 
   it("reads the CMS page stored under the two-segment slug", async () => {
-    mockFindBySlug.mockReturnValue(Effect.succeed(page));
+    sanityFetch.mockResolvedValue(page);
 
     render(await CashlessTermsPage());
 
-    expect(mockFindBySlug).toHaveBeenCalledWith("cashless/voorwaarden");
+    expect(sanityFetch).toHaveBeenCalledWith(expect.any(String), {
+      slug: "cashless/voorwaarden",
+    });
     expect(
       screen.getByText("Algemene voorwaarden: Cashless Clubkaart"),
     ).toBeInTheDocument();
   });
 
   it("points the breadcrumb and canonical at the full path", async () => {
-    mockFindBySlug.mockReturnValue(Effect.succeed(page));
+    sanityFetch.mockResolvedValue(page);
 
     const { container } = render(await CashlessTermsPage());
     const script = container.querySelector(
@@ -66,7 +62,7 @@ describe("/club/cashless/voorwaarden page", () => {
   });
 
   it("is a 404 until the CMS page exists", async () => {
-    mockFindBySlug.mockReturnValue(Effect.succeed(null));
+    sanityFetch.mockResolvedValue(null);
 
     await expect(CashlessTermsPage()).rejects.toThrow("NEXT_NOT_FOUND");
   });

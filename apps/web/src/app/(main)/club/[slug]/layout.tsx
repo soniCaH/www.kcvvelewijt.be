@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { fetchPage } from "./page";
+import { readClubPage } from "./read";
 
 interface ClubPageLayoutProps {
   children: React.ReactNode;
@@ -15,7 +15,7 @@ interface ClubPageLayoutProps {
  * boundary above this layout to route around.
  *
  * **Skeleton trade-off (recorded decision, PR #3057 body):** `DynamicClubPage`
- * renders `page.body` straight from the same `fetchPage` this layout already
+ * renders `page.body` straight from the same `readClubPage` this layout already
  * awaited — no read is left after this existence check — so this segment's
  * `loading.tsx` no longer has anything to suspend on and is effectively
  * retired for a server-rendered navigation. It still fires on a prefetched
@@ -24,8 +24,8 @@ interface ClubPageLayoutProps {
  */
 const ClubPageLayout = async ({ children, params }: ClubPageLayoutProps) => {
   const { slug } = await params;
-  const page = await fetchPage(slug);
-  if (!page) notFound();
+  const data = await readClubPage(slug);
+  if (!data) notFound();
   return children;
 };
 
