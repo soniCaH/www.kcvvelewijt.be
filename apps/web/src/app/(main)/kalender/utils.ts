@@ -641,12 +641,12 @@ export const formatItemCount = (
 
 /**
  * Compact month label for the shared period nav + the agenda header —
- * `"September '26"` (capitalised Dutch month + apostrophe year). One formatter
+ * `"September ’26"` (capitalised Dutch month + apostrophe year). One formatter
  * keeps the toolbar nav (grid/agenda) and the agenda's `<EditorialHeading>` in
  * sync.
  */
 export const formatMonthNavLabel = (year: number, month: number): string => {
-  return `${capitalize(clubMonthStart(year, month).toFormat("MMMM"))} '${String(year).slice(-2)}`;
+  return `${capitalize(clubMonthStart(year, month).toFormat("MMMM"))} ’${String(year).slice(-2)}`;
 };
 
 /**

@@ -470,10 +470,10 @@ export const CalendarAgenda = ({
   );
 
   const monthLabel = formatMonthNavLabel(currentYear, currentMonth);
-  // The italic accent targets the `'YY` suffix of `monthLabel` ("September '26").
+  // The italic accent targets the `’YY` suffix of `monthLabel` ("September ’26").
   // `EditorialHeading` emphasises the first substring match; month names contain
   // no digits, so the apostrophe-year is always the unique hit.
-  const yearPart = `'${String(currentYear).slice(-2)}`;
+  const yearPart = `’${String(currentYear).slice(-2)}`;
 
   return (
     <div data-testid="calendar-agenda">

@@ -35,7 +35,7 @@ const groupByMonth = (matches: ScheduleRow[]): MonthGroup[] => {
       const monthName =
         dt.toFormat("LLLL").charAt(0).toUpperCase() +
         dt.toFormat("LLLL").slice(1);
-      const yearSuffix = `'${dt.toFormat("yy")}`;
+      const yearSuffix = `’${dt.toFormat("yy")}`;
       grouped.set(key, {
         label: `${monthName} ${yearSuffix}.`,
         monthName,
@@ -134,7 +134,7 @@ export const TeamMatchesPageView = ({
                         kcvvTeamId={psdTeamId ?? undefined}
                         featured={nextMatch?.id === m.id}
                         // One green row inside a month list headed only by
-                        // "September '26" — unlike `<TeamMatchesSection>`, this
+                        // "September ’26" — unlike `<TeamMatchesSection>`, this
                         // page has no "Eerstvolgende" heading to say what the
                         // colour means, so the row says it (#2404).
                         //
