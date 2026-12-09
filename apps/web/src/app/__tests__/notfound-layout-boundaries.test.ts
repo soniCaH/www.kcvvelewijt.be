@@ -16,12 +16,10 @@
  * that string to set `res.statusCode` (see
  * `docs/research/nextjs-notfound-status-under-suspense.md` §2.3). Each case
  * below asserts a layout either produces that digest (unknown param) or
- * passes `children` through untouched (known param) — mirroring the digest
- * assertion `failed-read-boundaries.test.ts` already uses for
- * `/wedstrijd/[matchId]`'s page-level fix (#3034).
+ * passes `children` through untouched (known param).
  *
- * Each route's fetch function is mocked at its own module (`./page` or
- * `./team-data`) rather than through the Effect/repository layer — the
+ * Each route's fetch function is mocked at its own module (`./page`, `./read`
+ * or `./team-data`) rather than through the Effect/repository layer — the
  * repository-level existence semantics are already covered by that route's
  * own `page.test.tsx` / `opponent-data.test.ts`; this file's job is only the
  * layout's placement in the shell, which is orthogonal to how the entity is

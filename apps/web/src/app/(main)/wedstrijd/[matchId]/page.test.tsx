@@ -5,7 +5,7 @@
  * each cost a PSD read. No read is set up here: one would reach the real
  * runtime and fail the test.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -36,4 +36,37 @@ describe("/wedstrijd/[matchId] rejects a non-strict id before any read (#3486)",
       expect(metadata.robots).toEqual({ index: false, follow: false });
     },
   );
+});
+
+describe("/wedstrijd/[matchId] metadata after the read (#3135)", () => {
+  // The BFF is reached over `fetch`, the outer boundary: `readMatch`, the
+  // runtime and `BffService` stay real.
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+    vi.stubEnv("KCVV_API_URL", "http://localhost:8787");
+    vi.stubEnv("BFF_SHARED_SECRET", "test-bff-secret");
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("lets an unknown match's notFound() through instead of a baked-in title", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      Response.json(
+        { error: "Not found", _tag: "HttpNotFound" },
+        { status: 404 },
+      ),
+    );
+    await expect(generateMetadata({ params: params("999") })).rejects.toThrow(
+      "NEXT_NOT_FOUND",
+    );
+  });
+
+  it("degrades to the generic title on a genuine read failure", async () => {
+    vi.mocked(fetch).mockRejectedValue(new Error("BFF down"));
+    await expect(generateMetadata({ params: params("998") })).resolves.toEqual({
+      title: "Wedstrijd niet gevonden",
+    });
+  });
 });

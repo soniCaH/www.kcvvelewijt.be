@@ -27,14 +27,6 @@ const ARTICLE_ROW_CEILING = 1000;
  * defect elsewhere in the same `Effect.gen` would still slip past it, where
  * `degradeSection`'s `catchCause` catches both.
  */
-/**
- * Each group is a *section* of the contents page, so a failed read degrades to
- * an absent group and keeps the other three (#2433 rule 3). `degradeSection`
- * and not `Effect.catch`: a Sanity read's typed `SanityReadError` (#2864)
- * is only half the failure surface `catch` would need to see — a stray
- * defect elsewhere in the same `Effect.gen` would still slip past it, where
- * `degradeSection`'s `catchCause` catches both.
- */
 export const loadInhoudPage = Effect.fn("loadInhoudPage")(function* () {
   const contents = yield* Effect.all(
     {
