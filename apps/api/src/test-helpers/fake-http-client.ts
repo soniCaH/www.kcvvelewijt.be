@@ -14,8 +14,10 @@
  * A body that stalls is a `Response` over a stream that never closes:
  * `new Response(new ReadableStream())`.
  *
- * `calls` lists every request URL that reached the transport, in order, and
- * `requests` the requests themselves (method, headers). A call
+ * `calls` lists every request URL that reached the transport, in order,
+ * `requests` the requests themselves (method, headers) and `signals` the abort
+ * signal of each: it is aborted once the caller's scope closes or the call is
+ * interrupted. A call
  * that fails before it (a missing credential) is not in it, so an empty
  * `calls` does not prove the service never tried.
  */
@@ -34,9 +36,11 @@ export const fakeHttpClient = (
 ) => {
   const calls: URL[] = [];
   const requests: HttpClientRequest.HttpClientRequest[] = [];
-  const client = HttpClient.make((request, url) => {
+  const signals: AbortSignal[] = [];
+  const client = HttpClient.make((request, url, signal) => {
     calls.push(url);
     requests.push(request);
+    signals.push(signal);
     return Effect.tryPromise({
       try: async () => answer(url),
       catch: (cause) =>
@@ -55,5 +59,6 @@ export const fakeHttpClient = (
     layer: Layer.succeed(HttpClient.HttpClient, client),
     calls,
     requests,
+    signals,
   };
 };

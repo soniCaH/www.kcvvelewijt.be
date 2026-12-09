@@ -35,7 +35,7 @@ src/
 │   ├── background.ts         ← BackgroundRunnerService (detached SWR refresh port)
 │   └── background-live.ts    ← waitUntil-backed runner implementation
 ├── email/
-│   └── resend.ts             ← EmailTransportService — Resend over `HttpClient`, 8 s limit, `Schema.TaggedError` EmailDeliveryError (#3985); `layerTest(dispatch)` is a fake that sends nothing
+│   └── resend.ts             ← EmailTransportService — Resend over `HttpClient`, 6 s to answer plus 2 s for an error body, request scoped to the dispatch, `Schema.TaggedError` EmailDeliveryError (#3985); `layerTest(dispatch)` is a fake that sends nothing
 ├── sanity/
 │   ├── config.ts             ← Sanity client config (project ID, dataset, token)
 │   ├── client.ts             ← SanityClientService — the one Sanity client of the Worker (#3986)

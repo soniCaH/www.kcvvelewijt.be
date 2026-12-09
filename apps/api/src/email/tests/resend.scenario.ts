@@ -169,7 +169,7 @@ export const resendScenarios = () => {
       expect(names).not.toContain("b3");
     });
 
-    it("succeeds on a 2xx whose body never arrives: the body is not read", async () => {
+    it("succeeds on a 2xx whose body never arrives, and releases the response", async () => {
       const http = fakeHttpClient(
         () => new Response(new ReadableStream(), { status: 200 }),
       );
@@ -193,6 +193,41 @@ export const resendScenarios = () => {
       );
 
       expect(exit._tag).toBe("Success");
+      // The request is scoped to the dispatch: its signal is aborted once it returns.
+      expect(http.signals.map((signal) => signal.aborted)).toEqual([true]);
+    });
+
+    it("reports the status of an error answer whose body never ends", async () => {
+      const http = fakeHttpClient(
+        () => new Response(new ReadableStream(), { status: 422 }),
+      );
+      const program = Effect.gen(function* () {
+        const transport = yield* EmailTransportService;
+        const fiber = yield* Effect.forkChild(transport.dispatchEmail(message));
+        yield* TestClock.adjust(8_000);
+        return yield* Effect.exit(Fiber.join(fiber));
+      });
+
+      const exit = await Effect.runPromise(
+        program.pipe(
+          Effect.provide(
+            EmailTransportService.layerWithoutDependencies.pipe(
+              Layer.provide(http.layer),
+            ),
+          ),
+          Effect.provide(makeTestEnvLayer(withKey)),
+          Effect.provide(TestClock.layer()),
+        ),
+      );
+
+      expect(failure(exit)).toContain("Resend responded 422");
+      const error = Cause.findErrorOption(
+        (exit as Exit.Failure<void, EmailDeliveryError>).cause,
+      );
+      expect(Option.getOrThrow(error).resend).toEqual({
+        status: 422,
+        code: undefined,
+      });
     });
 
     it("carries Resend's status and error name on a non-2xx response", async () => {
@@ -234,12 +269,12 @@ export const resendScenarios = () => {
       expect(failure(await exit)).toContain("EmailDeliveryError");
     });
 
-    it("gives Resend 8 s: a stalled Resend cannot hang the caller", async () => {
+    it("gives Resend 6 s to answer: a stalled Resend cannot hang the caller", async () => {
       const http = fakeHttpClient(() => "hang");
       const program = Effect.gen(function* () {
         const transport = yield* EmailTransportService;
         const fiber = yield* Effect.forkChild(transport.dispatchEmail(message));
-        yield* TestClock.adjust(7_999);
+        yield* TestClock.adjust(5_999);
         const before = fiber.pollUnsafe();
         yield* TestClock.adjust(1);
         return { before, after: yield* Effect.exit(Fiber.join(fiber)) };

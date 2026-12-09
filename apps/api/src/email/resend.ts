@@ -59,8 +59,10 @@ export interface EmailTransportInterface {
   ) => Effect.Effect<void, EmailDeliveryError>;
 }
 
-// Resend gets 8 s to answer and send its whole body.
-const RESEND_TIMEOUT = Duration.seconds(8);
+// Resend gets 6 s to answer, plus 2 s to send the body of an error answer: at
+// most 8 s in all, with the status kept when only the body stalls.
+const RESEND_TIMEOUT = Duration.seconds(6);
+const ERROR_BODY_TIMEOUT = Duration.seconds(2);
 
 export class EmailTransportService extends Context.Service<
   EmailTransportService,
@@ -110,19 +112,26 @@ export class EmailTransportService extends Context.Service<
             }),
           );
 
-          const { status, body } = yield* http.execute(request).pipe(
-            Effect.flatMap((response) => {
-              // A 2xx is accepted mail: its body is never read, so a stalled
-              // body cannot fail it. An unreadable error body still leaves
-              // the status to report.
-              const ok = response.status >= 200 && response.status < 300;
-              return (
-                ok
-                  ? Effect.succeed("")
-                  : response.text.pipe(Effect.orElseSucceed(() => ""))
-              ).pipe(Effect.map((body) => ({ status: response.status, body })));
-            }),
-            Effect.timeout(RESEND_TIMEOUT),
+          // The request is scoped to the dispatch: when it returns, the
+          // response is released, so a 2xx whose body stalls keeps no
+          // connection open.
+          const { status, body } = yield* Effect.gen(function* () {
+            const response = yield* HttpClient.withScope(http)
+              .execute(request)
+              .pipe(Effect.timeout(RESEND_TIMEOUT));
+            // A 2xx is accepted mail: its body is never read. An error body
+            // that stalls past its own 2 s, or breaks off, leaves "" and the
+            // status is still reported.
+            const ok = response.status >= 200 && response.status < 300;
+            const body = ok
+              ? ""
+              : yield* response.text.pipe(
+                  Effect.timeout(ERROR_BODY_TIMEOUT),
+                  Effect.orElseSucceed(() => ""),
+                );
+            return { status: response.status, body };
+          }).pipe(
+            Effect.scoped,
             // A third-party API: no trace headers, as for PSD.
             Effect.provideService(HttpClient.TracerPropagationEnabled, false),
             Effect.mapError(
