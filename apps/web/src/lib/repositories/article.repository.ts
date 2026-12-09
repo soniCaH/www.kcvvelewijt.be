@@ -64,7 +64,7 @@ export const ARTICLES_QUERY =
   }
 }`);
 
-// One entry per (published article, tag) pair — `findTags` counts them.
+// One entry per (published article, tag) pair — `findArticleTags` counts them.
 export const ARTICLE_TAGS_QUERY = defineQuery(
   `*[_type == "article" && publishedAt <= now() && (!defined(unpublishAt) || unpublishAt > now())]{ "tags": array::unique(tags) }.tags[]`,
 );
@@ -91,7 +91,7 @@ export const RELATED_ARTICLES_QUERY =
 // Player / staff pages (#3339): the reference edge OR the person's full name
 // in the body. GROQ `match` TOKENIZES — "Jan Peeters" matches any body holding
 // both words anywhere, in any order, as prefixes — so it only narrows the
-// candidates; `findRelatedByPerson` confirms the phrase in TypeScript on
+// candidates; `findRelatedArticlesByPerson` confirms the phrase in TypeScript on
 // `bodyText`. `bodyText` is null for linked rows (nothing to confirm), so the
 // flattened text only travels for the handful of match candidates. One OR
 // query yields one row per document: an article both linked and named is
@@ -411,11 +411,11 @@ const dropUnpublishedArticleReference = (
   return cta;
 };
 
-// `findPaginated` and `findRelated` use narrower GROQ projections that omit
-// the Phase 4.5 per-articleType fields (`articleType`, `subjects`,
-// `firstTransferFact`, `firstEventFact`). Widening them to `ArticleVM` keeps
-// the locked repository interface single-typed; consumers that need the new
-// fields call `findAll`.
+// `findArticlesPaginated` and `findRelatedArticles` use narrower GROQ
+// projections that omit the Phase 4.5 per-articleType fields (`articleType`,
+// `subjects`, `firstTransferFact`, `firstEventFact`). Widening them to
+// `ArticleVM` keeps the list reads single-typed; consumers that need the new
+// fields call `findArticles`.
 const widenToArticleVM = (
   row:
     | ARTICLES_PAGINATED_QUERY_RESULT[number]
@@ -477,7 +477,7 @@ export const toHomepageArticles = (
 };
 
 /**
- * The homepage's 10 articles, from the featured-first `findAll()` list.
+ * The homepage's 10 articles, from the featured-first `findArticles()` list.
  * Index 0 feeds the hero, 1..3 the Uitgelicht row, and 4..9 the NewsGrid: the
  * newest of all other articles, `featured` or not (#3696).
  */
@@ -637,12 +637,14 @@ export const findRelatedArticlesByPerson = Effect.fn(
   "findRelatedArticlesByPerson",
 )(function* (
   documentId: string,
-  { firstName, lastName }: { firstName: string; lastName: string },
+  person: { firstName: string; lastName: string },
 ) {
+  const firstName = person.firstName.trim();
+  const lastName = person.lastName.trim();
   // Never the last name alone (#3339): without both names there is no
   // phrase to match, so only the reference edge applies.
-  const fullName = `${firstName.trim()} ${lastName.trim()}`;
-  if (!firstName.trim() || !lastName.trim()) {
+  const fullName = `${firstName} ${lastName}`;
+  if (!firstName || !lastName) {
     return yield* findRelatedArticles(documentId);
   }
   const sanity = yield* SanityService;

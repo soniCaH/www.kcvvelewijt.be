@@ -4,14 +4,8 @@ import { Effect, Schema as S } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import type { ArticleVM } from "@/lib/repositories/article.repository";
 import { clampListingWindow, type Paginated } from "@/lib/utils/pagination";
-import { readArticlesPage } from "./loader";
+import { ArticlesParams, readArticlesPage } from "./loader";
 
-const ArticlesParams = S.Struct({
-  offset: S.Number,
-  limit: S.Number,
-  // Tags carry no length limit in the Studio schema; 100 is a generous bound.
-  category: S.optional(S.String.pipe(S.check(S.isMaxLength(100)))),
-});
 const decodeArticlesParams = S.decodeUnknownSync(ArticlesParams);
 
 export const fetchArticlesAction = async (params: {

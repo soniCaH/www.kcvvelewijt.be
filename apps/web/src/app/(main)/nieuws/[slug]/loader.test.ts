@@ -233,6 +233,47 @@ describe("loadArticlePage", () => {
       }),
     );
 
+    // The SportsEvent gate reads `heroMatch`, so it holds only while
+    // `toHeroMatchData` returns null for every reduced row: pinned here for a
+    // tournament fixture with no result yet (#2696), then once it has one.
+    it.effect(
+      "publishes no sporting event for a tournament fixture with no result yet",
+      () =>
+        Effect.gen(function* () {
+          const tournament = createMatchDetail({
+            status: "scheduled",
+            competitionType: "tournament",
+            home_team: { id: 1235, name: "KCVV Elewijt" },
+            away_team: { id: 42, name: "FC Perk" },
+          });
+          const data = yield* load(articleVM(kcvvRecap), {
+            getMatchDetail: () => Effect.succeed(tournament),
+          });
+
+          expect(data.heroMatch).toBeNull();
+          expect(data.matchSportsEvent).toBeUndefined();
+        }),
+    );
+
+    it.effect(
+      "publishes the sporting event of a played tournament fixture",
+      () =>
+        Effect.gen(function* () {
+          const played = createMatchDetail({
+            status: "finished",
+            competitionType: "tournament",
+            home_team: { id: 1235, name: "KCVV Elewijt", score: 2 },
+            away_team: { id: 42, name: "FC Perk", score: 1 },
+          });
+          const data = yield* load(articleVM(kcvvRecap), {
+            getMatchDetail: () => Effect.succeed(played),
+          });
+
+          expect(data.heroMatch).not.toBeNull();
+          expect(data.matchSportsEvent).toBeDefined();
+        }),
+    );
+
     it.effect("publishes no sporting event for a pitch reservation", () =>
       Effect.gen(function* () {
         const reservation = createMatchDetail({

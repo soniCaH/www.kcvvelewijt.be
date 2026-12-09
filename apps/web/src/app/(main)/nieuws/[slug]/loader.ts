@@ -90,6 +90,8 @@ export const loadArticlePage = Effect.fn("loadArticlePage")(function* (
     article.articleType === "matchRecap";
   const matchId = isMatchArticle ? parsePsdMatchId(article.linkedMatch) : null;
 
+  // `degradeSection`, not `degradeIfPermanent`: the documented exception for a
+  // BFF extra on a Sanity-subject page (apps/web/CLAUDE.md, BFF reads).
   const [matchDetail, semanticItems] = yield* Effect.all(
     [
       matchId !== null
@@ -245,7 +247,8 @@ export const loadArticlePage = Effect.fn("loadArticlePage")(function* (
 
   return {
     article,
-    primaryCategory: article.tags[0],
+    // An empty first tag is no category: the hero shows none.
+    primaryCategory: article.tags[0] || undefined,
     shareConfig: { url, title: article.title },
     readingTime: computeReadingTime(article.body ?? null),
     publishedDate: article.publishedAt

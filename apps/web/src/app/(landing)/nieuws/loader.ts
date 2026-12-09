@@ -7,7 +7,7 @@
  * own retry UI in `NewsListingClient`, so a failed read degrades to an empty
  * list, logged, and keeps the page up (#2863).
  */
-import { Effect } from "effect";
+import { Effect, Schema as S } from "effect";
 import { LISTING_INITIAL_TOTAL } from "@/lib/constants";
 import { degradeSection } from "@/lib/effect/degrade";
 import {
@@ -18,6 +18,18 @@ import {
 } from "@/lib/repositories/article.repository";
 import { paginateResults, type Paginated } from "@/lib/utils/pagination";
 import { toCategoryChips } from "./categories";
+
+/**
+ * The window and category of one archive read. `?categorie=` is visitor input
+ * as much as the server action's argument is, so both decode it with this
+ * schema before it reaches GROQ (#3875).
+ */
+export const ArticlesParams = S.Struct({
+  offset: S.Number,
+  limit: S.Number,
+  // Tags carry no length limit in the Studio schema; 100 is a generous bound.
+  category: S.optional(S.String.pipe(S.check(S.isMaxLength(100)))),
+});
 
 /**
  * One window of the archive, newest first. It reads one row past `limit`, so
@@ -46,11 +58,13 @@ export const loadNewsPage = Effect.fn("loadNewsPage")(function* (
         "[NewsPage] tags read failed; falling back to an empty category list.",
       ),
       degradeSection(
-        readArticlesPage({
+        // A `?categorie=` that fails the schema reads nothing and degrades to
+        // the empty grid, as the action's decode did when the page called it.
+        S.decodeUnknownEffect(ArticlesParams)({
           offset: 0,
           limit: LISTING_INITIAL_TOTAL,
           category,
-        }),
+        }).pipe(Effect.flatMap(readArticlesPage)),
         { items: [], hasMore: false } as Paginated<ArticleVM>,
         "[NewsPage] initial articles read failed; falling back to an empty grid.",
       ),

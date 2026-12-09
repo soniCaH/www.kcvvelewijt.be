@@ -4,7 +4,7 @@ import { smokeTest } from "./helpers/smoke";
 
 // Phase 5.C (#1850) — per-articleType regression for the new
 // `<ArticleBody>` PT serializer + `<QASection>` tail composition wired
-// into `/nieuws/[slug]/page.tsx`. The site-wide route smoke
+// into `/nieuws/[slug]/view.tsx`. The site-wide route smoke
 // (`routes.spec.ts`) already covers each articleType at the structural
 // level (status, h1, nav, footer, no broken images, no console.error).
 // This spec adds the body-renderer assertions:

@@ -126,6 +126,25 @@ describe("loadNewsPage", () => {
   );
 });
 
+describe("loadNewsPage decodes ?categorie= like the action does (#3875)", () => {
+  it.effect(
+    "reads nothing for a category over 100 characters and keeps the page up",
+    () =>
+      Effect.gen(function* () {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        // `ARTICLES_PAGINATED_QUERY` has no answer: a read of it would die.
+        const data = yield* load("a".repeat(101), {
+          [ARTICLE_TAGS_QUERY]: ["Jeugd"],
+        });
+        warn.mockRestore();
+
+        expect(data.initialArticles).toEqual([]);
+        expect(data.hasMore).toBe(false);
+        expect(data.filterSlugs).toEqual(["Jeugd"]);
+      }),
+  );
+});
+
 describe("readArticlesPage", () => {
   it.effect("leaves a failed read in the error channel", () =>
     Effect.gen(function* () {

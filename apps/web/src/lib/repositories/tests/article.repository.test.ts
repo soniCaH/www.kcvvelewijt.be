@@ -523,14 +523,18 @@ describe("findArticleBySlug", () => {
 
 describe("findArticleTags", () => {
   it.effect(
-    "counts the published articles per tag, skipping null tags (#3432)",
+    "counts the published articles per tag, skipping null tags (#3432), with no cache options",
     () =>
       Effect.gen(function* () {
+        const sent: Sent = [];
         // One entry per (article, tag) pair.
         const tags = yield* findArticleTags().pipe(
           Effect.provide(
             SanityService.layerTest({
-              [ARTICLE_TAGS_QUERY]: ["Jeugd", "A-Ploeg", "Jeugd", null],
+              [ARTICLE_TAGS_QUERY]: (params, cache) => {
+                sent.push([params, cache]);
+                return Effect.succeed(["Jeugd", "A-Ploeg", "Jeugd", null]);
+              },
             }),
           ),
         );
@@ -539,6 +543,8 @@ describe("findArticleTags", () => {
           { name: "Jeugd", count: 2 },
           { name: "A-Ploeg", count: 1 },
         ]);
+        // The read carried no tags or window before the move either.
+        expect(sent).toEqual([[{}, undefined]]);
       }),
   );
 });
