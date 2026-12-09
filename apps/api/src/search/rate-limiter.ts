@@ -7,7 +7,7 @@ import { WorkerEnvService } from "../env";
  * `SEARCH_GLOBAL_LIMITER` (120 per 60 s, on a cache miss only). The group
  * reads this service, never the bindings.
  */
-export interface SearchRateLimiterInterface {
+export interface SearchRateLimiterServiceInterface {
   /**
    * One check: `true` when `key` may go on. Fails open on a binding error:
    * the AI daily cap (`ai-answer.ts`) stays as the backstop, and search
@@ -21,7 +21,7 @@ export interface SearchRateLimiterInterface {
 
 export class SearchRateLimiterService extends Context.Service<
   SearchRateLimiterService,
-  SearchRateLimiterInterface
+  SearchRateLimiterServiceInterface
 >()("@kcvv/api/SearchRateLimiterService") {
   static readonly layer = Layer.effect(
     SearchRateLimiterService,

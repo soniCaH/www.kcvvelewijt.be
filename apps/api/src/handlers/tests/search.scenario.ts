@@ -38,7 +38,16 @@ const stubLimiter = (limit: number) => {
   };
 };
 
+/** A binding that throws on every call. */
+const brokenLimiter: RateLimit = {
+  limit: async () => {
+    throw new Error("binding down");
+  },
+};
+
 interface Options {
+  /** Both rate-limit bindings throw. */
+  readonly limiterBroken?: boolean;
   readonly ipLimit?: number;
   readonly globalLimit?: number;
   readonly embedFails?: boolean;
@@ -59,7 +68,6 @@ const runIn =
   async <A, E>(
     opts: Options,
     program: (client: Client) => Effect.Effect<A, E>,
-    limiters?: { readonly visitor?: RateLimit; readonly global?: RateLimit },
   ) => {
     const ipLimiter = stubLimiter(opts.ipLimit ?? 10);
     const globalLimiter = stubLimiter(opts.globalLimit ?? 120);
@@ -92,10 +100,8 @@ const runIn =
     const guessTeam = vi.fn(() => Effect.succeed(guessValue));
     const env = makeTestEnvLayer({
       PSD_CACHE: await world.freshKv(),
-      SEARCH_IP_LIMITER:
-        limiters?.visitor ?? (ipLimiter as unknown as RateLimit),
-      SEARCH_GLOBAL_LIMITER:
-        limiters?.global ?? (globalLimiter as unknown as RateLimit),
+      SEARCH_IP_LIMITER: opts.limiterBroken ? brokenLimiter : ipLimiter,
+      SEARCH_GLOBAL_LIMITER: opts.limiterBroken ? brokenLimiter : globalLimiter,
     });
     const services = Layer.mergeAll(
       KvCacheService.layer.pipe(Layer.provide(env)),
@@ -286,15 +292,9 @@ export const searchScenarios = (world: KvWorld) => {
     });
 
     it("a limiter binding that fails lets the search through", async () => {
-      const broken = {
-        limit: async () => {
-          throw new Error("binding down");
-        },
-      } as unknown as RateLimit;
-      const { result } = await run({}, (client) => search(client), {
-        visitor: broken,
-        global: broken,
-      });
+      const { result } = await run({ limiterBroken: true }, (client) =>
+        search(client),
+      );
       expect(result).toMatchObject({ success: { answer: "Een antwoord." } });
     });
   });

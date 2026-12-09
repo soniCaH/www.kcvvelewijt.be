@@ -896,8 +896,9 @@ const makeTypedKvCache = <A, I>(
   });
 };
 
-/** The by-tag entry, for the groups not yet ported to {@link TypedKvCacheService}
- * and for `tests/kv-cache.test.ts`: it reads the three services on every call,
+/** The by-tag entry. No handler group uses it any more (each reads
+ * {@link TypedKvCacheService} at build); `tests/kv-cache.test.ts` still does,
+ * and it goes with the old runner (#4011). It reads the three services on every call,
  * the runner is optional (none → the refresh runs inline), and the client is
  * required: the entry point provides it, so no path reaches the network unseen. */
 export const TypedKvCache = <A, I>(

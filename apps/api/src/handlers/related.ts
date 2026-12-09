@@ -18,6 +18,10 @@ import { VectorizeService } from "../search/vectorize";
 const DEFAULT_LIMIT = 3;
 const MAX_LIMIT = 5; // upper bound from S.check(S.isBetween({ minimum: 1, maximum: 5 })) in api-contract
 
+// Module scope: `typed` memoises its decoder by schema identity, and the build
+// function runs on every request.
+const RelatedItems = S.Array(RelatedItem);
+
 export const RelatedHandlers = HttpApiBuilder.group(
   PsdApi,
   "related",
@@ -25,10 +29,9 @@ export const RelatedHandlers = HttpApiBuilder.group(
     const vectorize = yield* VectorizeService;
     // `fetch` needs Vectorize, not PSD — its outcome must never speak for PSD
     // health (`psdBacked`, #2868 review).
-    const relatedCache = (yield* TypedKvCacheService).typed(
-      S.Array(RelatedItem),
-      { psdBacked: false },
-    );
+    const relatedCache = (yield* TypedKvCacheService).typed(RelatedItems, {
+      psdBacked: false,
+    });
 
     const getRelated = (request: { id: string; limit: number }) => {
       const cacheKey = `related:${request.id}:max`;
