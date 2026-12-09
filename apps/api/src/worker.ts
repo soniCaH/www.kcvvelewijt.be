@@ -30,8 +30,8 @@ import { OpponentHandlers } from "./handlers/opponent";
 import { RankingHandlers } from "./handlers/ranking";
 import { RelatedHandlers } from "./handlers/related";
 import { SearchHandlers } from "./handlers/search";
-import { FormsApiLive } from "./handlers/forms";
-import { EmailTransportLive } from "./email/resend";
+import { FormsHandlers } from "./handlers/forms";
+import { EmailTransportService } from "./email/resend";
 import { EmbeddingService } from "./search/embedding";
 import { VectorizeService } from "./search/vectorize";
 import { AiAnswerService } from "./search/ai-answer";
@@ -91,7 +91,7 @@ const buildServices = (
   edges: WorkerEdges,
 ) =>
   Layer.empty.pipe(
-    Layer.provideMerge(EmailTransportLive),
+    Layer.provideMerge(EmailTransportService.layerWithoutDependencies),
     Layer.provideMerge(SearchRateLimiterService.layer),
     Layer.provideMerge(EmbeddingService.layer),
     Layer.provideMerge(VectorizeService.layer),
@@ -144,11 +144,11 @@ const buildAppLayer = (
       RankingHandlers,
       RelatedHandlers,
       SearchHandlers,
-      FormsApiLive,
+      FormsHandlers,
     ]),
     // Two lines while groups are ported (#3954): a group that still reads in
     // its handler bodies needs `provideRequest`; a ported group (ranking, matches, opponent,
-    // search, related) reads at build and needs the plain `Layer.provide`.
+    // search, related, forms) reads at build and needs the plain `Layer.provide`.
     HttpRouter.provideRequest(services),
     Layer.provide(services),
     Layer.provide(HttpServer.layerServices),

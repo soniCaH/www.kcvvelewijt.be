@@ -1,4 +1,5 @@
-import { Effect, Option, Schema as S } from "effect";
+import { Clock, Effect, Option, Schema as S } from "effect";
+import { HttpClient } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import {
   EMAIL_PATTERN,
@@ -9,24 +10,25 @@ import {
   type MembershipRequest,
   type MembershipRole,
 } from "@kcvv/api-contract";
-import {
-  SanityMutationService,
-  type SanityMutationInterface,
-} from "../sanity/mutation";
+import { SanityMutationService } from "../sanity/mutation";
 import {
   FormRoutingConfig,
   SanityProjectionService,
   type SanityProjectionInterface,
 } from "../sanity/projection";
-import { KvCacheService } from "../cache/kv-cache";
-import { EmailTransport } from "../email/resend";
+import { KvCacheService, type KvCacheInterface } from "../cache/kv-cache";
+import { EmailTransportService } from "../email/resend";
 import { verifyTurnstile } from "../forms/turnstile";
 import { validateMembershipRules } from "../forms/membership-rules";
 import {
   buildMembershipEmails,
   type MembershipContact,
 } from "../forms/membership-emails";
-import { handleDartsSignup, handleDartsSpots } from "./darts";
+import {
+  handleDartsSignup,
+  handleDartsSpots,
+  type DartsServices,
+} from "./darts";
 
 const DEFAULT_ADMIN_RECIPIENT = "info@kcvvelewijt.be";
 const ROUTING_CACHE_KEY = "forms:routing-config";
@@ -36,10 +38,9 @@ const ROUTING_CACHE_TTL = 60 * 60; // 1h — config changes rarely; submissions 
 const resolveRouting = (
   role: MembershipRole,
   projection: SanityProjectionInterface,
+  cache: KvCacheInterface,
 ) =>
   Effect.gen(function* () {
-    const cache = yield* KvCacheService;
-
     const cached = yield* cache.get(ROUTING_CACHE_KEY);
     // A cached value that fails the decode is a miss: refetch.
     const fromCache = cached
@@ -88,6 +89,11 @@ const resolveRouting = (
     return { adminRecipient, contact };
   });
 
+/** What the forms group reads once at build and hands to its handlers (#3956). */
+export interface MembershipServices extends DartsServices {
+  readonly cache: KvCacheInterface;
+}
+
 /**
  * Handle a public membership-intake submission.
  *
@@ -96,9 +102,8 @@ const resolveRouting = (
  * never lost to an email failure.
  */
 export const handleMembership = (
+  { projection, sanity, transport, http, cache }: MembershipServices,
   payload: MembershipRequest,
-  projection: SanityProjectionInterface,
-  sanity: SanityMutationInterface,
 ) =>
   Effect.gen(function* () {
     // 1. Honeypot — bots fill `company`. Pretend success, persist nothing.
@@ -110,7 +115,9 @@ export const handleMembership = (
     }
 
     // 2. Turnstile spam check.
-    const human = yield* verifyTurnstile(payload.turnstileToken);
+    const human = yield* verifyTurnstile(payload.turnstileToken).pipe(
+      Effect.provideService(HttpClient.HttpClient, http),
+    );
     if (!human) {
       return yield* Effect.fail(
         new HttpBadRequest({
@@ -120,7 +127,7 @@ export const handleMembership = (
     }
 
     // 3. Cross-field business rules (minor flow, medical cert).
-    const now = new Date();
+    const now = new Date(yield* Clock.currentTimeMillis);
     const fieldErrors = validateMembershipRules(payload, now);
     if (Object.keys(fieldErrors).length > 0) {
       return yield* Effect.fail(
@@ -166,8 +173,8 @@ export const handleMembership = (
     const { adminRecipient, contact } = yield* resolveRouting(
       payload.role,
       projection,
+      cache,
     );
-    const transport = yield* EmailTransport;
     const messages = buildMembershipEmails({
       payload,
       isMinor,
@@ -192,19 +199,24 @@ export const handleMembership = (
     return { ok: true as const };
   });
 
-export const FormsApiLive = HttpApiBuilder.group(
+export const FormsHandlers = HttpApiBuilder.group(
   PsdApi,
   "forms",
   Effect.fn(function* (handlers) {
-    const projection = yield* SanityProjectionService;
-    const sanity = yield* SanityMutationService;
+    const services: MembershipServices = {
+      projection: yield* SanityProjectionService,
+      sanity: yield* SanityMutationService,
+      transport: yield* EmailTransportService,
+      http: yield* HttpClient.HttpClient,
+      cache: yield* KvCacheService,
+    };
     return handlers
       .handle("membershipForm", ({ payload }) =>
-        handleMembership(payload, projection, sanity),
+        handleMembership(services, payload),
       )
       .handle("dartsSignup", ({ payload }) =>
-        handleDartsSignup(payload, projection, sanity),
+        handleDartsSignup(services, payload),
       )
-      .handle("dartsSpots", () => handleDartsSpots(projection));
+      .handle("dartsSpots", () => handleDartsSpots(services.projection));
   }),
 );

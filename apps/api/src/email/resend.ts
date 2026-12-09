@@ -1,4 +1,5 @@
-import { Context, Effect, Layer, Option, Redacted, Schema as S } from "effect";
+import { Context, Duration, Effect, Layer, Option, Schema as S } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import {
   allowMissingFormSecrets,
   resendApiKey,
@@ -17,18 +18,17 @@ import {
 /** Verified sender — apex `kcvvelewijt.be` (see docs/prd/archive/2026/email-delivery.md). */
 const DEFAULT_FROM = "KCVV Elewijt <noreply@kcvvelewijt.be>";
 
-export class EmailDeliveryError extends Error {
-  readonly _tag = "EmailDeliveryError" as const;
-  constructor(
-    message: string,
-    readonly cause?: unknown,
+export class EmailDeliveryError extends S.TaggedError<EmailDeliveryError>()(
+  "EmailDeliveryError",
+  {
+    message: S.String,
+    cause: S.optional(S.Defect()),
     /** Resend's HTTP status and error `name`, when it answered with an error. */
-    readonly resend?: { readonly status: number; readonly code?: string },
-  ) {
-    super(message);
-    this.name = "EmailDeliveryError";
-  }
-}
+    resend: S.optional(
+      S.Struct({ status: S.Number, code: S.optional(S.String) }),
+    ),
+  },
+) {}
 
 const decodeErrorBody = S.decodeUnknownOption(
   S.fromJsonString(S.Struct({ name: S.String })),
@@ -59,45 +59,48 @@ export interface EmailTransportInterface {
   ) => Effect.Effect<void, EmailDeliveryError>;
 }
 
-export class EmailTransport extends Context.Service<
-  EmailTransport,
+// Resend gets 8 s to answer and send its whole body.
+const RESEND_TIMEOUT = Duration.seconds(8);
+
+export class EmailTransportService extends Context.Service<
+  EmailTransportService,
   EmailTransportInterface
->()("EmailTransport") {}
-
-export const EmailTransportLive = Layer.succeed(EmailTransport, {
-  dispatchEmail: (msg) =>
+>()("@kcvv/api/EmailTransportService") {
+  static readonly layerWithoutDependencies = Layer.effect(
+    EmailTransportService,
     Effect.gen(function* () {
-      const apiKey = yield* resendApiKey.pipe(dieOnConfigError);
-      if (!apiKey) {
-        // Fail closed: a missing key in a deployed worker must be loud,
-        // not a silent "success". Only the local dev flag may skip (#3464).
-        if (yield* allowMissingFormSecrets.pipe(dieOnConfigError)) {
-          yield* Effect.logWarning(
-            "[email] RESEND_API_KEY not set — skipping dispatch (ALLOW_MISSING_FORM_SECRETS)",
-          );
-          return;
-        }
-        yield* Effect.logError(
-          "[email] RESEND_API_KEY not set — cannot dispatch",
-        );
-        return yield* Effect.fail(
-          new EmailDeliveryError("RESEND_API_KEY not set"),
-        );
-      }
+      const http = yield* HttpClient.HttpClient;
 
-      const response = yield* Effect.tryPromise({
-        try: () =>
-          fetch("https://api.resend.com/emails", {
-            method: "POST",
-            signal: AbortSignal.timeout(8000),
-            headers: {
-              Authorization: `Bearer ${Redacted.value(apiKey)}`,
-              "Content-Type": "application/json",
-              ...(msg.idempotencyKey
+      const dispatchEmail = Effect.fn("EmailTransportService.dispatchEmail")(
+        function* (msg: EmailMessage) {
+          const apiKey = yield* resendApiKey.pipe(dieOnConfigError);
+          if (!apiKey) {
+            // Fail closed: a missing key in a deployed worker must be loud,
+            // not a silent "success". Only the local dev flag may skip (#3464).
+            if (yield* allowMissingFormSecrets.pipe(dieOnConfigError)) {
+              yield* Effect.logWarning(
+                "[email] RESEND_API_KEY not set — skipping dispatch (ALLOW_MISSING_FORM_SECRETS)",
+              );
+              return;
+            }
+            yield* Effect.logError(
+              "[email] RESEND_API_KEY not set — cannot dispatch",
+            );
+            return yield* new EmailDeliveryError({
+              message: "RESEND_API_KEY not set",
+            });
+          }
+
+          const request = HttpClientRequest.post(
+            "https://api.resend.com/emails",
+          ).pipe(
+            HttpClientRequest.bearerToken(apiKey),
+            HttpClientRequest.setHeaders(
+              msg.idempotencyKey
                 ? { "Idempotency-Key": msg.idempotencyKey }
-                : {}),
-            },
-            body: JSON.stringify({
+                : {},
+            ),
+            HttpClientRequest.bodyJsonUnsafe({
               from: msg.from ?? DEFAULT_FROM,
               to: Array.isArray(msg.to) ? msg.to : [msg.to],
               subject: msg.subject,
@@ -105,22 +108,47 @@ export const EmailTransportLive = Layer.succeed(EmailTransport, {
               text: msg.text,
               ...(msg.replyTo ? { reply_to: msg.replyTo } : {}),
             }),
-          }),
-        catch: (cause) =>
-          new EmailDeliveryError("Resend request failed", cause),
-      });
+          );
 
-      if (!response.ok) {
-        const body = yield* Effect.promise(() =>
-          response.text().catch(() => ""),
-        );
-        return yield* Effect.fail(
-          new EmailDeliveryError(
-            `Resend responded ${response.status}: ${body}`,
-            undefined,
-            { status: response.status, code: errorName(body) },
-          ),
-        );
-      }
+          const { status, body } = yield* http.execute(request).pipe(
+            Effect.flatMap((response) =>
+              response.text.pipe(
+                // An unreadable error body still leaves the status to report.
+                Effect.orElseSucceed(() => ""),
+                Effect.map((body) => ({ status: response.status, body })),
+              ),
+            ),
+            Effect.timeout(RESEND_TIMEOUT),
+            // A third-party API: no trace headers, as for PSD.
+            Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+            Effect.mapError(
+              (cause) =>
+                new EmailDeliveryError({
+                  message: "Resend request failed",
+                  cause,
+                }),
+            ),
+          );
+
+          if (status < 200 || status >= 300) {
+            return yield* new EmailDeliveryError({
+              message: `Resend responded ${status}: ${body}`,
+              resend: { status, code: errorName(body) },
+            });
+          }
+        },
+      );
+
+      return EmailTransportService.of({ dispatchEmail });
     }),
-});
+  );
+
+  static readonly layer = this.layerWithoutDependencies.pipe(
+    Layer.provide(FetchHttpClient.layer),
+  );
+
+  /** A fixed fake for a test of a caller: it sends nothing. */
+  static readonly layerTest = (
+    dispatchEmail: EmailTransportInterface["dispatchEmail"] = () => Effect.void,
+  ) => Layer.succeed(EmailTransportService, { dispatchEmail });
+}

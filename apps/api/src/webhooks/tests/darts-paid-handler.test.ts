@@ -4,7 +4,7 @@ import { handleDartsPaidWebhook } from "../darts-paid-handler";
 import { SanityClientService } from "../../sanity/client";
 import {
   EmailDeliveryError,
-  EmailTransport,
+  EmailTransportService,
   type EmailMessage,
 } from "../../email/resend";
 import { WorkerEnvService, type WorkerEnv } from "../../env";
@@ -43,10 +43,9 @@ const paidDoc = {
 
 const dispatch = vi.fn<(m: EmailMessage) => void>();
 const mail: { fails: EmailDeliveryError | false } = { fails: false };
-const layer = Layer.succeed(EmailTransport, {
-  dispatchEmail: (m: EmailMessage) =>
-    mail.fails ? Effect.fail(mail.fails) : Effect.sync(() => dispatch(m)),
-});
+const layer = EmailTransportService.layerTest((m: EmailMessage) =>
+  mail.fails ? Effect.fail(mail.fails) : Effect.sync(() => dispatch(m)),
+);
 
 /** The handler as the Worker's entry runs it: the services come with the call. */
 const handle = (request: Request, env: WorkerEnv) =>
@@ -216,7 +215,7 @@ describe("handleDartsPaidWebhook", () => {
   });
 
   it("answers 500 and records nothing when the mail fails, so Sanity retries", async () => {
-    mail.fails = new EmailDeliveryError("Resend down");
+    mail.fails = new EmailDeliveryError({ message: "Resend down" });
 
     const res = await call();
 
@@ -241,9 +240,12 @@ describe("handleDartsPaidWebhook", () => {
   });
 
   it("treats Resend's idempotency conflict as already sent and records it", async () => {
-    mail.fails = new EmailDeliveryError("conflict", undefined, {
-      status: 409,
-      code: "invalid_idempotent_request",
+    mail.fails = new EmailDeliveryError({
+      message: "conflict",
+      resend: {
+        status: 409,
+        code: "invalid_idempotent_request",
+      },
     });
 
     const res = await call();
@@ -253,9 +255,12 @@ describe("handleDartsPaidWebhook", () => {
   });
 
   it("still fails on a Resend 409 that is not an idempotency conflict", async () => {
-    mail.fails = new EmailDeliveryError("busy", undefined, {
-      status: 409,
-      code: "concurrent_idempotent_requests",
+    mail.fails = new EmailDeliveryError({
+      message: "busy",
+      resend: {
+        status: 409,
+        code: "concurrent_idempotent_requests",
+      },
     });
 
     const res = await call();

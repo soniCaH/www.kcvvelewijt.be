@@ -1,13 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { Schema as S } from "effect";
-import { DartsSignupRequest } from "@kcvv/api-contract";
-import darts from "../../../web/src/data/darts.json";
+import { DartsSignupRequest, dartsFacts as darts } from "@kcvv/api-contract";
 import {
   DARTS_CLUB_EMAIL,
   buildDartsPaidEmail,
   buildDartsSignupEmails,
   formatEventDay,
-} from "./darts-emails";
+} from "../darts-emails";
 
 const payload = S.decodeUnknownSync(DartsSignupRequest)({
   teamName: "De Pijlenjagers",

@@ -4,7 +4,7 @@
  * so the approved copy ("zaterdag 19 december") holds in production too.
  */
 import { describe, it, expect } from "vitest";
-import { formatEventDay } from "./darts-emails";
+import { formatEventDay } from "../darts-emails";
 
 describe("formatEventDay in workerd", () => {
   it("writes the day the way the approved copy does", () => {
