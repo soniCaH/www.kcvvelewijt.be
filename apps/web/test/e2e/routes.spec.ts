@@ -217,9 +217,14 @@ test.describe("dynamic routes", () => {
     await smokeTest(page, { path: `/galerij/${FIXTURES.gallerySlug}` });
   });
 
-  // A CMS page is a `page` document, and `staging` pins none, so the route is
-  // held on the answer it can always give: no such page is a real 404 from the
-  // same-segment layout, not a soft one (#2968).
+  test("/club/[slug]", async ({ page }) => {
+    await smokeTest(page, { path: `/club/${FIXTURES.clubPageSlug}` });
+    // The loader's page reaches the view (#3994): its own body, not a fallback.
+    await expect(page.getByText("Dit is een vaste E2E-fixture")).toBeAttached();
+  });
+
+  // No such page is a real 404 from the same-segment layout, not a soft one
+  // (#2968).
   test("/club/[slug] answers 404 for a CMS page that does not exist", async ({
     page,
   }) => {

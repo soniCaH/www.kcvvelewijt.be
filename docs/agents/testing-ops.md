@@ -161,19 +161,20 @@ its six checks are `play` functions on the stories of the controls
 
 ### Pinned fixture documents in `staging` (#3147)
 
-Six documents in the `staging` dataset are the fixed subjects the suite pins
+Seven documents in the `staging` dataset are the fixed subjects the suite pins
 (#3148), per the
 E2E data contract (#3087): one `article` per type
 (`e2e-article-{interview,announcement,transfer,event}`), one `event` dated
 **2099** (`e2e-event-far-future`) so the calendar never runs out of future
-events (the event article's fact is dated 2099 too), and one `photoGallery`
-(`e2e-photo-gallery`). Slugs start with
+events (the event article's fact is dated 2099 too), one `photoGallery`
+(`e2e-photo-gallery`) and one CMS `page` (`e2e-club-page`, served at
+`/club/e2e-club-page`). Slugs start with
 `e2e-`, titles say `E2E-fixture, niet verwijderen`. Matches cannot be pinned —
 they are PSD records, read off the first team's season list (see "Matches stay discovered" above).
 
 `apps/studio/scripts/seed-e2e-fixtures.ts` writes them. It uses fixed `_id`s,
 rewrites only a fixture that drifted, deletes a pending Studio draft of one,
-writes nothing when all six match, and refuses any dataset but `staging` — it
+writes nothing when all seven match, and refuses any dataset but `staging` — it
 checks the client's own config, because `getCliClient({dataset})` ignores the
 option and writes to production. Anyone logged in to the Sanity CLI with
 write access to project `vhb33jaz` can run it:
