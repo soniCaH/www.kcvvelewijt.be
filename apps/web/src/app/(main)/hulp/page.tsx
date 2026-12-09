@@ -21,7 +21,7 @@ import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { runPromise } from "@/lib/effect/runtime";
 import { StaffRepository } from "@/lib/repositories/staff.repository";
 import { ResponsibilityRepository } from "@/lib/repositories/responsibility.repository";
-import { TeamRepository } from "@/lib/repositories/team.repository";
+import { findTeamsForLanding } from "@/lib/repositories/team.repository";
 import { degradeSection } from "@/lib/effect/degrade";
 import { isAgeCode } from "@/lib/utils/group-teams";
 import { seasonStartYear } from "@/lib/utils/season";
@@ -99,10 +99,7 @@ const HulpHubPage = async () => {
   // where the team page renders that section.
   const teams = await runPromise(
     degradeSection(
-      Effect.gen(function* () {
-        const teamRepo = yield* TeamRepository;
-        return yield* teamRepo.findAllForLanding();
-      }),
+      findTeamsForLanding(),
       [],
       "[HulpHubPage] failed to load youth teams — no team card",
     ),

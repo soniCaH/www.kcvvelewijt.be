@@ -1,14 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+/**
+ * The team listing view over plain data (#3990, ADR 0003).
+ *
+ * Every `displayName` here is deliberately NOT the label this page used to
+ * hardcode ("A-ploeg" / "B-ploeg") nor the slug-derived fallback ("U13"). A
+ * fixture that agrees with the old constant cannot tell you which one the page
+ * rendered, so these are editorial overrides an editor could plausibly type
+ * (#2630).
+ */
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { groupTeamsForLanding } from "@/lib/utils/group-teams";
 import type { TeamLandingItem } from "@/lib/utils/group-teams";
+import { TeamsPageView } from "./view";
 
-// Mock the data layer — runPromise resolves the teams array the page maps.
-//
-// Every `displayName` here is deliberately NOT the label this page used to
-// hardcode ("A-ploeg" / "B-ploeg") nor the slug-derived fallback ("U13"). A
-// fixture that agrees with the old constant cannot tell you which one the page
-// rendered, so these are editorial overrides an editor could plausibly type
-// (#2630).
 const teams: TeamLandingItem[] = [
   {
     _id: "a",
@@ -51,60 +55,46 @@ const teams: TeamLandingItem[] = [
   },
 ];
 
-vi.mock("@/lib/effect/runtime", () => ({
-  runPromise: vi.fn().mockResolvedValue(teams),
-}));
-
-vi.mock("@/lib/repositories/team.repository", () => ({
-  TeamRepository: {},
-}));
-
-// Imported at module scope, but dynamically: a static import would hoist above
-// `teams` (line 6) and the `vi.mock` factory closing over it would hit TDZ.
-// See CLAUDE.md "Import the module under test at module scope".
-const { default: TeamsPage } = await import("./page");
+const renderView = (items: TeamLandingItem[] = teams) =>
+  render(<TeamsPageView {...groupTeamsForLanding(items)} />);
 
 describe("/ploegen listing — Phase 6.C composition", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("renders the editorial page header", async () => {
-    render(await TeamsPage());
+  it("renders the editorial page header", () => {
+    renderView();
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1.textContent).toContain("Onze ploegen");
   });
 
-  it("renders A and B flagships", async () => {
-    render(await TeamsPage());
+  it("renders A and B flagships", () => {
+    renderView();
     const flagships = screen.getAllByTestId("team-flagship");
     expect(flagships).toHaveLength(2);
     expect(flagships[0]?.getAttribute("data-variant")).toBe("a");
     expect(flagships[1]?.getAttribute("data-variant")).toBe("b");
   });
 
-  it("names each flagship from the team's display name, not a constant", async () => {
+  it("names each flagship from the team's display name, not a constant", () => {
     // The slot used to be labelled `category="A-ploeg"` inline, which meant an
     // editor could rename the team and this page would keep the old word.
-    render(await TeamsPage());
+    renderView();
     const flagships = screen.getAllByTestId("team-flagship");
     expect(flagships[0]?.textContent).toContain("A-kern");
     expect(flagships[1]?.textContent).toContain("B-kern");
   });
 
-  it("does not head the directory as the youth section", async () => {
+  it("does not head the directory as the youth section", () => {
     // The same component fills `/jeugd`, where `Jeugdwerking` is true. Here it
     // holds every team the two flagships above it leave out — Reserven among
     // them, a senior side with its own roster (#2641).
-    render(await TeamsPage());
+    renderView();
 
     const directory = screen.getByTestId("youth-directory");
     expect(directory).toHaveAttribute("aria-label", "Andere");
     expect(directory.textContent).not.toContain("Jeugdwerking");
   });
 
-  it("captions the youth card with the team's display name", async () => {
-    render(await TeamsPage());
+  it("captions the youth card with the team's display name", () => {
+    renderView();
     expect(screen.getByTestId("youth-directory")).toBeInTheDocument();
     const youthCards = screen.getAllByTestId("youth-team-card");
     // "U13 Groen", not the bare age code — the caption used to come off `age`,
@@ -114,28 +104,18 @@ describe("/ploegen listing — Phase 6.C composition", () => {
     );
   });
 
-  it("degrades to an empty team list when runPromise rejects, instead of throwing (#2864)", async () => {
-    // A rejection here stands in for either a Sanity read failure OR an
-    // `AppLayer` construction failure (e.g. a missing `KCVV_API_URL`) — both
-    // surface identically as a rejected `runPromise`, which is exactly what
-    // `fetchTeams`'s outer try/catch must survive. `degradeSection`'s
-    // in-effect `catchCause` alone cannot see the latter.
-    const { runPromise } = await import("@/lib/effect/runtime");
-    vi.mocked(runPromise).mockRejectedValueOnce(
-      new Error("KCVV_API_URL is not set"),
-    );
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
-    const element = await TeamsPage();
-    render(element);
-
+  it("renders the header and no flagship for an empty listing", () => {
+    renderView([]);
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.queryAllByTestId("team-flagship")).toHaveLength(0);
-    expect(consoleError).toHaveBeenCalledWith(
-      "[ploegen] failed to fetch teams:",
-      expect.any(Error),
+  });
+
+  it("falls back to the short division when a flagship team has no full one", () => {
+    renderView(
+      teams.map((t) => (t._id === "u13" ? t : { ...t, divisionFull: null })),
     );
-    consoleError.mockRestore();
+    const flagships = screen.getAllByTestId("team-flagship");
+    expect(flagships[0]?.textContent).toContain("3NA");
+    expect(flagships[1]?.textContent).toContain("4P");
   });
 });

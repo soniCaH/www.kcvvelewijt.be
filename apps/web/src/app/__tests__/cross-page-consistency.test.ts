@@ -1216,7 +1216,7 @@ describe("rule 9 catches what it claims to (#2570)", () => {
  * cover their own bug class site-wide rather than one ticket's routes.
  *
  * **Two independent signals, not one.** `findAll` and `findBySlug` are not
- * unique to one repository — `ArticleRepository`, `TeamRepository` and
+ * unique to one repository — `ArticleRepository`, `EventRepository` and
  * others all declare a `findAll`. A file counts as a caller of
  * `Repo.method` only when it contains BOTH the repository's own Context.Service
  * identifier (`ArticleRepository`, say) AND a `.method(` call —
@@ -1436,7 +1436,7 @@ describe("rule 10 catches what it claims to (#2505)", () => {
     // The false-pass this rule exists to refuse: this source calls
     // `.findAll(` and mentions a repository tag, but never ArticleRepository.
     const teamCallerOnly =
-      "const repo = yield* TeamRepository; return yield* repo.findAll();";
+      "const repo = yield* EventRepository; return yield* repo.findAll();";
     expect(
       referencesCaller(teamCallerOnly, "ArticleRepository", "findAll"),
     ).toBe(false);
@@ -2653,7 +2653,7 @@ const SECTION_SPACING_SITES: Record<string, number> = {
   "app/(main)/evenementen/(index)/page.tsx": 1,
   "app/(main)/galerij/(index)/page.tsx": 1,
   "app/(main)/inhoud/page.tsx": 1,
-  "app/(main)/ploegen/(index)/page.tsx": 1,
+  "app/(main)/ploegen/(index)/view.tsx": 1,
   "app/(main)/privacy/page.tsx": 1,
   "components/club/SiteContents/SiteContents.tsx": 1,
   "components/design-system/CtaBand/CtaBand.tsx": 1,
@@ -2771,7 +2771,7 @@ const SEAM_SPACING_SITES: Record<
   // opening, three branches) → seam → wedstrijden / spelers / staf (both) →
   // seam → info (above, or both when the youth CTA follows) → seam → youth CTA
   // (above; a bare colour change into the sponsors follows).
-  "app/(main)/ploegen/[slug]/(detail)/page.tsx": {
+  "app/(main)/ploegen/[slug]/(detail)/view.tsx": {
     below: 3,
     both: 4,
     above: 2,
@@ -2946,7 +2946,7 @@ const hasAnyRetiredPair = (source: string): boolean => {
  * a *second*, undocumented retired pair landing in the same file later
  * still fails.
  *
- * - `ploegen/[slug]/(detail)/page.tsx` + its `loading.tsx` — `<TeamHero>`'s
+ * - `ploegen/[slug]/(detail)/view.tsx` + its `loading.tsx` — `<TeamHero>`'s
  *   own `py-8 sm:py-12` (#2876) and the skeleton that mirrors it exactly.
  * - `PageHero.tsx` + `PageHeroSkeleton.tsx` — the dark-band register's own
  *   `py-14 sm:py-20` (#2426/#2442), the shared opening every route composes
@@ -2954,7 +2954,7 @@ const hasAnyRetiredPair = (source: string): boolean => {
  * - `ErrorState.tsx` — excluded outright by #2433, untouched by #2479.
  */
 const RETIRED_PAIR_EXEMPTIONS: Record<string, readonly [string, string]> = {
-  "app/(main)/ploegen/[slug]/(detail)/page.tsx": ["py-8", "sm:py-12"],
+  "app/(main)/ploegen/[slug]/(detail)/view.tsx": ["py-8", "sm:py-12"],
   "app/(main)/ploegen/[slug]/(detail)/loading.tsx": ["py-8", "sm:py-12"],
   "components/layout/PageHero/PageHero.tsx": ["py-14", "sm:py-20"],
   "components/layout/PageHero/PageHeroSkeleton.tsx": ["py-14", "sm:py-20"],

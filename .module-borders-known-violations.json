@@ -2737,15 +2737,6 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/lib/repositories/team.repository.test.ts",
-    "to": "apps/web/src/lib/repositories/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/lib/responsibility-utils.test.ts",
     "to": "apps/web/src/lib/tests/",
     "rule": {

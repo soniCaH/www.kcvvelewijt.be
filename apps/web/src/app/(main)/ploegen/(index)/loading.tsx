@@ -20,7 +20,7 @@ import {
   SkeletonBars,
   LoadingAnnouncement,
 } from "@/components/design-system";
-import { PageHero } from "@/components/layout/PageHero";
+import { PageHero } from "@/components/layout";
 import { PLOEGEN_KICKER, PLOEGEN_TITLE, PLOEGEN_LEAD } from "./copy";
 
 const TeamsLoading = () => {

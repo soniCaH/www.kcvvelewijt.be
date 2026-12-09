@@ -26,7 +26,7 @@ import {
   SkeletonBars,
   LoadingAnnouncement,
 } from "@/components/design-system";
-import { PageHeroSkeleton } from "@/components/layout/PageHero";
+import { PageHeroSkeleton } from "@/components/layout";
 
 const WedstrijdenLoading = () => {
   return (

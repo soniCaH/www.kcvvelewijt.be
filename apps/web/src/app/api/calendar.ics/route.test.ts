@@ -1,21 +1,20 @@
 /**
  * Calendar ICS API Route Tests (#2704, #2711 review follow-up)
  *
- * Mocks at the module boundary: `next/cache`'s `unstable_cache` (pass-through,
+ * Mocks at the edge: `next/cache`'s `unstable_cache` (pass-through,
  * recording each call's key AND raw wrapped function — the latter lets a test
  * invoke the club-activity cache's callback directly to assert it rejects
  * rather than swallowing a failure), `BffService` (the PSD match fan-out),
- * `EventRepository` (the club activities feed) and `TeamRepository` (the
+ * `EventRepository` (the club activities feed) and the Sanity client (the
  * shown and hidden teams whose `psdId`s are the only ids the feed accepts,
- * #3486/#3898). The
- * rest of `AppLayer`'s repositories stay real but unused.
+ * #3486/#3898). The rest of `AppLayer`'s repositories stay real but unused.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import { Effect, Layer } from "effect";
 import type { Match } from "@kcvv/api-contract";
 import type { EventListItemVM } from "@/lib/repositories/event.repository";
-import type { TeamNavVM } from "@/lib/repositories/team.repository";
+import type { TEAMS_QUERY_RESULT } from "@/lib/sanity/sanity.types";
 
 type CachedFn = () => Promise<unknown>;
 
@@ -87,20 +86,21 @@ vi.mock("@/lib/repositories/event.repository", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/repositories/team.repository", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/lib/repositories/team.repository")>();
-  return {
-    ...actual,
-    TeamRepositoryLive: Layer.succeed(actual.TeamRepository, {
-      findAll: mockFindAllTeams,
-      findHiddenPsdIds: mockFindHiddenPsdIds,
-      findBySlug: () => Effect.die("not used by this route"),
-      findAllForLanding: () => Effect.die("not used by this route"),
-      findByMemberId: () => Effect.die("not used by this route"),
-    }),
-  };
-});
+// The edge: the Sanity client library. The real `SanityService` and team
+// repository run on top of it; the hidden-teams query is the one that selects
+// `showInNavigation == false`.
+vi.mock("@sanity/client", () => ({
+  createClient: () => {
+    const client = {
+      fetch: (query: string) =>
+        query.includes("showInNavigation == false")
+          ? mockFindHiddenPsdIds()
+          : mockFindAllTeams(),
+      withConfig: () => client,
+    };
+    return client;
+  },
+}));
 
 import { GET } from "./route";
 
@@ -151,9 +151,9 @@ const makeEventItem = (
   };
 };
 
-const makeTeam = (psdId: number | null): TeamNavVM => {
+const makeTeam = (psdId: number | null): TEAMS_QUERY_RESULT[number] => {
   return {
-    id: `team-${psdId}`,
+    _id: `team-${psdId}`,
     name: `Team ${psdId}`,
     displayName: `Team ${psdId}`,
     slug: `team-${psdId}`,
@@ -182,8 +182,8 @@ describe("GET /api/calendar.ics", () => {
     mockFindUpcomingForList.mockReset().mockReturnValue(Effect.succeed([]));
     mockFindAllTeams
       .mockReset()
-      .mockReturnValue(Effect.succeed([1, 1235, 9999].map(makeTeam)));
-    mockFindHiddenPsdIds.mockReset().mockReturnValue(Effect.succeed([]));
+      .mockResolvedValue([1, 1235, 9999].map(makeTeam));
+    mockFindHiddenPsdIds.mockReset().mockResolvedValue([]);
   });
 
   it("without the events flag, returns exactly today's matches-only feed — a pinned test proves an existing subscription is unaffected", async () => {
@@ -324,8 +324,8 @@ describe("GET /api/calendar.ics team-id parsing (#3486)", () => {
     mockFindUpcomingForList.mockReset().mockReturnValue(Effect.succeed([]));
     mockFindAllTeams
       .mockReset()
-      .mockReturnValue(Effect.succeed([1, 2, 1235, null].map(makeTeam)));
-    mockFindHiddenPsdIds.mockReset().mockReturnValue(Effect.succeed([]));
+      .mockResolvedValue([1, 2, 1235, null].map(makeTeam));
+    mockFindHiddenPsdIds.mockReset().mockResolvedValue([]);
   });
 
   const keyFor = async (query: string): Promise<string[]> => {
@@ -357,7 +357,7 @@ describe("GET /api/calendar.ics team-id parsing (#3486)", () => {
 
   it("caps at MAX_TEAM_IDS (20) after dedupe", async () => {
     const ids = Array.from({ length: 25 }, (_, i) => i + 1);
-    mockFindAllTeams.mockReturnValue(Effect.succeed(ids.map(makeTeam)));
+    mockFindAllTeams.mockResolvedValue(ids.map(makeTeam));
     // 1 repeated 10 times up front: a cap before dedupe would keep only 11 ids.
     const query = [...Array(10).fill(1), ...ids].join(",");
 
@@ -381,7 +381,7 @@ describe("GET /api/calendar.ics team-id parsing (#3486)", () => {
   it("keeps serving a selected-team feed when the team read fails, under the key a healthy read would use", async () => {
     const healthyKey = await keyFor("teamIds=1,1,01");
     mockGetMatches.mockClear();
-    mockFindAllTeams.mockReturnValue(Effect.die(new Error("Sanity down")));
+    mockFindAllTeams.mockRejectedValue(new Error("Sanity down"));
 
     unstableCacheCalls.length = 0;
     const response = await GET(makeRequest("teamIds=1,1,01"));
@@ -392,7 +392,7 @@ describe("GET /api/calendar.ics team-id parsing (#3486)", () => {
   });
 
   it("looks up the all-teams entry before reading the teams, so a warm entry survives a failed team read", async () => {
-    mockFindAllTeams.mockReturnValue(Effect.die(new Error("Sanity down")));
+    mockFindAllTeams.mockRejectedValue(new Error("Sanity down"));
 
     // Pass-through cache = always cold, so the miss still needs the list.
     expect(await keyFor("teamIds=")).toEqual(["ical:all:all"]);
@@ -421,12 +421,8 @@ describe("GET /api/calendar.ics hidden teams (#3898)", () => {
       ]),
     );
     mockFindUpcomingForList.mockReset().mockReturnValue(Effect.succeed([]));
-    mockFindAllTeams
-      .mockReset()
-      .mockReturnValue(Effect.succeed([1, 1235].map(makeTeam)));
-    mockFindHiddenPsdIds
-      .mockReset()
-      .mockReturnValue(Effect.succeed([String(HIDDEN)]));
+    mockFindAllTeams.mockReset().mockResolvedValue([1, 1235].map(makeTeam));
+    mockFindHiddenPsdIds.mockReset().mockResolvedValue([String(HIDDEN)]);
   });
 
   const fannedOutIds = (): number[] =>
@@ -478,7 +474,7 @@ describe("GET /api/calendar.ics hidden teams (#3898)", () => {
   });
 
   it("reads a hidden team's Sanity psdId as strictly as a request id", async () => {
-    mockFindHiddenPsdIds.mockReturnValue(Effect.succeed(["0x17", " 23 "]));
+    mockFindHiddenPsdIds.mockResolvedValue(["0x17", " 23 "]);
 
     await GET(makeRequest(`teamIds=${HIDDEN}`));
 
@@ -495,8 +491,8 @@ describe("GET /api/calendar.ics hidden teams (#3898)", () => {
   it("counts hidden ids toward MAX_TEAM_IDS (20) like any other", async () => {
     const shown = Array.from({ length: 10 }, (_, i) => i + 1);
     const hidden = Array.from({ length: 15 }, (_, i) => i + 11);
-    mockFindAllTeams.mockReturnValue(Effect.succeed(shown.map(makeTeam)));
-    mockFindHiddenPsdIds.mockReturnValue(Effect.succeed(hidden.map(String)));
+    mockFindAllTeams.mockResolvedValue(shown.map(makeTeam));
+    mockFindHiddenPsdIds.mockResolvedValue(hidden.map(String));
 
     await GET(makeRequest(`teamIds=${[...shown, ...hidden].join(",")}`));
 
@@ -505,9 +501,7 @@ describe("GET /api/calendar.ics hidden teams (#3898)", () => {
 
   describe("when the hidden-team read fails", () => {
     beforeEach(() => {
-      mockFindHiddenPsdIds.mockReturnValue(
-        Effect.die(new Error("Sanity down")),
-      );
+      mockFindHiddenPsdIds.mockRejectedValue(new Error("Sanity down"));
       vi.spyOn(console, "warn").mockImplementation(() => {});
     });
     afterEach(() => {
@@ -532,9 +526,9 @@ describe("GET /api/calendar.ics hidden teams (#3898)", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-26T12:00:00Z"));
     try {
-      mockFindHiddenPsdIds.mockReturnValue(Effect.succeed([]));
+      mockFindHiddenPsdIds.mockResolvedValue([]);
       const before = await (await GET(makeRequest("teamIds=1235"))).text();
-      mockFindHiddenPsdIds.mockReturnValue(Effect.succeed([String(HIDDEN)]));
+      mockFindHiddenPsdIds.mockResolvedValue([String(HIDDEN)]);
       const after = await (await GET(makeRequest("teamIds=1235"))).text();
 
       expect(after).toBe(before);

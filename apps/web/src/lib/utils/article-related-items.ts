@@ -239,10 +239,10 @@ const mapCuratedEntry = (
 };
 
 /**
- * Adapt `ArticleVM[]` — the `ArticleRepository.findRelated()` output rendered
+ * Adapt `ArticleVM[]` — the `findRelatedArticles` output rendered
  * on the player / staff / team detail pages — to `<RelatedRow>` cards.
  *
- * Builds `reference`-source article items (the queries behind `findRelated`
+ * Builds `reference`-source article items (the queries behind `findRelatedArticles`
  * and, on player / staff pages, `findRelatedByPerson` match on
  * `references($documentId)` — an explicit in-body mention, the same relation
  * `mapMentionedPlayers` etc. represent for the article page — and, for a
@@ -439,7 +439,7 @@ const mapRelatedItem = (item: RelatedContentItem): RelatedRowItem | null => {
       // Restoring staff mentions in the row (and their analytics) is
       // tracked at #1831 — needs the projection field. This does NOT
       // affect `/staf/[slug]`'s own domain-tier "teams" cards
-      // (`team.repository.ts`'s `findByMemberId`), which link the other
+      // (`team.repository.ts`'s `findTeamsByMemberId`), which link the other
       // direction (a staff member's own team, not a mentioned staff member).
       return null;
     case "event":

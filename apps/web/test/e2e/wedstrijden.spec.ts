@@ -19,6 +19,15 @@ test.describe("/ploegen/[slug]/wedstrijden", () => {
 
     // h1 should read "Wedstrijden."
     await expect(page.locator("h1").first()).toContainText("Wedstrijden");
+    // The loader's team reaches the view (#3990): the page's own up-link
+    // points at the team and is labelled with its name.
+    const upLink = page.getByTestId("up-link");
+    await expect(upLink).toHaveAttribute(
+      "href",
+      `/ploegen/${FIXTURES.teamSlug}`,
+    );
+    await expect(upLink).toHaveText(/\S/);
+    await expect(upLink).not.toHaveText(/Wedstrijden/);
   });
 
   test("returns 200 (no 404) regardless of match data availability", async ({

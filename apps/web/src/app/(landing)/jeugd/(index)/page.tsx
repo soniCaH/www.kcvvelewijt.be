@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import { TeamRepository } from "@/lib/repositories/team.repository";
+import { findTeamsForLanding } from "@/lib/repositories/team.repository";
 import {
   ArticleRepository,
   type ArticleVM,
@@ -60,10 +60,7 @@ const fetchTeams = async (): Promise<TeamLandingItem[]> => {
   try {
     return await runPromise(
       degradeSection(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findAllForLanding();
-        }),
+        findTeamsForLanding(),
         [],
         "[jeugd] failed to fetch youth teams",
       ),

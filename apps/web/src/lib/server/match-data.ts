@@ -2,8 +2,8 @@ import { cache } from "react";
 import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { degradeSection } from "@/lib/effect/degrade";
-import { BffService } from "@/lib/effect/bff-service";
-import { TeamRepository } from "@/lib/repositories/team.repository";
+import { BffService, type BffFailure } from "@/lib/effect/bff-service";
+import { findTeams } from "@/lib/repositories/team.repository";
 import { transformMatchToSchedule } from "@/lib/utils/match-schedule";
 import {
   pickLastResult,
@@ -62,6 +62,32 @@ export const pickFirstTeamPsdId = (
   return first?.psdId ? Number(first.psdId) : null;
 };
 
+/** One map per render: the reads of the strip and of a page share its entries. */
+const readsOfThisRender = cache(
+  () => new Map<number, Effect.Effect<readonly Match[], BffFailure>>(),
+);
+
+/**
+ * A team's full season feed as an Effect, deduplicated per render the way
+ * `getTeamMatches` is, with the BFF's own failure kept typed (`BffError` or
+ * `HttpNotFound`) for a page that classifies it (#3990). `getTeamMatches` reads
+ * through this, so the strip and a page that calls either share one BFF read.
+ */
+export const readTeamMatches = Effect.fn("readTeamMatches")(function* (
+  psdId: number,
+) {
+  const bff = yield* BffService;
+  const reads = readsOfThisRender();
+  // `Effect.cached`: the read runs once, in the fiber of whoever asks first,
+  // and every later caller of this render shares its exit. Built with
+  // `runSync` so the get and the set are one step: two concurrent first callers
+  // cannot each build a read.
+  const read =
+    reads.get(psdId) ?? Effect.runSync(Effect.cached(bff.getMatches(psdId)));
+  reads.set(psdId, read);
+  return yield* read;
+});
+
 /**
  * A team's full season feed, deduplicated per render.
  *
@@ -86,19 +112,11 @@ export const pickFirstTeamPsdId = (
  * Rejects on a BFF failure; each call site owns its own fallback, because they
  * disagree about what "no matches" should mean.
  */
-export const getTeamMatches = cache(async function getTeamMatches(
-  psdId: number,
-): Promise<readonly Match[]> {
+export const getTeamMatches = (psdId: number): Promise<readonly Match[]> =>
   // Rejects on purpose (see this function's own docblock) — each call site
   // owns its own fallback. `Effect.orDie` only makes that pre-existing
   // decision visible to the narrowed `runPromise` signature (#2864).
-  return runPromise(
-    Effect.gen(function* () {
-      const bff = yield* BffService;
-      return yield* bff.getMatches(psdId);
-    }).pipe(Effect.orDie),
-  );
-});
+  runPromise(readTeamMatches(psdId).pipe(Effect.orDie));
 
 /**
  * Fetch the first team's last result and next fixture for `<MatchStrip>`.
@@ -128,10 +146,7 @@ export const getFirstTeamStripData = cache(
       // on-demand rendering (#3135), too much for a strip.
       const teams = await runPromise(
         degradeSection(
-          Effect.gen(function* () {
-            const repo = yield* TeamRepository;
-            return yield* repo.findAll();
-          }),
+          findTeams(),
           [],
           "[MatchStrip] teams read failed; hiding the strip.",
         ),

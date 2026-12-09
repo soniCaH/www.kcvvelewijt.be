@@ -113,7 +113,7 @@ const present = (value: string | null | undefined): string | null => {
 /**
  * The one group whose repository order is not its printed order.
  *
- * `TeamRepository.findAll` sorts on the PSD-registered `name`, but what the
+ * `findTeams` sorts on the PSD-registered `name`, but what the
  * page prints is the display name (#2630) — and the two disagree, so the column
  * came out `A-ploeg · U11 · U13 · KCVVE U6 Groen & Wit · U10`. An index sorted
  * by a key it does not show is an index a reader cannot scan. The other three

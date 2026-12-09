@@ -4,10 +4,10 @@ import { useEffect } from "react";
 import {
   PageContainer,
   type PageContainerWidth,
+  ScrollRail,
   SectionNavChip,
   SECTION_NAV_BAR_CLASSES,
 } from "@/components/design-system";
-import { ScrollRail } from "@/components/design-system/ScrollHint/ScrollRail";
 import { useSectionNav } from "@/hooks/useSectionNav";
 
 export interface TeamSectionNavItem {

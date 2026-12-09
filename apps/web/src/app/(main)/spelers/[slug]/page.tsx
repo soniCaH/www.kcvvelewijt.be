@@ -174,7 +174,7 @@ const PlayerPage = async ({ params }: PlayerPageProps) => {
   // (rule 4). Only one read left here: `PLAYER_BY_PSD_ID_QUERY` already
   // resolves the player's own team (`player.teamId`/`teamSlug`/
   // `teamImageUrl`) in the fetch above via the byte-identical
-  // `references()` subquery `TeamRepository.findByMemberId` runs — a
+  // `references()` subquery `findTeamsByMemberId` runs — a
   // second serial round-trip just to pick up `teamImageUrl` was redundant
   // (review round 1, #2788). `/staf/[slug]` still needs its own call: staff
   // has no equivalent projection.

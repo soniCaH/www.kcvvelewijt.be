@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { BffService, BFF_FAN_OUT_CONCURRENCY } from "@/lib/effect/bff-service";
-import { TeamRepository } from "@/lib/repositories/team.repository";
+import { findTeams } from "@/lib/repositories/team.repository";
 import { selectSeniorTeams } from "@/lib/utils/first-teams";
 import type { Match } from "@/lib/effect/match.schema";
 import { KCVV_CLUB_ID } from "@/lib/constants";
@@ -73,14 +73,13 @@ const fetchScheurkalenderData = async (): Promise<ScheurkalenderData> => {
   return runPromise(
     Effect.gen(function* () {
       const bff = yield* BffService;
-      const teamRepo = yield* TeamRepository;
 
       // Senior A + B squads; the one whose name ends " B" is the B-team.
       // Uses the shared first-team filter rather than a local `age === "A"`
       // test: Reserven carries the senior age code "A" too, so the local test
       // put its league fixtures on the poster the moment its `showInNavigation`
       // was turned on — labelled "A", since its name ends in neither suffix.
-      const seniorTeams = selectSeniorTeams(yield* teamRepo.findAll());
+      const seniorTeams = selectSeniorTeams(yield* findTeams());
 
       // Full-season fixtures per team, in parallel. Catch broadly (the
       // CLAUDE.md "broader catch when necessary" exception): this ISR page is

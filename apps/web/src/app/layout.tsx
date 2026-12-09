@@ -15,13 +15,9 @@ import { PreviewBanner } from "@/components/layout/PreviewBanner";
 // barrel also re-exports PageViewTracker/ErrorAnalytics, and importing it
 // here would drag both into every route's root chunk.
 import { EmptyStateUndoTracker } from "@/components/analytics/EmptyStateUndoTracker";
-import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { degradeSection } from "@/lib/effect/degrade";
-import {
-  TeamRepository,
-  type TeamNavVM,
-} from "@/lib/repositories/team.repository";
+import { findTeams, type TeamNavVM } from "@/lib/repositories/team.repository";
 import { BRAND, SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { readPublicEnv } from "@/lib/env/client";
 
@@ -65,10 +61,7 @@ const loadTeamNav = async (): Promise<TeamNavVM[]> => {
   try {
     return await runPromise(
       degradeSection(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findAll();
-        }),
+        findTeams(),
         [],
         "[RootLayout] failed to load team nav — degrading to empty list",
       ),

@@ -71,14 +71,9 @@ vi.mock("@/lib/repositories/team.repository", async (importOriginal) => {
     await importOriginal<typeof import("@/lib/repositories/team.repository")>();
   return {
     ...mod,
-    TeamRepositoryLive: Layer.succeed(mod.TeamRepository, {
-      findAll: mockFindAllTeams,
-      // The page must never read the hidden teams (#3898): this read dies.
-      findHiddenPsdIds: () => Effect.die("not used by this suite"),
-      findBySlug: () => Effect.die("not used by this suite"),
-      findAllForLanding: () => Effect.die("not used by this suite"),
-      findByMemberId: () => Effect.die("not used by this suite"),
-    }),
+    findTeams: mockFindAllTeams,
+    // The page must never read the hidden teams (#3898): this read dies.
+    findHiddenPsdIds: () => Effect.die("not used by this suite"),
   };
 });
 

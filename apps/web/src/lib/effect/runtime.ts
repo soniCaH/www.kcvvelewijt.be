@@ -9,10 +9,6 @@ import {
   PlayerRepositoryLive,
 } from "../repositories/player.repository";
 import {
-  TeamRepository,
-  TeamRepositoryLive,
-} from "../repositories/team.repository";
-import {
   ArticleRepository,
   ArticleRepositoryLive,
 } from "../repositories/article.repository";
@@ -50,7 +46,6 @@ const AppLayer = Layer.mergeAll(
   SanityService.layer,
   BffService.layer,
   PlayerRepositoryLive,
-  TeamRepositoryLive,
   ArticleRepositoryLive,
   StaffRepositoryLive,
   HomepageRepositoryLive,
@@ -133,7 +128,6 @@ export const runPromise = <A>(
     never,
     | BffService
     | PlayerRepository
-    | TeamRepository
     | ArticleRepository
     | SanityService
     | StaffRepository
@@ -161,7 +155,6 @@ export const runPromise = <A>(
 export {
   BffService,
   PlayerRepository,
-  TeamRepository,
   ArticleRepository,
   StaffRepository,
   HomepageRepository,

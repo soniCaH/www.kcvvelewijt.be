@@ -1,43 +1,60 @@
+/**
+ * The team queries over `SanityService.layerTest` (#3990): the rows are typed
+ * by Sanity typegen, and `fetched` records what each query sends (its params
+ * and cache options) and answers it.
+ */
 import { describe, expect, it, vi } from "vitest";
 import { Effect } from "effect";
-import type { SanityReadError } from "../sanity/fetch-groq";
+import {
+  SanityService,
+  type GroqCacheOptions,
+  type SanityReadError,
+} from "../../sanity/sanity-service";
 import type {
   TEAMS_QUERY_RESULT,
   TEAM_BY_SLUG_QUERY_RESULT,
   TEAMS_LANDING_QUERY_RESULT,
-} from "../sanity/sanity.types";
-
-// Mock the sanity client before importing the repository
-// The client module builds the clients when the app runs (#3981).
-const { sanityClient } = vi.hoisted(() => ({
-  sanityClient: {
-    fetch: vi.fn(),
-  },
-}));
-vi.mock("../sanity/client", () => ({
-  makeSanityClients: () => ({
-    published: sanityClient,
-    preview: sanityClient,
-  }),
-}));
-
+  TEAMS_BY_MEMBER_QUERY_RESULT,
+} from "../../sanity/sanity.types";
 import {
   HIDDEN_TEAM_PSD_IDS_QUERY,
+  TEAMS_LANDING_QUERY,
   TEAMS_QUERY,
   TEAM_BY_SLUG_QUERY,
-  TeamRepository,
-  TeamRepositoryLive,
+  TEAMS_BY_MEMBER_QUERY,
+  findHiddenPsdIds,
+  findTeamBySlug,
+  findTeams,
+  findTeamsByMemberId,
+  findTeamsForLanding,
   type TeamNavVM,
   type StaffMemberVM,
-} from "./team.repository";
+} from "../team.repository";
 
-const mockFetch = sanityClient.fetch as unknown as ReturnType<typeof vi.fn>;
+const fetched =
+  vi.fn<
+    (
+      query: string,
+      params: Record<string, unknown>,
+      cache: GroqCacheOptions | undefined,
+    ) => unknown
+  >();
 
-const runWithRepo = <A>(
-  effect: Effect.Effect<A, SanityReadError, TeamRepository>,
-) => {
-  return Effect.runPromise(Effect.provide(effect, TeamRepositoryLive));
-};
+const answer =
+  <Q extends string>(query: Q) =>
+  (params: Record<string, unknown>, cache: GroqCacheOptions | undefined) =>
+    Effect.succeed(fetched(query, params, cache) as never);
+
+const layer = SanityService.layerTest({
+  [TEAMS_QUERY]: answer(TEAMS_QUERY),
+  [HIDDEN_TEAM_PSD_IDS_QUERY]: answer(HIDDEN_TEAM_PSD_IDS_QUERY),
+  [TEAM_BY_SLUG_QUERY]: answer(TEAM_BY_SLUG_QUERY),
+  [TEAMS_LANDING_QUERY]: answer(TEAMS_LANDING_QUERY),
+  [TEAMS_BY_MEMBER_QUERY]: answer(TEAMS_BY_MEMBER_QUERY),
+});
+
+const run = <A>(effect: Effect.Effect<A, SanityReadError, SanityService>) =>
+  Effect.runPromise(Effect.provide(effect, layer));
 
 // Fixture: a team row as returned by TEAMS_QUERY
 const makeTeamRow = (
@@ -57,18 +74,13 @@ const makeTeamRow = (
   };
 };
 
-describe("TeamRepository", () => {
-  describe("findAll", () => {
+describe("team.repository", () => {
+  describe("findTeams", () => {
     it("maps all TeamNavVM fields correctly from GROQ result", async () => {
       const row = makeTeamRow();
-      mockFetch.mockResolvedValueOnce([row]);
+      fetched.mockReturnValueOnce([row]);
 
-      const teams = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const teams = await run(findTeams());
 
       expect(teams).toHaveLength(1);
       const t = teams[0];
@@ -86,7 +98,7 @@ describe("TeamRepository", () => {
     });
 
     it("handles null fields gracefully", async () => {
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makeTeamRow({
           name: null,
           slug: null,
@@ -98,12 +110,7 @@ describe("TeamRepository", () => {
         }),
       ]);
 
-      const [t] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findAll();
-        }),
-      );
+      const [t] = await run(findTeams());
 
       expect(t.name).toBe("");
       expect(t.slug).toBe("");
@@ -125,23 +132,18 @@ describe("TeamRepository", () => {
     });
 
     it("returns the psdIds under the teams tag", async () => {
-      mockFetch.mockResolvedValueOnce(["23"]);
+      fetched.mockReturnValueOnce(["23"]);
 
-      const ids = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findHiddenPsdIds();
-        }),
-      );
+      const ids = await run(findHiddenPsdIds());
 
       expect(ids).toEqual(["23"]);
-      const [query, , options] = mockFetch.mock.calls.at(-1)!;
+      const [query, , cache] = fetched.mock.calls.at(-1)!;
       expect(query).toBe(HIDDEN_TEAM_PSD_IDS_QUERY);
-      expect(options.next.tags).toEqual(["teams"]);
+      expect(cache?.tags).toEqual(["teams"]);
     });
   });
 
-  describe("findBySlug", () => {
+  describe("findTeamBySlug", () => {
     // PSD retires a team by archiving it; its old URL must go not-found
     // rather than serve last season's squad (#3000).
     it("excludes archived teams in the query", () => {
@@ -152,36 +154,28 @@ describe("TeamRepository", () => {
     // own: only the board pages tag it (#3483), so a player save does not
     // rebuild every `/ploegen/<slug>`.
     it("leaves the read untagged when the caller passes no options", async () => {
-      mockFetch.mockResolvedValueOnce(null);
+      fetched.mockReturnValueOnce(null);
 
-      await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("eerste-elftallen-a");
-        }),
-      );
+      await run(findTeamBySlug("eerste-elftallen-a"));
 
-      const [query, params, options] = mockFetch.mock.calls.at(-1)!;
+      const [query, params, cache] = fetched.mock.calls.at(-1)!;
       expect(query).toBe(TEAM_BY_SLUG_QUERY);
       expect(params).toEqual({ slug: "eerste-elftallen-a" });
-      expect(options).toBeUndefined();
+      expect(cache).toBeUndefined();
     });
 
     it("forwards tags-only options, with no revalidate", async () => {
-      mockFetch.mockResolvedValueOnce(null);
+      fetched.mockReturnValueOnce(null);
 
-      await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("bestuur", {
-            tags: ["teams", "staff", "players"],
-          });
+      await run(
+        findTeamBySlug("bestuur", {
+          tags: ["teams", "staff", "players"],
         }),
       );
 
-      const options = mockFetch.mock.calls.at(-1)![2];
-      expect(options.next.tags).toEqual(["teams", "staff", "players"]);
-      expect(options.next.revalidate).toBeUndefined();
+      const cache = fetched.mock.calls.at(-1)![2];
+      expect(cache?.tags).toEqual(["teams", "staff", "players"]);
+      expect(cache?.revalidate).toBeUndefined();
     });
 
     // The Team ticket's `Meer ploegen` link only exists for a team `/kalender`
@@ -263,14 +257,9 @@ describe("TeamRepository", () => {
     };
 
     it("maps TeamDetailVM fields correctly from GROQ result", async () => {
-      mockFetch.mockResolvedValueOnce(makeDetailRow());
+      fetched.mockReturnValueOnce(makeDetailRow());
 
-      const team = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("eerste-elftallen-a");
-        }),
-      );
+      const team = await run(findTeamBySlug("eerste-elftallen-a"));
 
       expect(team).not.toBeNull();
       const t = team!;
@@ -312,7 +301,7 @@ describe("TeamRepository", () => {
     });
 
     it("links a staff card to /staf/{psdId} when the member has a psdId and is not archived", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           staff: [
             {
@@ -334,18 +323,13 @@ describe("TeamRepository", () => {
         }),
       );
 
-      const team = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("test");
-        }),
-      );
+      const team = await run(findTeamBySlug("test"));
 
       expect(team!.staff[0]?.href).toBe("/staf/98765");
     });
 
     it("omits the staff-detail link when the member is archived", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           staff: [
             {
@@ -367,12 +351,7 @@ describe("TeamRepository", () => {
         }),
       );
 
-      const team = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("test");
-        }),
-      );
+      const team = await run(findTeamBySlug("test"));
 
       expect(team!.staff[0]?.href).toBeUndefined();
     });
@@ -381,68 +360,43 @@ describe("TeamRepository", () => {
       // The tagline sits directly under the mono pill that already shows the
       // division, so the old `?? divisionFull ?? division` chain made three
       // senior pages print it twice. The slot is the club's line or nothing.
-      mockFetch.mockResolvedValueOnce(makeDetailRow({ tagline: null }));
-      const t1 = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("test");
-        }),
-      );
+      fetched.mockReturnValueOnce(makeDetailRow({ tagline: null }));
+      const t1 = await run(findTeamBySlug("test"));
       expect(t1!.divisionFull).toBe("3de Afdeling VFV A");
       expect(t1!.tagline).toBeUndefined();
 
       // An editorial line still comes through untouched.
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({ tagline: "Er is maar 1 plezante compagnie" }),
       );
-      const t2 = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("test");
-        }),
-      );
+      const t2 = await run(findTeamBySlug("test"));
       expect(t2!.tagline).toBe("Er is maar 1 plezante compagnie");
     });
 
     it("computes teamType: youth for U-ages, senior otherwise", async () => {
-      mockFetch.mockResolvedValueOnce(makeDetailRow({ age: "U15" }));
-      const t1 = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("test");
-        }),
-      );
+      fetched.mockReturnValueOnce(makeDetailRow({ age: "U15" }));
+      const t1 = await run(findTeamBySlug("test"));
       expect(t1!.teamType).toBe("youth");
       expect(t1!.ageGroup).toBe("U15");
 
-      mockFetch.mockResolvedValueOnce(makeDetailRow({ age: "A" }));
-      const t2 = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("test");
-        }),
-      );
+      fetched.mockReturnValueOnce(makeDetailRow({ age: "A" }));
+      const t2 = await run(findTeamBySlug("test"));
       expect(t2!.teamType).toBe("senior");
     });
 
     it("handles null players and staff arrays", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({ players: null, staff: null }),
       );
 
-      const t = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("test");
-        }),
-      );
+      const t = await run(findTeamBySlug("test"));
 
       expect(t!.players).toEqual([]);
       expect(t!.staff).toEqual([]);
     });
 
     it("filters out staff entries with null member", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           staff: [
             {
@@ -469,19 +423,14 @@ describe("TeamRepository", () => {
         }),
       );
 
-      const t = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("test");
-        }),
-      );
+      const t = await run(findTeamBySlug("test"));
 
       expect(t!.staff).toHaveLength(1);
       expect(t!.staff[0].id).toBe("staff-2");
     });
 
     it("staff with null photoUrl gets undefined imageUrl", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           staff: [
             {
@@ -503,18 +452,13 @@ describe("TeamRepository", () => {
         }),
       );
 
-      const t = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("test");
-        }),
-      );
+      const t = await run(findTeamBySlug("test"));
 
       expect(t!.staff[0].imageUrl).toBeUndefined();
     });
 
     it("lets a board title beat the member's PSD functionTitle", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           staff: [
             {
@@ -536,12 +480,7 @@ describe("TeamRepository", () => {
         }),
       );
 
-      const t = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("test");
-        }),
-      );
+      const t = await run(findTeamBySlug("test"));
 
       expect(t!.staff[0].role).toBe("Penningmeester");
       expect(t!.staff[0].functionTitle).toBeUndefined();
@@ -550,7 +489,7 @@ describe("TeamRepository", () => {
     // ─── Sync-owned staff portrait (#2895) ──────────────────────────────────
 
     it("falls back to the sync-owned psdImage when the editorial photo is absent", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           staff: [
             {
@@ -572,18 +511,13 @@ describe("TeamRepository", () => {
         }),
       );
 
-      const t = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("test");
-        }),
-      );
+      const t = await run(findTeamBySlug("test"));
 
       expect(t!.staff[0].imageUrl).toBe("https://cdn.sanity.io/psd-staff.webp");
     });
 
     it("prefers the editorial photo over the sync-owned psdImage when both are present — never overwritten by sync", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           staff: [
             {
@@ -605,31 +539,21 @@ describe("TeamRepository", () => {
         }),
       );
 
-      const t = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("test");
-        }),
-      );
+      const t = await run(findTeamBySlug("test"));
 
       expect(t!.staff[0].imageUrl).toBe("https://cdn.sanity.io/editorial.webp");
     });
 
     it("returns null for unknown slug", async () => {
-      mockFetch.mockResolvedValueOnce(null);
+      fetched.mockReturnValueOnce(null);
 
-      const result = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findBySlug("unknown-slug");
-        }),
-      );
+      const result = await run(findTeamBySlug("unknown-slug"));
 
       expect(result).toBeNull();
     });
   });
 
-  describe("findAllForLanding", () => {
+  describe("findTeamsForLanding", () => {
     const makeLandingRow = (
       overrides: Partial<TEAMS_LANDING_QUERY_RESULT[number]> = {},
     ): TEAMS_LANDING_QUERY_RESULT[number] => {
@@ -659,14 +583,9 @@ describe("TeamRepository", () => {
     };
 
     it("maps landing rows to TeamLandingItem[]", async () => {
-      mockFetch.mockResolvedValueOnce([makeLandingRow()]);
+      fetched.mockReturnValueOnce([makeLandingRow()]);
 
-      const teams = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findAllForLanding();
-        }),
-      );
+      const teams = await run(findTeamsForLanding());
 
       expect(teams).toHaveLength(1);
       expect(teams[0]).toEqual({
@@ -685,7 +604,7 @@ describe("TeamRepository", () => {
     });
 
     it("handles null fields by providing defaults", async () => {
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makeLandingRow({
           name: null,
           slug: null,
@@ -697,16 +616,41 @@ describe("TeamRepository", () => {
         }),
       ]);
 
-      const [t] = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* TeamRepository;
-          return yield* repo.findAllForLanding();
-        }),
-      );
+      const [t] = await run(findTeamsForLanding());
 
       expect(t.name).toBe("");
       expect(t.slug).toBe("");
       expect(t.staff).toBeNull();
+    });
+  });
+
+  describe("findTeamsByMemberId", () => {
+    it("reads the teams a member sits in, by member id", async () => {
+      fetched.mockReturnValueOnce([
+        {
+          _id: "team-1",
+          name: "Eerste Elftallen A",
+          displayName: null,
+          slug: "eerste-elftallen-a",
+          tagline: null,
+          teamImageUrl: null,
+        },
+      ] satisfies TEAMS_BY_MEMBER_QUERY_RESULT);
+
+      const teams = await run(findTeamsByMemberId("staff-1"));
+
+      expect(teams).toEqual([
+        {
+          id: "team-1",
+          displayName: "A-ploeg",
+          slug: "eerste-elftallen-a",
+          tagline: null,
+          teamImageUrl: null,
+        },
+      ]);
+      const [query, params] = fetched.mock.calls.at(-1)!;
+      expect(query).toBe(TEAMS_BY_MEMBER_QUERY);
+      expect(params).toEqual({ memberId: "staff-1" });
     });
   });
 });
