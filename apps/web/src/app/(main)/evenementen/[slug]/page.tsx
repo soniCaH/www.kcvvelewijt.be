@@ -18,12 +18,13 @@ import { notFound } from "next/navigation";
 import { Effect } from "effect";
 
 import { runPromise } from "@/lib/effect/runtime";
+import { degradeSection } from "@/lib/effect/degrade";
 import {
   EventRepository,
   type EventDetailVM,
 } from "@/lib/repositories/event.repository";
 import {
-  PhotoGalleryRepository,
+  findGalleriesByLinkedEvent,
   type GalleryCardVM,
 } from "@/lib/repositories/photoGallery.repository";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -150,8 +151,8 @@ const EventDetailPage = async ({ params }: EventPageProps) => {
 
   // `upcoming`/`galleries` depend on the now-confirmed event id, so they run
   // as their own read rather than folding into `fetchEventOrNull` above.
-  // `galleries` is a section and degrades independently with its own
-  // `catchCause` (#2864); `upcoming` shares the event's subject-read fate
+  // `galleries` is a section and degrades independently through
+  // `degradeSection` (#2864); `upcoming` shares the event's subject-read fate
   // via `Effect.orDie`.
   const { upcoming, galleries } = await runPromise(
     Effect.gen(function* () {
@@ -159,9 +160,10 @@ const EventDetailPage = async ({ params }: EventPageProps) => {
       const upcoming = yield* repo.findAll();
       // Photo galleries linked to this event (#1471), chronological. Resilient:
       // a Sanity hiccup degrades to "no galleries" rather than failing the page.
-      const galleries: GalleryCardVM[] = yield* PhotoGalleryRepository.pipe(
-        Effect.flatMap((repo) => repo.findByLinkedEvent(event.id)),
-        Effect.catchCause(() => Effect.succeed<GalleryCardVM[]>([])),
+      const galleries: GalleryCardVM[] = yield* degradeSection(
+        findGalleriesByLinkedEvent(event.id),
+        [] as GalleryCardVM[],
+        "[evenementen] linked galleries read failed; rendering the event without them.",
       );
       return { upcoming, galleries };
     }).pipe(Effect.orDie),

@@ -8,7 +8,7 @@
  * It is not absent from the *group*: `/ploegen/[slug]`, `/wedstrijd/[matchId]`
  * and `/spelers/[slug]` each mount the slot from their own segment layout
  * (#3027). Any read the strip performs therefore co-renders with those pages — which is why their team-feed reads go
- * through `getTeamMatches` rather than `bff.getMatches` (#2441).
+ * through `readTeamMatches` rather than `bff.getMatches` (#2441).
  */
 const MainLayout = ({
   children,

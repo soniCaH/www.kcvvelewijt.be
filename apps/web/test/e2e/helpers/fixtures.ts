@@ -12,7 +12,7 @@ export type ArticleType = (typeof ARTICLE_TYPES)[number];
  * The suite's fixed subjects in the `staging` dataset — the E2E data contract
  * (#3087). The workflow builds against `staging`; so must a local run.
  *
- * The first six are the fixture documents that
+ * The first seven are the fixture documents that
  * `apps/studio/scripts/seed-e2e-fixtures.ts` writes (#3147). If one is
  * missing, re-run that script. The player, the staff member and the team are
  * real staging documents, pinned as they exist ("pin what exists", #3087 §3):
@@ -27,6 +27,8 @@ export const FIXTURES = {
   } satisfies Record<ArticleType, string>,
   eventSlug: "e2e-event-far-future",
   gallerySlug: "e2e-photo-gallery",
+  /** A CMS `page` document — `/club/[slug]` (#3994). */
+  clubPageSlug: "e2e-club-page",
   /** Glenn Breugelmans, first team — `/spelers/[psdId]`. */
   playerSlug: "778",
   /** Dennis Thyssens, a staff member with a PSD id in `staging` — `/staf/[psdId]`. */

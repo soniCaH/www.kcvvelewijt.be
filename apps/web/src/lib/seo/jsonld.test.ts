@@ -324,7 +324,7 @@ describe("buildBreadcrumbJsonLd", () => {
     });
 
     it("/club/[slug] and its leaves name the parent 'De club', not 'Club'", () => {
-      const names = routeBreadcrumbNames("(main)/club/[slug]/page.tsx");
+      const names = routeBreadcrumbNames("(main)/club/[slug]/view.tsx");
       expect(names[names.length - 2]).toBe('"De club"');
     });
   });

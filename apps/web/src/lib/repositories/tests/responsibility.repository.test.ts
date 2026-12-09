@@ -1,36 +1,25 @@
-import { describe, expect, it, vi } from "vitest";
+/**
+ * `findResponsibilityPaths` over `SanityService.layerTest` (#3994): the rows
+ * are typed by Sanity typegen and the real mapper runs.
+ */
+import { describe, expect, it } from "vitest";
 import { Effect } from "effect";
-import type { SanityReadError } from "../sanity/fetch-groq";
-import type { RESPONSIBILITY_PATHS_QUERY_RESULT } from "../sanity/sanity.types";
+import { SanityService } from "../../sanity/sanity-service";
+import type { RESPONSIBILITY_PATHS_QUERY_RESULT } from "../../sanity/sanity.types";
 import type { ResponsibilityPath } from "@/types/responsibility";
+import {
+  RESPONSIBILITY_PATHS_QUERY,
+  findResponsibilityPaths,
+} from "../responsibility.repository";
 
-// The client module builds the clients when the app runs (#3981).
-const { sanityClient } = vi.hoisted(() => ({
-  sanityClient: {
-    fetch: vi.fn(),
-  },
-}));
-vi.mock("../sanity/client", () => ({
-  makeSanityClients: () => ({
-    published: sanityClient,
-    preview: sanityClient,
-  }),
-}));
-
-import { SanityService } from "../sanity/sanity-service";
-import { findResponsibilityPaths } from "./responsibility.repository";
-
-const mockFetch = sanityClient.fetch as unknown as ReturnType<typeof vi.fn>;
-
-const runWithRepo = <A>(
-  effect: Effect.Effect<A, SanityReadError, SanityService>,
-) => {
-  return Effect.runPromise(Effect.provide(effect, SanityService.layer));
-};
-
-const runFindAll = () => {
-  return runWithRepo(findResponsibilityPaths());
-};
+const runFindAll = (rows: RESPONSIBILITY_PATHS_QUERY_RESULT) =>
+  Effect.runPromise(
+    findResponsibilityPaths().pipe(
+      Effect.provide(
+        SanityService.layerTest({ [RESPONSIBILITY_PATHS_QUERY]: rows }),
+      ),
+    ),
+  );
 
 type PathRow = RESPONSIBILITY_PATHS_QUERY_RESULT[number];
 
@@ -107,9 +96,8 @@ describe("findResponsibilityPaths", () => {
   describe("findAll", () => {
     it("maps position contact with members to ResponsibilityPath", async () => {
       const row = makePathRow();
-      mockFetch.mockResolvedValueOnce([row]);
 
-      const paths = await runFindAll();
+      const paths = await runFindAll([row]);
 
       expect(paths).toHaveLength(1);
       const path = paths[0];
@@ -178,7 +166,8 @@ describe("findResponsibilityPaths", () => {
         email: null,
         phone: null,
       });
-      mockFetch.mockResolvedValueOnce([
+
+      const [path] = await runFindAll([
         makePathRow({
           primaryContact: makeContact({
             members: [
@@ -190,8 +179,6 @@ describe("findResponsibilityPaths", () => {
           steps: [],
         }),
       ]);
-
-      const [path] = await runFindAll();
       const members =
         path.primaryContact.contactType === "position"
           ? path.primaryContact.members
@@ -202,13 +189,10 @@ describe("findResponsibilityPaths", () => {
       expect(members?.[2]).not.toHaveProperty("imageUrl");
     });
 
-    it("asks Sanity for non-archived members only, so members[0] matches the organigram card", async () => {
-      mockFetch.mockResolvedValueOnce([]);
-
-      await runFindAll();
-
-      const query = mockFetch.mock.calls.at(-1)?.[0] as string;
-      expect(query.match(/members\[@->archived != true\]->/g)).toHaveLength(2);
+    it("asks Sanity for non-archived members only, so members[0] matches the organigram card", () => {
+      expect(
+        RESPONSIBILITY_PATHS_QUERY.match(/members\[@->archived != true\]->/g),
+      ).toHaveLength(2);
     });
 
     it("maps manual contact with inline fields", async () => {
@@ -225,9 +209,8 @@ describe("findResponsibilityPaths", () => {
           department: "algemeen",
         }),
       });
-      mockFetch.mockResolvedValueOnce([row]);
 
-      const paths = await runFindAll();
+      const paths = await runFindAll([row]);
       const contact = paths[0].primaryContact;
 
       expect(contact).toEqual({
@@ -249,9 +232,8 @@ describe("findResponsibilityPaths", () => {
           nodeId: null,
         }),
       });
-      mockFetch.mockResolvedValueOnce([row]);
 
-      const paths = await runFindAll();
+      const paths = await runFindAll([row]);
       const contact = paths[0].primaryContact;
 
       expect(contact).toEqual({
@@ -271,9 +253,8 @@ describe("findResponsibilityPaths", () => {
           nodeId: null,
         }),
       });
-      mockFetch.mockResolvedValueOnce([row]);
 
-      const paths = await runFindAll();
+      const paths = await runFindAll([row]);
       const contact = paths[0].primaryContact;
 
       expect(contact).toEqual({
@@ -296,9 +277,8 @@ describe("findResponsibilityPaths", () => {
           nodeId: null,
         }),
       });
-      mockFetch.mockResolvedValueOnce([row]);
 
-      const paths = await runFindAll();
+      const paths = await runFindAll([row]);
       const contact = paths[0].primaryContact;
 
       expect(contact).toEqual({
@@ -326,9 +306,8 @@ describe("findResponsibilityPaths", () => {
           department: null,
         }),
       });
-      mockFetch.mockResolvedValueOnce([row]);
 
-      const paths = await runFindAll();
+      const paths = await runFindAll([row]);
       const contact = paths[0].primaryContact;
 
       expect(contact).toEqual({ contactType: "manual" });
@@ -368,9 +347,8 @@ describe("findResponsibilityPaths", () => {
           },
         ],
       });
-      mockFetch.mockResolvedValueOnce([row]);
 
-      const paths = await runFindAll();
+      const paths = await runFindAll([row]);
       const path = paths[0];
 
       expect(path.icon).toBeUndefined();
@@ -380,8 +358,7 @@ describe("findResponsibilityPaths", () => {
 
     // The hub search lowercases the title (#3092); a null one must not crash it.
     it("maps a null title to an empty string", async () => {
-      mockFetch.mockResolvedValueOnce([makePathRow({ title: null })]);
-      const [path] = await runFindAll();
+      const [path] = await runFindAll([makePathRow({ title: null })]);
       expect(path.title).toBe("");
     });
 
@@ -389,9 +366,8 @@ describe("findResponsibilityPaths", () => {
       const row = makePathRow({
         relatedPaths: ["transfer-aanvragen", "verzekering"],
       });
-      mockFetch.mockResolvedValueOnce([row]);
 
-      const paths = await runFindAll();
+      const paths = await runFindAll([row]);
 
       expect(paths[0].relatedPaths).toEqual([
         "transfer-aanvragen",
@@ -403,9 +379,8 @@ describe("findResponsibilityPaths", () => {
       const row = makePathRow({
         steps: [{ description: "Doe iets", link: null, contact: null }],
       });
-      mockFetch.mockResolvedValueOnce([row]);
 
-      const paths = await runFindAll();
+      const paths = await runFindAll([row]);
 
       expect(paths[0].steps[0]).toEqual({
         order: 1,

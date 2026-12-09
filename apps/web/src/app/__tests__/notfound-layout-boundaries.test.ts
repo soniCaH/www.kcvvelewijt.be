@@ -67,12 +67,12 @@ vi.mock("@/app/(main)/nieuws/[slug]/article-data", () => ({
   fetchArticleOrNull: mockFetchArticle,
 }));
 
-vi.mock("@/app/(main)/club/[slug]/page", () => ({
-  fetchPage: mockFetchClubPage,
+vi.mock("@/app/(main)/club/[slug]/read", () => ({
+  readClubPage: mockFetchClubPage,
 }));
 
-vi.mock("@/app/(main)/galerij/[slug]/page", () => ({
-  fetchGalleryOrNull: mockFetchGallery,
+vi.mock("@/app/(main)/galerij/[slug]/read", () => ({
+  readGallery: mockFetchGallery,
 }));
 
 vi.mock("@/app/(main)/evenementen/[slug]/page", () => ({

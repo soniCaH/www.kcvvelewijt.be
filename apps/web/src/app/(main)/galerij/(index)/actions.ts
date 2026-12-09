@@ -2,24 +2,14 @@
 
 import { Effect, Schema as S } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import { PhotoGalleryRepository } from "@/lib/repositories/photoGallery.repository";
-import {
-  clampListingWindow,
-  paginateResults,
-  type Paginated,
-} from "@/lib/utils/pagination";
-import type { GalleryCardGridItem } from "@/components/gallery/GalleryCardGrid/GalleryCardGrid";
-import { toGalleryCardGridItems } from "@/components/gallery/GalleryCardGrid/gallery-card-items";
+import { clampListingWindow } from "@/lib/utils/pagination";
+import { loadGalleriesWindow, type GalleriesWindow } from "./loader";
 
 const GalleriesParams = S.Struct({ offset: S.Number, limit: S.Number });
 const decodeGalleriesParams = S.decodeUnknownSync(GalleriesParams);
 
 /**
  * One page of `/galerij`, on the same 24 + 12 contract as `/nieuws` (#2569).
- *
- * The date is formatted here rather than in the grid: the grid is rendered by a
- * client component on the load-more path, and formatting there would drag Luxon
- * across the client boundary for a page that shipped no card JS at all.
  *
  * A Sanity failure is converted to a defect on purpose (`Effect.orDie`) and
  * left to throw: on the ISR path a throw serves the last good render, where a
@@ -29,15 +19,14 @@ const decodeGalleriesParams = S.decodeUnknownSync(GalleriesParams);
 export const fetchGalleriesAction = async (params: {
   offset: number;
   limit: number;
-}): Promise<Paginated<GalleryCardGridItem>> => {
-  const { offset, limit } = clampListingWindow(decodeGalleriesParams(params));
+}): Promise<GalleriesWindow> => {
+  const range = clampListingWindow(decodeGalleriesParams(params));
 
-  const rows = await runPromise(
-    Effect.gen(function* () {
-      const repo = yield* PhotoGalleryRepository;
-      return yield* repo.findPaginated({ offset, limit: limit + 1 });
-    }).pipe(Effect.orDie),
+  return runPromise(
+    loadGalleriesWindow(range).pipe(
+      // The window is what the visitor asked for: a failed read rejects, so
+      // the client offers a retry instead of reading "no more galleries".
+      Effect.orDie,
+    ),
   );
-
-  return paginateResults(toGalleryCardGridItems(rows), limit);
 };

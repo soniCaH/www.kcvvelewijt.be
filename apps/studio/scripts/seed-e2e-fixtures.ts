@@ -2,11 +2,12 @@ import {isDeepStrictEqual} from 'node:util'
 import {getCliClient} from 'sanity/cli'
 
 /**
- * The six pinned E2E subjects in `staging` (#3147, ruling #3087 §3 and §9):
- * one article per type, one far-future event, one photo gallery.
+ * The seven pinned E2E subjects in `staging` (#3147, ruling #3087 §3 and §9):
+ * one article per type, one far-future event, one photo gallery, one CMS page
+ * (`/club/e2e-club-page`, #3994).
  *
  * Idempotent: fixed `_id`s + `createOrReplace` for any fixture that drifted,
- * so running it ten times leaves exactly these six documents, identical every
+ * so running it ten times leaves exactly these seven documents, identical every
  * time, and a run with nothing to fix writes nothing. It writes only
  * these ids and touches nothing else. It refuses any dataset but `staging` —
  * both `sanity.cli.ts` files point at production, so the dataset is set here.
@@ -135,6 +136,18 @@ const fixtures: Fixture[] = [
     slug: {_type: 'slug', current: 'e2e-photo-gallery'},
     publishedAt: PUBLISHED_AT,
     images: [{...image, _key: 'img', _type: 'galleryImage', alt: MARK}],
+  },
+  {
+    _id: 'e2e-club-page',
+    _type: 'page',
+    title: `${MARK}: clubpagina`,
+    slug: {_type: 'slug', current: 'e2e-club-page'},
+    metaDescription: `Vaste testpagina voor de E2E-suite. ${MARK}.`,
+    body: [
+      {...block('h2', 'Over deze pagina'), style: 'h2'},
+      block('p1', `Dit is een vaste E2E-fixture voor /club/[slug]. ${MARK}.`),
+      block('p2', 'Een CMS-pagina bestaat uit een titel, een slug en een lopende tekst.'),
+    ],
   },
 ]
 

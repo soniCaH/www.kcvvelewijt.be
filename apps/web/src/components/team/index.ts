@@ -7,7 +7,7 @@
 export { TeamAgendaRow } from "./TeamMatchesSection";
 // The team pages (`app/(main)/ploegen/`, #3990).
 export { TeamFlagship } from "./TeamFlagship";
-export { YouthDirectory } from "./YouthDirectory";
+export { YouthDirectory, groupsWithTeams } from "./YouthDirectory";
 export { TeamHero } from "./TeamHero";
 export { StandingsSection } from "./StandingsSection";
 export { TeamMatchesSection } from "./TeamMatchesSection";

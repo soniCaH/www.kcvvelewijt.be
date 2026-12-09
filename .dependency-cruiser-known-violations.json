@@ -269,128 +269,9 @@
   },
   {
     "type": "dependency",
-    "from": "apps/web/src/app/(landing)/(home)/page.tsx",
-    "to": "apps/web/src/components/article/EditorialHero/index.ts",
-    "unresolvedTo": "@/components/article/EditorialHero",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/web/src/app/(landing)/jeugd/(index)/loading.tsx",
     "to": "apps/web/src/components/layout/PageHero/index.ts",
     "unresolvedTo": "@/components/layout/PageHero",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(landing)/jeugd/(index)/page.tsx",
-    "to": "apps/web/src/components/editorial/EditorialHubAnalytics/EditorialHubAnalytics.tsx",
-    "unresolvedTo": "@/components/editorial/EditorialHubAnalytics/EditorialHubAnalytics",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(landing)/jeugd/(index)/page.tsx",
-    "to": "apps/web/src/components/jeugd/JeugdCtaBand/JeugdCtaBand.tsx",
-    "unresolvedTo": "@/components/jeugd/JeugdCtaBand/JeugdCtaBand",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(landing)/jeugd/(index)/page.tsx",
-    "to": "apps/web/src/components/jeugd/JeugdEditorialGrid/JeugdEditorialGrid.tsx",
-    "unresolvedTo": "@/components/jeugd/JeugdEditorialGrid/JeugdEditorialGrid",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(landing)/jeugd/(index)/page.tsx",
-    "to": "apps/web/src/components/jeugd/JeugdVisie/JeugdVisie.tsx",
-    "unresolvedTo": "@/components/jeugd/JeugdVisie/JeugdVisie",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(landing)/jeugd/(index)/page.tsx",
-    "to": "apps/web/src/components/layout/PageHero/index.ts",
-    "unresolvedTo": "@/components/layout/PageHero",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(landing)/jeugd/(index)/page.tsx",
-    "to": "apps/web/src/components/team/YouthDirectory/index.ts",
-    "unresolvedTo": "@/components/team/YouthDirectory",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -491,40 +372,6 @@
   {
     "type": "dependency",
     "from": "apps/web/src/app/(main)/club/[slug]/loading.tsx",
-    "to": "apps/web/src/components/layout/PageHero/index.ts",
-    "unresolvedTo": "@/components/layout/PageHero",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/club/[slug]/page.tsx",
-    "to": "apps/web/src/components/article/ArticleBody/index.ts",
-    "unresolvedTo": "@/components/article/ArticleBody",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/club/[slug]/page.tsx",
     "to": "apps/web/src/components/layout/PageHero/index.ts",
     "unresolvedTo": "@/components/layout/PageHero",
     "dependencyTypes": [
@@ -1170,76 +1017,7 @@
   },
   {
     "type": "dependency",
-    "from": "apps/web/src/app/(main)/galerij/(index)/actions.ts",
-    "to": "apps/web/src/components/gallery/GalleryCardGrid/gallery-card-items.ts",
-    "unresolvedTo": "@/components/gallery/GalleryCardGrid/gallery-card-items",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/galerij/(index)/actions.ts",
-    "to": "apps/web/src/components/gallery/GalleryCardGrid/GalleryCardGrid.tsx",
-    "unresolvedTo": "@/components/gallery/GalleryCardGrid/GalleryCardGrid",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/galerij/(index)/GalleryListingClient.tsx",
-    "to": "apps/web/src/components/gallery/GalleryCardGrid/GalleryCardGrid.tsx",
-    "unresolvedTo": "@/components/gallery/GalleryCardGrid/GalleryCardGrid",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/web/src/app/(main)/galerij/(index)/loading.tsx",
-    "to": "apps/web/src/components/layout/PageHero/index.ts",
-    "unresolvedTo": "@/components/layout/PageHero",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/galerij/(index)/page.tsx",
     "to": "apps/web/src/components/layout/PageHero/index.ts",
     "unresolvedTo": "@/components/layout/PageHero",
     "dependencyTypes": [
@@ -1259,74 +1037,6 @@
     "from": "apps/web/src/app/(main)/galerij/[slug]/loading.tsx",
     "to": "apps/web/src/components/layout/PageHero/index.ts",
     "unresolvedTo": "@/components/layout/PageHero",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/galerij/[slug]/page.tsx",
-    "to": "apps/web/src/components/gallery/GalleryLightbox/GalleryLightbox.tsx",
-    "unresolvedTo": "@/components/gallery/GalleryLightbox/GalleryLightbox",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/galerij/[slug]/page.tsx",
-    "to": "apps/web/src/components/gallery/GalleryOpenTracker/GalleryOpenTracker.tsx",
-    "unresolvedTo": "@/components/gallery/GalleryOpenTracker/GalleryOpenTracker",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/galerij/[slug]/page.tsx",
-    "to": "apps/web/src/components/layout/PageHero/index.ts",
-    "unresolvedTo": "@/components/layout/PageHero",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/galerij/[slug]/page.tsx",
-    "to": "apps/web/src/components/related/RelatedRow/index.ts",
-    "unresolvedTo": "@/components/related/RelatedRow",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -2964,41 +2674,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/web/src/components/home/FeaturedUitgelichtRow/FeaturedUitgelichtRow.tsx",
-    "to": "apps/web/src/components/article/NewsCard/index.ts",
-    "unresolvedTo": "@/components/article/NewsCard",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/home/FeaturedUitgelichtRow/FeaturedUitgelichtRow.tsx",
-    "to": "apps/web/src/components/article/NewsCard/NewsCard.tsx",
-    "unresolvedTo": "@/components/article/NewsCard/NewsCard",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/web/src/components/home/FirstTeamsBlock/FirstTeamAgendaRow.tsx",
     "to": "apps/web/src/components/team/TeamMatchesSection/TeamAgendaRow.tsx",
     "unresolvedTo": "@/components/team/TeamMatchesSection/TeamAgendaRow",
@@ -3019,57 +2694,6 @@
     "from": "apps/web/src/components/home/FirstTeamsBlock/FirstTeamsBlock.tsx",
     "to": "apps/web/src/components/design-system/LinkPendingDots/index.ts",
     "unresolvedTo": "@/components/design-system/LinkPendingDots",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/home/Homepage.stories.tsx",
-    "to": "apps/web/src/components/article/EditorialHero/index.ts",
-    "unresolvedTo": "@/components/article/EditorialHero",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/home/Homepage.stories.tsx",
-    "to": "apps/web/src/components/sponsors/SponsorsBlock/index.ts",
-    "unresolvedTo": "@/components/sponsors/SponsorsBlock",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/home/Homepage.stories.tsx",
-    "to": "apps/web/src/components/sponsors/SponsorsBlock/SponsorsBlock.mocks.ts",
-    "unresolvedTo": "@/components/sponsors/SponsorsBlock/SponsorsBlock.mocks",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -3145,40 +2769,6 @@
       "aliased-tsconfig-paths",
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/home/SponsorsSection/SponsorsSection.stories.tsx",
-    "to": "apps/web/src/components/sponsors/SponsorsBlock/SponsorsBlock.mocks.ts",
-    "unresolvedTo": "@/components/sponsors/SponsorsBlock/SponsorsBlock.mocks",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/home/SponsorsSection/SponsorsSection.tsx",
-    "to": "apps/web/src/components/sponsors/SponsorWallTracker/index.ts",
-    "unresolvedTo": "@/components/sponsors/SponsorWallTracker",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
       "import"
     ],
     "rule": {
@@ -5314,23 +4904,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/web/src/app/(landing)/jeugd/(index)/page.test.tsx",
-    "to": "apps/web/src/components/team/YouthDirectory/youth-directory.fixtures.ts",
-    "unresolvedTo": "@/components/team/YouthDirectory/youth-directory.fixtures",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-test-through-entry"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/web/src/app/(main)/wedstrijd/[matchId]/utils.test.ts",
     "to": "apps/web/src/components/match/MatchLineup/index.ts",
     "unresolvedTo": "@/components/match/MatchLineup",
@@ -7036,17 +6609,6 @@
     "to": "apps/web/src/components/home/NewsGrid/NewsGrid.tsx",
     "unresolvedTo": "./NewsGrid",
     "dependencyTypes": ["local", "import"],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-test-through-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/home/SponsorsSection/SponsorsSection.test.tsx",
-    "to": "apps/web/src/components/home/SponsorsSection/SponsorsSection.tsx",
-    "unresolvedTo": "./SponsorsSection",
-    "dependencyTypes": ["local", "dynamic-import"],
     "rule": {
       "severity": "error",
       "name": "web-components-test-through-entry"

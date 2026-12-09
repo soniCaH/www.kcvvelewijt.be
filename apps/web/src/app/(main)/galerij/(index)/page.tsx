@@ -1,25 +1,15 @@
 /**
- * Photo gallery list page (`/galerij`).
- *
- * Renders published `photoGallery` documents (newest first) as retro-terrace
- * `<GalleryCard>`s — cover in colour newsprint, photo count, title and date.
- * Paints 24 and appends 12 per click: galleries never drop off, so this is the
- * one listing besides `/nieuws` whose payload grows without a bound (#2569).
- * Galleries change rarely, so the page uses a long (24h) ISR revalidate;
- * publishing a gallery revalidates it immediately once the #1921 Scope E
- * webhook map lands (see PR notes).
+ * Photo gallery list page (`/galerij`): runs the loader and renders the view
+ * (#3994, ADR 0003). `loader.ts` holds the read, `view.tsx` the markup.
  */
 
-import { LISTING_INITIAL_TOTAL, SITE_CONFIG } from "@/lib/constants";
-import { JsonLd } from "@/components/seo/JsonLd";
-import { buildBreadcrumbJsonLd } from "@/lib/seo/jsonld";
+import { Effect } from "effect";
+import { LISTING_INITIAL_TOTAL } from "@/lib/constants";
+import { runPromise } from "@/lib/effect/runtime";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
-import { EmptyState, PageContainer } from "@/components/design-system";
-import { PageHero } from "@/components/layout/PageHero";
-import { pendingEmptyBody } from "@/lib/utils/empty-state-copy";
 import { fetchGalleriesAction } from "./actions";
-import { GalleryListingClient } from "./GalleryListingClient";
-import { GALERIJ_KICKER, GALERIJ_HEADLINE } from "./copy";
+import { loadGalleriesWindow } from "./loader";
+import { GalleriesPageView } from "./view";
 
 export const metadata = buildPageMetadata({
   title: "Fotogalerij",
@@ -35,40 +25,18 @@ export const metadata = buildPageMetadata({
 export const revalidate = 86400;
 
 const GalerijPage = async () => {
-  const initial = await fetchGalleriesAction({
-    offset: 0,
-    limit: LISTING_INITIAL_TOTAL,
-  });
-
+  const initial = await runPromise(
+    loadGalleriesWindow({ offset: 0, limit: LISTING_INITIAL_TOTAL }).pipe(
+      // The list is this page's subject: under ISR a caught failure would
+      // cache an empty list for the whole window, a throw keeps the last good page.
+      Effect.orDie,
+    ),
+  );
   return (
-    <div className="bg-cream flex min-h-screen flex-col">
-      <JsonLd
-        data={buildBreadcrumbJsonLd([
-          { name: "Home", url: SITE_CONFIG.siteUrl },
-          { name: "Galerij", url: `${SITE_CONFIG.siteUrl}/galerij` },
-        ])}
-      />
-      {/* The opening and the listing are ONE padded section, not two stacked on
-          the same colour (#2479 rule 3). */}
-      <PageContainer as="main" width="index" className="flex-1 py-12 sm:py-16">
-        <PageHero
-          register="minimal"
-          kicker={GALERIJ_KICKER}
-          headline={GALERIJ_HEADLINE}
-        />
-        {initial.items.length === 0 ? (
-          <EmptyState tier="surface" heading="Nog geen fotogalerijen">
-            {pendingEmptyBody("we een fotogalerij publiceren", "ze")}
-          </EmptyState>
-        ) : (
-          <GalleryListingClient
-            initialGalleries={initial.items}
-            hasMore={initial.hasMore}
-            fetchGalleries={fetchGalleriesAction}
-          />
-        )}
-      </PageContainer>
-    </div>
+    <GalleriesPageView
+      initial={initial}
+      fetchGalleries={fetchGalleriesAction}
+    />
   );
 };
 

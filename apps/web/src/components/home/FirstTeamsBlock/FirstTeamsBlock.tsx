@@ -125,7 +125,7 @@ export const FIRST_TEAMS_ROW_GRID =
  * allowRelative: true })`), so an authored external URL gets the same
  * `target="_blank"`/`rel="noopener noreferrer"` treatment every other
  * CMS-authored link in the app applies — the shared `href.startsWith("http")`
- * check `ArticleBody.tsx`, `galerij/[slug]/page.tsx` and `QuestionCard.tsx`
+ * check `ArticleBody.tsx`, `galerij/[slug]/view.tsx` and `QuestionCard.tsx`
  * each already re-derive locally (review finding 6 on #2505/PR #2852).
  *
  * **Named exception (#2565 register, cf. commit 7d393bd6):** this is a

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { fetchGalleryOrNull } from "./page";
+import { readGallery } from "./read";
 
 interface GalleryLayoutProps {
   children: React.ReactNode;
@@ -14,7 +14,7 @@ interface GalleryLayoutProps {
  * no boundary above this layout.
  *
  * **Skeleton trade-off (recorded decision, PR #3057 body):**
- * `GalleryDetailPage` renders straight from the same `fetchGalleryOrNull`
+ * `GalleryDetailPage` renders straight from the same `readGallery`
  * this layout already awaited — no read is left after this existence check
  * — so this segment's `loading.tsx` no longer has anything to suspend on
  * and is effectively retired for a server-rendered navigation. It still
@@ -23,7 +23,7 @@ interface GalleryLayoutProps {
  */
 const GalleryLayout = async ({ children, params }: GalleryLayoutProps) => {
   const { slug } = await params;
-  const gallery = await fetchGalleryOrNull(slug);
+  const gallery = await readGallery(slug);
   if (!gallery) notFound();
   return children;
 };

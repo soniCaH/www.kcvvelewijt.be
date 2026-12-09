@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { runPromise } from "@/lib/effect/runtime";
 import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { SponsorsSection } from "@/components/home";
+import { loadSponsorWall } from "@/components/home/sponsor-wall";
 import { loadTeamPage } from "./loader";
 import { TeamPageView } from "./view";
 import { fetchTeamOrNull } from "../team-data";
@@ -82,15 +83,21 @@ const TeamPage = async ({ params }: TeamPageProps) => {
 
   if (!team) notFound();
 
-  const data = await runPromise(
-    // A failed BFF read the loader does not degrade is transient by
-    // construction; `orDie` only makes it a rejection `runPromise` accepts,
-    // so ISR keeps the last good page (see `loadTeamPage`).
-    loadTeamPage(team).pipe(Effect.orDie),
-  );
+  const [data, sponsors] = await Promise.all([
+    runPromise(
+      // A failed BFF read the loader does not degrade is transient by
+      // construction; `orDie` only makes it a rejection `runPromise` accepts,
+      // so ISR keeps the last good page (see `loadTeamPage`).
+      loadTeamPage(team).pipe(Effect.orDie),
+    ),
+    runPromise(loadSponsorWall()),
+  ]);
 
   return (
-    <TeamPageView {...data} sponsors={<SponsorsSection source="team" />} />
+    <TeamPageView
+      {...data}
+      sponsors={<SponsorsSection source="team" sponsors={sponsors} />}
+    />
   );
 };
 

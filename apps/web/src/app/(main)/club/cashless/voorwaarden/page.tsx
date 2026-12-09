@@ -8,7 +8,7 @@ import DynamicClubPage, {
  *
  * The `[slug]` route is one segment, so a two-segment path can't reach it. The
  * CMS `page` document stores its whole path as the slug (`cashless/voorwaarden`)
- * — `PageRepository.findBySlug`, the sitemap, `/inhoud` and the revalidate
+ * — `findPageBySlug`, the sitemap, `/inhoud` and the revalidate
  * webhook all build `/club/${slug}` already — and this static folder hands
  * that slug to the `[slug]` renderer, so the page looks and 404s like any
  * other CMS club page. `/club/cashless` itself still resolves to `[slug]`:

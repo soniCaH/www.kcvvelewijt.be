@@ -4,26 +4,6 @@
       "count": 1
     }
   },
-  "src/app/(landing)/(home)/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 7
-    }
-  },
-  "src/app/(landing)/(home)/page.tsx": {
-    "kcvv/no-stock-text-size": {
-      "count": 3
-    }
-  },
-  "src/app/(landing)/jeugd/(index)/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 3
-    }
-  },
-  "src/app/(landing)/jeugd/(index)/page.tsx": {
-    "kcvv/unstable-rethrow-first": {
-      "count": 3
-    }
-  },
   "src/app/(main)/canonical-urls.test.ts": {
     "kcvv/no-mock-own-module": {
       "count": 1
@@ -31,21 +11,6 @@
   },
   "src/app/(main)/club/(index)/page.tsx": {
     "kcvv/no-off-ramp-tracking": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/club/[slug]/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/club/[slug]/page.tsx": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/club/cashless/voorwaarden/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
@@ -96,29 +61,8 @@
     }
   },
   "src/app/(main)/evenementen/[slug]/page.tsx": {
-    "kcvv/no-bare-catch-to-empty": {
-      "count": 1
-    },
     "kcvv/or-die-needs-reason": {
       "count": 2
-    }
-  },
-  "src/app/(main)/galerij/(index)/actions.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/galerij/(index)/actions.ts": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/galerij/[slug]/page.tsx": {
-    "kcvv/no-bare-catch-to-empty": {
-      "count": 1
-    },
-    "kcvv/or-die-needs-reason": {
-      "count": 1
     }
   },
   "src/app/(main)/kalender/__tests__/page.test.tsx": {
@@ -881,11 +825,6 @@
       "count": 2
     }
   },
-  "src/components/home/SponsorsSection/SponsorsSection.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/home/UpcomingMatches/UpcomingMatchesClient.tsx": {
     "kcvv/no-off-ramp-leading": {
       "count": 2
@@ -1417,53 +1356,6 @@
       "count": 1
     }
   },
-  "src/lib/repositories/homepage.repository.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/homepage.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/jeugd-landing-page.repository.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/jeugd-landing-page.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/page.repository.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/page.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/photoGallery.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
   "src/lib/repositories/player.repository.test.ts": {
     "kcvv/no-mock-own-module": {
       "count": 1
@@ -1474,16 +1366,6 @@
       "count": 3
     },
     "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/preview-detail-reads.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/responsibility.repository.test.ts": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },

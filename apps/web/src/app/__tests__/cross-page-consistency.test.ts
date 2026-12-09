@@ -474,7 +474,7 @@ describe("rule 3 catches what it claims to (#2601)", () => {
  * never receives more than one. Exempted deliberately rather than by a rule
  * loose enough to let a real second heading through.
  */
-const HOMEPAGE = "app/(landing)/(home)/page.tsx";
+const HOMEPAGE = "app/(landing)/(home)/view.tsx";
 
 /** Every opening tag of a level-1 heading, with its attributes. */
 const H1_TAG = /<h1\b[^>]*>/g;
@@ -586,7 +586,7 @@ describe("rule 4 catches what it claims to (#2555)", () => {
  */
 const REVALIDATE_CAP_SECONDS = 900;
 const BFF_SIGNAL =
-  /\b(BffService|MatchStripSlot|getTeamMatches|getFirstTeamStripData)\b/;
+  /\b(BffService|MatchStripSlot|readTeamMatches|getFirstTeamStripData)\b/;
 const REVALIDATE_WINDOW = /\bexport const revalidate\s*=\s*(\d+)/;
 
 /** Every `layout.tsx` that wraps this route, root first. */
@@ -1197,8 +1197,9 @@ describe("rule 9 catches what it claims to (#2570)", () => {
 
 /**
  * The exact bug #2505's own round 1 shipped, generalised: `getPlaceholder()`
- * was declared on `HomepageRepositoryInterface`, implemented against real
- * GROQ, and exercised three times by its own `homepage.repository.test.ts` —
+ * was declared on the old `HomepageRepositoryInterface` tag, implemented
+ * against real GROQ, and exercised three times by its own repository test
+ * (today `lib/repositories/tests/homepage.repository.test.ts`) —
  * so `pnpm test:coverage` reported it fully covered while its only intended
  * caller, `(landing)/page.tsx`, had not been written yet. Coverage measures
  * that a line ran, not that anything outside the test file depends on it
@@ -1513,13 +1514,13 @@ describe("rule 10 catches what it claims to (#2505)", () => {
       (r) => r.file === "lib/repositories/homepage.repository.ts",
     )!;
     expect(callerCandidates(homepageRepo)).not.toContain(
-      "lib/repositories/homepage.repository.test.ts",
+      "lib/repositories/tests/homepage.repository.test.ts",
     );
   });
 
   it("reproduces #2505's own regression: getPlaceholder had a caller only in its own test file, before this branch wired it in", () => {
     // Structural reproduction, not a live orphan: this is true today only
-    // because `(landing)/page.tsx` (this branch's own fix) calls it. Asserts
+    // because the homepage (this branch's own fix) calls it. Asserts
     // the mechanism the rule runs on, the same way rule 9's self-tests
     // exercise `breadcrumbUrls`/`upLinkHrefs` against synthetic sources
     // rather than only the real tree.
@@ -2653,10 +2654,10 @@ const sectionSpacingOccurrences = (source: string): number => {
  */
 const SECTION_SPACING_SITES: Record<string, number> = {
   // Already compliant — untouched by this ticket.
-  "app/(landing)/jeugd/(index)/page.tsx": 1,
+  "app/(landing)/jeugd/(index)/view.tsx": 1,
   "app/(main)/club/ultras/page.tsx": 1,
   "app/(main)/evenementen/(index)/page.tsx": 1,
-  "app/(main)/galerij/(index)/page.tsx": 1,
+  "app/(main)/galerij/(index)/view.tsx": 1,
   "app/(main)/inhoud/view.tsx": 1,
   "app/(main)/ploegen/(index)/view.tsx": 1,
   "app/(main)/privacy/page.tsx": 1,
@@ -2771,7 +2772,7 @@ const SEAM_SPACING_SITES: Record<
   // seam above, <SponsorCtaBand>'s seam below.
   "components/sponsors/PackageExplainer/PackageExplainer.tsx": { both: 1 },
   // hero → seam → <ArticleBody> → <CtaBand> (membership page only).
-  "app/(main)/club/[slug]/page.tsx": { bottom: 1 },
+  "app/(main)/club/[slug]/view.tsx": { bottom: 1 },
   // hero → nav → seam → klassement | status line | ranking notice (top
   // opening, three branches) → seam → wedstrijden / spelers / staf (both) →
   // seam → info (above, or both when the youth CTA follows) → seam → youth CTA

@@ -23,7 +23,7 @@ export interface FeaturedEventBandLink {
 /**
  * Component-prop shape — intentionally decoupled from `EventVM` /
  * `EventDetailVM` so the homepage integration (#1680) can map whatever
- * `EventRepository.findNextFeatured()` returns into this shape without
+ * `findNextFeaturedEvent()` returns into this shape without
  * leaking GROQ projection details.
  */
 export interface FeaturedEventBandEvent {
@@ -63,7 +63,7 @@ export interface FeaturedEventBandProps {
    *  to make the past/future split deterministic without freezing `Date`. */
   now?: DateTime;
   /**
-   * The upstream `EventRepository.findNextFeatured()` read failed, as
+   * The upstream `findNextFeaturedEvent()` read failed, as
    * opposed to the calendar genuinely holding no upcoming event. Read only
    * on the no-event path (mirrors `<UpcomingMatches>`'s own `unavailable`
    * prop, `UpcomingMatches.tsx:39`): with a renderable `event` present, the
