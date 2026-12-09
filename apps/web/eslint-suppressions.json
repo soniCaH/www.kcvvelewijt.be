@@ -96,7 +96,7 @@
   },
   "src/app/__tests__/notfound-layout-boundaries.test.ts": {
     "kcvv/no-mock-own-module": {
-      "count": 10
+      "count": 9
     }
   },
   "src/app/api/preview/enable/route.test.ts": {

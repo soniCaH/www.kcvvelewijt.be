@@ -19,7 +19,8 @@
  * passes `children` through untouched (known param).
  *
  * Each route's fetch function is mocked at its own module (`./page`, `./read`,
- * `./article-data` or `./team-data`) rather than through the Effect/repository layer — the
+ * `./article-data` or `./team-data`) rather than through the Effect/repository layer,
+ * except the event route (#3992): it runs its real read over the Sanity client — the
  * repository-level existence semantics are already covered by that route's
  * own `page.test.tsx` / `opponent-data.test.ts`; this file's job is only the
  * layout's placement in the shell, which is orthogonal to how the entity is
@@ -28,7 +29,7 @@
  * @see https://github.com/soniCaH/www.kcvvelewijt.be/issues/2968
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createElement } from "react";
 
 const {
@@ -37,7 +38,7 @@ const {
   mockFetchArticle,
   mockFetchClubPage,
   mockFetchGallery,
-  mockFetchEvent,
+  mockSanityFetch,
   mockReadOpponentPage,
   mockReadMatch,
   mockFetchTeam,
@@ -48,7 +49,7 @@ const {
   mockFetchArticle: vi.fn(),
   mockFetchClubPage: vi.fn(),
   mockFetchGallery: vi.fn(),
-  mockFetchEvent: vi.fn(),
+  mockSanityFetch: vi.fn(),
   mockReadOpponentPage: vi.fn(),
   mockReadMatch: vi.fn(),
   mockFetchTeam: vi.fn(),
@@ -75,13 +76,22 @@ vi.mock("@/app/(main)/galerij/[slug]/read", () => ({
   readGallery: mockFetchGallery,
 }));
 
-vi.mock("@/app/(main)/evenementen/[slug]/read", () => ({
-  readEvent: mockFetchEvent,
-  // Real predicate re-implemented here (not imported) so this file stays a
-  // pure mock of the module — same semantics as `isEventNotFound` in
-  // `read.ts`: a missing event, or one whose `dateStart` was cleared.
-  isEventNotFound: (event: { dateStart?: string } | null) =>
-    !event || !event.dateStart,
+// The event route reads through the real runtime, `SanityService` and event
+// read; only the Sanity client library and the request's draft-mode cookie, the
+// third-party edges, are faked (#3992).
+vi.mock("@sanity/client", () => ({
+  createClient: () => {
+    const client = {
+      fetch: (...args: unknown[]) => mockSanityFetch(...args),
+      withConfig: () => client,
+    };
+    return client;
+  },
+}));
+
+vi.mock("next/headers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/headers")>()),
+  draftMode: async () => ({ isEnabled: false }),
 }));
 
 vi.mock("@/app/(main)/tegenstander/[clubId]/read", () => ({
@@ -277,8 +287,24 @@ describe("(main)/galerij/[slug]/layout — #2968", () => {
 });
 
 describe("(main)/evenementen/[slug]/layout — #2968", () => {
+  beforeEach(async () => {
+    // The runtime is mocked for the board layouts above; this route runs the
+    // real one, with the BFF env its `AppLayer` needs to build.
+    const actual = await vi.importActual<typeof import("@/lib/effect/runtime")>(
+      "@/lib/effect/runtime",
+    );
+    mockRunPromise.mockImplementation(actual.runPromise);
+    vi.stubEnv("KCVV_API_URL", "http://localhost:8787");
+    vi.stubEnv("BFF_SHARED_SECRET", "test-bff-secret");
+  });
+
+  afterEach(() => {
+    mockRunPromise.mockReset();
+    vi.unstubAllEnvs();
+  });
+
   it("throws notFound()'s digest for an unknown slug", async () => {
-    mockFetchEvent.mockResolvedValue(null);
+    mockSanityFetch.mockResolvedValue(null);
     await expect(
       EventLayout({
         children: CHILDREN,
@@ -290,11 +316,11 @@ describe("(main)/evenementen/[slug]/layout — #2968", () => {
   });
 
   it("throws notFound()'s digest for an event with a cleared dateStart (mirrors page.tsx's own check)", async () => {
-    mockFetchEvent.mockResolvedValue({ id: "event-1", dateStart: "" });
+    mockSanityFetch.mockResolvedValue({ id: "event-1", dateStart: "" });
     await expect(
       EventLayout({
         children: CHILDREN,
-        params: Promise.resolve({ slug: "een-evenement" }),
+        params: Promise.resolve({ slug: "zonder-datum" }),
       }),
     ).rejects.toMatchObject({
       digest: expect.stringMatching(NOT_FOUND_DIGEST),
@@ -302,7 +328,7 @@ describe("(main)/evenementen/[slug]/layout — #2968", () => {
   });
 
   it("passes children through for a known slug with a real dateStart", async () => {
-    mockFetchEvent.mockResolvedValue({
+    mockSanityFetch.mockResolvedValue({
       id: "event-1",
       dateStart: "2026-10-01T18:00:00Z",
     });
