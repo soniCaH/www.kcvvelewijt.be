@@ -56,18 +56,24 @@ test.describe("static routes", () => {
 
   test("/kalender", async ({ page }) => {
     await smokeTest(page, { path: "/kalender" });
-    // The loader's data reaches the view (#3992): the hero, then the calendar
-    // widget's view toggle, which the page holds back when the teams read fails.
+    // The loader's teams reach the view (#3992): the subscribe panel starts with
+    // every team as a removable chip, which an empty teams list renders none of.
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "Wedstrijdkalender",
     );
+    await page.getByRole("button", { name: /Abonneer/ }).click();
     await expect(
-      page.getByRole("button", { name: "Maand", exact: true }),
-    ).toBeAttached();
+      page.getByRole("button", { name: /^Verwijder / }).first(),
+    ).toBeVisible();
   });
 
   test("/evenementen", async ({ page }) => {
     await smokeTest(page, { path: "/evenementen" });
+    // The loader's feed reaches the view (#3992): the pinned event's ticket,
+    // not the empty state.
+    await expect(
+      page.locator(`main a[href="/evenementen/${FIXTURES.eventSlug}"]`),
+    ).toBeAttached();
   });
 
   test("/sponsors", async ({ page }) => {

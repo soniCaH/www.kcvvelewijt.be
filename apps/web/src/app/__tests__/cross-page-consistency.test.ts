@@ -1222,8 +1222,8 @@ describe("rule 9 catches what it claims to (#2570)", () => {
  * cover their own bug class site-wide rather than one ticket's routes.
  *
  * **Two independent signals, not one.** `findAll` and `findBySlug` are not
- * unique to one repository — `ArticleRepository`, `EventRepository` and
- * others all declare a `findAll`. A file counts as a caller of
+ * unique to one repository — `ArticleRepository` and
+ * others declare a `findAll`. A file counts as a caller of
  * `Repo.method` only when it contains BOTH the repository's own Context.Service
  * identifier (`ArticleRepository`, say) AND a `.method(` call —
  * `referencesCaller` below — the same two-part shape every real call site
