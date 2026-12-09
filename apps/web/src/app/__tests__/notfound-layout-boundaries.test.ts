@@ -63,7 +63,7 @@ vi.mock("@/app/(main)/staf/[slug]/page", () => ({
   fetchStaffMemberOrNull: mockFetchStaffMember,
 }));
 
-vi.mock("@/app/(main)/nieuws/[slug]/page", () => ({
+vi.mock("@/app/(main)/nieuws/[slug]/article-data", () => ({
   fetchArticleOrNull: mockFetchArticle,
 }));
 

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { fetchArticleOrNull } from "./page";
+import { fetchArticleOrNull } from "./article-data";
 
 interface ArticleLayoutProps {
   children: React.ReactNode;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MatchDetail } from "@kcvv/api-contract";
-import type { HeroMatchData } from "@/components/article/EditorialHero";
+import type { HeroMatchData } from "@/components/article/detail";
 import type { PortableTextBlock } from "@portabletext/react";
 import { parsePsdMatchId, splitArticleBody, toHeroMatchData } from "./utils";
 

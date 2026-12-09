@@ -5,12 +5,12 @@
  */
 import type { MatchDetail } from "@kcvv/api-contract";
 import type { PortableTextBlock } from "@portabletext/react";
-import type { HeroMatchData } from "@/components/article/EditorialHero";
 import {
   hasRenderableBody,
   qaBlocksToTailSection,
+  type HeroMatchData,
   type QaBlocksToTailSectionResult,
-} from "@/components/article/ArticleBody";
+} from "@/components/article/detail";
 import { KCVV_CLUB_ID } from "@/lib/constants";
 import { formatMatchWidgetDate } from "@/lib/utils/dates";
 import { matchRowKind } from "@/lib/utils/match-display";
