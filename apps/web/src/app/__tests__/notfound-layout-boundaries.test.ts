@@ -75,11 +75,11 @@ vi.mock("@/app/(main)/galerij/[slug]/read", () => ({
   readGallery: mockFetchGallery,
 }));
 
-vi.mock("@/app/(main)/evenementen/[slug]/page", () => ({
-  fetchEventOrNull: mockFetchEvent,
+vi.mock("@/app/(main)/evenementen/[slug]/read", () => ({
+  readEvent: mockFetchEvent,
   // Real predicate re-implemented here (not imported) so this file stays a
   // pure mock of the module — same semantics as `isEventNotFound` in
-  // `page.tsx`: a missing event, or one whose `dateStart` was cleared.
+  // `read.ts`: a missing event, or one whose `dateStart` was cleared.
   isEventNotFound: (event: { dateStart?: string } | null) =>
     !event || !event.dateStart,
 }));
