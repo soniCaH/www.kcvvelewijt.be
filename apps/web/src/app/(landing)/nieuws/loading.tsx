@@ -22,7 +22,7 @@ import {
   Skeleton,
   LoadingAnnouncement,
 } from "@/components/design-system";
-import { PageHero } from "@/components/layout/PageHero";
+import { PageHero } from "@/components/layout";
 import { NEWS_KICKER, NEWS_HEADLINE } from "./copy";
 
 /** A flush-image card footprint — image atop a border-2 ink body. The inline

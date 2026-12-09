@@ -15,36 +15,33 @@
  * #2863 sites, this read is deliberately left bare.
  */
 
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
-vi.mock("@/lib/repositories/article.repository", async (importOriginal) => {
-  const mod =
-    await importOriginal<
-      typeof import("@/lib/repositories/article.repository")
-    >();
-  const { Effect, Layer } = await import("effect");
-  return {
-    ...mod,
-    ArticleRepositoryLive: Layer.succeed(mod.ArticleRepository, {
-      findAll: () => Effect.die(new Error("Sanity is unreachable")),
-      findBySlug: () => Effect.die(new Error("Sanity is unreachable")),
-      findPaginated: () => Effect.die(new Error("Sanity is unreachable")),
-      findTags: () => Effect.die(new Error("Sanity is unreachable")),
-      findRelatedByPerson: () => Effect.die(new Error("Sanity is unreachable")),
-    }),
-  };
+const { client } = vi.hoisted(() => {
+  const fake = { fetch: vi.fn(), withConfig: vi.fn() };
+  fake.withConfig.mockReturnValue(fake);
+  return { client: fake };
 });
+vi.mock("@sanity/client", () => ({ createClient: () => client }));
 
 import { fetchArticlesAction } from "./actions";
 
 describe("fetchArticlesAction leaves a failed read live for its caller (#2863)", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it("rejects instead of resolving to an empty page when the articles read fails", async () => {
+    client.fetch.mockRejectedValue(new Error("Sanity is unreachable"));
+
     await expect(
       fetchArticlesAction({ offset: 0, limit: 12 }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ _tag: "SanityReadError" });
+  });
+
+  it("tells the caller whether more articles follow, from the one row past the limit", async () => {
+    const row = (id: string) => ({ id });
+    client.fetch.mockResolvedValue([row("a"), row("b"), row("c")]);
+
+    const page = await fetchArticlesAction({ offset: 0, limit: 2 });
+
+    expect(page.items.map((a) => a.id)).toEqual(["a", "b"]);
+    expect(page.hasMore).toBe(true);
   });
 });

@@ -2,15 +2,9 @@
 
 import { Effect, Schema as S } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import {
-  ArticleRepository,
-  type ArticleVM,
-} from "@/lib/repositories/article.repository";
-import {
-  clampListingWindow,
-  paginateResults,
-  type Paginated,
-} from "@/lib/utils/pagination";
+import type { ArticleVM } from "@/lib/repositories/article.repository";
+import { clampListingWindow, type Paginated } from "@/lib/utils/pagination";
+import { readArticlesPage } from "./loader";
 
 const ArticlesParams = S.Struct({
   offset: S.Number,
@@ -29,31 +23,17 @@ export const fetchArticlesAction = async (params: {
   const decoded = decodeArticlesParams(params);
   const { offset, limit } = clampListingWindow(decoded);
 
-  // `ArticleRepository.findPaginated`'s typed `SanityReadError` is converted
-  // to a defect here on purpose (`Effect.orDie`) rather than caught with
-  // `degradeSection`: `NewsListingClient` is this action's only caller (its
-  // "load more" footer and its category-chip switch, both in
-  // `NewsListingClient.tsx`) and both call sites already `try/catch` a
-  // rejection into a real "Artikelen laden mislukt." notice with a working
-  // retry. Degrading here to an empty success would make both catches
-  // unreachable — the load-more footer would read "no more articles" and a
-  // category switch would read "empty category" on what is actually a
-  // Sanity blip, and (category switch only) would still write the now-wrong
-  // category into the URL/history because that write is gated on the fetch
-  // resolving, not on the fetch being *correct* (#2863 review round 2,
-  // finding 1). The page-level caller in `page.tsx` is unaffected: it wraps
-  // this same call in its own `.catch()`, a real Promise-level handler, not
-  // the dead-guard bug this ticket fixes elsewhere.
-  const articles = await runPromise(
-    Effect.gen(function* () {
-      const repo = yield* ArticleRepository;
-      return yield* repo.findPaginated({
-        offset,
-        limit: limit + 1,
-        category: decoded.category,
-      });
-    }).pipe(Effect.orDie),
+  return runPromise(
+    readArticlesPage({ offset, limit, category: decoded.category }).pipe(
+      // A failed read must reject, not degrade (#2863 review round 2).
+      // `NewsListingClient` is this action's only caller (its "load more"
+      // footer and its category-chip switch) and both `try/catch` a rejection
+      // into the "Artikelen laden mislukt." notice with a working retry. A
+      // degraded empty success would read as "no more articles" or "empty
+      // category" on what is a Sanity blip, and a category switch would still
+      // write the wrong category into the URL, since that write is gated on
+      // the fetch resolving, not on its being correct.
+      Effect.orDie,
+    ),
   );
-
-  return paginateResults(articles, limit);
 };

@@ -1,64 +1,19 @@
 /**
- * A failed tag-list read must degrade to an empty page, not throw (#2863).
- *
- * `ArticleRepository.findTags` is a Sanity read, typed `Effect<A,
- * SanityReadError>` (#2864, `lib/sanity/fetch-groq.ts`). An `Effect.catch`
- * on it would catch that typed channel but not a stray defect elsewhere in
- * the same `Effect.gen`; only a cause-aware guard (`degradeSection`) covers
- * both. The tag list is a filter facet, not the page's subject (the article
- * grid is), so a failed read must keep the page up with an empty category
- * list rather than take it down.
+ * /nieuws metadata and the `?categorie` query (#3483, #3875). The page runs for
+ * real over the Sanity client library, the edge.
  */
-
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-vi.mock("@/lib/repositories/article.repository", async (importOriginal) => {
-  const mod =
-    await importOriginal<
-      typeof import("@/lib/repositories/article.repository")
-    >();
-  const { Effect, Layer } = await import("effect");
-  return {
-    ...mod,
-    ArticleRepositoryLive: Layer.succeed(mod.ArticleRepository, {
-      findAll: () => Effect.die(new Error("Sanity is unreachable")),
-      findBySlug: () => Effect.die(new Error("Sanity is unreachable")),
-      findPaginated: () => Effect.die(new Error("Sanity is unreachable")),
-      findTags: () => Effect.die(new Error("Sanity is unreachable")),
-      findRelatedByPerson: () => Effect.die(new Error("Sanity is unreachable")),
-    }),
-  };
+const { client } = vi.hoisted(() => {
+  const fake = { fetch: vi.fn(), withConfig: vi.fn() };
+  fake.withConfig.mockReturnValue(fake);
+  return { client: fake };
 });
-
-// The article grid's own read goes through `fetchArticlesAction` (a separate
-// #2863 site, fixed independently) — mocked out here so this suite's subject
-// stays the tag-list read.
-vi.mock("./actions", () => ({
-  fetchArticlesAction: vi.fn(() =>
-    Promise.resolve({ items: [], hasMore: false }),
-  ),
-}));
+vi.mock("@sanity/client", () => ({ createClient: () => client }));
 
 import NewsPage, { metadata } from "./page";
-import { fetchArticlesAction } from "./actions";
-
-describe("/nieuws degrades on a failed tag-list read (#2863)", () => {
-  beforeEach(() => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("keeps the page up with no category filters when the tags read fails", async () => {
-    const element = await NewsPage({
-      searchParams: Promise.resolve({}),
-    });
-    render(element);
-    expect(screen.getByText("Nieuwsarchief")).toBeInTheDocument();
-  });
-});
+import { ARTICLES_PAGINATED_QUERY } from "@/lib/repositories/article.repository";
 
 describe("/nieuws metadata ignores ?categorie (#3483)", () => {
   // Static `metadata`, not `generateMetadata`: nothing in the query string can
@@ -72,22 +27,33 @@ describe("/nieuws metadata ignores ?categorie (#3483)", () => {
   });
 });
 
-describe("/nieuws narrows a repeated ?categorie to its first value (#3875)", () => {
+describe("/nieuws page", () => {
   beforeEach(() => {
+    client.fetch.mockReset();
+    client.fetch.mockResolvedValue([]);
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.mocked(fetchArticlesAction).mockClear();
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
-  it("reads ?categorie=a&categorie=b as ?categorie=a", async () => {
+  it("renders the opening even when every read fails (#2863)", async () => {
+    client.fetch.mockRejectedValue(new Error("Sanity is unreachable"));
+
+    render(await NewsPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByText("Nieuwsarchief")).toBeInTheDocument();
+  });
+
+  it("narrows a repeated ?categorie=a&categorie=b to its first value (#3875)", async () => {
+    const categoryOfLastBatchRead = () =>
+      client.fetch.mock.calls
+        .filter(([query]) => query === ARTICLES_PAGINATED_QUERY)
+        .at(-1)?.[1].category;
+
     await NewsPage({
       searchParams: Promise.resolve({ categorie: ["a", "b"] }),
     });
+    expect(categoryOfLastBatchRead()).toBe("a");
+
     await NewsPage({ searchParams: Promise.resolve({ categorie: "a" }) });
-    const [repeated, single] = vi.mocked(fetchArticlesAction).mock.calls;
-    expect(repeated).toEqual(single);
-    expect(repeated[0].category).toBe("a");
+    expect(categoryOfLastBatchRead()).toBe("a");
   });
 });
