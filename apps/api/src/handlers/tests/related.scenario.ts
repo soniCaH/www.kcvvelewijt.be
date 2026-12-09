@@ -196,7 +196,15 @@ export const relatedScenarios = (world: KvWorld) => {
       expect(result.kept).toBeNull();
     });
 
-    it("an empty result reports no PSD outage to the gate", async () => {
+    // `psdBacked: false`: neither an empty answer nor a Vectorize failure may
+    // open or close a PSD outage.
+    it.each<[string, Index]>([
+      ["an empty result", { related: [] }],
+      [
+        "a Vectorize failure on a cold read",
+        { related: [article("doc-2", 0.9)], failing: "query" },
+      ],
+    ])("%s reports no PSD outage to the gate", async (_label, index) => {
       const reportOutcome = vi.fn(() =>
         Effect.succeed({ incidentOpen: false }),
       );
@@ -205,10 +213,18 @@ export const relatedScenarios = (world: KvWorld) => {
         Effect.map(PsdGateService, (real) => ({ ...real, reportOutcome })),
       ).pipe(Layer.provide(PsdGateService.layerMemory()));
 
-      await run({ related: [] }, (client) => read(client, "doc-new", 3), {
-        gate: spyGate,
-      });
+      const { result } = await run(
+        index,
+        (client) => read(client, "doc-1", 3),
+        {
+          gate: spyGate,
+        },
+      );
 
+      if (index.failing)
+        expect(result).toMatchObject({
+          failure: { _tag: "HttpServiceUnavailable" },
+        });
       expect(reportOutcome).not.toHaveBeenCalled();
     });
 

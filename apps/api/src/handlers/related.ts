@@ -49,7 +49,8 @@ export const RelatedHandlers = HttpApiBuilder.group(
       );
       return relatedCache
         .getOrFetch(cacheKey, fetchNonEmpty, TTL.RELATED, undefined, {
-          // "No related items" is an answer, not an outage: never keep stale for it.
+          // "No related items" is an answer, not an outage: a stale entry is
+          // kept with a plain WARN, and the failure is never counted as one.
           shouldServeStale: (error) => error._tag !== "NoRelatedItems",
         })
         .pipe(
