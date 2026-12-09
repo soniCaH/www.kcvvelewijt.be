@@ -47,7 +47,6 @@ import {
 import {
   toFeaturedEventBandEvent,
   pickMatchbalBand,
-  type ArticleType as UitgelichtArticleType,
   type FeaturedEventBandEvent,
   type MatchbalBandData,
   type NewsGridArticle,
@@ -86,36 +85,6 @@ export interface HomePageData {
   readonly sponsors: Sponsor[];
 }
 
-/**
- * Narrow the `ArticleVM.articleType` union (which includes `null` for
- * legacy untyped rows) down to the literal union
- * `<FeaturedUitgelichtRow>` expects. Exhaustive switch — when Sanity
- * widens the `articleType` enum (e.g. `matchPreview` / `matchRecap`
- * from #1470) the `never` assertion surfaces the missing case at
- * compile time. `<FeaturedUitgelichtRow>` already accepts those wider
- * literals, so the new branches just return the same value through.
- */
-const toUitgelichtArticleType = (
-  type: ArticleVM["articleType"],
-): UitgelichtArticleType | null => {
-  if (type === null || type === undefined) return null;
-  switch (type) {
-    case "transfer":
-    case "interview":
-    case "announcement":
-    case "event":
-    case "matchPreview":
-    case "matchRecap":
-      return type;
-    default: {
-      const _exhaustive: never = type;
-      throw new Error(
-        `Unhandled articleType in toUitgelichtArticleType: ${String(_exhaustive)}`,
-      );
-    }
-  }
-};
-
 const toUitgelichtArticle = (article: ArticleVM): UitgelichtArticle => {
   return {
     href: `/nieuws/${article.slug}`,
@@ -123,7 +92,10 @@ const toUitgelichtArticle = (article: ArticleVM): UitgelichtArticle => {
     imageUrl: article.coverImageUrl ?? undefined,
     imageLqip: article.coverImageLqip ?? undefined,
     date: article.publishedAt ? formatArticleDate(article.publishedAt) : "",
-    articleType: toUitgelichtArticleType(article.articleType),
+    // A legacy untyped row is `null`. Assigning the row's union straight to
+    // `<FeaturedUitgelichtRow>`'s keeps the compiler on guard: a type Sanity
+    // adds to the enum that the row cannot take fails `type-check` here.
+    articleType: article.articleType ?? null,
     badge: article.tags[0],
   };
 };
@@ -141,7 +113,7 @@ const EMPTY_HOMEPAGE: HomepageVM = {
  * kick-off may lag by up to a day (Kevin, 2026-11-29). A failed read drops the
  * band, nothing else.
  */
-const loadMatchbalBand = (now: Date) =>
+const loadMatchbalBand = () =>
   degradeSection(
     Effect.gen(function* () {
       const bff = yield* BffService;
@@ -156,6 +128,8 @@ const loadMatchbalBand = (now: Date) =>
         ],
         { concurrency: "unbounded" },
       );
+      // Read after the reads: a match that kicks off while they run has started.
+      const now = new Date(yield* Clock.currentTimeMillis);
       return matches ? pickMatchbalBand(matches, matchbals, now) : null;
     }),
     null as MatchbalBandData | null,
@@ -163,8 +137,6 @@ const loadMatchbalBand = (now: Date) =>
   );
 
 export const loadHomePage = Effect.fn("loadHomePage")(function* () {
-  const now = new Date(yield* Clock.currentTimeMillis);
-
   const [
     articles,
     matchesResult,
@@ -213,7 +185,7 @@ export const loadHomePage = Effect.fn("loadHomePage")(function* () {
         [] as TeamNavVM[],
         "[HomePage] teams read failed; falling back to an empty list.",
       ),
-      loadMatchbalBand(now),
+      loadMatchbalBand(),
       loadSponsorWall(),
     ],
     { concurrency: "unbounded" },
@@ -250,6 +222,9 @@ export const loadHomePage = Effect.fn("loadHomePage")(function* () {
     { concurrency: "unbounded" },
   );
 
+  // Read after the feeds settle, as the page did: the band's "has it started"
+  // follows the time the feeds took.
+  const now = new Date(yield* Clock.currentTimeMillis);
   const firstTeams = seniorTeams.map((team, i) => {
     const division = team.divisionFull ?? team.division ?? undefined;
     return deriveFirstTeamVM(

@@ -202,6 +202,28 @@ describe("loadHomePage", () => {
         }),
     );
 
+    it.effect(
+      "hands each article's type to the Uitgelicht row, null when untyped",
+      () =>
+        Effect.gen(function* () {
+          const data = yield* load({
+            articles: [
+              article("hero", "2026-10-18T10:00:00Z", true),
+              {
+                ...article("typed", "2026-10-01T10:00:00Z"),
+                articleType: "interview",
+              },
+              article("untyped", "2026-09-01T10:00:00Z"),
+            ],
+          });
+
+          expect(data.uitgelichtArticles.map((a) => a.articleType)).toEqual([
+            "interview",
+            null,
+          ]);
+        }),
+    );
+
     it.effect("has no hero when there is no article", () =>
       Effect.gen(function* () {
         const data = yield* load({ articles: [] });
@@ -361,11 +383,47 @@ describe("loadHomePage", () => {
       }),
     );
 
-    it.effect("degrade to an unavailable band when the teams read fails", () =>
+    it.effect("fall back to an empty list when the teams read fails", () =>
       Effect.gen(function* () {
         const data = yield* load({ teams: down });
 
         expect(data.firstTeams).toEqual([]);
+        // No team means no feed to fail: the flag reads the feeds, not the teams.
+        expect(data.firstTeamsReadFailed).toBe(false);
+      }),
+    );
+  });
+
+  describe("the first teams are judged at the time their feeds finished", () => {
+    // 10:00 Brussels is 09:00Z. The loader starts at 08:30Z, before it.
+    const fixture = match(901, 101, "City Pirates", {
+      date: new Date("2026-12-04T10:00:00Z"),
+      time: "10:00",
+    });
+
+    it.effect(
+      "so a fixture that kicks off while the feed loads is no longer next",
+      () =>
+        Effect.gen(function* () {
+          const data = yield* loadAt(Date.parse("2026-12-04T08:30:00Z"), {
+            teams: [seniorTeam],
+            teamMatches: () =>
+              TestClock.adjust("1 hour").pipe(Effect.as([fixture])),
+          });
+
+          expect(data.now.toISOString()).toBe("2026-12-04T09:30:00.000Z");
+          expect(data.firstTeams[0]?.fixture).toBeUndefined();
+        }),
+    );
+
+    it.effect("and is still next when nothing moves the clock", () =>
+      Effect.gen(function* () {
+        const data = yield* loadAt(Date.parse("2026-12-04T08:30:00Z"), {
+          teams: [seniorTeam],
+          teamMatches: () => Effect.succeed([fixture]),
+        });
+
+        expect(data.firstTeams[0]?.fixture).toBeDefined();
       }),
     );
   });
@@ -511,6 +569,24 @@ describe("loadHomePage", () => {
           const data = yield* loadAt(FRIDAY, {
             upcoming: () =>
               Effect.fail(new HttpNotFound({ error: "no such list" })),
+            matchbals: [{ matchId: "900", sponsor: matchbalSponsor }],
+          });
+
+          expect(data.matchbalBand).toBeNull();
+        }),
+    );
+
+    it.effect(
+      "is judged at the time the reads finished: a match that kicks off meanwhile has started",
+      () =>
+        Effect.gen(function* () {
+          // 10:00 Brussels is 09:00Z. The loader starts at 08:30Z, before the
+          // kick-off, and the match list takes an hour to come back.
+          const data = yield* loadAt(Date.parse("2026-12-04T08:30:00Z"), {
+            upcoming: () =>
+              TestClock.adjust("1 hour").pipe(
+                Effect.as([upcoming(900, "2026-12-04T10:00:00Z")]),
+              ),
             matchbals: [{ matchId: "900", sponsor: matchbalSponsor }],
           });
 

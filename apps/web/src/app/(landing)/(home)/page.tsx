@@ -28,8 +28,9 @@ export const generateMetadata = async (): Promise<Metadata> => {
 };
 
 const HomePage = async () => {
-  // Every read is a section the loader degrades on its own: nothing it leaves
-  // behind can fail the page.
+  // The loader handles a failed read inside each section read, so a section
+  // never fails the page. Only the runtime itself can still reject, before any
+  // section runs.
   const data = await runPromise(loadHomePage());
   return <HomePageView {...data} />;
 };
