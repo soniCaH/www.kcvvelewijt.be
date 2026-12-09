@@ -40,26 +40,36 @@ describe("HulpPageView", () => {
     );
     return Array.from(
       container.querySelectorAll('script[type="application/ld+json"]'),
-    ).map((script) => JSON.parse(script.textContent ?? "{}"));
+    ).map((script) => JSON.parse(script.textContent ?? "") as unknown);
   };
 
   it("ships the FAQ rich result when a path yields a question", () => {
-    const faq = pageJsonLd([
-      { question: "Hoe schrijf ik me in?", answer: "Via de club." },
-    ]).find((data) => data["@type"] === "FAQPage");
-
-    expect(faq?.mainEntity).toEqual([
-      {
-        "@type": "Question",
-        name: "Hoe schrijf ik me in?",
-        acceptedAnswer: { "@type": "Answer", text: "Via de club." },
-      },
-    ]);
+    expect(
+      pageJsonLd([
+        { question: "Hoe schrijf ik me in?", answer: "Via de club." },
+      ]),
+    ).toContainEqual(
+      expect.objectContaining({
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "Hoe schrijf ik me in?",
+            acceptedAnswer: { "@type": "Answer", text: "Via de club." },
+          },
+        ],
+      }),
+    );
   });
 
-  it("ships no FAQ rich result without a question", () => {
-    expect(
-      pageJsonLd([]).find((data) => data["@type"] === "FAQPage"),
-    ).toBeUndefined();
+  it("ships no FAQ rich result without a question, and keeps the breadcrumb", () => {
+    const data = pageJsonLd([]);
+
+    expect(data).toContainEqual(
+      expect.objectContaining({ "@type": "BreadcrumbList" }),
+    );
+    expect(data).not.toContainEqual(
+      expect.objectContaining({ "@type": "FAQPage" }),
+    );
   });
 });

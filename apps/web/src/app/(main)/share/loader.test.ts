@@ -75,6 +75,13 @@ const articleRow = (
   ...over,
 });
 
+/** The picker read of a query that knows one article: the slug must reach it. */
+const pickedBySlug = (slug: string) => (params: Record<string, unknown>) =>
+  Effect.succeed({
+    list: [],
+    picked: params.slug === slug ? articleRow({ slug }) : null,
+  });
+
 const matchbals: MATCHBALS_QUERY_RESULT = [
   {
     matchId: "3602",
@@ -283,18 +290,26 @@ describe("loadSharePage", () => {
     }),
   );
 
-  it.effect("reads an article without a date as an empty date block", () =>
-    Effect.gen(function* () {
-      const data = yield* load(
-        sanityRows({
-          [SHARE_ARTICLES_QUERY]: {
-            list: [articleRow({ publishedAt: null })],
-            picked: null,
-          },
-        }),
-      );
-      expect(data.articles[0]).toMatchObject({ date: "", day: "", month: "" });
-    }),
+  it.effect(
+    "reads an article with a missing or unreadable date as an empty date block",
+    () =>
+      Effect.gen(function* () {
+        const data = yield* load(
+          sanityRows({
+            [SHARE_ARTICLES_QUERY]: {
+              list: [
+                articleRow({ publishedAt: null }),
+                articleRow({ publishedAt: "not-a-date" }),
+              ],
+              picked: null,
+            },
+          }),
+        );
+        expect(data.articles).toHaveLength(2);
+        for (const article of data.articles) {
+          expect(article).toMatchObject({ date: "", day: "", month: "" });
+        }
+      }),
   );
 
   it.effect("reads an event without a start as an empty date block", () =>
@@ -320,10 +335,7 @@ describe("loadSharePage", () => {
     Effect.gen(function* () {
       const data = yield* load(
         sanityRows({
-          [SHARE_ARTICLES_QUERY]: {
-            list: [],
-            picked: articleRow({ slug: "verslag" }),
-          },
+          [SHARE_ARTICLES_QUERY]: pickedBySlug("verslag"),
         }),
         undefined,
         ["verslag", undefined],
@@ -338,10 +350,11 @@ describe("loadSharePage", () => {
 
   it.effect("opens the empty picker for an article slug nobody knows", () =>
     Effect.gen(function* () {
-      const data = yield* load(sanityRows(), undefined, [
-        "onbekend",
+      const data = yield* load(
+        sanityRows({ [SHARE_ARTICLES_QUERY]: pickedBySlug("verslag") }),
         undefined,
-      ]);
+        ["onbekend", undefined],
+      );
       expect(data.pageKey).toBe("a:onbekend");
       expect(data.initial).toEqual({ kind: "article", item: null });
     }),

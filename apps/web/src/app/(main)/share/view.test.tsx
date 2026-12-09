@@ -42,12 +42,43 @@ describe("SharePageView", () => {
 
     expect(screen.getByRole("button", { name: "Inhoud" })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /^(Bewaar|Deel) PNG$/ }),
+      screen.getByRole("button", { name: "Bewaar PNG" }),
     ).toBeInTheDocument();
   });
 
   it("opens a deep-linked article in the tool", () => {
     render(
+      <SharePageView
+        pageKey="a:mosselfestijn"
+        matches={[]}
+        players={[]}
+        articles={[]}
+        events={[]}
+        initial={{ kind: "article", item: ARTICLE }}
+      />,
+    );
+
+    expect(screen.getByTestId("share-preview")).toHaveTextContent(
+      /Mosselfestijn/,
+    );
+  });
+
+  it("starts the tool afresh when the deep link changes", () => {
+    const { rerender } = render(
+      <SharePageView
+        pageKey="share"
+        matches={[]}
+        players={[]}
+        articles={[]}
+        events={[]}
+        initial={undefined}
+      />,
+    );
+    expect(screen.getByTestId("share-preview")).not.toHaveTextContent(
+      /Mosselfestijn/,
+    );
+
+    rerender(
       <SharePageView
         pageKey="a:mosselfestijn"
         matches={[]}

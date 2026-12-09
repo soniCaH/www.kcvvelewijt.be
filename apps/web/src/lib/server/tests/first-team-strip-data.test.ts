@@ -4,6 +4,7 @@
  * client library (`createClient`) and `fetch`, which the BFF client reaches.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TEAMS_QUERY_RESULT } from "@/lib/sanity/sanity.types";
 import { createRawMatch } from "@/lib/utils/match.fixtures";
 
 const { client } = vi.hoisted(() => {
@@ -25,7 +26,7 @@ const A_TEAM = {
   division: null,
   divisionFull: null,
   teamImageUrl: null,
-};
+} satisfies TEAMS_QUERY_RESULT[number];
 
 describe("getFirstTeamStripData", () => {
   beforeEach(() => {
@@ -61,6 +62,8 @@ describe("getFirstTeamStripData", () => {
     vi.mocked(fetch).mockRejectedValueOnce(new Error("down"));
 
     await expect(getFirstTeamStripData()).resolves.toBeNull();
+    // The BFF was asked: the strip hid because of its failure, not Sanity's.
+    expect(fetch).toHaveBeenCalled();
     expect(console.warn).toHaveBeenCalledWith(
       expect.stringContaining("[MatchStrip] strip read failed"),
       expect.anything(),

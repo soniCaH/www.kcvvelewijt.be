@@ -6,8 +6,6 @@ import { GET } from "./route";
 describe("GET /api/matches/upcoming when the runtime breaks (#4096)", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn());
-    vi.stubEnv("KCVV_API_URL", "http://localhost:8787");
-    vi.stubEnv("BFF_SHARED_SECRET", "test-bff-secret");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -18,8 +16,10 @@ describe("GET /api/matches/upcoming when the runtime breaks (#4096)", () => {
   });
 
   it("answers 502, uncached, and logs the defect", async () => {
-    // A defect (the Sanity layer cannot read its env) makes `runPromise`
-    // reject instead of failing typed, so the route's `catch` answers.
+    // A defect makes `runPromise` reject instead of failing typed, so the
+    // route's `catch` answers. The route reads no Sanity itself: the runtime
+    // builds every layer together (`Layer.mergeAll` in `runtime.ts`), so a
+    // Sanity layer that cannot read its env breaks this route's runtime too.
     vi.stubEnv("NEXT_PUBLIC_SANITY_PROJECT_ID", "");
 
     const response = await GET();

@@ -5,7 +5,7 @@
  */
 import { dataLayerEventsNamed } from "@/lib/analytics/data-layer-events.mocks";
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { MatchDetail } from "@kcvv/api-contract";
 import type { MatchPageData } from "./loader";
@@ -200,7 +200,12 @@ describe("MatchPageView body sections", () => {
 
     expect(screen.getByText("Wie er stond.")).toBeInTheDocument();
     expect(screen.getByText("Hoe het ging.")).toBeInTheDocument();
+    // The table, not the failure notice: both branches carry the kicker.
     expect(screen.getByText("KLASSEMENT")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("table")).getByText("KCVV Elewijt"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/even niet beschikbaar/i)).toBeNull();
     expect(screen.getByRole("link", { name: /Verslag/ })).toHaveAttribute(
       "href",
       "/nieuws/verslag",
