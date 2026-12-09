@@ -1,20 +1,23 @@
 /**
  * Calendar ICS API Route Tests (#2704, #2711 review follow-up)
  *
- * Mocks at the edge: `next/cache`'s `unstable_cache` (pass-through,
+ * Fakes only the edges (#3992): `next/cache`'s `unstable_cache` (pass-through,
  * recording each call's key AND raw wrapped function — the latter lets a test
  * invoke the club-activity cache's callback directly to assert it rejects
- * rather than swallowing a failure), `BffService` (the PSD match fan-out),
- * `EventRepository` (the club activities feed) and the Sanity client (the
- * shown and hidden teams whose `psdId`s are the only ids the feed accepts,
- * #3486/#3898). The rest of `AppLayer`'s repositories stay real but unused.
+ * rather than swallowing a failure), `fetch` (the BFF's PSD match fan-out, so
+ * the real `BffService` decodes it) and the Sanity client (the shown and
+ * hidden teams whose `psdId`s are the only ids the feed accepts, #3486/#3898,
+ * and the club activities feed). The route, the runtime, the event feed and
+ * the team reads run for real.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
-import { Effect, Layer } from "effect";
 import type { Match } from "@kcvv/api-contract";
 import type { EventListItemVM } from "@/lib/repositories/event.repository";
-import type { TEAMS_QUERY_RESULT } from "@/lib/sanity/sanity.types";
+import type {
+  EVENTS_QUERY_RESULT,
+  TEAMS_QUERY_RESULT,
+} from "@/lib/sanity/sanity.types";
 
 type CachedFn = () => Promise<unknown>;
 
@@ -24,15 +27,15 @@ interface UnstableCacheCall {
 }
 
 const {
-  mockGetMatches,
-  mockFindUpcomingForList,
+  mockMatchesOfTeam,
+  mockEventRows,
   mockFindAllTeams,
   mockFindHiddenPsdIds,
   unstableCacheCalls,
   draftModeMock,
 } = vi.hoisted(() => ({
-  mockGetMatches: vi.fn(),
-  mockFindUpcomingForList: vi.fn(),
+  mockMatchesOfTeam: vi.fn(),
+  mockEventRows: vi.fn(),
   mockFindAllTeams: vi.fn(),
   mockFindHiddenPsdIds: vi.fn(),
   unstableCacheCalls: [] as UnstableCacheCall[],
@@ -48,52 +51,20 @@ vi.mock("next/cache", () => ({
   },
 }));
 
-vi.mock("@/lib/effect/bff-service", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/lib/effect/bff-service")>();
-  return {
-    ...actual,
-    BffService: Object.assign(actual.BffService, {
-      layer: Layer.succeed(actual.BffService, {
-        getMatches: mockGetMatches,
-        getNextMatches: () => Effect.succeed([]),
-        getMatchesWindow: () => Effect.succeed([]),
-        getUpcomingMatches: () => Effect.succeed([]),
-        getMatchDetail: () => Effect.die("not used by this route"),
-        getRanking: () => Effect.succeed([]),
-        getRelated: () => Effect.succeed([]),
-        getOpponentHistory: () => Effect.die("not used by this route"),
-        getPlayerStats: () => Effect.die("not used by this route"),
-      }),
-    }),
-  };
-});
-
-vi.mock("@/lib/repositories/event.repository", async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import("@/lib/repositories/event.repository")
-    >();
-  return {
-    ...actual,
-    EventRepositoryLive: Layer.succeed(actual.EventRepository, {
-      findAll: () => Effect.succeed([]),
-      findUpcomingForList: mockFindUpcomingForList,
-      findBySlug: () => Effect.succeed(null),
-    }),
-  };
-});
-
-// The edge: the Sanity client library. The real `SanityService` and team
-// repository run on top of it; the hidden-teams query is the one that selects
+// The edge: the Sanity client library. The real `SanityService`, team reads and
+// event feed run on top of it; the hidden-teams query is the one that selects
 // `showInNavigation == false`.
 vi.mock("@sanity/client", () => ({
   createClient: () => {
     const client = {
-      fetch: (query: string) =>
-        query.includes("showInNavigation == false")
+      fetch: (query: string) => {
+        if (query.includes('articleType == "event"'))
+          return Promise.resolve([]);
+        if (query.includes('_type == "event"')) return mockEventRows();
+        return query.includes("showInNavigation == false")
           ? mockFindHiddenPsdIds()
-          : mockFindAllTeams(),
+          : mockFindAllTeams();
+      },
       withConfig: () => client,
     };
     return client;
@@ -123,16 +94,31 @@ const makeMatch = (overrides: Partial<Match> = {}): Match => {
     away_team: { id: 2, name: "KFC Turnhout", score: undefined },
     status: "scheduled",
     competition: "2e Nationale",
+    competitionType: "league",
     ...overrides,
   } as Match;
 };
 
 /**
- * Fixture for the merged `/kalender` event feed (`EventRepository.findUpcomingForList()`).
+ * Fixture for the Sanity `event` row behind the merged event feed
+ * (`findUpcomingEventFeed()`) and the item the feed makes of it.
  * `dateStart`/`dateEnd` are genuine UTC instants (not Belgian wall-clock like a
  * `Match.date`) — see `event-datetime.ts`. `2026-04-14T22:00:00.000Z` is
  * Brussels midnight (2026-04-15, CEST +2).
  */
+const makeEventRow = (): EVENTS_QUERY_RESULT[number] => ({
+  id: "event-1",
+  title: "Mosselfestijn",
+  slug: "mosselfestijn",
+  eventType: "Clubevent",
+  dateStart: "2026-04-14T22:00:00.000Z",
+  dateEnd: null,
+  location: "Sportpark Driesput, Elewijt",
+  href: "#",
+  coverImageUrl: null,
+  featuredOnHome: false,
+});
+
 const makeEventItem = (
   overrides: Partial<EventListItemVM> = {},
 ): EventListItemVM => {
@@ -163,6 +149,29 @@ const makeTeam = (psdId: number | null): TEAMS_QUERY_RESULT[number] => {
   };
 };
 
+/**
+ * The BFF is reached over `fetch`, the outer boundary: `BffService` stays real,
+ * so the schema decode runs. `mockMatchesOfTeam` answers each team's season.
+ */
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      return Response.json(
+        mockMatchesOfTeam(Number(url.pathname.split("/").pop())),
+      );
+    }),
+  );
+  vi.stubEnv("KCVV_API_URL", "http://localhost:8787");
+  vi.stubEnv("BFF_SHARED_SECRET", "test-bff-secret");
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
 const makeRequest = (query: string): NextRequest => {
   return new NextRequest(
     new URL(`/api/calendar.ics?${query}`, "http://localhost:3000"),
@@ -176,8 +185,8 @@ describe("GET /api/calendar.ics", () => {
     // runs, and the events cache is never re-registered per request.
     unstableCacheCalls.length = 0;
     draftModeMock.mockReset().mockResolvedValue({ isEnabled: false });
-    mockGetMatches.mockReset().mockReturnValue(Effect.succeed([makeMatch()]));
-    mockFindUpcomingForList.mockReset().mockReturnValue(Effect.succeed([]));
+    mockMatchesOfTeam.mockReset().mockReturnValue([makeMatch()]);
+    mockEventRows.mockReset().mockResolvedValue([]);
     mockFindAllTeams
       .mockReset()
       .mockResolvedValue([1, 1235, 9999].map(makeTeam));
@@ -221,7 +230,7 @@ describe("GET /api/calendar.ics", () => {
   });
 
   it("events=1 returns the selected teams' fixtures plus every upcoming club activity", async () => {
-    mockFindUpcomingForList.mockReturnValue(Effect.succeed([makeEventItem()]));
+    mockEventRows.mockResolvedValue([makeEventRow()]);
 
     const response = await GET(makeRequest("teamIds=1235&events=1"));
     const body = await response.text();
@@ -236,7 +245,7 @@ describe("GET /api/calendar.ics", () => {
   });
 
   it("degrades to the matches-only feed, not a 500, when the event read fails", async () => {
-    mockFindUpcomingForList.mockReturnValue(Effect.die("Sanity is down"));
+    mockEventRows.mockRejectedValue(new Error("Sanity is down"));
 
     const response = await GET(makeRequest("teamIds=1235&events=1"));
     const body = await response.text();
@@ -257,7 +266,7 @@ describe("GET /api/calendar.ics", () => {
   });
 
   it("never serves a matches-only body to an events=1 request or vice versa — there is no shared body cache to collide on; each response is composed per request from its own includeEvents flag", async () => {
-    mockFindUpcomingForList.mockReturnValue(Effect.succeed([makeEventItem()]));
+    mockEventRows.mockResolvedValue([makeEventRow()]);
 
     const matchesOnly = await GET(makeRequest("teamIds=1235"));
     const withEvents = await GET(makeRequest("teamIds=1235&events=1"));
@@ -271,7 +280,7 @@ describe("GET /api/calendar.ics", () => {
   it("registers the club-activity cache under its own fixed key, decoupled from teamIds/side — not multiplied per team-selection permutation", async () => {
     expect(eventsCacheCallAtImport?.keyParts).toEqual(["ical:events"]);
 
-    mockFindUpcomingForList.mockReturnValue(Effect.succeed([makeEventItem()]));
+    mockEventRows.mockResolvedValue([makeEventRow()]);
     await GET(makeRequest("teamIds=1235&events=1"));
     await GET(makeRequest("teamIds=9999&side=home&events=1"));
 
@@ -288,7 +297,7 @@ describe("GET /api/calendar.ics", () => {
 
   it("lets a failed event read reject the cached callback itself with the underlying failure, rather than resolving it with a degraded fallback (so Next's throw ⇒ last-good semantics apply, not caught ⇒ cached)", async () => {
     expect(eventsCacheCallAtImport).toBeDefined();
-    mockFindUpcomingForList.mockReturnValue(Effect.die("Sanity is down"));
+    mockEventRows.mockRejectedValue(new Error("Sanity is down"));
 
     // Asserts the *cause* of the rejection, not merely that some rejection
     // happened — `rejects.toBeDefined()` alone would also pass on a rejection
@@ -303,10 +312,11 @@ describe("GET /api/calendar.ics", () => {
   });
 
   it("resolves the cached callback with the event list on a successful read", async () => {
-    const events = [makeEventItem()];
-    mockFindUpcomingForList.mockReturnValue(Effect.succeed(events));
+    mockEventRows.mockResolvedValue([makeEventRow()]);
 
-    await expect(eventsCacheCallAtImport!.fn()).resolves.toEqual(events);
+    await expect(eventsCacheCallAtImport!.fn()).resolves.toEqual([
+      makeEventItem(),
+    ]);
   });
 });
 
@@ -318,8 +328,8 @@ describe("GET /api/calendar.ics", () => {
 describe("GET /api/calendar.ics team-id parsing (#3486)", () => {
   beforeEach(() => {
     unstableCacheCalls.length = 0;
-    mockGetMatches.mockReset().mockReturnValue(Effect.succeed([]));
-    mockFindUpcomingForList.mockReset().mockReturnValue(Effect.succeed([]));
+    mockMatchesOfTeam.mockReset().mockReturnValue([]);
+    mockEventRows.mockReset().mockResolvedValue([]);
     mockFindAllTeams
       .mockReset()
       .mockResolvedValue([1, 2, 1235, null].map(makeTeam));
@@ -333,7 +343,7 @@ describe("GET /api/calendar.ics team-id parsing (#3486)", () => {
   };
 
   const fannedOutIds = (): number[] => {
-    return mockGetMatches.mock.calls.map(([id]) => id as number);
+    return mockMatchesOfTeam.mock.calls.map(([id]) => id as number);
   };
 
   it("gives ?teamIds=1,1,01 and ?teamIds=1 the same cache key", async () => {
@@ -368,7 +378,7 @@ describe("GET /api/calendar.ics team-id parsing (#3486)", () => {
   it("falls back to the all-teams feed when no valid id remains, same as an empty teamIds", async () => {
     const junkKey = await keyFor("teamIds=x1,424242");
     const junkCalls = fannedOutIds();
-    mockGetMatches.mockClear();
+    mockMatchesOfTeam.mockClear();
 
     expect(junkKey).toEqual(await keyFor("teamIds="));
     expect(junkKey).toEqual(["ical:all:all"]);
@@ -378,7 +388,7 @@ describe("GET /api/calendar.ics team-id parsing (#3486)", () => {
 
   it("keeps serving a selected-team feed when the team read fails, under the key a healthy read would use", async () => {
     const healthyKey = await keyFor("teamIds=1,1,01");
-    mockGetMatches.mockClear();
+    mockMatchesOfTeam.mockClear();
     mockFindAllTeams.mockRejectedValue(new Error("Sanity down"));
 
     unstableCacheCalls.length = 0;
@@ -394,7 +404,7 @@ describe("GET /api/calendar.ics team-id parsing (#3486)", () => {
 
     // Pass-through cache = always cold, so the miss still needs the list.
     expect(await keyFor("teamIds=")).toEqual(["ical:all:all"]);
-    expect(mockGetMatches).not.toHaveBeenCalled();
+    expect(mockMatchesOfTeam).not.toHaveBeenCalled();
   });
 });
 
@@ -410,21 +420,19 @@ describe("GET /api/calendar.ics hidden teams (#3898)", () => {
     unstableCacheCalls.length = 0;
     // One match per team, with the team's id in the UID, so a body shows
     // which teams it holds.
-    mockGetMatches.mockReset().mockImplementation((id: number) =>
-      Effect.succeed([
-        makeMatch({
-          id: id * 1000,
-          home_team: { id, name: `Team ${id}`, score: undefined },
-        }),
-      ]),
-    );
-    mockFindUpcomingForList.mockReset().mockReturnValue(Effect.succeed([]));
+    mockMatchesOfTeam.mockReset().mockImplementation((id: number) => [
+      makeMatch({
+        id: id * 1000,
+        home_team: { id, name: `Team ${id}`, score: undefined },
+      }),
+    ]);
+    mockEventRows.mockReset().mockResolvedValue([]);
     mockFindAllTeams.mockReset().mockResolvedValue([1, 1235].map(makeTeam));
     mockFindHiddenPsdIds.mockReset().mockResolvedValue([String(HIDDEN)]);
   });
 
   const fannedOutIds = (): number[] =>
-    mockGetMatches.mock.calls.map(([id]) => id as number);
+    mockMatchesOfTeam.mock.calls.map(([id]) => id as number);
 
   const keyFor = async (query: string): Promise<string[]> => {
     unstableCacheCalls.length = 0;

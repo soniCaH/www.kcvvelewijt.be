@@ -10,7 +10,7 @@ import {
   findTeams,
 } from "@/lib/repositories/team.repository";
 import {
-  EventRepository,
+  findUpcomingEventFeed,
   type EventListItemVM,
 } from "@/lib/repositories/event.repository";
 import type { Match } from "@kcvv/api-contract";
@@ -155,7 +155,7 @@ const fetchMatches = (
 
 /**
  * Club activities (#2704) — the same merged feed `/kalender` renders
- * (`EventRepository.findUpcomingForList()`), upcoming-only by construction
+ * (`findUpcomingEventFeed()`), upcoming-only by construction
  * (its GROQ filters, not a re-filter here).
  *
  * Cached under its own fixed key, decoupled from `teamIds`/`side` (#2711
@@ -177,10 +177,11 @@ const fetchMatches = (
 const fetchUpcomingEventsCached = unstable_cache(
   (): Promise<EventListItemVM[]> =>
     runPromise(
-      Effect.gen(function* () {
-        const eventRepo = yield* EventRepository;
-        return yield* eventRepo.findUpcomingForList();
-      }).pipe(Effect.orDie),
+      findUpcomingEventFeed().pipe(
+        // `unstable_cache` must never commit a degraded body: a failure
+        // rejects this callback, so Next keeps the last good entry.
+        Effect.orDie,
+      ),
     ),
   ["ical:events"],
   { revalidate: CACHE_MAX_AGE },
