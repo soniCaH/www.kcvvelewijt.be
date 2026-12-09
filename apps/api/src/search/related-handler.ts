@@ -1,16 +1,13 @@
-import { Effect } from "effect";
-import { Schema as S } from "effect";
+import { Effect, Schema as S } from "effect";
 import { RelatedItem } from "@kcvv/api-contract";
-import { VectorizeService, type VectorizeError } from "./vectorize";
+import type { VectorizeError, VectorizeServiceInterface } from "./vectorize";
 
 /** No related items for an id. Raised by `handlers/related.ts` so an empty
  * result stays out of KV (#3468). */
-export class NoRelatedItems extends Error {
-  readonly _tag = "NoRelatedItems" as const;
-  constructor() {
-    super("No related items");
-  }
-}
+export class NoRelatedItems extends S.TaggedError<NoRelatedItems>()(
+  "NoRelatedItems",
+  { message: S.String },
+) {}
 
 /**
  * The Cloudflare Vectorize `query` binding only returns *indexed* metadata
@@ -24,17 +21,14 @@ export class NoRelatedItems extends Error {
  * truncated query-side view. That keeps the handler correct even if a
  * metadata index is dropped or its property name changes.
  */
-export const handleRelated = (request: {
-  id: string;
-  limit: number;
-}): Effect.Effect<
-  (typeof RelatedItem.Type)[],
-  VectorizeError,
-  VectorizeService
-> =>
+export const handleRelated = (
+  vectorize: VectorizeServiceInterface,
+  request: {
+    id: string;
+    limit: number;
+  },
+): Effect.Effect<(typeof RelatedItem.Type)[], VectorizeError> =>
   Effect.gen(function* () {
-    const vectorize = yield* VectorizeService;
-
     const stored = yield* vectorize.getByIds([request.id]);
     if (stored.length === 0) return [];
 

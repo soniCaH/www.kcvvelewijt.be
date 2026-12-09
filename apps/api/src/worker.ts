@@ -28,13 +28,14 @@ import { KvCacheService, TypedKvCacheService } from "./cache/kv-cache";
 import { MatchesHandlers } from "./handlers/matches";
 import { OpponentHandlers } from "./handlers/opponent";
 import { RankingHandlers } from "./handlers/ranking";
-import { RelatedApiLive } from "./handlers/related";
-import { SearchApiLive } from "./handlers/search";
+import { RelatedHandlers } from "./handlers/related";
+import { SearchHandlers } from "./handlers/search";
 import { FormsApiLive } from "./handlers/forms";
 import { EmailTransportLive } from "./email/resend";
-import { EmbeddingServiceLive } from "./search/embedding";
-import { VectorizeServiceLive } from "./search/vectorize";
-import { AiAnswerServiceLive } from "./search/ai-answer";
+import { EmbeddingService } from "./search/embedding";
+import { VectorizeService } from "./search/vectorize";
+import { AiAnswerService } from "./search/ai-answer";
+import { SearchRateLimiterService } from "./search/rate-limiter";
 import {
   runSanityIndexSync,
   type PrunePhaseOutcome,
@@ -91,9 +92,10 @@ const buildServices = (
 ) =>
   Layer.empty.pipe(
     Layer.provideMerge(EmailTransportLive),
-    Layer.provideMerge(EmbeddingServiceLive),
-    Layer.provideMerge(VectorizeServiceLive),
-    Layer.provideMerge(AiAnswerServiceLive),
+    Layer.provideMerge(SearchRateLimiterService.layer),
+    Layer.provideMerge(EmbeddingService.layer),
+    Layer.provideMerge(VectorizeService.layer),
+    Layer.provideMerge(AiAnswerService.layer),
     Layer.provideMerge(PsdService.layerWithoutDependencies),
     // The sync's raw PSD rows (the nightly job reads them).
     Layer.provideMerge(PsdTeamClientService.layerWithoutDependencies),
@@ -140,13 +142,13 @@ const buildAppLayer = (
       MatchesHandlers,
       OpponentHandlers,
       RankingHandlers,
-      RelatedApiLive,
-      SearchApiLive,
+      RelatedHandlers,
+      SearchHandlers,
       FormsApiLive,
     ]),
     // Two lines while groups are ported (#3954): a group that still reads in
-    // its handler bodies needs `provideRequest`; a ported group (ranking, matches, opponent)
-    // reads at build and needs the plain `Layer.provide`.
+    // its handler bodies needs `provideRequest`; a ported group (ranking, matches, opponent,
+    // search, related) reads at build and needs the plain `Layer.provide`.
     HttpRouter.provideRequest(services),
     Layer.provide(services),
     Layer.provide(HttpServer.layerServices),

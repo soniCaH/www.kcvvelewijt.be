@@ -372,9 +372,8 @@ export interface TypedCacheOptions {
    * Whether a refresh through this cache instance may report to the
    * GLOBAL PSD incident tracker (`gate.reportOutcome`, `psd/incident.ts`).
    * Defaults to `true` — every cache is PSD-backed except
-   * `handlers/related.ts`'s (`related:*` keys, whose `fetch` needs
-   * `VectorizeService` rather than `PsdService`; see the `PsdRefreshEnv`
-   * doc in `psd/background.ts`).
+   * `handlers/related.ts`'s (`related:*` keys, whose `fetch` reads
+   * Vectorize, not PSD; see the `PsdRefreshEnv` doc in `psd/background.ts`).
    *
    * This is a property of the CACHE INSTANCE, not of the key string — a
    * per-key prefix check drifts silently the moment a second non-PSD

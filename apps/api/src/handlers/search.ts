@@ -1,3 +1,8 @@
+/**
+ * The search group, in the target shape (#3984): the build function reads the
+ * services once and the handlers use those values. The test goes through
+ * `HttpApiTest` over fake services (`tests/search.scenario.ts`).
+ */
 import { Effect, Option, Schema as S } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
@@ -11,10 +16,16 @@ import {
   type SearchRequest,
   type TeamGuessRequest,
 } from "@kcvv/api-contract";
-import { asksForAnswer, handleSearch } from "../search/search-handler";
+import {
+  asksForAnswer,
+  handleSearch,
+  type SearchServices,
+} from "../search/search-handler";
 import { KvCacheService, TTL } from "../cache/kv-cache";
 import { AiAnswerService } from "../search/ai-answer";
-import { WorkerEnvService } from "../env";
+import { EmbeddingService } from "../search/embedding";
+import { VectorizeService } from "../search/vectorize";
+import { SearchRateLimiterService } from "../search/rate-limiter";
 
 /** SHA-256 hex of `prefix` + the trimmed, lowercased, whitespace-collapsed
  * query — any query length fits KV's 512-byte key limit. */
@@ -61,95 +72,89 @@ const tooMany = () =>
     error: "Too many searches, try again in a minute",
   });
 
-/** One rate-limit check. Fails open on a binding error: the AI daily cap
- * (search/ai-answer.ts) stays as the backstop, and search stays up. */
-const allowed = (limiter: RateLimit, key: string) =>
-  Effect.tryPromise(() => limiter.limit({ key })).pipe(
-    Effect.map((outcome) => outcome.success),
-    Effect.catch((cause) =>
-      Effect.logWarning(`[search] rate limiter failed for "${key}"`, {
-        cause,
-      }).pipe(Effect.as(true)),
-    ),
-  );
-
-/**
- * `/search` with its ceilings (#3468): the per-visitor limit, then the
- * 1-hour response cache (a hit makes no AI or Vectorize call), then the
- * global limit on a miss only.
- */
-export const searchWithCeilings = (
-  request: typeof SearchRequest.Type,
-  clientIp: string | undefined,
-) =>
-  Effect.gen(function* () {
-    const env = yield* WorkerEnvService;
-    const cache = yield* KvCacheService;
-
-    if (!(yield* allowed(env.SEARCH_IP_LIMITER, `ip:${clientIp ?? "unknown"}`)))
-      return yield* tooMany();
-
-    const key = yield* searchCacheKey(request);
-    const cached = yield* cache.get(key);
-    const hit = cached === null ? Option.none() : decodeCached(cached);
-    if (Option.isSome(hit)) return hit.value;
-
-    if (!(yield* allowed(env.SEARCH_GLOBAL_LIMITER, "global")))
-      return yield* tooMany();
-
-    const response = yield* handleSearch(request).pipe(
-      Effect.tapError((error) =>
-        Effect.logError(`[search] failed: ${error.message}`),
-      ),
-      Effect.mapError(
-        () =>
-          new HttpServiceUnavailable({ error: "Search service unavailable" }),
-      ),
-    );
-    // A dropped answer (daily cap, LLM failure or timeout) is not stored: the
-    // next search may get one. Stored: no answer asked for, or one produced.
-    if (!asksForAnswer(response.results) || response.answer !== undefined)
-      yield* cache.set(key, JSON.stringify(response), TTL.SEARCH);
-    return response;
-  });
-
-/**
- * `/search/team-guess` (#3559) behind `/search`'s ceilings: the same two rate
- * limits and the same AI daily cap, its own cache prefix. The cap or an AI
- * error answers `age: null` and is not stored, so a later try may get a pick.
- */
-export const teamGuessWithCeilings = (
-  request: typeof TeamGuessRequest.Type,
-  clientIp: string | undefined,
-) =>
-  Effect.gen(function* () {
-    const env = yield* WorkerEnvService;
-    const cache = yield* KvCacheService;
-
-    if (!(yield* allowed(env.SEARCH_IP_LIMITER, `ip:${clientIp ?? "unknown"}`)))
-      return yield* tooMany();
-
-    const key = yield* teamGuessCacheKey(request);
-    const cached = yield* cache.get(key);
-    const hit = cached === null ? Option.none() : decodeCachedGuess(cached);
-    if (Option.isSome(hit)) return hit.value;
-
-    if (!(yield* allowed(env.SEARCH_GLOBAL_LIMITER, "global")))
-      return yield* tooMany();
-
-    const ai = yield* AiAnswerService;
-    const age = yield* ai.guessTeam(request.query, request.ages);
-    if (age === undefined) return { age: null };
-    const response = { age };
-    yield* cache.set(key, JSON.stringify(response), TTL.SEARCH);
-    return response;
-  });
-
-export const SearchApiLive = HttpApiBuilder.group(
+export const SearchHandlers = HttpApiBuilder.group(
   PsdApi,
   "search",
-  (handlers) =>
-    handlers
+  Effect.fn(function* (handlers) {
+    const limiter = yield* SearchRateLimiterService;
+    const cache = yield* KvCacheService;
+    const services: SearchServices = {
+      embedding: yield* EmbeddingService,
+      vectorize: yield* VectorizeService,
+      aiAnswer: yield* AiAnswerService,
+    };
+
+    /**
+     * `/search` with its ceilings (#3468): the per-visitor limit, then the
+     * 1-hour response cache (a hit makes no AI or Vectorize call), then the
+     * global limit on a miss only.
+     */
+    const searchWithCeilings = Effect.fn("SearchHandlers.search")(function* (
+      request: typeof SearchRequest.Type,
+      clientIp: string | undefined,
+    ) {
+      if (!(yield* limiter.allowed("visitor", `ip:${clientIp ?? "unknown"}`)))
+        return yield* tooMany();
+
+      const key = yield* searchCacheKey(request);
+      const cached = yield* cache.get(key);
+      const hit = cached === null ? Option.none() : decodeCached(cached);
+      if (Option.isSome(hit)) return hit.value;
+
+      if (!(yield* limiter.allowed("global", "global")))
+        return yield* tooMany();
+
+      const response = yield* handleSearch(services, request).pipe(
+        Effect.tapError((error) =>
+          Effect.logError(`[search] failed: ${error.message}`),
+        ),
+        Effect.mapError(
+          () =>
+            new HttpServiceUnavailable({
+              error: "Search service unavailable",
+            }),
+        ),
+      );
+      // A dropped answer (daily cap, LLM failure or timeout) is not stored: the
+      // next search may get one. Stored: no answer asked for, or one produced.
+      if (!asksForAnswer(response.results) || response.answer !== undefined)
+        yield* cache.set(key, JSON.stringify(response), TTL.SEARCH);
+      return response;
+    });
+
+    /**
+     * `/search/team-guess` (#3559) behind `/search`'s ceilings: the same two rate
+     * limits and the same AI daily cap, its own cache prefix. The cap or an AI
+     * error answers `age: null` and is not stored, so a later try may get a pick.
+     */
+    const teamGuessWithCeilings = Effect.fn("SearchHandlers.teamGuess")(
+      function* (
+        request: typeof TeamGuessRequest.Type,
+        clientIp: string | undefined,
+      ) {
+        if (!(yield* limiter.allowed("visitor", `ip:${clientIp ?? "unknown"}`)))
+          return yield* tooMany();
+
+        const key = yield* teamGuessCacheKey(request);
+        const cached = yield* cache.get(key);
+        const hit = cached === null ? Option.none() : decodeCachedGuess(cached);
+        if (Option.isSome(hit)) return hit.value;
+
+        if (!(yield* limiter.allowed("global", "global")))
+          return yield* tooMany();
+
+        const age = yield* services.aiAnswer.guessTeam(
+          request.query,
+          request.ages,
+        );
+        if (age === undefined) return { age: null };
+        const response = { age };
+        yield* cache.set(key, JSON.stringify(response), TTL.SEARCH);
+        return response;
+      },
+    );
+
+    return handlers
       .handle("search", ({ payload }) =>
         Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
           searchWithCeilings(payload, request.headers[CLIENT_IP_HEADER]),
@@ -159,5 +164,6 @@ export const SearchApiLive = HttpApiBuilder.group(
         Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
           teamGuessWithCeilings(payload, request.headers[CLIENT_IP_HEADER]),
         ),
-      ),
+      );
+  }),
 );

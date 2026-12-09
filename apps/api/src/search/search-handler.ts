@@ -1,9 +1,9 @@
 import { Effect } from "effect";
 import { SearchResultType } from "@kcvv/api-contract";
 import type { SearchRequest, SearchResponse } from "@kcvv/api-contract";
-import { EmbeddingService, type EmbeddingError } from "./embedding";
-import { VectorizeService, type VectorizeError } from "./vectorize";
-import { AiAnswerService } from "./ai-answer";
+import type { EmbeddingError, EmbeddingServiceInterface } from "./embedding";
+import type { VectorizeError, VectorizeServiceInterface } from "./vectorize";
+import type { AiAnswerServiceInterface } from "./ai-answer";
 
 export const MIN_SCORE = 0.35;
 export const LLM_SCORE_THRESHOLD = 0.5;
@@ -37,18 +37,18 @@ const TYPE_FILTER: Record<string, string> = {
   general: "page",
 };
 
-export const handleSearch = (
-  request: typeof SearchRequest.Type,
-): Effect.Effect<
-  typeof SearchResponse.Type,
-  SearchError,
-  EmbeddingService | VectorizeService | AiAnswerService
-> =>
-  Effect.gen(function* () {
-    const embedding = yield* EmbeddingService;
-    const vectorize = yield* VectorizeService;
-    const aiAnswer = yield* AiAnswerService;
+/** The services a search uses: the group reads them once and hands them in (#3956). */
+export interface SearchServices {
+  readonly embedding: EmbeddingServiceInterface;
+  readonly vectorize: VectorizeServiceInterface;
+  readonly aiAnswer: AiAnswerServiceInterface;
+}
 
+export const handleSearch = (
+  { embedding, vectorize, aiAnswer }: SearchServices,
+  request: typeof SearchRequest.Type,
+): Effect.Effect<typeof SearchResponse.Type, SearchError> =>
+  Effect.gen(function* () {
     const vector = yield* embedding.embed(request.query);
 
     const filter = request.type
