@@ -8,7 +8,8 @@
  * (`/ploegen/kcvve-u9-groen`), so a static prefix redirect 404s. These helpers
  * resolve the legacy form to the current one at request time.
  *
- * Queries are plain strings (not `defineQuery`) on purpose: they are
+ * The player and staff rows come from `lib/repositories` (#3993). The youth
+ * team rows are a plain string (not `defineQuery`) on purpose: they are
  * redirect-only and intentionally kept out of the generated `sanity.types`
  * surface.
  */
@@ -111,21 +112,7 @@ export const resolveYouthSlug = (
 // Mappings change rarely (PSD-synced) → 24h tag-bounded cache, same as the
 // repository list reads.
 
-const PLAYER_ROWS_QUERY = `*[_type == "player" && defined(psdId) && psdId != ""]{ psdId, firstName, lastName }`;
-const STAFF_ROWS_QUERY = `*[_type == "staffMember" && defined(psdId) && psdId != "" && archived != true]{ psdId, firstName, lastName }`;
 const YOUTH_TEAMS_QUERY = `*[_type == "team" && archived != true && defined(slug.current) && age match "U*"]{ "slug": slug.current, age }`;
-
-export const fetchPlayerRows = () =>
-  fetchGroq<PersonRow[]>(PLAYER_ROWS_QUERY, undefined, {
-    revalidate: SANITY_LIST_REVALIDATE,
-    tags: [SANITY_TAGS.players],
-  });
-
-export const fetchStaffRows = () =>
-  fetchGroq<PersonRow[]>(STAFF_ROWS_QUERY, undefined, {
-    revalidate: SANITY_LIST_REVALIDATE,
-    tags: [SANITY_TAGS.staff],
-  });
 
 export const fetchYouthTeamRows = () =>
   fetchGroq<YouthTeamRow[]>(YOUTH_TEAMS_QUERY, undefined, {

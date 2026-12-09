@@ -1,49 +1,55 @@
+/**
+ * The player queries over `SanityService.layerTest` (#3993): the rows are typed
+ * by Sanity typegen, and `fetched` records what each query sends (its params
+ * and cache options) and answers it.
+ */
 import { describe, expect, it, vi } from "vitest";
-import { Effect, Layer } from "effect";
-import { SanityService } from "../sanity/sanity-service";
-import type { SanityReadError } from "../sanity/fetch-groq";
-import type { PLAYERS_QUERY_RESULT } from "../sanity/sanity.types";
-
-// Mock the sanity client before importing the repository
-// The client module builds the clients when the app runs (#3981).
-const { sanityClient } = vi.hoisted(() => ({
-  sanityClient: {
-    fetch: vi.fn(),
-  },
-}));
-vi.mock("../sanity/client", () => ({
-  makeSanityClients: () => ({
-    published: sanityClient,
-    preview: sanityClient,
-  }),
-}));
-
+import { Effect } from "effect";
 import {
-  PlayerRepository,
-  PlayerRepositoryLive,
-  findPlayers,
+  SanityService,
+  type GroqCacheOptions,
+  type SanityReadError,
+} from "../../sanity/sanity-service";
+import type {
+  PLAYERS_QUERY_RESULT,
+  PLAYER_BY_PSD_ID_QUERY_RESULT,
+} from "../../sanity/sanity.types";
+import {
+  KEEPER_PSD_IDS_QUERY,
+  PLAYERS_QUERY,
+  PLAYER_BY_PSD_ID_QUERY,
+  PLAYER_NAME_ROWS_QUERY,
   findKeeperPsdIds,
+  findPlayerByPsdId,
+  findPlayerNameRows,
+  findPlayers,
   __resetKeeperCacheForTests,
   type PlayerVM,
-} from "./player.repository";
+} from "../player.repository";
 
-const mockFetch = sanityClient.fetch as unknown as ReturnType<typeof vi.fn>;
+const fetched =
+  vi.fn<
+    (
+      query: string,
+      params: Record<string, unknown>,
+      cache: GroqCacheOptions | undefined,
+    ) => unknown
+  >();
 
-const runWithRepo = <A>(
-  effect: Effect.Effect<A, SanityReadError, PlayerRepository | SanityService>,
-) => {
-  return Effect.runPromise(
-    Effect.provide(
-      effect,
-      Layer.mergeAll(PlayerRepositoryLive, SanityService.layer),
-    ),
-  );
-};
+const answer =
+  <Q extends string>(query: Q) =>
+  (params: Record<string, unknown>, cache: GroqCacheOptions | undefined) =>
+    Effect.succeed(fetched(query, params, cache) as never);
 
-const readKeepers = () =>
-  Effect.runPromise(
-    findKeeperPsdIds().pipe(Effect.provide(SanityService.layer)),
-  );
+const layer = SanityService.layerTest({
+  [PLAYERS_QUERY]: answer(PLAYERS_QUERY),
+  [PLAYER_BY_PSD_ID_QUERY]: answer(PLAYER_BY_PSD_ID_QUERY),
+  [KEEPER_PSD_IDS_QUERY]: answer(KEEPER_PSD_IDS_QUERY),
+  [PLAYER_NAME_ROWS_QUERY]: answer(PLAYER_NAME_ROWS_QUERY),
+});
+
+const run = <A>(effect: Effect.Effect<A, SanityReadError, SanityService>) =>
+  Effect.runPromise(Effect.provide(effect, layer));
 
 // Fixture: a full player row as returned by the GROQ query
 const makePlayerRow = (
@@ -74,13 +80,13 @@ const makePlayerRow = (
   };
 };
 
-describe("PlayerRepository", () => {
+describe("player.repository", () => {
   describe("findAll", () => {
     it("maps all PlayerVM fields correctly from GROQ result", async () => {
       const row = makePlayerRow();
-      mockFetch.mockResolvedValueOnce([row]);
+      fetched.mockReturnValueOnce([row]);
 
-      const players = await runWithRepo(findPlayers());
+      const players = await run(findPlayers());
 
       expect(players).toHaveLength(1);
       const p = players[0];
@@ -100,11 +106,11 @@ describe("PlayerRepository", () => {
     });
 
     it("position fallback: keeper flag overrides position", async () => {
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makePlayerRow({ keeper: true, position: "Verdediger" }),
       ]);
 
-      const [p] = await runWithRepo(findPlayers());
+      const [p] = await run(findPlayers());
 
       expect(p.position).toBe("Keeper");
     });
@@ -112,7 +118,7 @@ describe("PlayerRepository", () => {
     it("position fallback: position → mapped positionPsd → undefined (#2638)", async () => {
       // When position is null, falls back to the mapped positionPsd — PSD
       // sends its four `bestPosition` values lowercase, English.
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makePlayerRow({
           keeper: false,
           position: null,
@@ -120,20 +126,20 @@ describe("PlayerRepository", () => {
         }),
       ]);
 
-      const [p1] = await runWithRepo(findPlayers());
+      const [p1] = await run(findPlayers());
       expect(p1.position).toBe("Verdediger");
 
       // When both null, position is left undefined — never a generic literal.
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makePlayerRow({ keeper: false, position: null, positionPsd: null }),
       ]);
 
-      const [p2] = await runWithRepo(findPlayers());
+      const [p2] = await run(findPlayers());
       expect(p2.position).toBeUndefined();
     });
 
     it("maps all four PSD positionPsd values, case-insensitively", async () => {
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makePlayerRow({
           _id: "p-gk",
           keeper: false,
@@ -160,7 +166,7 @@ describe("PlayerRepository", () => {
         }),
       ]);
 
-      const players = await runWithRepo(findPlayers());
+      const players = await run(findPlayers());
       expect(players.map((p) => p.position)).toEqual([
         "Keeper",
         "Verdediger",
@@ -170,7 +176,7 @@ describe("PlayerRepository", () => {
     });
 
     it("a future unmapped positionPsd value degrades to undefined, never raw English (#2638)", async () => {
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makePlayerRow({
           keeper: false,
           position: null,
@@ -178,7 +184,7 @@ describe("PlayerRepository", () => {
         }),
       ]);
 
-      const [p] = await runWithRepo(findPlayers());
+      const [p] = await run(findPlayers());
       expect(p.position).toBeUndefined();
     });
 
@@ -186,7 +192,7 @@ describe("PlayerRepository", () => {
       // POSITION_LABELS is an object literal, so a bare index on an inherited
       // key returns Object.prototype's member rather than undefined — and
       // positionPsd is upstream free text. Own properties only.
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makePlayerRow({
           keeper: false,
           position: null,
@@ -204,7 +210,7 @@ describe("PlayerRepository", () => {
         }),
       ]);
 
-      const players = await runWithRepo(findPlayers());
+      const players = await run(findPlayers());
       expect(players.map((p) => p.position)).toEqual([
         undefined,
         undefined,
@@ -213,55 +219,55 @@ describe("PlayerRepository", () => {
     });
 
     it("position fallback: keeper null treated as false, unfilled position stays undefined", async () => {
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makePlayerRow({ keeper: null, position: null, positionPsd: null }),
       ]);
 
-      const [p] = await runWithRepo(findPlayers());
+      const [p] = await run(findPlayers());
       expect(p.position).toBeUndefined();
     });
 
     it("imageUrl fallback: transparentImageUrl → psdImageUrl → undefined", async () => {
       // Prefers transparentImageUrl
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makePlayerRow({
           transparentImageUrl: "https://cdn.sanity.io/transparent.webp",
           psdImageUrl: "https://cdn.sanity.io/psd.webp",
         }),
       ]);
 
-      const [p1] = await runWithRepo(findPlayers());
+      const [p1] = await run(findPlayers());
       expect(p1.imageUrl).toBe("https://cdn.sanity.io/transparent.webp");
 
       // Falls back to psdImageUrl
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makePlayerRow({ transparentImageUrl: null }),
       ]);
 
-      const [p2] = await runWithRepo(findPlayers());
+      const [p2] = await run(findPlayers());
       expect(p2.imageUrl).toBe("https://cdn.sanity.io/psd.webp");
 
       // Both null → undefined
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makePlayerRow({ transparentImageUrl: null, psdImageUrl: null }),
       ]);
 
-      const [p3] = await runWithRepo(findPlayers());
+      const [p3] = await run(findPlayers());
       expect(p3.imageUrl).toBeUndefined();
     });
 
     it("null firstName/lastName become empty strings", async () => {
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makePlayerRow({ firstName: null, lastName: null }),
       ]);
 
-      const [p] = await runWithRepo(findPlayers());
+      const [p] = await run(findPlayers());
       expect(p.firstName).toBe("");
       expect(p.lastName).toBe("");
     });
 
     it("null optional fields become undefined", async () => {
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makePlayerRow({
           jerseyNumber: null,
           birthDate: null,
@@ -269,55 +275,108 @@ describe("PlayerRepository", () => {
         }),
       ]);
 
-      const [p] = await runWithRepo(findPlayers());
+      const [p] = await run(findPlayers());
       expect(p.number).toBeUndefined();
       expect(p.birthDate).toBeUndefined();
       expect(p.bio).toBeUndefined();
     });
 
     it("player with null psdId has undefined href", async () => {
-      mockFetch.mockResolvedValueOnce([makePlayerRow({ psdId: null })]);
+      fetched.mockReturnValueOnce([makePlayerRow({ psdId: null })]);
 
-      const [p] = await runWithRepo(findPlayers());
+      const [p] = await run(findPlayers());
       expect(p.href).toBeUndefined();
     });
   });
 
-  describe("findByPsdId", () => {
+  describe("findPlayerByPsdId", () => {
     it("returns PlayerVM for existing player", async () => {
-      mockFetch.mockResolvedValueOnce(makePlayerRow({ psdId: "99" }));
+      fetched.mockReturnValueOnce(makePlayerRow({ psdId: "99" }));
 
-      const result = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findByPsdId("99");
-        }),
-      );
+      const result = await run(findPlayerByPsdId("99"));
 
       expect(result).not.toBeNull();
       expect(result!.href).toBe("/spelers/99");
     });
 
-    it("returns null for unknown psdId", async () => {
-      mockFetch.mockResolvedValueOnce(null);
+    it("asks for the player by psdId, untagged", async () => {
+      fetched.mockReturnValueOnce(null);
 
-      const result = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* PlayerRepository;
-          return yield* repo.findByPsdId("unknown-id");
-        }),
+      await run(findPlayerByPsdId("99"));
+
+      expect(fetched).toHaveBeenLastCalledWith(
+        PLAYER_BY_PSD_ID_QUERY,
+        { psdId: "99" },
+        undefined,
       );
+    });
+
+    it("returns null for unknown psdId", async () => {
+      fetched.mockReturnValueOnce(null);
+
+      const result = await run(findPlayerByPsdId("unknown-id"));
 
       expect(result).toBeNull();
+    });
+
+    it("resolves the team the player plays for, as a routable card", async () => {
+      const row: NonNullable<PLAYER_BY_PSD_ID_QUERY_RESULT> = {
+        ...makePlayerRow({ psdId: "99" }),
+        currentTeam: {
+          _id: "team-1",
+          name: "KCVVE U15",
+          displayName: null,
+          slug: "kcvve-u15",
+          teamImageUrl: "https://cdn.sanity.io/team.webp",
+        },
+      };
+      fetched.mockReturnValueOnce(row);
+
+      const player = await run(findPlayerByPsdId("99"));
+
+      expect(player).toMatchObject({
+        teamId: "team-1",
+        teamSlug: "kcvve-u15",
+        teamImageUrl: "https://cdn.sanity.io/team.webp",
+        teamLabel: "U15",
+        metaLabel: "Aanvaller",
+      });
+    });
+
+    it("has no team card for a player without a team", async () => {
+      fetched.mockReturnValueOnce({
+        ...makePlayerRow({ psdId: "99", position: null, positionPsd: null }),
+        currentTeam: null,
+      });
+
+      const player = await run(findPlayerByPsdId("99"));
+
+      expect(player?.teamId).toBeUndefined();
+      expect(player?.teamLabel).toBeUndefined();
+      expect(player?.metaLabel).toBeUndefined();
+    });
+  });
+
+  describe("findPlayerNameRows", () => {
+    it("returns the rows as the query projects them, tagged players", async () => {
+      const rows = [{ psdId: "12", firstName: "Jan", lastName: "Janssens" }];
+      fetched.mockReturnValueOnce(rows);
+
+      await expect(run(findPlayerNameRows())).resolves.toEqual(rows);
+      expect(fetched).toHaveBeenLastCalledWith(
+        PLAYER_NAME_ROWS_QUERY,
+        {},
+        { revalidate: 60 * 60 * 24, tags: ["players"] },
+      );
     });
   });
 
   describe("findKeeperPsdIds", () => {
     it("returns the set of keeper PSD ids from the GROQ result", async () => {
       __resetKeeperCacheForTests();
-      mockFetch.mockResolvedValueOnce(["12345", "67890", null]);
+      fetched.mockReturnValueOnce(["12345", "67890", null]);
 
-      const result = await readKeepers();
+      const result = await run(findKeeperPsdIds());
 
       expect(result.has("12345")).toBe(true);
       expect(result.has("67890")).toBe(true);
@@ -326,23 +385,23 @@ describe("PlayerRepository", () => {
 
     it("memoises the result for the cache TTL", async () => {
       __resetKeeperCacheForTests();
-      mockFetch.mockClear();
-      mockFetch.mockResolvedValueOnce(["12345"]);
+      fetched.mockClear();
+      fetched.mockReturnValueOnce(["12345"]);
 
-      const first = await readKeepers();
-      const second = await readKeepers();
+      const first = await run(findKeeperPsdIds());
+      const second = await run(findKeeperPsdIds());
 
       // The Sanity client should have been hit exactly once across the two
       // calls — the second read came from the module-scope cache.
-      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(fetched).toHaveBeenCalledTimes(1);
       expect(second).toBe(first);
     });
 
     it("filters out null and empty-string PSD ids defensively", async () => {
       __resetKeeperCacheForTests();
-      mockFetch.mockResolvedValueOnce([null, "", "42"]);
+      fetched.mockReturnValueOnce([null, "", "42"]);
 
-      const result = await readKeepers();
+      const result = await run(findKeeperPsdIds());
 
       expect(result.size).toBe(1);
       expect(result.has("42")).toBe(true);

@@ -1,12 +1,8 @@
-import { Clock, Context, Effect, Layer } from "effect";
+import { Clock, Effect } from "effect";
 import { defineQuery } from "groq";
-import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
 import { SanityService } from "../sanity/sanity-service";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
-import type {
-  PLAYERS_QUERY_RESULT,
-  PLAYER_BY_PSD_ID_QUERY_RESULT,
-} from "../sanity/sanity.types";
+import type { PLAYERS_QUERY_RESULT } from "../sanity/sanity.types";
 import type { SanityPlayerBase } from "../sanity/types";
 import { teamDisplayName } from "../utils/team-display-name";
 
@@ -203,8 +199,7 @@ const keeperCache: {
 } = { entry: null };
 
 /**
- * Test-only: clear the module-scope keeper cache. Not exported via the
- * repository tag because no production caller needs it.
+ * Test-only: clear the module-scope keeper cache. No production caller needs it.
  */
 export const __resetKeeperCacheForTests = () => {
   keeperCache.entry = null;
@@ -241,20 +236,32 @@ export const findKeeperPsdIds = Effect.fn("findKeeperPsdIds")(function* () {
   return value;
 });
 
-export interface PlayerRepositoryInterface {
-  readonly findByPsdId: (
-    psdId: string,
-  ) => Effect.Effect<PlayerVM | null, SanityReadError>;
-}
+/**
+ * One player by PSD id, or `null` (#3993): the subject of `/spelers/<psdId>`,
+ * with the team it plays for. Untagged, as the page's own ISR window bounds it.
+ */
+export const findPlayerByPsdId = Effect.fn("findPlayerByPsdId")(function* (
+  psdId: string,
+) {
+  const sanity = yield* SanityService;
+  const row = yield* sanity.query(PLAYER_BY_PSD_ID_QUERY, { psdId });
+  return row ? toPlayerVM(row) : null;
+});
 
-export class PlayerRepository extends Context.Service<
-  PlayerRepository,
-  PlayerRepositoryInterface
->()("PlayerRepository") {}
+/**
+ * Every player's PSD id and name, archived or not: the legacy
+ * `/player/<name-slug>` URLs resolve against it (#2227). The rows are not view
+ * models, they feed `resolvePersonPsdId` (`lib/seo/legacy-redirect.ts`).
+ */
+export const PLAYER_NAME_ROWS_QUERY = defineQuery(
+  `*[_type == "player" && defined(psdId) && psdId != ""]{ psdId, firstName, lastName }`,
+);
 
-export const PlayerRepositoryLive = Layer.succeed(PlayerRepository, {
-  findByPsdId: (psdId) =>
-    fetchGroq<PLAYER_BY_PSD_ID_QUERY_RESULT>(PLAYER_BY_PSD_ID_QUERY, {
-      psdId,
-    }).pipe(Effect.map((row) => (row ? toPlayerVM(row) : null))),
+export const findPlayerNameRows = Effect.fn("findPlayerNameRows")(function* () {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(
+    PLAYER_NAME_ROWS_QUERY,
+    {},
+    { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.players] },
+  );
 });

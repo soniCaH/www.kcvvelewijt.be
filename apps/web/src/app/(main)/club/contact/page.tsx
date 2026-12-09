@@ -9,7 +9,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { buildBreadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { runPromise } from "@/lib/effect/runtime";
-import { StaffRepository } from "@/lib/repositories/staff.repository";
+import { findKeyContacts } from "@/lib/repositories/staff.repository";
 import { ContactPage } from "@/components/club/ContactPage/ContactPage";
 
 export const metadata = buildPageMetadata({
@@ -36,14 +36,11 @@ export const metadata = buildPageMetadata({
 export const revalidate = 3600;
 
 const ContactPageRoute = async () => {
-  // Subject read: the key-contacts list is this page's entire content, so a
-  // failed read takes the page down with it rather than rendering an empty
-  // contact page (#2864).
   const keyContacts = await runPromise(
-    Effect.gen(function* () {
-      const repo = yield* StaffRepository;
-      return yield* repo.findKeyContacts();
-    }).pipe(Effect.orDie),
+    // Subject read: the key-contacts list is this page's entire content, so a
+    // failed read takes the page down with it rather than rendering an empty
+    // contact page (#2864).
+    findKeyContacts().pipe(Effect.orDie),
   );
 
   return (

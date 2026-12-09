@@ -1,49 +1,58 @@
+/**
+ * The staff queries over `SanityService.layerTest` (#3993): the rows are typed
+ * by Sanity typegen, and `fetched` records what each query sends (its params
+ * and cache options) and answers it.
+ */
 import { describe, expect, it, vi } from "vitest";
-import { Effect, Layer } from "effect";
-import { SanityService } from "../sanity/sanity-service";
-import type { SanityReadError } from "../sanity/fetch-groq";
+import { Effect } from "effect";
+import {
+  SanityService,
+  type GroqCacheOptions,
+  type SanityReadError,
+} from "../../sanity/sanity-service";
 import type {
   ORGANIGRAM_NODES_QUERY_RESULT,
   STAFF_MEMBER_BY_PSD_ID_QUERY_RESULT,
-} from "../sanity/sanity.types";
+} from "../../sanity/sanity.types";
 import type { OrgChartNode } from "@/types/organigram";
-
-// Mock the sanity client before importing the repository
-// The client module builds the clients when the app runs (#3981).
-const { sanityClient } = vi.hoisted(() => ({
-  sanityClient: {
-    fetch: vi.fn(),
-  },
-}));
-vi.mock("../sanity/client", () => ({
-  makeSanityClients: () => ({
-    published: sanityClient,
-    preview: sanityClient,
-  }),
-}));
-
 import {
-  StaffRepository,
-  StaffRepositoryLive,
+  KEY_CONTACTS_QUERY,
+  ORGANIGRAM_NODES_QUERY,
+  STAFF_MEMBER_BY_PSD_ID_QUERY,
+  STAFF_NAME_ROWS_QUERY,
+  findKeyContacts,
   findOrgChartNodes,
+  findStaffMemberByPsdId,
+  findStaffNameRows,
   toOrgChartNode,
   toKeyContactVMs,
   type StaffDetailVM,
   type KeyContactVM,
-} from "./staff.repository";
+} from "../staff.repository";
 
-const mockFetch = sanityClient.fetch as unknown as ReturnType<typeof vi.fn>;
+const fetched =
+  vi.fn<
+    (
+      query: string,
+      params: Record<string, unknown>,
+      cache: GroqCacheOptions | undefined,
+    ) => unknown
+  >();
 
-const runWithRepo = <A>(
-  effect: Effect.Effect<A, SanityReadError, StaffRepository | SanityService>,
-) => {
-  return Effect.runPromise(
-    Effect.provide(
-      effect,
-      Layer.mergeAll(StaffRepositoryLive, SanityService.layer),
-    ),
-  );
-};
+const answer =
+  <Q extends string>(query: Q) =>
+  (params: Record<string, unknown>, cache: GroqCacheOptions | undefined) =>
+    Effect.succeed(fetched(query, params, cache) as never);
+
+const layer = SanityService.layerTest({
+  [ORGANIGRAM_NODES_QUERY]: answer(ORGANIGRAM_NODES_QUERY),
+  [STAFF_MEMBER_BY_PSD_ID_QUERY]: answer(STAFF_MEMBER_BY_PSD_ID_QUERY),
+  [KEY_CONTACTS_QUERY]: answer(KEY_CONTACTS_QUERY),
+  [STAFF_NAME_ROWS_QUERY]: answer(STAFF_NAME_ROWS_QUERY),
+});
+
+const run = <A>(effect: Effect.Effect<A, SanityReadError, SanityService>) =>
+  Effect.runPromise(Effect.provide(effect, layer));
 
 type NodeRow = ORGANIGRAM_NODES_QUERY_RESULT[number];
 
@@ -289,13 +298,13 @@ describe("toKeyContactVMs", () => {
   });
 });
 
-describe("StaffRepository", () => {
+describe("staff.repository", () => {
   describe("findAll", () => {
     it("prepends CLUB_ROOT_NODE and maps all OrgChartNode fields", async () => {
       const row = makeNodeRow();
-      mockFetch.mockResolvedValueOnce([row]);
+      fetched.mockReturnValueOnce([row]);
 
-      const nodes = await runWithRepo(findOrgChartNodes());
+      const nodes = await run(findOrgChartNodes());
 
       // Only the boxes: the synthetic club root is not the repository's to return.
       expect(nodes).toHaveLength(1);
@@ -322,35 +331,35 @@ describe("StaffRepository", () => {
     });
 
     it("returns no synthetic club root, so nothing downstream has to filter it", async () => {
-      mockFetch.mockResolvedValueOnce([makeNodeRow({ _id: "only" })]);
+      fetched.mockReturnValueOnce([makeNodeRow({ _id: "only" })]);
 
-      const nodes = await runWithRepo(findOrgChartNodes());
+      const nodes = await run(findOrgChartNodes());
 
       expect(nodes.map((n) => n.id)).toEqual(["only"]);
     });
 
     it("parentId null defaults to 'club'", async () => {
-      mockFetch.mockResolvedValueOnce([makeNodeRow({ parentId: null })]);
+      fetched.mockReturnValueOnce([makeNodeRow({ parentId: null })]);
 
-      const nodes = await runWithRepo(findOrgChartNodes());
+      const nodes = await run(findOrgChartNodes());
 
       expect(nodes[0].parentId).toBe("club");
     });
 
     it("parentId set when parent node exists", async () => {
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         makeNodeRow({ _id: "parent-1", parentId: null }),
         makeNodeRow({ _id: "child-1", parentId: "parent-1" }),
       ]);
 
-      const nodes = await runWithRepo(findOrgChartNodes());
+      const nodes = await run(findOrgChartNodes());
 
       const child = nodes.find((n) => n.id === "child-1");
       expect(child?.parentId).toBe("parent-1");
     });
   });
 
-  describe("findByPsdId", () => {
+  describe("findStaffMemberByPsdId", () => {
     type DetailRow = NonNullable<STAFF_MEMBER_BY_PSD_ID_QUERY_RESULT>;
 
     const makeDetailRow = (overrides: Partial<DetailRow> = {}): DetailRow => {
@@ -371,14 +380,9 @@ describe("StaffRepository", () => {
     };
 
     it("maps all StaffDetailVM fields from GROQ result", async () => {
-      mockFetch.mockResolvedValueOnce(makeDetailRow());
+      fetched.mockReturnValueOnce(makeDetailRow());
 
-      const member = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findByPsdId("psd-42");
-        }),
-      );
+      const member = await run(findStaffMemberByPsdId("psd-42"));
 
       expect(member).toEqual<StaffDetailVM>({
         id: "staff-1",
@@ -396,20 +400,15 @@ describe("StaffRepository", () => {
     });
 
     it("returns null when Sanity returns null", async () => {
-      mockFetch.mockResolvedValueOnce(null);
+      fetched.mockReturnValueOnce(null);
 
-      const member = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findByPsdId("unknown");
-        }),
-      );
+      const member = await run(findStaffMemberByPsdId("unknown"));
 
       expect(member).toBeNull();
     });
 
     it("maps organigram positions to VM", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           organigramPositions: [
             {
@@ -428,12 +427,7 @@ describe("StaffRepository", () => {
         }),
       );
 
-      const member = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findByPsdId("psd-42");
-        }),
-      );
+      const member = await run(findStaffMemberByPsdId("psd-42"));
 
       expect(member?.organigramPositions).toEqual([
         {
@@ -447,7 +441,7 @@ describe("StaffRepository", () => {
     });
 
     it("maps responsibility paths to VM", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           responsibilityPaths: [
             {
@@ -466,12 +460,7 @@ describe("StaffRepository", () => {
         }),
       );
 
-      const member = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findByPsdId("psd-42");
-        }),
-      );
+      const member = await run(findStaffMemberByPsdId("psd-42"));
 
       expect(member?.responsibilityPaths).toEqual([
         {
@@ -489,40 +478,30 @@ describe("StaffRepository", () => {
     });
 
     it("empty organigram positions and responsibility paths become empty arrays", async () => {
-      mockFetch.mockResolvedValueOnce(makeDetailRow());
+      fetched.mockReturnValueOnce(makeDetailRow());
 
-      const member = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findByPsdId("psd-42");
-        }),
-      );
+      const member = await run(findStaffMemberByPsdId("psd-42"));
 
       expect(member?.organigramPositions).toEqual([]);
       expect(member?.responsibilityPaths).toEqual([]);
     });
 
     it("null organigram positions and responsibility paths from Sanity become empty arrays", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           organigramPositions: null as unknown as [],
           responsibilityPaths: null as unknown as [],
         }),
       );
 
-      const member = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findByPsdId("psd-42");
-        }),
-      );
+      const member = await run(findStaffMemberByPsdId("psd-42"));
 
       expect(member?.organigramPositions).toEqual([]);
       expect(member?.responsibilityPaths).toEqual([]);
     });
 
     it("null optional fields become undefined", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           email: null,
           phone: null,
@@ -531,12 +510,7 @@ describe("StaffRepository", () => {
         }),
       );
 
-      const member = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findByPsdId("psd-42");
-        }),
-      );
+      const member = await run(findStaffMemberByPsdId("psd-42"));
 
       expect(member?.email).toBeUndefined();
       expect(member?.phone).toBeUndefined();
@@ -547,37 +521,27 @@ describe("StaffRepository", () => {
     // ─── Sync-owned staff portrait (#2895) ────────────────────────────────
 
     it("falls back to the sync-owned psdImage when the editorial photo is absent", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           photoUrl: null,
           psdImageUrl: "https://cdn.sanity.io/psd-staff.webp",
         }),
       );
 
-      const member = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findByPsdId("psd-42");
-        }),
-      );
+      const member = await run(findStaffMemberByPsdId("psd-42"));
 
       expect(member?.imageUrl).toBe("https://cdn.sanity.io/psd-staff.webp");
     });
 
     it("prefers the editorial photo over the sync-owned psdImage when both are present", async () => {
-      mockFetch.mockResolvedValueOnce(
+      fetched.mockReturnValueOnce(
         makeDetailRow({
           photoUrl: "https://cdn.sanity.io/editorial.webp",
           psdImageUrl: "https://cdn.sanity.io/psd-staff.webp",
         }),
       );
 
-      const member = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findByPsdId("psd-42");
-        }),
-      );
+      const member = await run(findStaffMemberByPsdId("psd-42"));
 
       expect(member?.imageUrl).toBe("https://cdn.sanity.io/editorial.webp");
     });
@@ -587,22 +551,17 @@ describe("StaffRepository", () => {
     // A staff or organigram edit must refresh `/club/contact`. Tags only: no
     // `revalidate`, so the read keeps inheriting its segment's (#3483).
     it("tags the read with staff and sets no revalidate", async () => {
-      mockFetch.mockResolvedValueOnce([]);
+      fetched.mockReturnValueOnce([]);
 
-      await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findKeyContacts();
-        }),
-      );
+      await run(findKeyContacts());
 
-      const options = mockFetch.mock.calls.at(-1)![2];
-      expect(options.next.tags).toEqual(["staff"]);
-      expect(options.next.revalidate).toBeUndefined();
+      const options = fetched.mock.calls.at(-1)![2];
+      expect(options?.tags).toEqual(["staff"]);
+      expect(options?.revalidate).toBeUndefined();
     });
 
     it("returns key contacts with role, name, and email", async () => {
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         {
           title: "Voorzitter",
           roleCode: "voorzitter",
@@ -615,12 +574,7 @@ describe("StaffRepository", () => {
         },
       ]);
 
-      const contacts = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findKeyContacts();
-        }),
-      );
+      const contacts = await run(findKeyContacts());
 
       expect(contacts).toEqual<KeyContactVM[]>([
         { role: "Voorzitter", name: "Jan Janssens", email: "jan@kcvv.be" },
@@ -629,7 +583,7 @@ describe("StaffRepository", () => {
     });
 
     it("flattens multiple members per node into separate contacts", async () => {
-      mockFetch.mockResolvedValueOnce([
+      fetched.mockReturnValueOnce([
         {
           title: "Jeugdcoördinator",
           roleCode: "jeugdcoordinator",
@@ -640,12 +594,7 @@ describe("StaffRepository", () => {
         },
       ]);
 
-      const contacts = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findKeyContacts();
-        }),
-      );
+      const contacts = await run(findKeyContacts());
 
       expect(contacts).toHaveLength(2);
       expect(contacts[0].name).toBe("An Anssens");
@@ -653,16 +602,25 @@ describe("StaffRepository", () => {
     });
 
     it("returns empty array when no key contacts exist", async () => {
-      mockFetch.mockResolvedValueOnce([]);
+      fetched.mockReturnValueOnce([]);
 
-      const contacts = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* StaffRepository;
-          return yield* repo.findKeyContacts();
-        }),
-      );
+      const contacts = await run(findKeyContacts());
 
       expect(contacts).toEqual([]);
+    });
+  });
+
+  describe("findStaffNameRows", () => {
+    it("returns the rows as the query projects them, tagged staff", async () => {
+      const rows = [{ psdId: "42", firstName: "Jan", lastName: "Janssens" }];
+      fetched.mockReturnValueOnce(rows);
+
+      await expect(run(findStaffNameRows())).resolves.toEqual(rows);
+      expect(fetched).toHaveBeenLastCalledWith(
+        STAFF_NAME_ROWS_QUERY,
+        {},
+        { revalidate: 60 * 60 * 24, tags: ["staff"] },
+      );
     });
   });
 });

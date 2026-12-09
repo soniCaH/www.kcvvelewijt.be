@@ -1,9 +1,9 @@
-import { Context, Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { defineQuery } from "groq";
-import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
 import { SanityService } from "../sanity/sanity-service";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
 import type {
+  KEY_CONTACTS_QUERY_RESULT,
   ORGANIGRAM_NODES_QUERY_RESULT,
   STAFF_MEMBER_BY_PSD_ID_QUERY_RESULT,
 } from "../sanity/sanity.types";
@@ -40,7 +40,7 @@ const KEY_CONTACT_ROLE_CODES = [
   "pr-verantwoordelijke",
 ] as const;
 
-const KEY_CONTACTS_QUERY =
+export const KEY_CONTACTS_QUERY =
   defineQuery(`*[_type == "organigramNode" && active == true && roleCode in $roleCodes]{
   title,
   roleCode,
@@ -50,7 +50,7 @@ const KEY_CONTACTS_QUERY =
   }
 }[count(members) > 0] | order(title asc)`);
 
-const STAFF_MEMBER_BY_PSD_ID_QUERY =
+export const STAFF_MEMBER_BY_PSD_ID_QUERY =
   defineQuery(`*[_type == "staffMember" && psdId == $psdId && archived != true][0] {
   _id, psdId, firstName, lastName, email, phone, bio,
   "photoUrl": photo.asset->url + "?w=600&q=80&fm=webp&fit=max",
@@ -71,23 +71,21 @@ export interface KeyContactVM {
 }
 
 export const toKeyContactVMs = (
-  rows: Array<{
-    title: string | null;
-    roleCode: string | null;
-    members: Array<{ name: string; email: string }>;
-  }>,
+  rows: KEY_CONTACTS_QUERY_RESULT,
 ): KeyContactVM[] => {
   return rows.flatMap((row) =>
-    row.members
-      .filter((m): m is NonNullable<typeof m> => m != null)
-      .map((m) => {
-        const trimmed = m.name.trim();
-        return {
+    (row.members ?? []).flatMap((m): KeyContactVM[] => {
+      // The query keeps members with an email (`defined(@->email)`); its type cannot say so.
+      if (m === null || m.email === null) return [];
+      const trimmed = m.name.trim();
+      return [
+        {
           role: row.title ?? "",
           name: trimmed === "" ? (row.title ?? "") : trimmed,
           email: m.email,
-        };
-      }),
+        },
+      ];
+    }),
   );
 };
 
@@ -186,8 +184,7 @@ const toStaffDetailVM = (
 
 /**
  * The organigram nodes with their members (#3995, ADR 0002): a plain query
- * function that requires `SanityService`. The rest of this file is still the
- * old tag, until the staff repository moves (#3993).
+ * function that requires `SanityService`.
  */
 export const findOrgChartNodes = Effect.fn("findOrgChartNodes")(function* () {
   const sanity = yield* SanityService;
@@ -199,41 +196,42 @@ export const findOrgChartNodes = Effect.fn("findOrgChartNodes")(function* () {
   return nodes.map(toOrgChartNode);
 });
 
-// ─── Repository ───────────────────────────────────────────────────────────────
+/** One staff member by PSD id, or `null` (#3993): the subject of `/staf/<psdId>`. */
+export const findStaffMemberByPsdId = Effect.fn("findStaffMemberByPsdId")(
+  function* (psdId: string) {
+    const sanity = yield* SanityService;
+    const row = yield* sanity.query(STAFF_MEMBER_BY_PSD_ID_QUERY, { psdId });
+    return row ? toStaffDetailVM(row) : null;
+  },
+);
 
-export interface StaffRepositoryInterface {
-  readonly findByPsdId: (
-    psdId: string,
-  ) => Effect.Effect<StaffDetailVM | null, SanityReadError>;
-  readonly findKeyContacts: () => Effect.Effect<
-    KeyContactVM[],
-    SanityReadError
-  >;
-}
+/** The club's key contacts, one entry per member who has an email. */
+export const findKeyContacts = Effect.fn("findKeyContacts")(function* () {
+  const sanity = yield* SanityService;
+  const rows = yield* sanity.query(
+    KEY_CONTACTS_QUERY,
+    { roleCodes: KEY_CONTACT_ROLE_CODES },
+    // Tags only, no `revalidate` (#3483): a staff or organigram edit
+    // refreshes `/club/contact`; the segment's `revalidate` stays the bound.
+    { tags: [SANITY_TAGS.staff] },
+  );
+  return toKeyContactVMs(rows);
+});
 
-export class StaffRepository extends Context.Service<
-  StaffRepository,
-  StaffRepositoryInterface
->()("StaffRepository") {}
+/**
+ * Every staff member's PSD id and name that is not archived: the legacy
+ * `/staff/<name-slug>` URLs resolve against it (#2227). The rows are not view
+ * models, they feed `resolvePersonPsdId` (`lib/seo/legacy-redirect.ts`).
+ */
+export const STAFF_NAME_ROWS_QUERY = defineQuery(
+  `*[_type == "staffMember" && defined(psdId) && psdId != "" && archived != true]{ psdId, firstName, lastName }`,
+);
 
-export const StaffRepositoryLive = Layer.succeed(StaffRepository, {
-  findByPsdId: (psdId) =>
-    fetchGroq<STAFF_MEMBER_BY_PSD_ID_QUERY_RESULT>(
-      STAFF_MEMBER_BY_PSD_ID_QUERY,
-      { psdId },
-    ).pipe(Effect.map((row) => (row ? toStaffDetailVM(row) : null))),
-  findKeyContacts: () =>
-    fetchGroq<
-      Array<{
-        title: string | null;
-        roleCode: string | null;
-        members: Array<{ name: string; email: string }>;
-      }>
-    >(
-      KEY_CONTACTS_QUERY,
-      { roleCodes: KEY_CONTACT_ROLE_CODES },
-      // Tags only, no `revalidate` (#3483): a staff or organigram edit
-      // refreshes `/club/contact`; the segment's `revalidate` stays the bound.
-      { tags: [SANITY_TAGS.staff] },
-    ).pipe(Effect.map(toKeyContactVMs)),
+export const findStaffNameRows = Effect.fn("findStaffNameRows")(function* () {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(
+    STAFF_NAME_ROWS_QUERY,
+    {},
+    { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.staff] },
+  );
 });

@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { runPromise } from "@/lib/effect/runtime";
-import { fetchStaffRows, resolvePersonPsdId } from "@/lib/seo/legacy-redirect";
+import { loadLegacyStaffPath } from "../../legacy-person-loader";
 
 interface LegacyStaffProps {
   params: Promise<{ slug: string }>;
@@ -16,12 +16,13 @@ interface LegacyStaffProps {
  */
 const LegacyStaffRedirect = async ({ params }: LegacyStaffProps) => {
   const { slug } = await params;
-  // Subject read: this route exists only to resolve the redirect target, so a
-  // failed read takes the page down with it (#2864).
-  const rows = await runPromise(fetchStaffRows().pipe(Effect.orDie));
-  const psdId = resolvePersonPsdId(slug, rows);
-  if (!psdId) notFound();
-  permanentRedirect(`/staf/${psdId}`);
+  const path = await runPromise(
+    // Subject read: this route exists only to resolve the redirect target, so a
+    // failed read takes the page down with it (#2864).
+    loadLegacyStaffPath(slug).pipe(Effect.orDie),
+  );
+  if (!path) notFound();
+  permanentRedirect(path);
 };
 
 export default LegacyStaffRedirect;

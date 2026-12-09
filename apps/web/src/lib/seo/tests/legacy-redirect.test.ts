@@ -4,7 +4,7 @@ import {
   nameToSlug,
   resolvePersonPsdId,
   resolveYouthSlug,
-} from "./legacy-redirect";
+} from "../legacy-redirect";
 
 describe("nameToSlug", () => {
   it("slugifies firstName + lastName", () => {
