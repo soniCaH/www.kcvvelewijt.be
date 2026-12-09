@@ -1,41 +1,24 @@
-import { describe, expect, it, vi } from "vitest";
+/**
+ * The homepage read over `SanityService.layerTest` (#3994): the rows are typed
+ * by Sanity typegen, and a handler checks what the query sends.
+ */
+import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import type { SanityReadError } from "../sanity/fetch-groq";
-import type { HOMEPAGE_QUERY_RESULT } from "../sanity/sanity.types";
-
-// Mock the sanity client before importing the repository
-// The client module builds the clients when the app runs (#3981).
-const { sanityClient } = vi.hoisted(() => ({
-  sanityClient: {
-    fetch: vi.fn(),
-  },
-}));
-vi.mock("../sanity/client", () => ({
-  makeSanityClients: () => ({
-    published: sanityClient,
-    preview: sanityClient,
-  }),
-}));
-
 import {
   HOMEPAGE_QUERY,
-  HomepageRepository,
-  HomepageRepositoryLive,
+  findHomepage,
   toPlaceholderVM,
   toYouthStatsVM,
   type HomepageBannersVM,
   type BannerSlotVM,
   type MatchesSliderPlaceholderVM,
   type YouthStatsVM,
-} from "./homepage.repository";
-
-const mockFetch = sanityClient.fetch as unknown as ReturnType<typeof vi.fn>;
-
-const runWithRepo = <A>(
-  effect: Effect.Effect<A, SanityReadError, HomepageRepository>,
-) => {
-  return Effect.runPromise(Effect.provide(effect, HomepageRepositoryLive));
-};
+} from "../homepage.repository";
+import {
+  SanityService,
+  type GroqCacheOptions,
+} from "../../sanity/sanity-service";
+import type { HOMEPAGE_QUERY_RESULT } from "../../sanity/sanity.types";
 
 const makeHomepageResult = (
   overrides: Partial<NonNullable<HOMEPAGE_QUERY_RESULT>> = {},
@@ -64,6 +47,23 @@ const makeHomepageResult = (
     youthTeamCount: "16",
     ...overrides,
   };
+};
+
+/** Reads the homepage over an answer that records every call it gets. */
+const readHomepage = (row: HOMEPAGE_QUERY_RESULT) => {
+  const sent: Array<[Record<string, unknown>, GroqCacheOptions | undefined]> =
+    [];
+  const result = findHomepage().pipe(
+    Effect.provide(
+      SanityService.layerTest({
+        [HOMEPAGE_QUERY]: (params, cache) => {
+          sent.push([params, cache]);
+          return Effect.succeed(row);
+        },
+      }),
+    ),
+  );
+  return { sent, result };
 };
 
 describe("HOMEPAGE_QUERY", () => {
@@ -141,245 +141,208 @@ describe("HOMEPAGE_QUERY", () => {
 });
 
 describe("HomepageRepository", () => {
-  describe("getHomepage", () => {
-    it("issues exactly one sanityClient.fetch call for both banners and the placeholder (#2858)", async () => {
-      mockFetch.mockResolvedValueOnce(makeHomepageResult());
-
-      await runWithRepo(
+  describe("findHomepage", () => {
+    it.effect(
+      "issues exactly one query for both banners and the placeholder (#2858)",
+      () =>
         Effect.gen(function* () {
-          const repo = yield* HomepageRepository;
-          return yield* repo.getHomepage();
+          const { sent, result } = readHomepage(makeHomepageResult());
+          yield* result;
+
+          expect(sent).toHaveLength(1);
         }),
-      );
+    );
 
-      expect(mockFetch).toHaveBeenCalledTimes(1);
-    });
-
-    it("carries getBanners's cache tag/revalidate treatment (already covered by /api/revalidate's homePage case)", async () => {
-      mockFetch.mockResolvedValueOnce(makeHomepageResult());
-
-      await runWithRepo(
+    it.effect(
+      "carries getBanners's cache tag/revalidate treatment (already covered by /api/revalidate's homePage case)",
+      () =>
         Effect.gen(function* () {
-          const repo = yield* HomepageRepository;
-          return yield* repo.getHomepage();
+          const { sent, result } = readHomepage(makeHomepageResult());
+          yield* result;
+
+          expect(sent).toEqual([
+            [{}, { revalidate: 60 * 60 * 24, tags: ["banners"] }],
+          ]);
         }),
-      );
+    );
 
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.any(String),
-        {},
-        {
-          next: { revalidate: 60 * 60 * 24, tags: ["banners"] },
-        },
-      );
-    });
-
-    it("maps all three banner slots correctly from the merged GROQ result", async () => {
-      mockFetch.mockResolvedValueOnce(makeHomepageResult());
-
-      const { banners } = await runWithRepo(
+    it.effect(
+      "maps all three banner slots correctly from the merged GROQ result",
+      () =>
         Effect.gen(function* () {
-          const repo = yield* HomepageRepository;
-          return yield* repo.getHomepage();
-        }),
-      );
+          const { banners } = yield* readHomepage(makeHomepageResult()).result;
 
-      expect(banners.bannerSlotA).toEqual<BannerSlotVM>({
-        imageUrl: "https://cdn.sanity.io/banner-a.webp",
-        imageWidth: 1920,
-        imageHeight: 427,
-        alt: "Banner A alt",
-        href: "https://example.com/a",
-      });
-
-      expect(banners.bannerSlotB).toEqual<BannerSlotVM>({
-        imageUrl: "https://cdn.sanity.io/banner-b.webp",
-        imageWidth: 1920,
-        imageHeight: 427,
-        alt: "Banner B alt",
-        href: undefined,
-      });
-
-      expect(banners.bannerSlotC).toEqual<BannerSlotVM>({
-        imageUrl: "https://cdn.sanity.io/banner-c.webp",
-        imageWidth: 1920,
-        imageHeight: 427,
-        alt: "Banner C alt",
-        href: "https://example.com/c",
-      });
-    });
-
-    it("returns all-null banner fallback and a null placeholder when the homepage document is missing", async () => {
-      mockFetch.mockResolvedValueOnce(null);
-
-      const { banners, placeholder } = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* HomepageRepository;
-          return yield* repo.getHomepage();
-        }),
-      );
-
-      expect(banners).toEqual<HomepageBannersVM>({
-        bannerSlotA: null,
-        bannerSlotB: null,
-        bannerSlotC: null,
-      });
-      expect(placeholder).toBeNull();
-    });
-
-    it("returns null for individual missing banner slots", async () => {
-      mockFetch.mockResolvedValueOnce(
-        makeHomepageResult({ bannerSlotA: null, bannerSlotC: null }),
-      );
-
-      const { banners } = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* HomepageRepository;
-          return yield* repo.getHomepage();
-        }),
-      );
-
-      expect(banners.bannerSlotA).toBeNull();
-      expect(banners.bannerSlotB).not.toBeNull();
-      expect(banners.bannerSlotC).toBeNull();
-    });
-
-    it("null imageUrl or alt in a slot produces null for that slot", async () => {
-      mockFetch.mockResolvedValueOnce(
-        makeHomepageResult({
-          bannerSlotA: {
-            imageUrl: null,
-            imageDimensions: { width: 1920, height: 427 },
-            alt: "Banner A alt",
-            href: null,
-          },
-        }),
-      );
-
-      const { banners } = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* HomepageRepository;
-          return yield* repo.getHomepage();
-        }),
-      );
-
-      expect(banners.bannerSlotA).toBeNull();
-    });
-
-    it("a slot with no asset dimensions produces null for that slot (#2928 — no intrinsic size, no box to reserve)", async () => {
-      mockFetch.mockResolvedValueOnce(
-        makeHomepageResult({
-          bannerSlotA: {
+          expect(banners.bannerSlotA).toEqual<BannerSlotVM>({
             imageUrl: "https://cdn.sanity.io/banner-a.webp",
-            imageDimensions: null,
+            imageWidth: 1920,
+            imageHeight: 427,
             alt: "Banner A alt",
-            href: null,
-          },
-        }),
-      );
+            href: "https://example.com/a",
+          });
 
-      const { banners } = await runWithRepo(
+          expect(banners.bannerSlotB).toEqual<BannerSlotVM>({
+            imageUrl: "https://cdn.sanity.io/banner-b.webp",
+            imageWidth: 1920,
+            imageHeight: 427,
+            alt: "Banner B alt",
+            href: undefined,
+          });
+
+          expect(banners.bannerSlotC).toEqual<BannerSlotVM>({
+            imageUrl: "https://cdn.sanity.io/banner-c.webp",
+            imageWidth: 1920,
+            imageHeight: 427,
+            alt: "Banner C alt",
+            href: "https://example.com/c",
+          });
+        }),
+    );
+
+    it.effect(
+      "returns all-null banner fallback and a null placeholder when the homepage document is missing",
+      () =>
         Effect.gen(function* () {
-          const repo = yield* HomepageRepository;
-          return yield* repo.getHomepage();
+          const { banners, placeholder } = yield* readHomepage(null).result;
+
+          expect(banners).toEqual<HomepageBannersVM>({
+            bannerSlotA: null,
+            bannerSlotB: null,
+            bannerSlotC: null,
+          });
+          expect(placeholder).toBeNull();
         }),
-      );
+    );
 
-      // Rendering it anyway would put an <img> with no width/height on the
-      // page, and with no fixed ratio on the slot the whole homepage below
-      // the banner would jump when the image finally decoded. Dropping the
-      // slot is the supported state; a layout shift is not.
-      expect(banners.bannerSlotA).toBeNull();
-    });
+    it.effect("returns null for individual missing banner slots", () =>
+      Effect.gen(function* () {
+        const { banners } = yield* readHomepage(
+          makeHomepageResult({ bannerSlotA: null, bannerSlotC: null }),
+        ).result;
 
-    it("returns null placeholder when matchesSliderPlaceholder is not set", async () => {
-      mockFetch.mockResolvedValueOnce(
-        makeHomepageResult({ matchesSliderPlaceholder: null }),
-      );
+        expect(banners.bannerSlotA).toBeNull();
+        expect(banners.bannerSlotB).not.toBeNull();
+        expect(banners.bannerSlotC).toBeNull();
+      }),
+    );
 
-      const { placeholder } = await runWithRepo(
+    it.effect(
+      "null imageUrl or alt in a slot produces null for that slot",
+      () =>
         Effect.gen(function* () {
-          const repo = yield* HomepageRepository;
-          return yield* repo.getHomepage();
+          const { banners } = yield* readHomepage(
+            makeHomepageResult({
+              bannerSlotA: {
+                imageUrl: null,
+                imageDimensions: { width: 1920, height: 427 },
+                alt: "Banner A alt",
+                href: null,
+              },
+            }),
+          ).result;
+
+          expect(banners.bannerSlotA).toBeNull();
         }),
-      );
+    );
 
-      expect(placeholder).toBeNull();
-    });
+    it.effect(
+      "a slot with no asset dimensions produces null for that slot (#2928 — no intrinsic size, no box to reserve)",
+      () =>
+        Effect.gen(function* () {
+          const { banners } = yield* readHomepage(
+            makeHomepageResult({
+              bannerSlotA: {
+                imageUrl: "https://cdn.sanity.io/banner-a.webp",
+                imageDimensions: null,
+                alt: "Banner A alt",
+                href: null,
+              },
+            }),
+          ).result;
 
-    it("maps all placeholder fields correctly when fully populated, alongside the banners", async () => {
-      mockFetch.mockResolvedValueOnce(
-        makeHomepageResult({
-          matchesSliderPlaceholder: {
-            nextSeasonKickoff: "2026-08-10",
+          // Rendering it anyway would put an <img> with no width/height on the
+          // page, and with no fixed ratio on the slot the whole homepage below
+          // the banner would jump when the image finally decoded. Dropping the
+          // slot is the supported state; a layout shift is not.
+          expect(banners.bannerSlotA).toBeNull();
+        }),
+    );
+
+    it.effect(
+      "returns null placeholder when matchesSliderPlaceholder is not set",
+      () =>
+        Effect.gen(function* () {
+          const { placeholder } = yield* readHomepage(
+            makeHomepageResult({ matchesSliderPlaceholder: null }),
+          ).result;
+
+          expect(placeholder).toBeNull();
+        }),
+    );
+
+    it.effect(
+      "maps all placeholder fields correctly when fully populated, alongside the banners",
+      () =>
+        Effect.gen(function* () {
+          const { banners, placeholder } = yield* readHomepage(
+            makeHomepageResult({
+              matchesSliderPlaceholder: {
+                nextSeasonKickoff: "2026-08-10",
+                announcementText: "Kalender 25-26 volgende week online",
+                announcementHref: "https://example.com/kalender",
+                highlightImage: {
+                  alt: "Supporters op de Driesstraat",
+                  asset: {
+                    url: "https://cdn.sanity.io/images/abc.jpg",
+                    lqip: "data:image/jpeg;base64,/9j...",
+                  },
+                },
+              },
+            }),
+          ).result;
+
+          expect(placeholder).toEqual<MatchesSliderPlaceholderVM>({
+            nextSeasonKickoff: new Date("2026-08-10"),
             announcementText: "Kalender 25-26 volgende week online",
             announcementHref: "https://example.com/kalender",
             highlightImage: {
               alt: "Supporters op de Driesstraat",
-              asset: {
-                url: "https://cdn.sanity.io/images/abc.jpg",
-                lqip: "data:image/jpeg;base64,/9j...",
-              },
+              url: "https://cdn.sanity.io/images/abc.jpg",
+              lqip: "data:image/jpeg;base64,/9j...",
             },
-          },
+          });
+          // The merge is real, not incidental — the banners half of the same
+          // fetch is still correctly mapped in the same call.
+          expect(banners.bannerSlotA).not.toBeNull();
         }),
-      );
+    );
 
-      const { banners, placeholder } = await runWithRepo(
+    it.effect(
+      "maps the youth stats fields alongside the banners and placeholder (#2401 item 4)",
+      () =>
         Effect.gen(function* () {
-          const repo = yield* HomepageRepository;
-          return yield* repo.getHomepage();
+          const { youthStats } = yield* readHomepage(
+            makeHomepageResult({
+              youthPlayerCount: "230+",
+              youthTeamCount: "17",
+            }),
+          ).result;
+
+          expect(youthStats).toEqual<YouthStatsVM>({
+            playerCount: "230+",
+            teamCount: "17",
+          });
         }),
-      );
+    );
 
-      expect(placeholder).toEqual<MatchesSliderPlaceholderVM>({
-        nextSeasonKickoff: new Date("2026-08-10"),
-        announcementText: "Kalender 25-26 volgende week online",
-        announcementHref: "https://example.com/kalender",
-        highlightImage: {
-          alt: "Supporters op de Driesstraat",
-          url: "https://cdn.sanity.io/images/abc.jpg",
-          lqip: "data:image/jpeg;base64,/9j...",
-        },
-      });
-      // The merge is real, not incidental — the banners half of the same
-      // fetch is still correctly mapped in the same call.
-      expect(banners.bannerSlotA).not.toBeNull();
-    });
-
-    it("maps the youth stats fields alongside the banners and placeholder (#2401 item 4)", async () => {
-      mockFetch.mockResolvedValueOnce(
-        makeHomepageResult({
-          youthPlayerCount: "230+",
-          youthTeamCount: "17",
-        }),
-      );
-
-      const { youthStats } = await runWithRepo(
+    it.effect(
+      "returns a null youthStats when the homepage document is missing",
+      () =>
         Effect.gen(function* () {
-          const repo = yield* HomepageRepository;
-          return yield* repo.getHomepage();
+          const { youthStats } = yield* readHomepage(null).result;
+
+          expect(youthStats).toBeNull();
         }),
-      );
-
-      expect(youthStats).toEqual<YouthStatsVM>({
-        playerCount: "230+",
-        teamCount: "17",
-      });
-    });
-
-    it("returns a null youthStats when the homepage document is missing", async () => {
-      mockFetch.mockResolvedValueOnce(null);
-
-      const { youthStats } = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* HomepageRepository;
-          return yield* repo.getHomepage();
-        }),
-      );
-
-      expect(youthStats).toBeNull();
-    });
+    );
   });
 
   describe("toPlaceholderVM", () => {

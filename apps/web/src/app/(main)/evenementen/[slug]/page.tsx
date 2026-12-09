@@ -23,7 +23,7 @@ import {
   type EventDetailVM,
 } from "@/lib/repositories/event.repository";
 import {
-  PhotoGalleryRepository,
+  findGalleriesByLinkedEvent,
   type GalleryCardVM,
 } from "@/lib/repositories/photoGallery.repository";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -159,10 +159,9 @@ const EventDetailPage = async ({ params }: EventPageProps) => {
       const upcoming = yield* repo.findAll();
       // Photo galleries linked to this event (#1471), chronological. Resilient:
       // a Sanity hiccup degrades to "no galleries" rather than failing the page.
-      const galleries: GalleryCardVM[] = yield* PhotoGalleryRepository.pipe(
-        Effect.flatMap((repo) => repo.findByLinkedEvent(event.id)),
-        Effect.catchCause(() => Effect.succeed<GalleryCardVM[]>([])),
-      );
+      const galleries: GalleryCardVM[] = yield* findGalleriesByLinkedEvent(
+        event.id,
+      ).pipe(Effect.catchCause(() => Effect.succeed<GalleryCardVM[]>([])));
       return { upcoming, galleries };
     }).pipe(Effect.orDie),
   );

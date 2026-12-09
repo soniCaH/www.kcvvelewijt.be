@@ -1,7 +1,7 @@
-import { Context, Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { defineQuery } from "groq";
-import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
+import { SanityService } from "../sanity/sanity-service";
 import type { HOMEPAGE_QUERY_RESULT } from "../sanity/sanity.types";
 
 // ─── GROQ Query ──────────────────────────────────────────────────────────────
@@ -199,32 +199,29 @@ export interface HomepageVM {
   youthStats: YouthStatsVM | null;
 }
 
-export interface HomepageRepositoryInterface {
-  readonly getHomepage: () => Effect.Effect<HomepageVM, SanityReadError>;
-}
+// ─── Queries ─────────────────────────────────────────────────────────────────
 
-export class HomepageRepository extends Context.Service<
-  HomepageRepository,
-  HomepageRepositoryInterface
->()("HomepageRepository") {}
-
-export const HomepageRepositoryLive = Layer.succeed(HomepageRepository, {
-  // One read of the `homePage` singleton for both halves (#2858). Tagged with
-  // `SANITY_TAGS.banners` — the tag `getBanners` already carried, and the one
-  // `getPlaceholder` was given in #2505 round-3 review finding S4 for the
-  // same reason: `/api/revalidate`'s `case "homePage"` already busts this tag
-  // + path `/` on every publish of this document, so both halves were already
-  // covered by the same webhook before this merge. Folding the queries
-  // doesn't change what gets revalidated or when — only the round-trip count.
-  getHomepage: () =>
-    fetchGroq<HOMEPAGE_QUERY_RESULT>(HOMEPAGE_QUERY, undefined, {
-      revalidate: SANITY_LIST_REVALIDATE,
-      tags: [SANITY_TAGS.banners],
-    }).pipe(
-      Effect.map((data) => ({
-        banners: toBannersVM(data),
-        placeholder: toPlaceholderVM(data),
-        youthStats: toYouthStatsVM(data),
-      })),
-    ),
+/**
+ * One read of the `homePage` singleton for both halves (#2858). Tagged with
+ * `SANITY_TAGS.banners` — the tag `getBanners` already carried, and the one
+ * `getPlaceholder` was given in #2505 round-3 review finding S4 for the
+ * same reason: `/api/revalidate`'s `case "homePage"` already busts this tag
+ * + path `/` on every publish of this document, so both halves were already
+ * covered by the same webhook before this merge. Folding the queries
+ * doesn't change what gets revalidated or when — only the round-trip count.
+ *
+ * A plain query function that requires `SanityService` (#3994, ADR 0002).
+ */
+export const findHomepage = Effect.fn("findHomepage")(function* () {
+  const sanity = yield* SanityService;
+  const data = yield* sanity.query(
+    HOMEPAGE_QUERY,
+    {},
+    { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.banners] },
+  );
+  return {
+    banners: toBannersVM(data),
+    placeholder: toPlaceholderVM(data),
+    youthStats: toYouthStatsVM(data),
+  } satisfies HomepageVM;
 });

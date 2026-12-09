@@ -1,11 +1,11 @@
-import { Context, Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { defineQuery } from "groq";
-import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
+import { SanityService } from "../sanity/sanity-service";
 import type { JEUGD_LANDING_PAGE_QUERY_RESULT } from "../sanity/sanity.types";
 
 // ─── GROQ Query ──────────────────────────────────────────────────────────────
 
-const JEUGD_LANDING_PAGE_QUERY =
+export const JEUGD_LANDING_PAGE_QUERY =
   defineQuery(`*[_type == "jeugdLandingPage"][0] {
   editorialCards[] {
     tag, title, description, arrowText, href,
@@ -69,26 +69,13 @@ const toEditorialCardsVM = (
   return cards.length > 0 ? cards : null;
 };
 
-// ─── Repository ──────────────────────────────────────────────────────────────
+// ─── Queries ─────────────────────────────────────────────────────────────────
 
-export interface JeugdLandingPageRepositoryInterface {
-  readonly getEditorialCards: () => Effect.Effect<
-    EditorialCardConfig[] | null,
-    SanityReadError
-  >;
-}
-
-export class JeugdLandingPageRepository extends Context.Service<
-  JeugdLandingPageRepository,
-  JeugdLandingPageRepositoryInterface
->()("JeugdLandingPageRepository") {}
-
-export const JeugdLandingPageRepositoryLive = Layer.succeed(
-  JeugdLandingPageRepository,
-  {
-    getEditorialCards: () =>
-      fetchGroq<JEUGD_LANDING_PAGE_QUERY_RESULT>(JEUGD_LANDING_PAGE_QUERY).pipe(
-        Effect.map(toEditorialCardsVM),
-      ),
-  },
-);
+/**
+ * The editor's nav-hub cards of `/jeugd`, or `null` for "no editor config"
+ * (a plain query function that requires `SanityService`, #3994, ADR 0002).
+ */
+export const findEditorialCards = Effect.fn("findEditorialCards")(function* () {
+  const sanity = yield* SanityService;
+  return toEditorialCardsVM(yield* sanity.query(JEUGD_LANDING_PAGE_QUERY));
+});

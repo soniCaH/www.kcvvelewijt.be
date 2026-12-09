@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from "effect";
+import { Clock, Context, Effect, Layer } from "effect";
 import { defineQuery } from "groq";
 import { DateTime } from "luxon";
 import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
@@ -9,7 +9,6 @@ import type {
   EVENTS_QUERY_RESULT,
   EVENT_ARTICLES_QUERY_RESULT,
   EVENT_BY_SLUG_QUERY_RESULT,
-  NEXT_FEATURED_EVENT_QUERY_RESULT,
   SHARE_EVENTS_QUERY_RESULT,
 } from "../sanity/sanity.types";
 
@@ -296,6 +295,18 @@ export const findEvents = Effect.fn("findEvents")(function* () {
   return yield* sanity.query(EVENTS_QUERY, { dayStart: clubDayStart() });
 });
 
+/** The next featured event, else the next upcoming one; `null` when there is none. */
+export const findNextFeaturedEvent = Effect.fn("findNextFeaturedEvent")(
+  function* () {
+    const sanity = yield* SanityService;
+    const now = yield* Clock.currentTimeMillis;
+    const row = yield* sanity.query(NEXT_FEATURED_EVENT_QUERY, {
+      now: new Date(now).toISOString(),
+    });
+    return row ?? null;
+  },
+);
+
 /** The `/share` event picker's read (#3540). */
 export const findEventsForShare = Effect.fn("findEventsForShare")(function* (
   slug: string | undefined,
@@ -349,9 +360,7 @@ export const EventRepositoryLive = Layer.succeed(EventRepository, {
       Effect.map(({ events, articles }) => mergeEventFeed(events, articles)),
     ),
   findNextFeatured: () =>
-    fetchGroq<NEXT_FEATURED_EVENT_QUERY_RESULT>(NEXT_FEATURED_EVENT_QUERY, {
-      now: new Date().toISOString(),
-    }).pipe(Effect.map((row) => row ?? null)),
+    findNextFeaturedEvent().pipe(Effect.provide(SanityService.layer)),
   findBySlug: (slug) =>
     fetchGroq<EVENT_BY_SLUG_QUERY_RESULT>(EVENT_BY_SLUG_QUERY, { slug }).pipe(
       Effect.map((row) => row ?? null),

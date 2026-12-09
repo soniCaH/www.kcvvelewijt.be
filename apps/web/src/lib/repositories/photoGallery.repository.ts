@@ -1,12 +1,10 @@
-import { Context, Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { defineQuery } from "groq";
-import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
 import { SanityService } from "../sanity/sanity-service";
 import { SANITY_LIST_REVALIDATE, SANITY_TAGS } from "../sanity/cache-tags";
 import type {
   GALLERIES_QUERY_RESULT,
   GALLERY_BY_SLUG_QUERY_RESULT,
-  GALLERIES_BY_EVENT_QUERY_RESULT,
 } from "../sanity/sanity.types";
 
 // ─── GROQ Queries ────────────────────────────────────────────────────────────
@@ -23,7 +21,7 @@ import type {
 // Sliced: galleries never drop off the list, so `/galerij` is the one other
 // listing whose payload grows without a bound and it takes the same
 // 24 + 12 load-more contract as `/nieuws` (#2569 / decision #2431).
-const GALLERIES_QUERY =
+export const GALLERIES_QUERY =
   defineQuery(`*[_type == "photoGallery" && defined(slug.current)] | order(publishedAt desc) [$offset...$end] {
   "id": _id,
   "title": coalesce(title, ""),
@@ -49,7 +47,7 @@ const GALLERIES_QUERY =
  * projection here: a match is not a Sanity document, so it never becomes a
  * card from this side either ("Gallery in, match out", #2443 resolution).
  */
-const GALLERY_BY_SLUG_QUERY =
+export const GALLERY_BY_SLUG_QUERY =
   defineQuery(`*[_type == "photoGallery" && slug.current == $slug][0] {
   "id": _id,
   "updatedAt": _updatedAt,
@@ -89,7 +87,7 @@ export const GALLERIES_BY_MATCH_QUERY =
 }`);
 
 // Galleries linked to an event document, oldest-first. Same card shape.
-const GALLERIES_BY_EVENT_QUERY =
+export const GALLERIES_BY_EVENT_QUERY =
   defineQuery(`*[_type == "photoGallery" && linkedEvent._ref == $eventId && defined(slug.current)] | order(publishedAt asc) {
   "id": _id,
   "title": coalesce(title, ""),
@@ -113,11 +111,35 @@ export type GalleryImageVM = NonNullable<GalleryDetailVM["images"]>[number];
 
 // ─── Queries ─────────────────────────────────────────────────────────────────
 
-/**
- * The photo galleries linked to a PSD match, chronologically (#3995, ADR
- * 0002): a plain query function that requires `SanityService`. The rest of
- * this file is still the old tag, until the gallery repository moves (#3994).
- */
+// Plain query functions that require `SanityService` (#3994, ADR 0002).
+
+const GALLERY_LIST_CACHE = {
+  revalidate: SANITY_LIST_REVALIDATE,
+  tags: [SANITY_TAGS.galleries],
+};
+
+/** One window of galleries, newest first (`/galerij`'s 24 + 12 contract). */
+export const findGalleriesPaginated = Effect.fn("findGalleriesPaginated")(
+  function* (params: { offset: number; limit: number }) {
+    const sanity = yield* SanityService;
+    return yield* sanity.query(
+      GALLERIES_QUERY,
+      { offset: params.offset, end: params.offset + params.limit },
+      GALLERY_LIST_CACHE,
+    );
+  },
+);
+
+/** One gallery by slug, or `null`. */
+export const findGalleryBySlug = Effect.fn("findGalleryBySlug")(function* (
+  slug: string,
+) {
+  const sanity = yield* SanityService;
+  const row = yield* sanity.query(GALLERY_BY_SLUG_QUERY, { slug });
+  return row ?? null;
+});
+
+/** The photo galleries linked to a PSD match, chronologically. */
 export const findGalleriesByLinkedMatch = Effect.fn(
   "findGalleriesByLinkedMatch",
 )(function* (matchId: string) {
@@ -125,51 +147,18 @@ export const findGalleriesByLinkedMatch = Effect.fn(
   return yield* sanity.query(
     GALLERIES_BY_MATCH_QUERY,
     { matchId },
-    { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.galleries] },
+    GALLERY_LIST_CACHE,
   );
 });
 
-// ─── Service ─────────────────────────────────────────────────────────────────
-
-export interface PhotoGalleryRepositoryInterface {
-  readonly findPaginated: (params: {
-    offset: number;
-    limit: number;
-  }) => Effect.Effect<GalleryCardVM[], SanityReadError>;
-  readonly findBySlug: (
-    slug: string,
-  ) => Effect.Effect<GalleryDetailVM | null, SanityReadError>;
-  readonly findByLinkedEvent: (
-    eventId: string,
-  ) => Effect.Effect<GalleryCardVM[], SanityReadError>;
-}
-
-export class PhotoGalleryRepository extends Context.Service<
-  PhotoGalleryRepository,
-  PhotoGalleryRepositoryInterface
->()("PhotoGalleryRepository") {}
-
-export const PhotoGalleryRepositoryLive = Layer.succeed(
-  PhotoGalleryRepository,
-  {
-    findPaginated: ({ offset, limit }) =>
-      fetchGroq<GALLERIES_QUERY_RESULT>(
-        GALLERIES_QUERY,
-        { offset, end: offset + limit },
-        {
-          revalidate: SANITY_LIST_REVALIDATE,
-          tags: [SANITY_TAGS.galleries],
-        },
-      ),
-    findBySlug: (slug) =>
-      fetchGroq<GALLERY_BY_SLUG_QUERY_RESULT>(GALLERY_BY_SLUG_QUERY, {
-        slug,
-      }).pipe(Effect.map((row) => row ?? null)),
-    findByLinkedEvent: (eventId) =>
-      fetchGroq<GALLERIES_BY_EVENT_QUERY_RESULT>(
-        GALLERIES_BY_EVENT_QUERY,
-        { eventId },
-        { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.galleries] },
-      ),
-  },
-);
+/** The photo galleries linked to an event document, chronologically. */
+export const findGalleriesByLinkedEvent = Effect.fn(
+  "findGalleriesByLinkedEvent",
+)(function* (eventId: string) {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(
+    GALLERIES_BY_EVENT_QUERY,
+    { eventId },
+    GALLERY_LIST_CACHE,
+  );
+});
