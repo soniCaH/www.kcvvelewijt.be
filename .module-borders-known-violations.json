@@ -3133,24 +3133,6 @@
   },
   {
     "type": "module",
-    "from": "apps/api/src/handlers/related.test.ts",
-    "to": "apps/api/src/handlers/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/handlers/search.test.ts",
-    "to": "apps/api/src/handlers/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/api/src/lint/no-json-cast-rule.test.ts",
     "to": "apps/api/src/lint/tests/",
     "rule": {
@@ -3232,25 +3214,7 @@
   },
   {
     "type": "module",
-    "from": "apps/api/src/search/ai-answer.test.ts",
-    "to": "apps/api/src/search/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/api/src/search/article-projection.test.ts",
-    "to": "apps/api/src/search/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/search/embedding.test.ts",
     "to": "apps/api/src/search/tests/",
     "rule": {
       "severity": "error",
@@ -3269,33 +3233,6 @@
   {
     "type": "module",
     "from": "apps/api/src/search/prune-outcome.test.ts",
-    "to": "apps/api/src/search/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/search/related-handler.test.ts",
-    "to": "apps/api/src/search/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/search/search-handler.test.ts",
-    "to": "apps/api/src/search/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/search/vectorize.test.ts",
     "to": "apps/api/src/search/tests/",
     "rule": {
       "severity": "error",

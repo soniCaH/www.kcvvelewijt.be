@@ -1,12 +1,18 @@
 import { describe, it, expect } from "vitest";
 import { Effect, Layer } from "effect";
-import { handleRelated } from "./related-handler";
+import { handleRelated as handleRelatedWith } from "../related-handler";
 import {
   VectorizeService,
   type VectorizeServiceInterface,
   type VectorizeMatch,
   type VectorRecord,
-} from "./vectorize";
+} from "../vectorize";
+
+/** `handleRelated` over a service given as a layer: the group reads it once, a test does the same here. */
+const handleRelated = (request: Parameters<typeof handleRelatedWith>[1]) =>
+  Effect.gen(function* () {
+    return yield* handleRelatedWith(yield* VectorizeService, request);
+  });
 
 const FAKE_VECTOR = Array(1024).fill(0.1);
 

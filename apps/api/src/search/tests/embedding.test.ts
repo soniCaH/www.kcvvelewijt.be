@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { Effect, Layer } from "effect";
-import { EmbeddingService, EmbeddingServiceLive } from "./embedding";
-import { makeTestEnvLayer } from "../test-helpers/env-layer";
+import { EmbeddingService } from "../embedding";
+import { makeTestEnvLayer } from "../../test-helpers/env-layer";
 
 const makeAiMock = (runFn?: () => Promise<unknown>): Ai => {
   return {
@@ -27,7 +27,7 @@ const makeEnvLayer = (ai: Ai) => {
 
 describe("EmbeddingService", () => {
   it("returns a 1024-dimensional float array", async () => {
-    const layer = EmbeddingServiceLive.pipe(
+    const layer = EmbeddingService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(makeAiMock())),
     );
 
@@ -46,7 +46,7 @@ describe("EmbeddingService", () => {
     const failingAi = makeAiMock(async () => {
       throw new Error("AI unavailable");
     });
-    const layer = EmbeddingServiceLive.pipe(
+    const layer = EmbeddingService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(failingAi)),
     );
 
@@ -58,5 +58,29 @@ describe("EmbeddingService", () => {
     );
 
     expect(result._tag).toBe("Failure");
+  });
+
+  it.each([
+    ["a vector of the wrong size", { data: [[0.1, 0.2]] }, "1024-dim"],
+    ["an empty reply", { data: [] }, "Empty embedding"],
+    ["a reply with no data", {}, "Unexpected embedding reply"],
+  ])("refuses %s", async (_label, reply, message) => {
+    const layer = EmbeddingService.layer.pipe(
+      Layer.provideMerge(makeEnvLayer(makeAiMock(async () => reply))),
+    );
+
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const svc = yield* EmbeddingService;
+        return yield* svc.embed("test").pipe(Effect.result);
+      }).pipe(Effect.provide(layer)),
+    );
+
+    expect(result).toMatchObject({
+      failure: {
+        _tag: "EmbeddingError",
+        message: expect.stringContaining(message),
+      },
+    });
   });
 });

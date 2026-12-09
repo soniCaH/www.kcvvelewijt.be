@@ -22,6 +22,7 @@ import { EmailTransport } from "../email/resend";
 import { EmbeddingService } from "../search/embedding";
 import { VectorizeService } from "../search/vectorize";
 import { AiAnswerService } from "../search/ai-answer";
+import { SearchRateLimiterService } from "../search/rate-limiter";
 import {
   SanityMutationService,
   type SanityMutationInterface,
@@ -30,8 +31,8 @@ import { SanityProjectionService } from "../sanity/projection";
 import { MatchesHandlers } from "../handlers/matches";
 import { OpponentHandlers } from "../handlers/opponent";
 import { RankingHandlers } from "../handlers/ranking";
-import { RelatedApiLive } from "../handlers/related";
-import { SearchApiLive } from "../handlers/search";
+import { RelatedHandlers } from "../handlers/related";
+import { SearchHandlers } from "../handlers/search";
 import { FormsApiLive } from "../handlers/forms";
 
 // ─── Plain objects, as the PSD transforms and the handlers build them ────────
@@ -165,6 +166,7 @@ export const buildHandler = (kv: KVNamespace) => {
       generateAnswer: () => Effect.succeed("An answer"),
       guessTeam: () => Effect.succeed(null),
     }),
+    SearchRateLimiterService.layer,
     Layer.succeed(SanityProjectionService, makeSanityProjectionStub()),
     Layer.succeed(SanityMutationService, sanityMutation),
     TypedKvCacheService.layer,
@@ -173,8 +175,8 @@ export const buildHandler = (kv: KVNamespace) => {
       Layer.mergeAll(
         PsdGateService.layerMemory(),
         BackgroundRunnerService.layerTest,
-        // The by-tag cache of `related` requires a client; this one answers
-        // nothing real, so no request of these tests reaches the network.
+        // A client that answers nothing real, so no request of these tests
+        // reaches the network.
         fakeSlack().layer,
       ),
     ),
@@ -188,8 +190,8 @@ export const buildHandler = (kv: KVNamespace) => {
         MatchesHandlers,
         OpponentHandlers,
         RankingHandlers,
-        RelatedApiLive,
-        SearchApiLive,
+        RelatedHandlers,
+        SearchHandlers,
         FormsApiLive,
       ]),
       HttpRouter.provideRequest(services),

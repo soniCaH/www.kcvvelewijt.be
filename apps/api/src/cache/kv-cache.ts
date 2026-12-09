@@ -372,9 +372,8 @@ export interface TypedCacheOptions {
    * Whether a refresh through this cache instance may report to the
    * GLOBAL PSD incident tracker (`gate.reportOutcome`, `psd/incident.ts`).
    * Defaults to `true` — every cache is PSD-backed except
-   * `handlers/related.ts`'s (`related:*` keys, whose `fetch` needs
-   * `VectorizeService` rather than `PsdService`; see the `PsdRefreshEnv`
-   * doc in `psd/background.ts`).
+   * `handlers/related.ts`'s (`related:*` keys, whose `fetch` reads
+   * Vectorize, not PSD; see the `PsdRefreshEnv` doc in `psd/background.ts`).
    *
    * This is a property of the CACHE INSTANCE, not of the key string — a
    * per-key prefix check drifts silently the moment a second non-PSD
@@ -897,8 +896,9 @@ const makeTypedKvCache = <A, I>(
   });
 };
 
-/** The by-tag entry, for the groups not yet ported to {@link TypedKvCacheService}
- * and for `tests/kv-cache.test.ts`: it reads the three services on every call,
+/** The by-tag entry. No handler group uses it any more (each reads
+ * {@link TypedKvCacheService} at build); `tests/kv-cache.test.ts` still does,
+ * and it goes with the old runner (#4011). It reads the three services on every call,
  * the runner is optional (none → the refresh runs inline), and the client is
  * required: the entry point provides it, so no path reaches the network unseen. */
 export const TypedKvCache = <A, I>(

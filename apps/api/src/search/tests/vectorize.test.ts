@@ -1,13 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { Effect, Layer } from "effect";
-import {
-  VectorizeService,
-  VectorizeServiceLive,
-  VectorizeError,
-} from "./vectorize";
-import { listPendingIds } from "./index-manifest";
-import { makeTestEnvLayer } from "../test-helpers/env-layer";
-import { KvCacheService, makeDurableKv } from "../cache/kv-cache";
+import { VectorizeError, VectorizeService } from "../vectorize";
+import { listPendingIds } from "../index-manifest";
+import { makeTestEnvLayer } from "../../test-helpers/env-layer";
+import { KvCacheService, makeDurableKv } from "../../cache/kv-cache";
 
 const makeVectorizeMock = (
   overrides: Partial<VectorizeIndex> = {},
@@ -34,7 +30,7 @@ const makeVectorizeMock = (
 
 /**
  * Stateful in-memory KVNamespace so a test can observe the pending-marker
- * writes `VectorizeServiceLive.upsert` now makes (#2855) — `{} as
+ * writes `VectorizeService.layer.upsert` now makes (#2855) — `{} as
  * KVNamespace` (used everywhere markers are irrelevant) has no
  * `get`/`put`/`list` to call at all. `list` supports the `prefix` filter
  * `listPendingIds` (index-manifest.ts) uses — single page, `list_complete:
@@ -75,7 +71,7 @@ const makeKvNamespaceMock = (): KVNamespace & {
  * Like `makeKvNamespaceMock`, but `put` throws on the first `failCount`
  * calls before succeeding — simulates a transient KV failure for
  * `addToManifest`'s retry (index-manifest.ts's `MANIFEST_RETRY`), now
- * exercised via `VectorizeServiceLive.upsert` rather than a webhook call
+ * exercised via `VectorizeService.layer.upsert` rather than a webhook call
  * site.
  */
 const makeFlakyKvNamespaceMock = (
@@ -132,7 +128,7 @@ const makeEnvLayer = (
     SANITY_API_TOKEN: "",
     SANITY_WEBHOOK_SECRET: "",
   });
-  // VectorizeServiceLive needs KvCacheService now too (#2873, manifest
+  // VectorizeService.layer needs KvCacheService now too (#2873, manifest
   // marker recording) — merged in here (not just provided) so it also
   // satisfies KvCacheService.layer's own WorkerEnvService requirement below.
   return Layer.mergeAll(KvCacheService.layer, envLayer).pipe(
@@ -142,7 +138,7 @@ const makeEnvLayer = (
 
 describe("VectorizeService", () => {
   it("upserts vectors without error", async () => {
-    const layer = VectorizeServiceLive.pipe(
+    const layer = VectorizeService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(makeVectorizeMock())),
     );
 
@@ -166,7 +162,7 @@ describe("VectorizeService", () => {
   });
 
   it("returns query matches with score and metadata", async () => {
-    const layer = VectorizeServiceLive.pipe(
+    const layer = VectorizeService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(makeVectorizeMock())),
     );
 
@@ -213,7 +209,7 @@ describe("VectorizeService", () => {
       }),
     } as unknown as VectorizeIndex;
 
-    const layer = VectorizeServiceLive.pipe(
+    const layer = VectorizeService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(mockIndex)),
     );
 
@@ -259,7 +255,7 @@ describe("VectorizeService", () => {
       }),
     } as unknown as VectorizeIndex;
 
-    const layer = VectorizeServiceLive.pipe(
+    const layer = VectorizeService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(mockIndex)),
     );
 
@@ -284,7 +280,7 @@ describe("VectorizeService", () => {
       query: makeVectorizeMock().query,
     } as unknown as VectorizeIndex;
 
-    const layer = VectorizeServiceLive.pipe(
+    const layer = VectorizeService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(failIndex)),
     );
 
@@ -325,7 +321,7 @@ describe("VectorizeService", () => {
       ],
     });
 
-    const layer = VectorizeServiceLive.pipe(
+    const layer = VectorizeService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(mockIndex)),
     );
 
@@ -346,7 +342,7 @@ describe("VectorizeService", () => {
       getByIds: async () => [],
     });
 
-    const layer = VectorizeServiceLive.pipe(
+    const layer = VectorizeService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(mockIndex)),
     );
 
@@ -367,7 +363,7 @@ describe("VectorizeService", () => {
       },
     });
 
-    const layer = VectorizeServiceLive.pipe(
+    const layer = VectorizeService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(failIndex)),
     );
 
@@ -397,7 +393,7 @@ describe("VectorizeService", () => {
       },
     });
 
-    const layer = VectorizeServiceLive.pipe(
+    const layer = VectorizeService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(mockIndex)),
     );
 
@@ -418,7 +414,7 @@ describe("VectorizeService", () => {
       },
     });
 
-    const layer = VectorizeServiceLive.pipe(
+    const layer = VectorizeService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(failIndex)),
     );
 
@@ -443,7 +439,7 @@ describe("VectorizeService", () => {
       },
     } as unknown as VectorizeIndex;
 
-    const layer = VectorizeServiceLive.pipe(
+    const layer = VectorizeService.layer.pipe(
       Layer.provideMerge(makeEnvLayer(failIndex)),
     );
 
@@ -472,7 +468,7 @@ describe("VectorizeService", () => {
     // the nightly sweep's job (sanity-index-sync.test.ts covers that).
     it("records every successfully upserted id as a pending manifest marker", async () => {
       const kv = makeKvNamespaceMock();
-      const layer = VectorizeServiceLive.pipe(
+      const layer = VectorizeService.layer.pipe(
         Layer.provideMerge(makeEnvLayer(makeVectorizeMock(), { kv })),
       );
 
@@ -507,7 +503,7 @@ describe("VectorizeService", () => {
           throw new Error("Vectorize unavailable");
         },
       } as unknown as VectorizeIndex;
-      const layer = VectorizeServiceLive.pipe(
+      const layer = VectorizeService.layer.pipe(
         Layer.provideMerge(makeEnvLayer(failIndex, { kv })),
       );
 
@@ -534,7 +530,7 @@ describe("VectorizeService", () => {
 
     it("retries a transient marker-write failure and still records the id", async () => {
       const kv = makeFlakyKvNamespaceMock(1); // fails once, succeeds after
-      const layer = VectorizeServiceLive.pipe(
+      const layer = VectorizeService.layer.pipe(
         Layer.provideMerge(makeEnvLayer(makeVectorizeMock(), { kv })),
       );
 
@@ -559,7 +555,7 @@ describe("VectorizeService", () => {
 
     it("does not fail the upsert when every marker-write retry is exhausted", async () => {
       const kv = makeFlakyKvNamespaceMock(Infinity); // never succeeds
-      const layer = VectorizeServiceLive.pipe(
+      const layer = VectorizeService.layer.pipe(
         Layer.provideMerge(makeEnvLayer(makeVectorizeMock(), { kv })),
       );
 
@@ -588,7 +584,7 @@ describe("VectorizeService", () => {
       // per id has no shared read to race on. Genuinely concurrent — both
       // upserts are started before either is awaited.
       const kv = makeKvNamespaceMock();
-      const layer = VectorizeServiceLive.pipe(
+      const layer = VectorizeService.layer.pipe(
         Layer.provideMerge(makeEnvLayer(makeVectorizeMock(), { kv })),
       );
       const run = (id: string) =>
@@ -618,7 +614,7 @@ describe("VectorizeService", () => {
       // "pending delete" marker here would be new complexity #2855 never
       // asked for; deleteByIds must stay a pure passthrough to Vectorize.
       const kv = makeKvNamespaceMock();
-      const layer = VectorizeServiceLive.pipe(
+      const layer = VectorizeService.layer.pipe(
         Layer.provide(
           makeEnvLayer(
             makeVectorizeMock({
@@ -645,12 +641,12 @@ describe("VectorizeService", () => {
 
     it("keeps staging and production pending markers on separate keys sharing the same KV (#2833 regression)", async () => {
       const kv = makeKvNamespaceMock();
-      const stagingLayer = VectorizeServiceLive.pipe(
+      const stagingLayer = VectorizeService.layer.pipe(
         Layer.provideMerge(
           makeEnvLayer(makeVectorizeMock(), { kv, dataset: "staging" }),
         ),
       );
-      const productionLayer = VectorizeServiceLive.pipe(
+      const productionLayer = VectorizeService.layer.pipe(
         Layer.provideMerge(
           makeEnvLayer(makeVectorizeMock(), { kv, dataset: "production" }),
         ),

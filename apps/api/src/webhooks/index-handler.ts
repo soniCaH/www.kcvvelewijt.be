@@ -411,7 +411,7 @@ const webhookEffect = (request: Request) =>
         ),
       );
 
-    // VectorizeServiceLive records `_id` in the search-index manifest itself
+    // VectorizeService.upsert records `_id` in the search-index manifest itself
     // now that the upsert above is confirmed (#2855) — a document whose
     // entire visible life fits between two nightly sweeps (published and
     // unpublished the same day) is tracked from this call onward, with

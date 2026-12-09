@@ -1,22 +1,39 @@
 import { describe, it, expect, vi } from "vitest";
 import { Effect, Layer } from "effect";
-import { handleSearch, MIN_SCORE, LLM_SCORE_THRESHOLD } from "./search-handler";
+import {
+  handleSearch as handleSearchWith,
+  MIN_SCORE,
+  LLM_SCORE_THRESHOLD,
+} from "../search-handler";
 import {
   EmbeddingService,
   EmbeddingError,
   type EmbeddingServiceInterface,
-} from "./embedding";
+} from "../embedding";
 import {
   VectorizeService,
   VectorizeError,
   type VectorizeServiceInterface,
   type VectorizeMatch,
-} from "./vectorize";
+} from "../vectorize";
 import {
   AiAnswerService,
   AiAnswerError,
   type AiAnswerServiceInterface,
-} from "./ai-answer";
+} from "../ai-answer";
+
+/** `handleSearch` over services given as layers: the group reads them once, a test does the same here. */
+const handleSearch = (request: Parameters<typeof handleSearchWith>[1]) =>
+  Effect.gen(function* () {
+    return yield* handleSearchWith(
+      {
+        embedding: yield* EmbeddingService,
+        vectorize: yield* VectorizeService,
+        aiAnswer: yield* AiAnswerService,
+      },
+      request,
+    );
+  });
 
 const FAKE_VECTOR = Array(1024).fill(0.1);
 
@@ -195,7 +212,9 @@ describe("handleSearch", () => {
           Effect.provide(
             Layer.succeed(EmbeddingService, {
               embed: () =>
-                Effect.fail(new EmbeddingError("AI service unavailable")),
+                Effect.fail(
+                  new EmbeddingError({ message: "AI service unavailable" }),
+                ),
             }),
           ),
           Effect.provide(
@@ -220,7 +239,9 @@ describe("handleSearch", () => {
             Layer.succeed(VectorizeService, {
               upsert: () => Effect.succeed(undefined),
               query: () =>
-                Effect.fail(new VectorizeError("Vectorize unavailable")),
+                Effect.fail(
+                  new VectorizeError({ message: "Vectorize unavailable" }),
+                ),
               getByIds: () => Effect.succeed([]),
               deleteByIds: () => Effect.succeed(undefined as void),
             }),
@@ -333,7 +354,7 @@ describe("handleSearch — LLM answer", () => {
 
   it("returns results without answer when AI fails", async () => {
     const generateAnswer = vi.fn(() =>
-      Effect.fail(new AiAnswerError("AI timeout")),
+      Effect.fail(new AiAnswerError({ message: "AI timeout" })),
     );
 
     const result = await Effect.runPromise(

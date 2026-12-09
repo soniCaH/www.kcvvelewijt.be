@@ -39,19 +39,6 @@
       "count": 1
     }
   },
-  "src/handlers/related.ts": {
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
-  "src/handlers/search.ts": {
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    },
-    "kcvv/no-service-yield-outside-group": {
-      "count": 5
-    }
-  },
   "src/psd/background-live.ts": {
     "kcvv/no-live-layer-name": {
       "count": 1
@@ -67,48 +54,7 @@
       "count": 1
     }
   },
-  "src/search/ai-answer.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 2
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    },
-    "kcvv/no-own-error-class": {
-      "count": 1
-    }
-  },
-  "src/search/embedding.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 2
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    },
-    "kcvv/no-own-error-class": {
-      "count": 1
-    },
-    "kcvv/no-throw-in-effect-service": {
-      "count": 2
-    }
-  },
   "src/search/index-manifest.ts": {
-    "kcvv/no-own-error-class": {
-      "count": 1
-    }
-  },
-  "src/search/related-handler.ts": {
-    "kcvv/no-own-error-class": {
-      "count": 1
-    }
-  },
-  "src/search/vectorize.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 2
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    },
     "kcvv/no-own-error-class": {
       "count": 1
     }

@@ -541,7 +541,9 @@ describe("runSanityIndexSync", () => {
     const flakyEmbed: EmbeddingServiceInterface = {
       embed: (text) =>
         text.includes("derby")
-          ? Effect.fail(new EmbeddingError("Workers AI unavailable"))
+          ? Effect.fail(
+              new EmbeddingError({ message: "Workers AI unavailable" }),
+            )
           : Effect.succeed(FAKE_VECTOR),
     };
 
@@ -579,7 +581,8 @@ describe("runSanityIndexSync", () => {
       messages.push(String(message));
     });
     const { mock: failingVectorize } = makeVectorizeCapture({
-      upsert: () => Effect.fail(new VectorizeError("40041 Too Many Requests")),
+      upsert: () =>
+        Effect.fail(new VectorizeError({ message: "40041 Too Many Requests" })),
     });
 
     const exit = await Effect.runPromiseExit(
@@ -616,7 +619,9 @@ describe("runSanityIndexSync", () => {
       // chunks through, so one phase is a total loss while another lands.
       upsert: (chunk) =>
         chunk.every((v) => v.metadata["type"] === "responsibility")
-          ? Effect.fail(new VectorizeError("40041 Too Many Requests"))
+          ? Effect.fail(
+              new VectorizeError({ message: "40041 Too Many Requests" }),
+            )
           : Effect.succeed(undefined),
     });
 
@@ -744,7 +749,8 @@ describe("runSanityIndexSync", () => {
         messages.push(String(message));
       });
       const { mock: failingVectorize } = makeVectorizeCapture({
-        deleteByIds: () => Effect.fail(new VectorizeError("Vectorize outage")),
+        deleteByIds: () =>
+          Effect.fail(new VectorizeError({ message: "Vectorize outage" })),
       });
       await Effect.runPromise(
         sweep({}, failingVectorize, {
@@ -1034,7 +1040,8 @@ describe("runSanityIndexSync", () => {
       // dropped id pending…" above). Not refused (below the cap), but
       // nothing actually left the index.
       const { mock: failingVectorize } = makeVectorizeCapture({
-        deleteByIds: () => Effect.fail(new VectorizeError("Vectorize outage")),
+        deleteByIds: () =>
+          Effect.fail(new VectorizeError({ message: "Vectorize outage" })),
       });
       const result = await Effect.runPromise(
         sweep({}, failingVectorize, {

@@ -2,11 +2,11 @@
  * Live background-refresh runner (see background.ts for the seam + rationale).
  *
  * Runs each SWR refresh on a layer built straight from `env` and keeps the
- * isolate alive with `ctx.waitUntil`. That layer builds KV, the gate, PSD, the
- * Sanity projection and Vectorize for every refresh, independent of the
+ * isolate alive with `ctx.waitUntil`. That layer builds KV, the gate, PSD and the
+ * Sanity projection for every refresh, independent of the
  * per-request runtime, which `worker.ts` disposes in a `finally`. A by-tag
  * refresh finds its services there. A refresh from a ported group (ranking,
- * #3979) holds the request's services and asks for none by tag, so for it that
+ * #3979; related, #3984) holds the request's services and asks for none by tag, so for it that
  * layer goes unused until #4011 removes it. Imported only by the worker entry,
  * so pulling in the full PSD read stack here can't create an import cycle with
  * `cache/kv-cache.ts`.
@@ -22,11 +22,9 @@ import {
   type BackgroundRunner,
   type PsdRefreshEnv,
 } from "./background";
-import { VectorizeServiceLive } from "../search/vectorize";
 
-/** Every service a background refresh may need, exposing every PsdRefreshEnv
- * member — the PSD read stack plus VectorizeService, since `handlers/related.ts`
- * also refreshes through this runner (see the comment on PsdRefreshEnv). */
+/** Every service a by-tag background refresh may need, exposing every
+ * PsdRefreshEnv member (the PSD read stack). */
 const backgroundStackLayer = (env: WorkerEnv) =>
   PsdService.layer.pipe(
     Layer.provideMerge(
@@ -34,14 +32,8 @@ const backgroundStackLayer = (env: WorkerEnv) =>
         KvCacheService.layer,
         PsdGateService.layer,
         SanityProjectionService.layer,
-        VectorizeServiceLive,
       ),
     ),
-    // VectorizeServiceLive now needs KvCacheService itself (#2873, manifest
-    // marker recording) — its own `KvCacheService.layer` sibling above is merged, not
-    // wired to it, so this second provide resolves that leftover requirement
-    // the same way `Layer.mergeAll` never auto-connects sibling layers.
-    Layer.provide(KvCacheService.layer),
     Layer.provideMerge(WorkerEnvService.layer(env)),
   );
 

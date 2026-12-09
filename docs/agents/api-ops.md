@@ -28,17 +28,17 @@ wrangler kv key delete "search-index:manifest:staging" --binding=PSD_CACHE --env
 
 This deletes the whole manifest, not just the over-cap entries — the next sweep bootstraps fresh (prunes nothing, just re-learns the current state) rather than resuming a partial one. Safe: nothing in the manifest is unrecoverable except the pre-existing backlog this mechanism could never see anyway (see #2831's PR description).
 
-## The search-index manifest's ADD side is owned by `VectorizeServiceLive`; the array itself stays the sweep's alone (#2855)
+## The search-index manifest's ADD side is owned by `VectorizeService`; the array itself stays the sweep's alone (#2855)
 
 The manifest (`index-manifest.ts`) is a single KV array, `search-index:manifest:{dataset}`, of ids the index is believed to hold. It has exactly **one** writer of that array: the nightly sweep (`search/sanity-index-sync.ts`). That was already true before #2855 and remains true after it — this is deliberate, not an oversight, because Workers KV cannot support a second writer safely (see "Why not a read-modify-write" below). Lint rule `kcvv/no-write-manifest-outside-sweep` (`apps/api/eslint.config.mjs`, #3971) fails the name `writeManifest` in every non-test file but that one and the file that defines it (`index-manifest.ts`); `import()` of the module is not seen.
 
 What #2855 changed is who is responsible for _getting an id to the sweep_ in the first place:
 
-- **Adding an id is now structural.** `VectorizeServiceLive.upsert` (`search/vectorize.ts`) records every successfully upserted id as a put-only pending marker (`index-manifest.ts`'s `addToManifest`/`listPendingIds`) as an internal side effect — a caller cannot upsert through this service without a marker following. Previously only the webhook remembered to make this call itself; now every caller (the webhook, and the nightly sweep's own upsert phases) gets it for free, and a future third caller inherits it automatically too.
+- **Adding an id is now structural.** `VectorizeService.upsert` (`search/vectorize.ts`) records every successfully upserted id as a put-only pending marker (`index-manifest.ts`'s `addToManifest`/`listPendingIds`) as an internal side effect — a caller cannot upsert through this service without a marker following. Previously only the webhook remembered to make this call itself; now every caller (the webhook, and the nightly sweep's own upsert phases) gets it for free, and a future third caller inherits it automatically too.
 - **The nightly sweep still absorbs those markers into the array**, exactly as before: it lists every pending marker (`listPendingIds`), folds them into `previousManifest` before diffing against its freshly-fetched current ids, writes the merged array back once (`writeManifest`, the array's single write per sweep), and deletes the marker keys it just absorbed. This is why a document whose entire visible life fits between two sweeps (published and unpublished the same day) still gets pruned — the webhook's marker registers it even though no sweep ever saw it as "current."
-- **Deleting an id is NOT symmetric, on purpose.** `VectorizeServiceLive.deleteByIds` does not touch the manifest or any marker at all. Pre-#2855, a webhook delete never updated the manifest either — the array only ever drops an id via the sweep's own confirmed-delete reconciliation (`reconcileOrphans` + `deleteBatched`'s returned _confirmed_ subset), and that was already the manifest's only removal path with nothing to consolidate. Mirroring the add side with a parallel "pending delete" marker would be new complexity #2855 was never asked to build — the issue's own text explicitly frames "manifest growth" (a deleted id lingering one extra sweep) as **not a bug**: the next sweep's `deleteByIds` call for an already-absent id is a documented no-op, and the manifest converges within that one sweep regardless of which side deletes registered on.
+- **Deleting an id is NOT symmetric, on purpose.** `VectorizeService.deleteByIds` does not touch the manifest or any marker at all. Pre-#2855, a webhook delete never updated the manifest either — the array only ever drops an id via the sweep's own confirmed-delete reconciliation (`reconcileOrphans` + `deleteBatched`'s returned _confirmed_ subset), and that was already the manifest's only removal path with nothing to consolidate. Mirroring the add side with a parallel "pending delete" marker would be new complexity #2855 was never asked to build — the issue's own text explicitly frames "manifest growth" (a deleted id lingering one extra sweep) as **not a bug**: the next sweep's `deleteByIds` call for an already-absent id is a documented no-op, and the manifest converges within that one sweep regardless of which side deletes registered on.
 
-**Why not a read-modify-write on the array itself, from the service.** An earlier version of this change moved BOTH the add and the confirmed-delete bookkeeping into `VectorizeServiceLive`, replacing the per-id marker with a `readManifest` → `writeManifest` pair called directly from `upsert`/`deleteByIds`. This does not work on Workers KV: `get` is served from a colo cache and is documented as taking up to **60 seconds** to reflect a preceding `put` (not read-your-writes), and a single key is throttled to roughly **1 write/second**. A sweep's own phases alone call this at least four times (once per upsert batch, once per delete chunk) — the article phase's read can return the pre-responsibility-phase value and clobber it, and a concurrent webhook racing either one loses the same way. That is precisely the #2856 defect the original put-only marker design exists to prevent by construction (no shared read, so nothing to race on) — read-modify-write reintroduces it. Keep the marker.
+**Why not a read-modify-write on the array itself, from the service.** An earlier version of this change moved BOTH the add and the confirmed-delete bookkeeping into `VectorizeService`, replacing the per-id marker with a `readManifest` → `writeManifest` pair called directly from `upsert`/`deleteByIds`. This does not work on Workers KV: `get` is served from a colo cache and is documented as taking up to **60 seconds** to reflect a preceding `put` (not read-your-writes), and a single key is throttled to roughly **1 write/second**. A sweep's own phases alone call this at least four times (once per upsert batch, once per delete chunk) — the article phase's read can return the pre-responsibility-phase value and clobber it, and a concurrent webhook racing either one loses the same way. That is precisely the #2856 defect the original put-only marker design exists to prevent by construction (no shared read, so nothing to race on) — read-modify-write reintroduces it. Keep the marker.
 
 Manifest keys — and marker keys — stay dataset-scoped exactly as before (`manifestKey(dataset)` / `pendingKey(dataset, id)`, both keyed off the `sanityDataset` read in `apps/api/src/config.ts`), so a staging worker and a production worker sharing one `PSD_CACHE` namespace never touch each other's state. Getting this scoping wrong is exactly what #2833 was about.
 
@@ -118,11 +118,13 @@ Cron `0 7 * * *` (07:00 UTC, 08:00/09:00 in Brussels; the string is `BIRTHDAY_CR
 Every request reaches the worker through the website, and the website is a
 door for every visitor. These ceilings bound what a script can spend.
 
-### `/search` (`handlers/search.ts`, `search/ai-answer.ts`)
+### `/search` (`handlers/search.ts`, `search/rate-limiter.ts`, `search/ai-answer.ts`)
 
 In request order:
 
-1. **`SEARCH_IP_LIMITER`** — `[[ratelimits]]`, 10 requests / 60 s, key
+1. **`SEARCH_IP_LIMITER`** — `[[ratelimits]]` (read through
+   `SearchRateLimiterService`, `search/rate-limiter.ts`, never off `env` by the
+   group), 10 requests / 60 s, key
    `ip:{x-kcvv-client-ip}` (`ip:unknown` without the header). Runs before
    the cache, so a cached query still counts. The Next route
    (`apps/web/src/app/api/search/route.ts`) sends `x-kcvv-client-ip`
@@ -141,7 +143,7 @@ In request order:
    can still get one.
 3. **`SEARCH_GLOBAL_LIMITER`** — `[[ratelimits]]`, 120 / 60 s, key `global`.
    Runs on a cache miss only.
-4. **AI daily cap** — `AiAnswerServiceLive` reads KV counter
+4. **AI daily cap** — `AiAnswerService` reads KV counter
    `ai:answers:{YYYY-MM-DD UTC}` (2-day expiry) before `ai.run`, and adds one
    after a successful answer. At or over `AI_ANSWER_DAILY_CAP` the answer is
    skipped: `/search` returns `results` with no `answer`, and one
@@ -155,7 +157,7 @@ that throws fails **open** (logged): search stays up and the AI cap is the
 backstop. A search failure is `503` with the fixed text
 `Search service unavailable`; the real message goes to `Effect.logError` only.
 
-### `/search/team-guess` (`teamGuessWithCeilings`, `AiAnswerService.guessTeam`)
+### `/search/team-guess` (`handlers/search.ts`, `AiAnswerService.guessTeam`)
 
 The `/hulp` team card's AI fallback (#3559): `{ query, ages }` →
 `{ age: one of ages | null }`. Same order and the same four ceilings as
@@ -258,7 +260,10 @@ inherit `[[ratelimits]]`, so both blocks are declared twice
 
 The `id` must match `/^[A-Za-z0-9._-]{1,128}$/` (`packages/api-contract`,
 `api/related.ts`); anything else is a `400`. An empty `[]` result is returned
-but never stored; a non-empty result keeps `TTL.RELATED`.
+but never stored; a non-empty result keeps `TTL.RELATED`. The group reads
+`VectorizeService` and `TypedKvCacheService` once, in its build function, and
+its cache is `typed(S.Array(RelatedItem), { psdBacked: false })`, so a refresh
+holds its Vectorize service and no outcome of it reaches the PSD gate.
 
 ## `KvCacheService` owns KV, in full (#2873)
 

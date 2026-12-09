@@ -1,60 +1,83 @@
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Schema as S } from "effect";
 import { WorkerEnvService } from "../env";
+import { parseErrorPaths } from "../parse-error-paths";
 
-export class EmbeddingError extends Error {
-  readonly _tag = "EmbeddingError" as const;
-  constructor(
-    message: string,
-    readonly cause?: unknown,
-  ) {
-    super(message);
-  }
-}
+export class EmbeddingError extends S.TaggedError<EmbeddingError>()(
+  "EmbeddingError",
+  {
+    message: S.String,
+    cause: S.optional(S.Defect()),
+  },
+) {}
 
 export interface EmbeddingServiceInterface {
   readonly embed: (text: string) => Effect.Effect<number[], EmbeddingError>;
 }
 
-export class EmbeddingService extends Context.Service<
-  EmbeddingService,
-  EmbeddingServiceInterface
->()("EmbeddingService") {}
-
 // bge-m3: multilingual (100+ languages incl. Dutch), 1024 dims, cosine
 const MODEL = "@cf/baai/bge-m3";
 const EXPECTED_DIMS = 1024;
 
-export const EmbeddingServiceLive = Layer.effect(
+const EmbeddingReply = S.Struct({ data: S.Array(S.Array(S.Number)) });
+const decodeReply = S.decodeUnknownEffect(EmbeddingReply);
+
+export class EmbeddingService extends Context.Service<
   EmbeddingService,
-  Effect.gen(function* () {
-    const env = yield* WorkerEnvService;
-    return {
-      embed: (text: string) =>
-        Effect.tryPromise({
-          try: async () => {
-            // Cast needed: bge-m3 isn't in the AiModels type yet
-            const ai = env.AI as unknown as {
-              run: (model: string, input: unknown) => Promise<unknown>;
-            };
-            const result = (await ai.run(MODEL, { text: [text] })) as {
-              data: number[][];
-            };
-            const vector = result.data[0];
-            if (!vector) throw new Error("Empty embedding response");
-            if (
-              !Array.isArray(vector) ||
-              vector.length !== EXPECTED_DIMS ||
-              typeof vector[0] !== "number"
-            ) {
-              throw new Error(
-                `Unexpected embedding shape: expected ${EXPECTED_DIMS}-dim number[], got ${Array.isArray(vector) ? `${vector.length}-dim ${typeof vector[0]}[]` : typeof vector}`,
-              );
-            }
-            return vector;
-          },
+  EmbeddingServiceInterface
+>()("@kcvv/api/EmbeddingService") {
+  /** Over the Workers AI binding of the Worker. */
+  static readonly layer = Layer.effect(
+    EmbeddingService,
+    Effect.gen(function* () {
+      const env = yield* WorkerEnvService;
+      const embed = Effect.fn("EmbeddingService.embed")(function* (
+        text: string,
+      ) {
+        // Cast needed: bge-m3 isn't in the AiModels type yet
+        const ai = env.AI as unknown as {
+          run: (model: string, input: unknown) => Promise<unknown>;
+        };
+        const reply = yield* Effect.tryPromise({
+          try: () => ai.run(MODEL, { text: [text] }),
           catch: (cause) =>
-            new EmbeddingError(`Failed to embed text: ${String(cause)}`, cause),
-        }),
-    };
-  }),
-);
+            new EmbeddingError({
+              message: `Failed to embed text: ${String(cause)}`,
+              cause,
+            }),
+        });
+        const { data } = yield* decodeReply(reply).pipe(
+          Effect.mapError(
+            (error) =>
+              new EmbeddingError({
+                message: `Unexpected embedding reply, bad at: ${parseErrorPaths(error)}`,
+              }),
+          ),
+        );
+        const vector = data[0];
+        if (vector === undefined)
+          return yield* new EmbeddingError({
+            message: "Empty embedding response",
+          });
+        if (vector.length !== EXPECTED_DIMS)
+          return yield* new EmbeddingError({
+            message: `Unexpected embedding shape: expected ${EXPECTED_DIMS}-dim number[], got ${vector.length}-dim number[]`,
+          });
+        return [...vector];
+      });
+      return EmbeddingService.of({ embed });
+    }),
+  );
+
+  /** A fake for a test: every text embeds to a 1024-dim vector of `0.1`, as the real service guarantees, unless `embed` says otherwise. */
+  static readonly layerTest = (
+    overrides: Partial<EmbeddingServiceInterface> = {},
+  ) =>
+    Layer.succeed(
+      EmbeddingService,
+      EmbeddingService.of({
+        embed: () =>
+          Effect.succeed(Array.from({ length: EXPECTED_DIMS }, () => 0.1)),
+        ...overrides,
+      }),
+    );
+}

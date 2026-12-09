@@ -6,7 +6,7 @@ import { WorkerEnvService, type WorkerEnv } from "../../env";
 import { makeTestEnv, type TestEnv } from "../../test-helpers/env-layer";
 import { TEST_SECRET, signPayload } from "../../test-helpers/webhook-signing";
 import { EmbeddingService } from "../../search/embedding";
-import { VectorizeService, VectorizeServiceLive } from "../../search/vectorize";
+import { VectorizeService } from "../../search/vectorize";
 import { listPendingIds } from "../../search/index-manifest";
 import { KvCacheService, makeDurableKv } from "../../cache/kv-cache";
 import {
@@ -35,7 +35,7 @@ const callWebhook = (
   Effect.runPromise(
     handleIndexWebhook(request).pipe(
       Effect.provide(layer),
-      // For VectorizeServiceLive's manifest marker write (#2873).
+      // For VectorizeService.layer's manifest marker write (#2873).
       Effect.provide(KvCacheService.layer),
       Effect.provide(sanity),
       Effect.provide(WorkerEnvService.layer(env)),
@@ -339,12 +339,12 @@ describe("handleIndexWebhook", () => {
     ]);
   });
 
-  describe("manifest recording via VectorizeServiceLive (#2855)", () => {
+  describe("manifest recording via VectorizeService.layer (#2855)", () => {
     // The webhook itself no longer calls the manifest directly — since
-    // #2855, VectorizeServiceLive records a successful upsert's ids as
+    // #2855, VectorizeService.layer records a successful upsert's ids as
     // pending markers internally (search/vectorize.ts). That's invisible
     // through `defaultLayer`'s mocked VectorizeService above, so these
-    // tests provide the real VectorizeServiceLive (backed by a fake raw
+    // tests provide the real VectorizeService.layer (backed by a fake raw
     // VectorizeIndex) to exercise it end-to-end through the webhook.
     const makeVectorizeIndexMock = (
       overrides: Partial<VectorizeIndex> = {},
@@ -403,9 +403,9 @@ describe("handleIndexWebhook", () => {
         Layer.succeed(EmbeddingService, {
           embed: () => Effect.succeed(FAKE_VECTOR),
         }),
-        VectorizeServiceLive,
+        VectorizeService.layer,
       ).pipe(
-        // VectorizeServiceLive needs KvCacheService now too (#2873, manifest
+        // VectorizeService.layer needs KvCacheService now too (#2873, manifest
         // marker recording) — resolved here without widening WebhookLayer's
         // declared output (EmbeddingService | VectorizeService only).
         Layer.provide(KvCacheService.layer),

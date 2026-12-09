@@ -101,60 +101,6 @@
   },
   {
     "type": "cycle",
-    "from": "apps/api/src/psd/background.ts",
-    "to": "apps/api/src/search/vectorize.ts",
-    "unresolvedTo": "../search/vectorize",
-    "dependencyTypes": ["local", "type-only", "import"],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "apps/api/src/search/vectorize.ts",
-        "dependencyTypes": ["local", "type-only", "import"]
-      },
-      {
-        "name": "apps/api/src/cache/kv-cache.ts",
-        "dependencyTypes": ["local", "import"]
-      },
-      {
-        "name": "apps/api/src/psd/background.ts",
-        "dependencyTypes": ["local", "import"]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
-    "from": "apps/api/src/search/index-manifest.ts",
-    "to": "apps/api/src/cache/kv-cache.ts",
-    "unresolvedTo": "../cache/kv-cache",
-    "dependencyTypes": ["local", "import"],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "apps/api/src/cache/kv-cache.ts",
-        "dependencyTypes": ["local", "import"]
-      },
-      {
-        "name": "apps/api/src/psd/background.ts",
-        "dependencyTypes": ["local", "import"]
-      },
-      {
-        "name": "apps/api/src/search/vectorize.ts",
-        "dependencyTypes": ["local", "type-only", "import"]
-      },
-      {
-        "name": "apps/api/src/search/index-manifest.ts",
-        "dependencyTypes": ["local", "import"]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
     "from": "apps/web/src/components/article/blocks/QaBlock/QaBlock.tsx",
     "to": "apps/web/src/components/article/blocks/QaBlock/QaGroupRapidFire.tsx",
     "unresolvedTo": "./QaGroupRapidFire",
