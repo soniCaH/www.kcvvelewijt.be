@@ -3,7 +3,7 @@
  * by Sanity typegen, and `fetched` records what each query sends (its params
  * and cache options) and answers it.
  */
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "@effect/vitest";
 import { Effect } from "effect";
 import {
   SanityService,
@@ -11,6 +11,7 @@ import {
   type SanityReadError,
 } from "../../sanity/sanity-service";
 import type {
+  KEY_CONTACTS_QUERY_RESULT,
   ORGANIGRAM_NODES_QUERY_RESULT,
   STAFF_MEMBER_BY_PSD_ID_QUERY_RESULT,
 } from "../../sanity/sanity.types";
@@ -52,7 +53,7 @@ const layer = SanityService.layerTest({
 });
 
 const run = <A>(effect: Effect.Effect<A, SanityReadError, SanityService>) =>
-  Effect.runPromise(Effect.provide(effect, layer));
+  Effect.provide(effect, layer);
 
 type NodeRow = ORGANIGRAM_NODES_QUERY_RESULT[number];
 
@@ -286,6 +287,22 @@ describe("toKeyContactVMs", () => {
     expect(toKeyContactVMs(rows)[0].name).toBe("Voorzitter");
   });
 
+  it("drops a member without an email and keeps the others of the node", () => {
+    const rows: KEY_CONTACTS_QUERY_RESULT = [
+      {
+        title: "Secretaris",
+        roleCode: "secretaris",
+        members: [
+          { name: "Piet Pieters", email: null },
+          { name: "An Anssens", email: "an@kcvv.be" },
+        ],
+      },
+    ];
+    expect(toKeyContactVMs(rows)).toEqual<KeyContactVM[]>([
+      { role: "Secretaris", name: "An Anssens", email: "an@kcvv.be" },
+    ]);
+  });
+
   it("null title defaults to empty string for role", () => {
     const rows = [
       {
@@ -299,64 +316,76 @@ describe("toKeyContactVMs", () => {
 });
 
 describe("staff.repository", () => {
-  describe("findAll", () => {
-    it("prepends CLUB_ROOT_NODE and maps all OrgChartNode fields", async () => {
-      const row = makeNodeRow();
-      fetched.mockReturnValueOnce([row]);
+  describe("findOrgChartNodes", () => {
+    it.effect(
+      "maps a node row to an OrgChartNode, and adds no club root of its own",
+      () =>
+        Effect.gen(function* () {
+          const row = makeNodeRow();
+          fetched.mockReturnValueOnce([row]);
 
-      const nodes = await run(findOrgChartNodes());
+          const nodes = yield* run(findOrgChartNodes());
 
-      // Only the boxes: the synthetic club root is not the repository's to return.
-      expect(nodes).toHaveLength(1);
+          // Only the boxes: the synthetic club root is not the repository's to return.
+          expect(nodes).toHaveLength(1);
 
-      expect(nodes[0]).toEqual<OrgChartNode>({
-        id: "node-1",
-        title: "Voorzitter",
-        description: "Algemene leiding",
-        roleCode: "VZ",
-        pillar: "bestuur",
-        department: "hoofdbestuur",
-        parentId: "club",
-        members: [
-          {
-            id: "staff-1",
-            name: "Jan Janssens",
-            imageUrl: "https://cdn.sanity.io/photo.webp",
-            email: "jan@kcvv.be",
-            phone: "+32 123 456 789",
-            href: "/staf/42",
-          },
-        ],
-      });
-    });
+          expect(nodes[0]).toEqual<OrgChartNode>({
+            id: "node-1",
+            title: "Voorzitter",
+            description: "Algemene leiding",
+            roleCode: "VZ",
+            pillar: "bestuur",
+            department: "hoofdbestuur",
+            parentId: "club",
+            members: [
+              {
+                id: "staff-1",
+                name: "Jan Janssens",
+                imageUrl: "https://cdn.sanity.io/photo.webp",
+                email: "jan@kcvv.be",
+                phone: "+32 123 456 789",
+                href: "/staf/42",
+              },
+            ],
+          });
+        }),
+    );
 
-    it("returns no synthetic club root, so nothing downstream has to filter it", async () => {
-      fetched.mockReturnValueOnce([makeNodeRow({ _id: "only" })]);
+    it.effect(
+      "returns no synthetic club root, so nothing downstream has to filter it",
+      () =>
+        Effect.gen(function* () {
+          fetched.mockReturnValueOnce([makeNodeRow({ _id: "only" })]);
 
-      const nodes = await run(findOrgChartNodes());
+          const nodes = yield* run(findOrgChartNodes());
 
-      expect(nodes.map((n) => n.id)).toEqual(["only"]);
-    });
+          expect(nodes.map((n) => n.id)).toEqual(["only"]);
+        }),
+    );
 
-    it("parentId null defaults to 'club'", async () => {
-      fetched.mockReturnValueOnce([makeNodeRow({ parentId: null })]);
+    it.effect("parentId null defaults to 'club'", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce([makeNodeRow({ parentId: null })]);
 
-      const nodes = await run(findOrgChartNodes());
+        const nodes = yield* run(findOrgChartNodes());
 
-      expect(nodes[0].parentId).toBe("club");
-    });
+        expect(nodes[0].parentId).toBe("club");
+      }),
+    );
 
-    it("parentId set when parent node exists", async () => {
-      fetched.mockReturnValueOnce([
-        makeNodeRow({ _id: "parent-1", parentId: null }),
-        makeNodeRow({ _id: "child-1", parentId: "parent-1" }),
-      ]);
+    it.effect("parentId set when parent node exists", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce([
+          makeNodeRow({ _id: "parent-1", parentId: null }),
+          makeNodeRow({ _id: "child-1", parentId: "parent-1" }),
+        ]);
 
-      const nodes = await run(findOrgChartNodes());
+        const nodes = yield* run(findOrgChartNodes());
 
-      const child = nodes.find((n) => n.id === "child-1");
-      expect(child?.parentId).toBe("parent-1");
-    });
+        const child = nodes.find((n) => n.id === "child-1");
+        expect(child?.parentId).toBe("parent-1");
+      }),
+    );
   });
 
   describe("findStaffMemberByPsdId", () => {
@@ -379,248 +408,284 @@ describe("staff.repository", () => {
       };
     };
 
-    it("maps all StaffDetailVM fields from GROQ result", async () => {
-      fetched.mockReturnValueOnce(makeDetailRow());
+    it.effect("maps all StaffDetailVM fields from GROQ result", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce(makeDetailRow());
 
-      const member = await run(findStaffMemberByPsdId("psd-42"));
+        const member = yield* run(findStaffMemberByPsdId("psd-42"));
 
-      expect(member).toEqual<StaffDetailVM>({
-        id: "staff-1",
-        psdId: "psd-42",
-        firstName: "Jan",
-        lastName: "Janssens",
-        email: "jan@kcvv.be",
-        phone: "+32 123 456 789",
-        bio: undefined,
-        imageUrl: "https://cdn.sanity.io/photo.webp",
-        href: "/staf/psd-42",
-        organigramPositions: [],
-        responsibilityPaths: [],
-      });
-    });
+        expect(member).toEqual<StaffDetailVM>({
+          id: "staff-1",
+          psdId: "psd-42",
+          firstName: "Jan",
+          lastName: "Janssens",
+          email: "jan@kcvv.be",
+          phone: "+32 123 456 789",
+          bio: undefined,
+          imageUrl: "https://cdn.sanity.io/photo.webp",
+          href: "/staf/psd-42",
+          organigramPositions: [],
+          responsibilityPaths: [],
+        });
+      }),
+    );
 
-    it("returns null when Sanity returns null", async () => {
-      fetched.mockReturnValueOnce(null);
+    it.effect("returns null when Sanity returns null", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce(null);
 
-      const member = await run(findStaffMemberByPsdId("unknown"));
+        const member = yield* run(findStaffMemberByPsdId("unknown"));
 
-      expect(member).toBeNull();
-    });
+        expect(member).toBeNull();
+      }),
+    );
 
-    it("maps organigram positions to VM", async () => {
-      fetched.mockReturnValueOnce(
-        makeDetailRow({
-          organigramPositions: [
-            {
-              _id: "org-1",
-              title: "Voorzitter",
-              roleCode: "VZ",
-              department: "hoofdbestuur",
-            },
-            {
-              _id: "org-2",
-              title: "Sportief Verantwoordelijke",
-              roleCode: null,
-              department: null,
-            },
-          ],
+    it.effect("maps organigram positions to VM", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce(
+          makeDetailRow({
+            organigramPositions: [
+              {
+                _id: "org-1",
+                title: "Voorzitter",
+                roleCode: "VZ",
+                department: "hoofdbestuur",
+              },
+              {
+                _id: "org-2",
+                title: "Sportief Verantwoordelijke",
+                roleCode: null,
+                department: null,
+              },
+            ],
+          }),
+        );
+
+        const member = yield* run(findStaffMemberByPsdId("psd-42"));
+
+        expect(member?.organigramPositions).toEqual([
+          {
+            _id: "org-1",
+            title: "Voorzitter",
+            roleCode: "VZ",
+            department: "hoofdbestuur",
+          },
+          { _id: "org-2", title: "Sportief Verantwoordelijke" },
+        ]);
+      }),
+    );
+
+    it.effect("maps responsibility paths to VM", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce(
+          makeDetailRow({
+            responsibilityPaths: [
+              {
+                title: "Blessure melden",
+                slug: "blessure-melden",
+                category: "medisch",
+                icon: "activity",
+              },
+              {
+                title: "Lidgeld betalen",
+                slug: "lidgeld-betalen",
+                category: "administratief",
+                icon: null,
+              },
+            ],
+          }),
+        );
+
+        const member = yield* run(findStaffMemberByPsdId("psd-42"));
+
+        expect(member?.responsibilityPaths).toEqual([
+          {
+            title: "Blessure melden",
+            slug: "blessure-melden",
+            category: "medisch",
+            icon: "activity",
+          },
+          {
+            title: "Lidgeld betalen",
+            slug: "lidgeld-betalen",
+            category: "administratief",
+          },
+        ]);
+      }),
+    );
+
+    it.effect(
+      "empty organigram positions and responsibility paths become empty arrays",
+      () =>
+        Effect.gen(function* () {
+          fetched.mockReturnValueOnce(makeDetailRow());
+
+          const member = yield* run(findStaffMemberByPsdId("psd-42"));
+
+          expect(member?.organigramPositions).toEqual([]);
+          expect(member?.responsibilityPaths).toEqual([]);
         }),
-      );
+    );
 
-      const member = await run(findStaffMemberByPsdId("psd-42"));
+    it.effect(
+      "null organigram positions and responsibility paths from Sanity become empty arrays",
+      () =>
+        Effect.gen(function* () {
+          fetched.mockReturnValueOnce(
+            makeDetailRow({
+              organigramPositions: null as unknown as [],
+              responsibilityPaths: null as unknown as [],
+            }),
+          );
 
-      expect(member?.organigramPositions).toEqual([
-        {
-          _id: "org-1",
-          title: "Voorzitter",
-          roleCode: "VZ",
-          department: "hoofdbestuur",
-        },
-        { _id: "org-2", title: "Sportief Verantwoordelijke" },
-      ]);
-    });
+          const member = yield* run(findStaffMemberByPsdId("psd-42"));
 
-    it("maps responsibility paths to VM", async () => {
-      fetched.mockReturnValueOnce(
-        makeDetailRow({
-          responsibilityPaths: [
-            {
-              title: "Blessure melden",
-              slug: "blessure-melden",
-              category: "medisch",
-              icon: "activity",
-            },
-            {
-              title: "Lidgeld betalen",
-              slug: "lidgeld-betalen",
-              category: "administratief",
-              icon: null,
-            },
-          ],
+          expect(member?.organigramPositions).toEqual([]);
+          expect(member?.responsibilityPaths).toEqual([]);
         }),
-      );
+    );
 
-      const member = await run(findStaffMemberByPsdId("psd-42"));
+    it.effect("null optional fields become undefined", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce(
+          makeDetailRow({
+            email: null,
+            phone: null,
+            photoUrl: null,
+            bio: null,
+          }),
+        );
 
-      expect(member?.responsibilityPaths).toEqual([
-        {
-          title: "Blessure melden",
-          slug: "blessure-melden",
-          category: "medisch",
-          icon: "activity",
-        },
-        {
-          title: "Lidgeld betalen",
-          slug: "lidgeld-betalen",
-          category: "administratief",
-        },
-      ]);
-    });
+        const member = yield* run(findStaffMemberByPsdId("psd-42"));
 
-    it("empty organigram positions and responsibility paths become empty arrays", async () => {
-      fetched.mockReturnValueOnce(makeDetailRow());
-
-      const member = await run(findStaffMemberByPsdId("psd-42"));
-
-      expect(member?.organigramPositions).toEqual([]);
-      expect(member?.responsibilityPaths).toEqual([]);
-    });
-
-    it("null organigram positions and responsibility paths from Sanity become empty arrays", async () => {
-      fetched.mockReturnValueOnce(
-        makeDetailRow({
-          organigramPositions: null as unknown as [],
-          responsibilityPaths: null as unknown as [],
-        }),
-      );
-
-      const member = await run(findStaffMemberByPsdId("psd-42"));
-
-      expect(member?.organigramPositions).toEqual([]);
-      expect(member?.responsibilityPaths).toEqual([]);
-    });
-
-    it("null optional fields become undefined", async () => {
-      fetched.mockReturnValueOnce(
-        makeDetailRow({
-          email: null,
-          phone: null,
-          photoUrl: null,
-          bio: null,
-        }),
-      );
-
-      const member = await run(findStaffMemberByPsdId("psd-42"));
-
-      expect(member?.email).toBeUndefined();
-      expect(member?.phone).toBeUndefined();
-      expect(member?.imageUrl).toBeUndefined();
-      expect(member?.bio).toBeUndefined();
-    });
+        expect(member?.email).toBeUndefined();
+        expect(member?.phone).toBeUndefined();
+        expect(member?.imageUrl).toBeUndefined();
+        expect(member?.bio).toBeUndefined();
+      }),
+    );
 
     // ─── Sync-owned staff portrait (#2895) ────────────────────────────────
 
-    it("falls back to the sync-owned psdImage when the editorial photo is absent", async () => {
-      fetched.mockReturnValueOnce(
-        makeDetailRow({
-          photoUrl: null,
-          psdImageUrl: "https://cdn.sanity.io/psd-staff.webp",
+    it.effect(
+      "falls back to the sync-owned psdImage when the editorial photo is absent",
+      () =>
+        Effect.gen(function* () {
+          fetched.mockReturnValueOnce(
+            makeDetailRow({
+              photoUrl: null,
+              psdImageUrl: "https://cdn.sanity.io/psd-staff.webp",
+            }),
+          );
+
+          const member = yield* run(findStaffMemberByPsdId("psd-42"));
+
+          expect(member?.imageUrl).toBe("https://cdn.sanity.io/psd-staff.webp");
         }),
-      );
+    );
 
-      const member = await run(findStaffMemberByPsdId("psd-42"));
+    it.effect(
+      "prefers the editorial photo over the sync-owned psdImage when both are present",
+      () =>
+        Effect.gen(function* () {
+          fetched.mockReturnValueOnce(
+            makeDetailRow({
+              photoUrl: "https://cdn.sanity.io/editorial.webp",
+              psdImageUrl: "https://cdn.sanity.io/psd-staff.webp",
+            }),
+          );
 
-      expect(member?.imageUrl).toBe("https://cdn.sanity.io/psd-staff.webp");
-    });
+          const member = yield* run(findStaffMemberByPsdId("psd-42"));
 
-    it("prefers the editorial photo over the sync-owned psdImage when both are present", async () => {
-      fetched.mockReturnValueOnce(
-        makeDetailRow({
-          photoUrl: "https://cdn.sanity.io/editorial.webp",
-          psdImageUrl: "https://cdn.sanity.io/psd-staff.webp",
+          expect(member?.imageUrl).toBe("https://cdn.sanity.io/editorial.webp");
         }),
-      );
-
-      const member = await run(findStaffMemberByPsdId("psd-42"));
-
-      expect(member?.imageUrl).toBe("https://cdn.sanity.io/editorial.webp");
-    });
+    );
   });
 
   describe("findKeyContacts", () => {
     // A staff or organigram edit must refresh `/club/contact`. Tags only: no
     // `revalidate`, so the read keeps inheriting its segment's (#3483).
-    it("tags the read with staff and sets no revalidate", async () => {
-      fetched.mockReturnValueOnce([]);
+    it.effect("tags the read with staff and sets no revalidate", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce([]);
 
-      await run(findKeyContacts());
+        yield* run(findKeyContacts());
 
-      const options = fetched.mock.calls.at(-1)![2];
-      expect(options?.tags).toEqual(["staff"]);
-      expect(options?.revalidate).toBeUndefined();
-    });
+        const options = fetched.mock.calls.at(-1)![2];
+        expect(options?.tags).toEqual(["staff"]);
+        expect(options?.revalidate).toBeUndefined();
+      }),
+    );
 
-    it("returns key contacts with role, name, and email", async () => {
-      fetched.mockReturnValueOnce([
-        {
-          title: "Voorzitter",
-          roleCode: "voorzitter",
-          members: [{ name: "Jan Janssens", email: "jan@kcvv.be" }],
-        },
-        {
-          title: "Secretaris",
-          roleCode: "secretaris",
-          members: [{ name: "Piet Pieters", email: "piet@kcvv.be" }],
-        },
-      ]);
+    it.effect("returns key contacts with role, name, and email", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce([
+          {
+            title: "Voorzitter",
+            roleCode: "voorzitter",
+            members: [{ name: "Jan Janssens", email: "jan@kcvv.be" }],
+          },
+          {
+            title: "Secretaris",
+            roleCode: "secretaris",
+            members: [{ name: "Piet Pieters", email: "piet@kcvv.be" }],
+          },
+        ]);
 
-      const contacts = await run(findKeyContacts());
+        const contacts = yield* run(findKeyContacts());
 
-      expect(contacts).toEqual<KeyContactVM[]>([
-        { role: "Voorzitter", name: "Jan Janssens", email: "jan@kcvv.be" },
-        { role: "Secretaris", name: "Piet Pieters", email: "piet@kcvv.be" },
-      ]);
-    });
+        expect(contacts).toEqual<KeyContactVM[]>([
+          { role: "Voorzitter", name: "Jan Janssens", email: "jan@kcvv.be" },
+          { role: "Secretaris", name: "Piet Pieters", email: "piet@kcvv.be" },
+        ]);
+      }),
+    );
 
-    it("flattens multiple members per node into separate contacts", async () => {
-      fetched.mockReturnValueOnce([
-        {
-          title: "Jeugdcoördinator",
-          roleCode: "jeugdcoordinator",
-          members: [
-            { name: "An Anssens", email: "an@kcvv.be" },
-            { name: "Bea Boons", email: "bea@kcvv.be" },
-          ],
-        },
-      ]);
+    it.effect("flattens multiple members per node into separate contacts", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce([
+          {
+            title: "Jeugdcoördinator",
+            roleCode: "jeugdcoordinator",
+            members: [
+              { name: "An Anssens", email: "an@kcvv.be" },
+              { name: "Bea Boons", email: "bea@kcvv.be" },
+            ],
+          },
+        ]);
 
-      const contacts = await run(findKeyContacts());
+        const contacts = yield* run(findKeyContacts());
 
-      expect(contacts).toHaveLength(2);
-      expect(contacts[0].name).toBe("An Anssens");
-      expect(contacts[1].name).toBe("Bea Boons");
-    });
+        expect(contacts).toHaveLength(2);
+        expect(contacts[0].name).toBe("An Anssens");
+        expect(contacts[1].name).toBe("Bea Boons");
+      }),
+    );
 
-    it("returns empty array when no key contacts exist", async () => {
-      fetched.mockReturnValueOnce([]);
+    it.effect("returns empty array when no key contacts exist", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce([]);
 
-      const contacts = await run(findKeyContacts());
+        const contacts = yield* run(findKeyContacts());
 
-      expect(contacts).toEqual([]);
-    });
+        expect(contacts).toEqual([]);
+      }),
+    );
   });
 
   describe("findStaffNameRows", () => {
-    it("returns the rows as the query projects them, tagged staff", async () => {
-      const rows = [{ psdId: "42", firstName: "Jan", lastName: "Janssens" }];
-      fetched.mockReturnValueOnce(rows);
+    it.effect("returns the rows as the query projects them, tagged staff", () =>
+      Effect.gen(function* () {
+        const rows = [{ psdId: "42", firstName: "Jan", lastName: "Janssens" }];
+        fetched.mockReturnValueOnce(rows);
 
-      await expect(run(findStaffNameRows())).resolves.toEqual(rows);
-      expect(fetched).toHaveBeenLastCalledWith(
-        STAFF_NAME_ROWS_QUERY,
-        {},
-        { revalidate: 60 * 60 * 24, tags: ["staff"] },
-      );
-    });
+        expect(yield* run(findStaffNameRows())).toEqual(rows);
+        expect(fetched).toHaveBeenLastCalledWith(
+          STAFF_NAME_ROWS_QUERY,
+          {},
+          { revalidate: 60 * 60 * 24, tags: ["staff"] },
+        );
+      }),
+    );
   });
 });

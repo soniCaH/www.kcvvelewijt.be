@@ -99,7 +99,7 @@ export interface PlayerVM {
   /**
    * Active-team label resolved from the first non-archived team that
    * references this player, ordered alphabetically by team name.
-   * Multi-team disambiguation (PRD §7) — see `findByPsdId` GROQ.
+   * Multi-team disambiguation (PRD §7) — see `PLAYER_BY_PSD_ID_QUERY`.
    */
   teamLabel?: string;
   /**

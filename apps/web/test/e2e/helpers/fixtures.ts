@@ -31,11 +31,15 @@ export const FIXTURES = {
   clubPageSlug: "e2e-club-page",
   /** Glenn Breugelmans, first team — `/spelers/[psdId]`. */
   playerSlug: "778",
-  /** The name-slug of the same player, as the legacy Gatsby site keyed it — `/player/[name-slug]` (#3993). */
+  /**
+   * The name-slug of the same player, as the legacy Gatsby site keyed it — `/player/[name-slug]` (#3993). The
+   * document is a pinned staging one, not seeded, so a legacy spec asserts a redirect to some `/spelers/<psdId>`,
+   * never to this one.
+   */
   playerLegacySlug: "glenn-breugelmans",
   /** Dennis Thyssens, a staff member with a PSD id in `staging` — `/staf/[psdId]`. */
   staffSlug: "10049",
-  /** The name-slug of the same staff member — `/staff/[name-slug]` (#3993). */
+  /** The name-slug of the same staff member — `/staff/[name-slug]` (#3993); asserted as a redirect to some `/staf/<psdId>`. */
   staffLegacySlug: "dennis-thyssens",
   teamSlug: "eerste-elftallen-a",
 } as const;
