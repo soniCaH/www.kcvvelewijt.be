@@ -636,7 +636,7 @@ Where a notice is warranted, two more splits apply. **The tier follows the scope
 - **Don't** wrap a striped seam or a coloured band in a max-width container.
 - **Don't** add a cut, torn or trimmed band edge. Rendered and rejected (D3b / T7, decision-sheet §8, #2625): the striped seam already carries both meanings — one seam says "the page continues", a flipped pair tapes the section as a discrete package — so an edge would be a second device for a job that is taken.
 - **Don't** invent a container width outside 680 / 1040 / 1280 (chrome's 1440 is header and footer only).
-- **Don't** pin a Display-size heading's italic accent to a heavy weight — Freight Big Pro has no 900 italic.
+- **Don't** leave an italic inside a Freight Big Pro heading without `font-display` on it — Freight Big Pro has no 900 italic, so the page asks for a weight the kit does not have (an accent that names `font-display` may be `font-black`).
 - **Don't** add a new typeface. Freight Sans Pro, Freight Display Pro, Freight Big Pro and IBM Plex Mono are the whole set (`apps/web/test/design/design-rules.test.ts` fails a face outside them in `globals.css`, the share-card stacks and the Storybook font CSS, a `next/font` loader other than `IBM_Plex_Mono`, and a font package, R146).
 - **Don't** build a 16px semibold sans "section label" register between display serif and 11px mono.
 - **Don't** reintroduce a neutral grey. `gray-100`, `foundation-gray-light` and the four `table-*` tokens have all been deleted; a section that needs to step down from the page gets `cream-soft`, not a grey.

@@ -111,7 +111,7 @@ export const NO_BLACK_ITALIC_ACCENT = [
   ),
   rule(
     `JSXElement:has(> JSXOpeningElement:has(${CLASS_NAME_OF(classString("(?<![\\w-])font-display-big(?![\\w-])"))})) JSXElement > JSXOpeningElement > ${CLASS_NAME_OF(ITALIC_WITHOUT_FAMILY)}`,
-    "An italic inside a `font-display-big` heading inherits Freight Big Pro, which has no 900 italic — name the family on the italic itself: `font-display` (apps/web/DESIGN.md → Typography, The Missing Italic Rule). Rule: #4079.",
+    "An italic inside a `font-display-big` heading inherits Freight Big Pro and the heading's weight, and Freight Big Pro has italic at 400 and 700 only — name the family on the italic itself: `font-display` (apps/web/DESIGN.md → Typography, The Missing Italic Rule). Rule: #4079.",
   ),
 ];
 
