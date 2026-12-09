@@ -21,9 +21,8 @@ export interface ScheurkalenderPageData {
 }
 
 /** "B" for the squad whose name ends in " B", "A" for the first team. */
-const squadLabel = (name: string): "A" | "B" => {
-  return name.trim().endsWith(" B") ? "B" : "A";
-};
+const squadLabel = (name: string): "A" | "B" =>
+  name.trim().endsWith(" B") ? "B" : "A";
 
 const toScheurkalenderMatch = (
   match: Match,
@@ -64,11 +63,11 @@ export const loadScheurkalenderPage = Effect.fn("loadScheurkalenderPage")(
     // was turned on — labelled "A", since its name ends in neither suffix.
     const seniorTeams = selectSeniorTeams(yield* findTeams());
 
-    // Full-season fixtures per team, in parallel. Each read degrades broadly: this ISR page is
-    // prerendered at build, where the BFF can be unreachable — a transport
-    // error (not just HttpNotFound) must degrade to an empty sheet rather
-    // than fail the build. ISR self-heals once the BFF recovers on the next
-    // revalidation. `degradeSection` logs the cause.
+    // Full-season fixtures per team, in parallel. Each read degrades on any
+    // failure, a defect included, instead of the permanent-only
+    // `degradeIfPermanent`: this ISR page is prerendered at build, where the BFF
+    // can be unreachable, and an empty sheet beats a failed build. ISR
+    // self-heals on the next revalidation (#3992).
     const matchArrays = yield* Effect.all(
       seniorTeams.map((team) =>
         degradeSection(
@@ -100,15 +99,8 @@ export const loadScheurkalenderPage = Effect.fn("loadScheurkalenderPage")(
         (a.time ?? "").localeCompare(b.time ?? ""),
     );
 
-    // The bare label — this masthead has no room for the word "Seizoen"
-    // (#2546). `date` is already `YYYY-MM-DD` normalised through
-    // `toMatchDisplayZone` above, which is the zone `deriveSeason` reads.
-    // `find`, not `matches[0]`: `toScheurkalenderMatch` writes `date: ""`
-    // for a BFF date Luxon cannot parse, and `""` sorts first under
-    // `localeCompare` — so the anchor could be the one broken fixture.
-    // `??` does not catch it either (`""` is not nullish), and
-    // `deriveSeason("")` yields `’NaN/’NaN`, which would print in the
-    // masthead and the print footer (#2546 review).
+    // `find`, not `matches[0]`: a date Luxon cannot parse is written as `""`,
+    // which sorts first and would make `deriveSeason` print `’NaN/’NaN`.
     const season = deriveSeason(
       matches.find((match) => match.date)?.date ?? clubToday(),
     ).label;

@@ -301,13 +301,16 @@ export const findEvents = Effect.fn("findEvents")(function* () {
 export const findUpcomingEventFeed = Effect.fn("findUpcomingEventFeed")(
   function* () {
     const sanity = yield* SanityService;
-    const events = yield* sanity.query(EVENTS_QUERY, {
-      dayStart: clubDayStart(),
-    });
-    const articles = yield* sanity.query(EVENT_ARTICLES_QUERY, {
-      // Brussels-local calendar day — see EVENT_ARTICLES_QUERY's $today note.
-      today: clubToday(),
-    });
+    const { events, articles } = yield* Effect.all(
+      {
+        events: sanity.query(EVENTS_QUERY, { dayStart: clubDayStart() }),
+        articles: sanity.query(EVENT_ARTICLES_QUERY, {
+          // Brussels-local calendar day — see EVENT_ARTICLES_QUERY's $today note.
+          today: clubToday(),
+        }),
+      },
+      { concurrency: "unbounded" },
+    );
     return mergeEventFeed(events, articles);
   },
 );

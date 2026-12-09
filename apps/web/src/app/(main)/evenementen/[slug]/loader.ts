@@ -38,15 +38,21 @@ export interface EventPageData {
 export const loadEventPage = Effect.fn("loadEventPage")(function* (
   event: EventDetailVM,
 ) {
-  // The upcoming events share the event's subject-read fate: the caller
-  // `Effect.orDie`s the loader.
-  const upcoming = yield* findEvents();
-  // Photo galleries linked to this event (#1471), chronological. A section:
-  // a Sanity hiccup degrades to "no galleries" rather than failing the page.
-  const galleries = yield* degradeSection(
-    findGalleriesByLinkedEvent(event.id),
-    [] as GalleryCardVM[],
-    "[evenementen] linked galleries read failed; rendering the event without them.",
+  // Both reads need only the event the caller already has, so they run
+  // together. The upcoming events share the event's subject-read fate (the
+  // caller `Effect.orDie`s the loader); the photo galleries linked to this
+  // event (#1471), chronological, are a section: a Sanity hiccup degrades to
+  // "no galleries" rather than failing the page.
+  const [upcoming, galleries] = yield* Effect.all(
+    [
+      findEvents(),
+      degradeSection(
+        findGalleriesByLinkedEvent(event.id),
+        [] as GalleryCardVM[],
+        "[evenementen] linked galleries read failed; rendering the event without them.",
+      ),
+    ],
+    { concurrency: "unbounded" },
   );
 
   const canonicalUrl = `${SITE_CONFIG.siteUrl}/evenementen/${event.slug}`;

@@ -59,8 +59,10 @@ const readCalendar = Effect.fn("readCalendar")(function* () {
   );
   const teamsWithPsd = allTeams.filter((t) => t.psdId !== null);
 
-  // Full-season matches for all teams in parallel; each read degrades on its
-  // own, so one team failing doesn't take down the entire calendar.
+  // Full-season matches for all teams in parallel. Each read degrades on any
+  // failure, a defect included, instead of the permanent-only `degradeIfPermanent`:
+  // this route is `force-dynamic`, so there is no ISR page to fall back on and
+  // one team's hiccup must not cost the other twenty-seven (#3992).
   const matchArrays = yield* Effect.all(
     teamsWithPsd.map((t) =>
       degradeSection(

@@ -5,8 +5,8 @@
  * takes it down with it via `Effect.orDie` (#2864). Wrapped in React `cache()`
  * so the same-segment `layout.tsx` (existence check, #2968),
  * `generateMetadata` and the page share one `findEventBySlug` per request
- * instead of three (#2441). The loader's `findEvents` and galleries reads are
- * a second, necessary call: they depend on the event's id and only run once
+ * instead of three (#2441). The loader's reads are a second, necessary call:
+ * the galleries read needs the event's id, and none of them runs before
  * existence is confirmed.
  */
 import { cache } from "react";
