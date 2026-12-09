@@ -16,7 +16,7 @@
  * - **6.d3 — NIEUW badge dropped:** no `<MonoLabel>NIEUW</MonoLabel>` here.
  * - **6.d9 — Cross-age meta row:** `position · birthDate` only. Adults
  *   (>=18) render the full `DD·MM·YYYY` date; minors (<18) render
- *   `<age> jaar · '<YY>` to keep the full DOB off the page.
+ *   `<age> jaar · ’<YY>` to keep the full DOB off the page.
  *
  * **Upright Black display weight audit (PRD §7 Q1, AC):** verified at
  * implementation time. `<EditorialHeading size="display-2xl">` already
@@ -173,7 +173,7 @@ const formatAgeGradedBirthDate = (
     return `${dd}·${mm}·${yyyy}`;
   }
   const yy = pad2(birth.getUTCFullYear() % 100);
-  return `${age} jaar · '${yy}`;
+  return `${age} jaar · ’${yy}`;
 };
 
 export const PlayerHero = ({

@@ -234,7 +234,7 @@ describe("<ArticleBody>", () => {
       ];
       const { container } = render(<ArticleBody content={content} />);
       const accentEm = container.querySelector(
-        "em.text-jersey-deep.font-black.italic",
+        "em.font-display.text-jersey-deep.font-black.italic",
       );
       expect(accentEm).toBeTruthy();
       expect(accentEm?.textContent).toBe("groene cursief");

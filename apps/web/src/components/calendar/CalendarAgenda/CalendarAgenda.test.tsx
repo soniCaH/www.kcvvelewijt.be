@@ -97,7 +97,7 @@ describe("CalendarAgenda", () => {
     // at its call site.
     const heading = screen.getByRole("heading", { level: 2 });
     expect(heading.textContent).toContain("September");
-    expect(heading.textContent).toContain("'26");
+    expect(heading.textContent).toContain("’26");
   });
 
   it("renders a day group with a heading and pluralised count", () => {

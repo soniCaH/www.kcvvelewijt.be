@@ -200,6 +200,8 @@ describe("ScheurkalenderPage", () => {
       expect(em).toHaveTextContent("’26");
       expect(em?.className).toContain("text-jersey-deep");
       expect(em?.className).toContain("italic");
+      // Freight Big has no 900 italic: the year names Freight Display, as the wedstrijden heading does (#4079).
+      expect(em).toHaveClass("font-display");
     });
 
     it("carries no rule beneath it", () => {

@@ -89,8 +89,9 @@ export const NoSpeakerRole: Story = {
   },
 };
 
-// Answer with inline `accent` emphasis (via PT in production; here a
-// JSX node with the same class set as the renderer's accent mark).
+// Answer with inline emphasis. Editors reach the default `em` decorator in an
+// answer (`qaPairRespondent.answer`), which renders as a bare `<em>`: Freight
+// Sans italic, a real face. The `accent` decorator is not declared there.
 export const AnswerWithInlineEmphasis: Story = {
   args: {
     question: "Wat was het verschil met vorig seizoen?",
@@ -101,12 +102,9 @@ export const AnswerWithInlineEmphasis: Story = {
         role: "AANVALLER",
         answer: (
           <p className="m-0">
-            We hebben de kleedkamer{" "}
-            <em className="text-jersey-deep font-black italic">
-              wakker gekregen
-            </em>
-            . Dat is alles. Vorig jaar zat iedereen op zijn eigen ding; nu
-            spelen we als één ploeg.
+            We hebben de kleedkamer <em>wakker gekregen</em>. Dat is alles.
+            Vorig jaar zat iedereen op zijn eigen ding; nu spelen we als één
+            ploeg.
           </p>
         ),
       },

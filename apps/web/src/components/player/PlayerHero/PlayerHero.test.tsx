@@ -6,7 +6,7 @@
  *  - Photo / illustration fallback branch (6.d2).
  *  - Age-graded birthDate meta (6.d9):
  *      - adult (≥18) → `DD·MM·YYYY` literal
- *      - minor (<18) → `<age> jaar · '<YY>`
+ *      - minor (<18) → `<age> jaar · ’<YY>`
  *  - No `<MonoLabel>NIEUW</MonoLabel>` (dropped at 6.d3).
  */
 
@@ -163,7 +163,7 @@ describe("PlayerHero", () => {
       expect(meta.textContent).not.toContain("jaar");
     });
 
-    it("renders `<age> jaar · 'YY` for minors (<18)", () => {
+    it("renders `<age> jaar · ’YY` for minors (<18)", () => {
       render(
         <PlayerHero
           id="player-test"
@@ -176,7 +176,7 @@ describe("PlayerHero", () => {
       );
       const meta = screen.getByTestId("player-hero-meta");
       expect(meta.textContent).toContain("16 jaar");
-      expect(meta.textContent).toContain("'09");
+      expect(meta.textContent).toContain("’09");
       expect(meta.textContent).not.toContain("12·09·2009");
     });
 

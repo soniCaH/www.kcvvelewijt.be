@@ -303,11 +303,12 @@ const FixtureColumn = ({ weekends }: { weekends: Weekend[] }) => {
         >
           {/* Month heading — Freight Big, ink month + italic jersey-deep year,
               trailing period, no rule beneath. The kit ships freight-big-pro
-              italic at 400/700 only, so the year stays at a real 700 rather
-              than a browser-faked oblique 900. */}
+              italic at 400/700 only, so the year names Freight Display (italic
+              900), as the wedstrijden heading does (DESIGN.md, The Missing
+              Italic Rule). */}
           <h2 className="font-display-big text-ink mb-[7px] text-[30px] leading-[1.05] font-black tracking-[-0.01em]">
             {group.monthName}{" "}
-            <em className="text-jersey-deep font-bold italic">
+            <em className="font-display text-jersey-deep italic">
               {group.yearSuffix}
             </em>
             .

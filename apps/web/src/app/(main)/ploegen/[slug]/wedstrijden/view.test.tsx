@@ -49,7 +49,7 @@ describe("/ploegen/[slug]/wedstrijden", () => {
     const months = screen
       .getAllByRole("heading", { level: 2 })
       .map((h) => h.textContent);
-    expect(months).toEqual(["Juli '26.", "September '26."]);
+    expect(months).toEqual(["Juli ’26.", "September ’26."]);
   });
 
   it("highlights the next scheduled match, and only that one", () => {

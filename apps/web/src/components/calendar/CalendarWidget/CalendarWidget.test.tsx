@@ -228,7 +228,7 @@ describe("CalendarWidget", () => {
       render(<CalendarWidget {...defaultProps} />);
       const label = screen.getByTestId("period-label");
       expect(label.textContent).toContain("Maart");
-      expect(label.textContent).toContain("'26");
+      expect(label.textContent).toContain("’26");
     });
 
     it("labels the period with a week range for week view", () => {

@@ -39,9 +39,10 @@ reverse.
   (freight-big-pro) at **900**, month in ink, year as an italic jersey-deep
   `<em>` with a trailing period, and **no rule beneath**. Set at 30 px here, not
   the live `--text-display-xl` (44–72 px), which would swamp a poster column.
-  The year stays at a real **700 italic** — the Typekit kit ships
-  freight-big-pro italic at 400/700 only, so a 900 italic would be a
-  browser-faked oblique.
+  The year is set in `font-display` (Freight Display, italic **900**), as on
+  the wedstrijden heading — the Typekit kit ships freight-big-pro italic at
+  400/700 only, so an `<em>` that inherited the heading's family would ask for
+  a weight the kit lacks (amended 2026-12-09, #4079).
 - **Date tab** is three fixed stops — weekday (mono 9 px) · day-of-month
   (Freight Display 19 px, right-aligned) · kickoff (mono 11 px behind a hairline
   rule). The kickoff sits in the tab rather than in a right-hand column, so every
