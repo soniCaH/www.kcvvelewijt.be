@@ -193,7 +193,7 @@ export const transformMatchToCalendar = (match: Match): CalendarMatch => {
 };
 
 /**
- * Project a merged-feed item (`EventRepository.findUpcomingForList()`) onto the
+ * Project a merged-feed item (`findUpcomingEventFeed()`) onto the
  * `CalendarEvent` shape the widget renders. The repo already resolves each
  * item's `href` — `/evenementen/[slug]` for `event` docs, `/nieuws/[slug]` for
  * `source: "article"` rows — so this only narrows the fields the calendar

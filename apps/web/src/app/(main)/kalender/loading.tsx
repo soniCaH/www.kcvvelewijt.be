@@ -12,8 +12,8 @@
  * image, matching the real page's own call exactly.
  */
 
-import { PageHero } from "@/components/layout/PageHero";
-import { UpcomingMatchesSkeleton } from "@/components/home/UpcomingMatches";
+import { PageHero } from "@/components/layout";
+import { UpcomingMatchesSkeleton } from "@/components/home/upcoming-matches";
 import {
   PageContainer,
   FilterTabsSkeleton,

@@ -341,7 +341,7 @@ const eventToEntry = (item: EventListItemVM): IcalEntry | undefined => {
 
 /**
  * The pre-mapping stage for club activities (#2704, #2717).
- * `EventRepository.findUpcomingForList()` is already upcoming-only by
+ * `findUpcomingEventFeed()` is already upcoming-only by
  * construction (its own GROQ filters), so no re-filter happens here — only the
  * per-item map, dropping any entry `eventToEntry` couldn't parse.
  *
