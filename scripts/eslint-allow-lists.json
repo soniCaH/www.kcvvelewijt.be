@@ -126,7 +126,6 @@
   "apps/web: kcvv/no-live-layer-name": [],
   "apps/web: kcvv/no-match-row-kind-import": [
     "src/app/(main)/kalender/utils.ts",
-    "src/app/(main)/nieuws/\\[slug\\]/page.tsx",
     "src/app/(main)/nieuws/\\[slug\\]/utils.ts",
     "src/app/(main)/wedstrijd/\\[matchId\\]/utils.ts",
     "src/components/home/MatchbalBand/matchbal-band.ts",

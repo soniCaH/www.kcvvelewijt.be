@@ -597,9 +597,14 @@ const layoutChain = (relPath: string): string[] => {
     .filter((layoutPath) => code.has(layoutPath));
 };
 
-/** The page's own source plus every layout it renders inside. */
+/**
+ * The page's own source, the loader beside it (ADR 0003: the reads moved there,
+ * #3991) and every layout it renders inside.
+ */
 const reachesTheBff = (relPath: string): boolean =>
-  [relPath, ...layoutChain(relPath)].some((f) => BFF_SIGNAL.test(code.get(f)!));
+  [relPath, relPath.replace(/page\.tsx$/, "loader.ts"), ...layoutChain(relPath)]
+    .filter((f) => code.has(f))
+    .some((f) => BFF_SIGNAL.test(code.get(f)!));
 
 /** BFF-fed route files that declare a window — 10 today, never 0. */
 const bffFedRouteFiles = productionSources.filter(

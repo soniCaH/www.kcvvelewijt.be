@@ -1,5 +1,5 @@
 /**
- * Fixed opening copy for `/nieuws`, shared between `page.tsx` and
+ * Fixed opening copy for `/nieuws`, shared between `view.tsx` and
  * `loading.tsx`. See eslint.config.mjs's `no-restricted-imports` rule
  * (`loading.tsx`/`*.stories.tsx` may not import `./page`) for why this
  * lives in its own module.

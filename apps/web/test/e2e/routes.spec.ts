@@ -20,6 +20,14 @@ test.describe("static routes", () => {
 
   test("/nieuws", async ({ page }) => {
     await smokeTest(page, { path: "/nieuws" });
+    // The loader's first batch reaches the view (#3991): the grid holds an
+    // article of its own, not the empty state.
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Nieuwsarchief",
+    );
+    await expect(
+      page.locator('main article a[href^="/nieuws/"]').first(),
+    ).toBeAttached();
   });
 
   test("/ploegen", async ({ page }) => {
@@ -139,6 +147,13 @@ test.describe("dynamic routes", () => {
       await smokeTest(page, {
         path: `/nieuws/${FIXTURES.articleSlugByType[articleType]}`,
       });
+      // The loader's article reaches the view (#3991): its own headline, and
+      // the way back to the listing.
+      await expect(page.locator("h1").first()).not.toBeEmpty();
+      await expect(page.getByTestId("up-link")).toHaveAttribute(
+        "href",
+        "/nieuws",
+      );
     });
   }
 

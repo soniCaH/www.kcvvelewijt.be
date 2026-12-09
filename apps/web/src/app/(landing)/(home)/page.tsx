@@ -31,7 +31,7 @@ import {
   READ_FAILED,
 } from "@/lib/effect/degrade";
 import {
-  ArticleRepository,
+  findArticles,
   type ArticleVM,
   pickHomepageArticles,
   toHomepageArticles,
@@ -163,10 +163,7 @@ const HomePage = async () => {
   ] = await Promise.all([
     runPromise(
       degradeSection(
-        Effect.gen(function* () {
-          const repo = yield* ArticleRepository;
-          return pickHomepageArticles(yield* repo.findAll());
-        }),
+        findArticles().pipe(Effect.map(pickHomepageArticles)),
         [] as ArticleVM[],
         "[HomePage] articles read failed; falling back to an empty list.",
       ),

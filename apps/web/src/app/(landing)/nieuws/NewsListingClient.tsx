@@ -391,7 +391,7 @@ export const NewsListingClient = ({
             // (`CategoryFilters` builds its tab values from
             // `category.attributes.slug`, and `initialCategory` comes from
             // the `?categorie=` slug) — match on slug, not `id`. The two
-            // look interchangeable today only because `nieuws/page.tsx`
+            // look interchangeable today only because `nieuws/categories.ts`
             // currently synthesises `{ id: tag, attributes: { name: tag,
             // slug: tag } }` (#2562 review).
             const activeCategoryLabel =

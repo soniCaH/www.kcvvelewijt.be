@@ -243,7 +243,7 @@ const mapCuratedEntry = (
  * on the player / staff / team detail pages — to `<RelatedRow>` cards.
  *
  * Builds `reference`-source article items (the queries behind `findRelatedArticles`
- * and, on player / staff pages, `findRelatedByPerson` match on
+ * and, on player / staff pages, `findRelatedArticlesByPerson` match on
  * `references($documentId)` — an explicit in-body mention, the same relation
  * `mapMentionedPlayers` etc. represent for the article page — and, for a
  * person, an article naming them in full, #3339) and delegates to `mapRelatedToRelatedRow`,

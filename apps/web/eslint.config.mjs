@@ -893,8 +893,8 @@ const eslintConfig = [
     rules: { "kcvv/no-parse-int": ["error", ...prose.NO_PARSE_INT] },
   },
   {
-    // R13: `matchRowKind()` is imported in 10 listed files. The allow list: the function's own file
-    // and the nine that decide a row's kind from a raw match.
+    // R13: `matchRowKind()` is imported in 9 listed files. The allow list: the function's own file
+    // and the eight that decide a row's kind from a raw match.
     files: SRC_FILES,
     ignores: [
       ...TEST_FILES,
@@ -907,7 +907,6 @@ const eslintConfig = [
       "src/app/(main)/kalender/utils.ts",
       "src/app/(main)/wedstrijd/\\[matchId\\]/utils.ts",
       "src/app/(main)/nieuws/\\[slug\\]/utils.ts",
-      "src/app/(main)/nieuws/\\[slug\\]/page.tsx",
     ],
     plugins: { kcvv: kcvvPlugin },
     rules: {

@@ -61,7 +61,6 @@ const cases: RuleCase[] = [
       "src/app/(main)/kalender/utils.ts",
       "src/app/(main)/wedstrijd/[matchId]/utils.ts",
       "src/app/(main)/nieuws/[slug]/utils.ts",
-      "src/app/(main)/nieuws/[slug]/page.tsx",
     ],
     outOfScope: [TEST_FILE],
   },

@@ -5,7 +5,7 @@ import type { QaBlockValue } from "@/components/article/blocks/QaBlock/QaBlock";
  * Discriminator for `qaBlock` Portable Text blocks, with the `groupAtTail`
  * authorial flag added in #1843. When `groupAtTail === true`, the block
  * is hoisted out of the in-flow PT stream by `qaBlocksToTailSection`
- * (this module) and rendered after `<EndMark>` by `nieuws/[slug]/page.tsx`
+ * (this module) and rendered after `<EndMark>` by `nieuws/[slug]/view.tsx`
  * under the locked `<QASection>` composition. Pair-level dispatching
  * (standard / key / quote / rapid-fire) stays inside `<QaBlock>` for both
  * in-flow and tail blocks.

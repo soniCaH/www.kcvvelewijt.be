@@ -1,7 +1,7 @@
 /**
  * Article Detail Page — Loading Skeleton.
  *
- * Mirrors the Phase 5.C composition of `nieuws/[slug]/page.tsx`:
+ * Mirrors the Phase 5.C composition of `nieuws/[slug]/view.tsx`:
  *   <EditorialHero placement="detail">  ← wide (1040) hero footprint
  *     → <StripedSeam>
  *     → <ArticleMetadata>                ← wide metadata rule (date · leestijd · deel)
