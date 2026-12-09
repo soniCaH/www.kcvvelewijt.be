@@ -80,11 +80,12 @@ would be paying for it where it buys nothing.
 group's tests and a service's tests sit in one `tests/<name>.scenario.ts` and
 run twice: `<name>.test.ts` on `node` and `<name>.workerd.test.ts` in
 `workers`. The scenarios that use the KV (the PSD service's, and the ranking, matches and
-opponent groups') take a `KvWorld` (`src/test-helpers/kv-world.ts`): an in-memory KV on `node`,
-the real `PSD_CACHE` binding in `workers` (`src/test-helpers/workerd-world.workerd.ts`, emptied
+opponent groups') take a `KvWorld` (`test-helpers/kv-world.ts`): an in-memory KV on `node`,
+the real `PSD_CACHE` binding in `workers` (`test-helpers/workerd-world.workerd.ts`, emptied
 before each run, because the pool keeps KV between the tests of one file; real KV adds real
-put, get and list and the 60 s minimum TTL, not expiry, so a `TestClock` jump still does not
-expire an entry). The gate
+put, get and list, not expiry, so a `TestClock` jump still does not expire an entry; KV
+refuses a TTL under 60 s, but `KvCacheService.set` swallows every failed put, so a test sees
+that only as a cache miss). The gate
 stays in memory on both: the real Durable Object has its own tests, and its
 real 5-calls-a-second pacing would make each fan-out test wait seconds. The
 Sanity scenarios (`sanity/tests/`) use no KV: Sanity's client is a set of spies

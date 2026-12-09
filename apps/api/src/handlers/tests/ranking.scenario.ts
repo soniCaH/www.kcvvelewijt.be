@@ -75,40 +75,38 @@ type Client = Effect.Success<typeof rankingClient>;
 /** Runs `program` with the ranking client and the services behind it. */
 const runIn =
   (world: KvWorld) =>
-  <A, E>(
+  async <A, E>(
     answer: { getRanking: GetRanking },
     program: (client: Client) => Effect.Effect<A, E, KvCacheService>,
     runner: Layer.Layer<BackgroundRunnerService> = BackgroundRunnerService.layerTest,
   ) => {
     const { psd, calls } = makePsd(answer);
-    const result = world.freshKv().then((namespace) => {
-      const env = makeTestEnvLayer({ PSD_CACHE: namespace });
-      const services = Layer.mergeAll(
-        Layer.succeed(PsdService, psd),
-        TypedKvCacheService.layer,
-      ).pipe(
-        Layer.provideMerge(
-          Layer.mergeAll(
-            KvCacheService.layer.pipe(Layer.provide(env)),
-            PsdGateService.layerMemory(),
-            runner,
-          ),
+    const env = makeTestEnvLayer({ PSD_CACHE: await world.freshKv() });
+    const services = Layer.mergeAll(
+      Layer.succeed(PsdService, psd),
+      TypedKvCacheService.layer,
+    ).pipe(
+      Layer.provideMerge(
+        Layer.mergeAll(
+          KvCacheService.layer.pipe(Layer.provide(env)),
+          PsdGateService.layerMemory(),
+          runner,
         ),
-      );
-      const layer = RankingHandlers.pipe(
-        Layer.provideMerge(services),
-        Layer.provideMerge(env),
-        Layer.provideMerge(HttpServer.layerServices),
-        Layer.provideMerge(TestClock.layer()),
-      );
-      return Effect.runPromise(
-        Effect.scoped(
-          Effect.gen(function* () {
-            return yield* program(yield* rankingClient);
-          }),
-        ).pipe(Effect.provide(layer)),
-      );
-    });
+      ),
+    );
+    const layer = RankingHandlers.pipe(
+      Layer.provideMerge(services),
+      Layer.provideMerge(env),
+      Layer.provideMerge(HttpServer.layerServices),
+      Layer.provideMerge(TestClock.layer()),
+    );
+    const result = await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          return yield* program(yield* rankingClient);
+        }),
+      ).pipe(Effect.provide(layer)),
+    );
     return { calls, result };
   };
 
@@ -141,11 +139,10 @@ export const rankingScenarios = (world: KvWorld) => {
   const run = runIn(world);
   describe("ranking group", () => {
     it("answers every ranking table", async () => {
-      const { result } = run(
+      const { result: answer } = await run(
         { getRanking: () => Effect.succeed(rankingTables) },
         read,
       );
-      const answer = await result;
       expect(answer._tag).toBe("Success");
       if (answer._tag === "Success") {
         expect(answer.success[0]?.competition_id).toBe(222464);
@@ -154,8 +151,8 @@ export const rankingScenarios = (world: KvWorld) => {
     });
 
     it("answers 503 when PSD is down and nothing is cached", async () => {
-      const { result } = run({ getRanking: psdDown }, read);
-      expect(failureTag(await result)).toBe("HttpServiceUnavailable");
+      const { result } = await run({ getRanking: psdDown }, read);
+      expect(failureTag(result)).toBe("HttpServiceUnavailable");
     });
 
     // #3059 — a team with no table (onderbouw/middenbouw, U19) used to reach
@@ -168,10 +165,10 @@ export const rankingScenarios = (world: KvWorld) => {
     ] as const)(
       "remembers %s, so the next read never reaches PSD",
       async (_label, getRanking) => {
-        const { result, calls } = run({ getRanking }, (client) =>
+        const { result, calls } = await run({ getRanking }, (client) =>
           Effect.all([read(client), read(client)]),
         );
-        const [first, second] = await result;
+        const [first, second] = result;
         expect(calls).toHaveBeenCalledTimes(1);
         // The wire contract does not move: both reads answer 404.
         expect(failureTag(first)).toBe("HttpNotFound");
@@ -186,7 +183,7 @@ export const rankingScenarios = (world: KvWorld) => {
       const answer: { getRanking: GetRanking } = {
         getRanking: () => Effect.succeed(rankingTables),
       };
-      const { result, calls } = run(answer, (client) =>
+      const { result, calls } = await run(answer, (client) =>
         Effect.gen(function* () {
           const fresh = yield* read(client);
           answer.getRanking = () => Effect.succeed([]);
@@ -197,7 +194,7 @@ export const rankingScenarios = (world: KvWorld) => {
           return { reads: [fresh, stale, after], note };
         }),
       );
-      const { reads, note } = await result;
+      const { reads, note } = result;
       expect(calls).toHaveBeenCalledTimes(2); // the refresh really ran
       for (const answered of reads) {
         expect(answered._tag).toBe("Success");
@@ -226,7 +223,7 @@ export const rankingScenarios = (world: KvWorld) => {
       const answer: { getRanking: GetRanking } = {
         getRanking: () => Effect.succeed(rankingTables),
       };
-      const { result, calls } = run(
+      const { result, calls } = await run(
         answer,
         (client) =>
           Effect.gen(function* () {
@@ -246,7 +243,7 @@ export const rankingScenarios = (world: KvWorld) => {
           }),
         collect,
       );
-      const { stale, after, detached } = await result;
+      const { stale, after, detached } = result;
       expect(detached.length).toBeGreaterThan(0);
       expect(calls).toHaveBeenCalledTimes(2); // the detached refresh reached PSD
       expect(
@@ -275,14 +272,16 @@ export const rankingScenarios = (world: KvWorld) => {
         );
 
       it("still answers 404 when PSD is down", async () => {
-        const { result, calls } = withExpiredNote(psdDown);
-        expect(failureTag(await result)).toBe("HttpNotFound");
+        const { result, calls } = await withExpiredNote(psdDown);
+        expect(failureTag(result)).toBe("HttpNotFound");
         expect(calls).toHaveBeenCalledTimes(1); // it did try PSD first
       });
 
       it("gives way to a table PSD now publishes", async () => {
-        const { result } = withExpiredNote(() => Effect.succeed(rankingTables));
-        expect((await result)._tag).toBe("Success");
+        const { result } = await withExpiredNote(() =>
+          Effect.succeed(rankingTables),
+        );
+        expect(result._tag).toBe("Success");
       });
     });
   });
