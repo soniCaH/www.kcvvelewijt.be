@@ -79,10 +79,12 @@ would be paying for it where it buys nothing.
 **The exception: scenario files** (spec #3965, seam 3; #3979, #3980, #3986). A handler
 group's tests and a service's tests sit in one `tests/<name>.scenario.ts` and
 run twice: `<name>.test.ts` on `node` and `<name>.workerd.test.ts` in
-`workers`. The PSD service scenarios take a `PsdWorld`
-(`psd/tests/psd-service.harness.ts`): an in-memory KV on `node`, the real
-`PSD_CACHE` binding in `workers` (`psd/tests/workerd-world.workerd.ts`, emptied before
-each run, because the pool keeps KV between the tests of one file). The gate
+`workers`. The scenarios that use the KV (the PSD service's, and the ranking, matches and
+opponent groups') take a `KvWorld` (`src/test-helpers/kv-world.ts`): an in-memory KV on `node`,
+the real `PSD_CACHE` binding in `workers` (`src/test-helpers/workerd-world.workerd.ts`, emptied
+before each run, because the pool keeps KV between the tests of one file; real KV adds real
+put, get and list and the 60 s minimum TTL, not expiry, so a `TestClock` jump still does not
+expire an entry). The gate
 stays in memory on both: the real Durable Object has its own tests, and its
 real 5-calls-a-second pacing would make each fan-out test wait seconds. The
 Sanity scenarios (`sanity/tests/`) use no KV: Sanity's client is a set of spies
