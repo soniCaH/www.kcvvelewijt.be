@@ -138,8 +138,10 @@ jobs:
           # `pnpm install` runs lifecycle scripts for the onlyBuiltDependencies
           # allowlist, and the build/test steps execute first-party and
           # third-party code. Checkout persists GITHUB_TOKEN into .git/config by
-          # default, where any of that could read it — nothing in this job does a
-          # network git operation, so drop it.
+          # default, where any of that could read it, so drop it. The one network
+          # git operation in this job needs no token: the ratchet in `lint`
+          # (`scripts/check-ratchet.mjs`, #3966) can `git fetch origin main` when
+          # the checkout lacks it, and the repo is public.
           persist-credentials: false
 
       - name: Install pnpm
@@ -165,8 +167,8 @@ jobs:
 
       # A backticked path in a CLAUDE.md or docs/ file must exist. The prose-rules
       # ledger (`docs/agents/prose-rules-ledger.md`, #3969) has a state on every row
-      # and its `check:` rows name something that exists. `test:doc-paths` runs the
-      # tests of both scripts.
+      # and its `check:` rows name something that exists. `test:doc-paths` runs every
+      # root `scripts/*.test.mjs`.
       - name: Check doc paths and prose rules
         run: |
           pnpm run test:doc-paths
