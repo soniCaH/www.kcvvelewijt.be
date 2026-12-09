@@ -68,10 +68,27 @@ const readsOfThisRender = cache(
 );
 
 /**
- * A team's full season feed as an Effect, deduplicated per render the way
- * `getTeamMatches` is, with the BFF's own failure kept typed (`BffError` or
- * `HttpNotFound`) for a page that classifies it (#3990). `getTeamMatches` reads
- * through this, so the strip and a page that calls either share one BFF read.
+ * A team's full season feed as an Effect, deduplicated per render, with the
+ * BFF's own failure kept typed (`BffError` or `HttpNotFound`) for a page that
+ * classifies it (#3990). The strip and a page that calls this share one BFF
+ * read.
+ *
+ * The homepage and the `<MatchStrip>` in its layout both want the A side's
+ * feed, and nothing else collapses that into one read: Next's `fetch`
+ * memoization opts out whenever the caller passes an `AbortSignal`, which
+ * Effect's `FetchHttpClient` always does — so 100% of BFF traffic bypasses it
+ * and the dedupe has to be explicit (#2441).
+ *
+ * This is per-render memoization only. It is not a TTL, and no `unstable_cache`
+ * belongs in front of it — see the note on `BffService` (#2389). For the same
+ * reason it must stay out of `api/calendar.ics/route.ts`, whose reads *are*
+ * wrapped in `unstable_cache`.
+ *
+ * Reach for it on any surface that can co-render `<MatchStripSlot />` — the
+ * (landing) layout mounts it, as do `/ploegen/[slug]`, `/wedstrijd/[matchId]`
+ * and `/spelers/[slug]`. Elsewhere (`/kalender`, `/scheurkalender`,
+ * `sitemap.ts`) call `bff.getMatches` inside your own `Effect.all`: there is no
+ * second reader to dedupe against.
  */
 export const readTeamMatches = Effect.fn("readTeamMatches")(function* (
   psdId: number,
@@ -87,36 +104,6 @@ export const readTeamMatches = Effect.fn("readTeamMatches")(function* (
   reads.set(psdId, read);
   return yield* read;
 });
-
-/**
- * A team's full season feed, deduplicated per render.
- *
- * The homepage and the `<MatchStrip>` in its layout both want the A side's
- * feed, and nothing else collapses that into one read: Next's `fetch`
- * memoization opts out whenever the caller passes an `AbortSignal`, which
- * Effect's `FetchHttpClient` always does — so 100% of BFF traffic
- * bypasses it and the dedupe has to be explicit (#2441).
- *
- * This is per-render memoization only. It is not a TTL, and no `unstable_cache`
- * belongs in front of it — see the note on `BffService` (#2389). For the
- * same reason this helper must stay out of `api/calendar.ics/route.ts`, whose
- * reads *are* wrapped in `unstable_cache`.
- *
- * Reach for it on any surface that can co-render `<MatchStripSlot />` — the
- * (landing) layout mounts it, as do `/ploegen/[slug]`, `/wedstrijd/[matchId]`
- * and `/spelers/[slug]`. Elsewhere (`/kalender`, `/scheurkalender`,
- * `sitemap.ts`) call `bff.getMatches` inside your own `Effect.all`: there is no
- * second reader to dedupe against, and those sites need the tagged error
- * channel this helper flattens away.
- *
- * Rejects on a BFF failure; each call site owns its own fallback, because they
- * disagree about what "no matches" should mean.
- */
-export const getTeamMatches = (psdId: number): Promise<readonly Match[]> =>
-  // Rejects on purpose (see this function's own docblock) — each call site
-  // owns its own fallback. `Effect.orDie` only makes that pre-existing
-  // decision visible to the narrowed `runPromise` signature (#2864).
-  runPromise(readTeamMatches(psdId).pipe(Effect.orDie));
 
 /**
  * The strip's data from the A side's season feed: the last result (only when
@@ -194,10 +181,10 @@ export const getFirstTeamStripData = cache(
 );
 
 /**
- * Every visible team's next fixture (`getNextMatches`): the agenda band's read,
- * on the homepage and on `/kalender` (#3430). A section read: any failure,
- * typed or a defect, gives `null`, which the band shows as "unavailable"
- * (#2399), while `[]` stays a genuinely empty agenda.
+ * Every visible team's next fixture (`getNextMatches`) as an Effect: the agenda
+ * band's read, on the homepage and on `/kalender` (#3430). A section read: any
+ * failure, typed or a defect, gives `null`, which the band shows as
+ * "unavailable" (#2399), while `[]` stays a genuinely empty agenda.
  */
 export const readUpcomingMatchesOrNull = (note: string) =>
   degradeSection(
@@ -209,6 +196,7 @@ export const readUpcomingMatchesOrNull = (note: string) =>
     note,
   );
 
+/** `readUpcomingMatchesOrNull`, run through the runtime, for a page that awaits it. */
 export const fetchUpcomingMatchesOrNull = (
   note: string,
 ): Promise<readonly Match[] | null> =>

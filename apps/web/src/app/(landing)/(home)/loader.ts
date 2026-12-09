@@ -236,7 +236,9 @@ export const loadHomePage = Effect.fn("loadHomePage")(function* () {
 
   // Deduped against this route group's layout `<MatchStripSlot>`, which wants
   // the same A-side psdId — see `readTeamMatches` (#2441). A failed read is
-  // `null`, so the band can tell it from a genuinely empty feed (#2399).
+  // `null`, so the band can tell it from a genuinely empty feed (#2399). The
+  // page's subject comes from Sanity and a team feed is an extra, so a BFF
+  // hiccup may degrade it and never takes the page down.
   const firstTeamsMatches = yield* Effect.all(
     seniorTeams.map((team) =>
       degradeSection(

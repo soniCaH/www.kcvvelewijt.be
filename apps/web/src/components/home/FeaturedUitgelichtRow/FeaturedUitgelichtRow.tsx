@@ -1,11 +1,10 @@
 // apps/web/src/components/home/FeaturedUitgelichtRow/FeaturedUitgelichtRow.tsx
 import { SectionHeader } from "@/components/design-system";
-import { NewsCard } from "@/components/article/NewsCard";
+import { NewsCard, type NewsCardBg } from "@/components/article/news-card";
 import {
   articleTypeCardLabel,
   type ArticleType,
 } from "@/lib/utils/article-type-label";
-import type { NewsCardBg } from "@/components/article/NewsCard/NewsCard";
 
 /**
  * Article shape consumed by the row. Intentionally local (not
@@ -34,7 +33,7 @@ export interface UitgelichtArticle {
 /**
  * The `articleType` values the homepage spine handles, re-exported so the two
  * barrels above this file (`FeaturedUitgelichtRow/index.ts`, `home/index.ts`)
- * and `app/(landing)/(home)/page.tsx`'s exhaustive `toUitgelichtArticleType` guard
+ * and `app/(landing)/(home)/loader.ts`'s exhaustive `toUitgelichtArticleType` guard
  * keep their import path.
  *
  * It is the canonical union now, not a local mirror: `BG_BY_TYPE` below and

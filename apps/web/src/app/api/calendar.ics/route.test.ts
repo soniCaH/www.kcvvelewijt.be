@@ -79,7 +79,6 @@ vi.mock("@/lib/repositories/event.repository", async (importOriginal) => {
     EventRepositoryLive: Layer.succeed(actual.EventRepository, {
       findAll: () => Effect.succeed([]),
       findUpcomingForList: mockFindUpcomingForList,
-      findNextFeatured: () => Effect.succeed(null),
       findBySlug: () => Effect.succeed(null),
     }),
   };

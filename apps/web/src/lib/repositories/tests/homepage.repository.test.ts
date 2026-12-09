@@ -140,7 +140,7 @@ describe("HOMEPAGE_QUERY", () => {
   });
 });
 
-describe("HomepageRepository", () => {
+describe("homepage.repository", () => {
   describe("findHomepage", () => {
     it.effect(
       "issues exactly one query for both banners and the placeholder (#2858)",

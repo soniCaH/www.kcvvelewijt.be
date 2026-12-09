@@ -331,10 +331,6 @@ export interface EventRepositoryInterface {
     EventListItemVM[],
     SanityReadError
   >;
-  readonly findNextFeatured: () => Effect.Effect<
-    EventVM | null,
-    SanityReadError
-  >;
   readonly findBySlug: (
     slug: string,
   ) => Effect.Effect<EventDetailVM | null, SanityReadError>;
@@ -359,8 +355,6 @@ export const EventRepositoryLive = Layer.succeed(EventRepository, {
     }).pipe(
       Effect.map(({ events, articles }) => mergeEventFeed(events, articles)),
     ),
-  findNextFeatured: () =>
-    findNextFeaturedEvent().pipe(Effect.provide(SanityService.layer)),
   findBySlug: (slug) =>
     fetchGroq<EVENT_BY_SLUG_QUERY_RESULT>(EVENT_BY_SLUG_QUERY, { slug }).pipe(
       Effect.map((row) => row ?? null),

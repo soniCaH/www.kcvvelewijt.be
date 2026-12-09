@@ -4,5 +4,6 @@
  */
 export {
   mockHoofdsponsors,
+  mockSponsorsMixed,
   mockSponsorsTier,
 } from "./SponsorsBlock/SponsorsBlock.mocks";

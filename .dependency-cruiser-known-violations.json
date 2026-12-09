@@ -2964,41 +2964,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/web/src/components/home/FeaturedUitgelichtRow/FeaturedUitgelichtRow.tsx",
-    "to": "apps/web/src/components/article/NewsCard/index.ts",
-    "unresolvedTo": "@/components/article/NewsCard",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/home/FeaturedUitgelichtRow/FeaturedUitgelichtRow.tsx",
-    "to": "apps/web/src/components/article/NewsCard/NewsCard.tsx",
-    "unresolvedTo": "@/components/article/NewsCard/NewsCard",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/web/src/components/home/FirstTeamsBlock/FirstTeamAgendaRow.tsx",
     "to": "apps/web/src/components/team/TeamMatchesSection/TeamAgendaRow.tsx",
     "unresolvedTo": "@/components/team/TeamMatchesSection/TeamAgendaRow",
@@ -3019,57 +2984,6 @@
     "from": "apps/web/src/components/home/FirstTeamsBlock/FirstTeamsBlock.tsx",
     "to": "apps/web/src/components/design-system/LinkPendingDots/index.ts",
     "unresolvedTo": "@/components/design-system/LinkPendingDots",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/home/Homepage.stories.tsx",
-    "to": "apps/web/src/components/article/EditorialHero/index.ts",
-    "unresolvedTo": "@/components/article/EditorialHero",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/home/Homepage.stories.tsx",
-    "to": "apps/web/src/components/sponsors/SponsorsBlock/index.ts",
-    "unresolvedTo": "@/components/sponsors/SponsorsBlock",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/home/Homepage.stories.tsx",
-    "to": "apps/web/src/components/sponsors/SponsorsBlock/SponsorsBlock.mocks.ts",
-    "unresolvedTo": "@/components/sponsors/SponsorsBlock/SponsorsBlock.mocks",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",

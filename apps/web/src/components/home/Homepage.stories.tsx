@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-// Import each component directly rather than from the `.` barrel: the
-// barrel re-exports `SponsorsSection`, a server component whose
-// transitive Sanity client (`createClient` at module load via
-// `runtime.ts`) crashes the Storybook chunk with `Configuration must
-// contain projectId`. Same workaround as `SponsorsPage`.
+// Import each component directly rather than from the `.` barrel. The barrel
+// used to re-export `SponsorsSection` as a server component whose Sanity
+// client crashed the Storybook chunk; it is a plain component now (#3994), but
+// the direct imports stay, as `SponsorsPage` keeps its own.
 import { BannerSlot } from "./BannerSlot";
 import { ClubshopBanner } from "./ClubshopBanner";
 import {
@@ -20,14 +19,13 @@ import { YouthSection, YouthBackdrop } from "./YouthSection";
 import {
   EditorialHero,
   type EditorialHeroProps,
-} from "@/components/article/EditorialHero";
+} from "@/components/article/editorial-hero";
 import { mockUpcomingTwelve } from "./UpcomingMatches/UpcomingMatches.mocks";
-import { SponsorsBlock } from "@/components/sponsors/SponsorsBlock";
-import type { Sponsor } from "@/components/sponsors";
+import { SponsorsBlock, type Sponsor } from "@/components/sponsors";
 import {
   mockHoofdsponsors,
   mockSponsorsMixed,
-} from "@/components/sponsors/SponsorsBlock/SponsorsBlock.mocks";
+} from "@/components/sponsors/sponsors-block.mocks";
 import { SectionStack } from "@/components/design-system";
 import type { SectionConfig } from "@/components/design-system";
 import { fixtureImage, fixtureImageSize } from "@test-fixtures/images";

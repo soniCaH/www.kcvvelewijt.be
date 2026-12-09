@@ -5,8 +5,8 @@ import { BffError } from "../bff-service";
 import { isPermanentBffFailure } from "../classify-bff-failure";
 
 /**
- * Piped through `Effect.orDie`, matching the shape `getTeamMatches`
- * (`lib/server/match-data.ts`) actually produces since #2864: the BFF
+ * Piped through `Effect.orDie`, matching the shape the old `getTeamMatches`
+ * (`lib/server/match-data.ts`) produced since #2864: the BFF
  * effect's typed failure is converted to a defect before `runPromise`, so a
  * rejection always carries a `Die` cause here, never a `Fail` one. A test
  * that only exercised `Effect.fail` would stay green through a refactor that

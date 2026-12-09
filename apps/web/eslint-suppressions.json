@@ -96,9 +96,6 @@
     }
   },
   "src/app/(main)/evenementen/[slug]/page.tsx": {
-    "kcvv/no-bare-catch-to-empty": {
-      "count": 1
-    },
     "kcvv/or-die-needs-reason": {
       "count": 2
     }

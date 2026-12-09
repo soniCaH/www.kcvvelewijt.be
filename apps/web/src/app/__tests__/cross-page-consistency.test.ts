@@ -586,7 +586,7 @@ describe("rule 4 catches what it claims to (#2555)", () => {
  */
 const REVALIDATE_CAP_SECONDS = 900;
 const BFF_SIGNAL =
-  /\b(BffService|MatchStripSlot|getTeamMatches|getFirstTeamStripData)\b/;
+  /\b(BffService|MatchStripSlot|readTeamMatches|getFirstTeamStripData)\b/;
 const REVALIDATE_WINDOW = /\bexport const revalidate\s*=\s*(\d+)/;
 
 /** Every `layout.tsx` that wraps this route, root first. */
@@ -1197,8 +1197,9 @@ describe("rule 9 catches what it claims to (#2570)", () => {
 
 /**
  * The exact bug #2505's own round 1 shipped, generalised: `getPlaceholder()`
- * was declared on `HomepageRepositoryInterface`, implemented against real
- * GROQ, and exercised three times by its own `homepage.repository.test.ts` —
+ * was declared on the old `HomepageRepositoryInterface` tag, implemented
+ * against real GROQ, and exercised three times by its own repository test
+ * (today `lib/repositories/tests/homepage.repository.test.ts`) —
  * so `pnpm test:coverage` reported it fully covered while its only intended
  * caller, `(landing)/page.tsx`, had not been written yet. Coverage measures
  * that a line ran, not that anything outside the test file depends on it
@@ -1348,9 +1349,6 @@ const hasCaller = (repo: RepositoryDeclaration, method: string): boolean => {
  * the rule, with a follow-up issue tracking its resolution.
  */
 const ORPHAN_EXEMPTIONS: Record<string, readonly string[]> = {
-  // The homepage reads through `findNextFeaturedEvent` since #3994; the tag
-  // goes with the event slice (#3992).
-  "lib/repositories/event.repository.ts": ["findNextFeatured"],
 };
 
 const isExempt = (file: string, method: string): boolean => {
@@ -1517,13 +1515,13 @@ describe("rule 10 catches what it claims to (#2505)", () => {
       (r) => r.file === "lib/repositories/homepage.repository.ts",
     )!;
     expect(callerCandidates(homepageRepo)).not.toContain(
-      "lib/repositories/homepage.repository.test.ts",
+      "lib/repositories/tests/homepage.repository.test.ts",
     );
   });
 
   it("reproduces #2505's own regression: getPlaceholder had a caller only in its own test file, before this branch wired it in", () => {
     // Structural reproduction, not a live orphan: this is true today only
-    // because `(landing)/page.tsx` (this branch's own fix) calls it. Asserts
+    // because the homepage (this branch's own fix) calls it. Asserts
     // the mechanism the rule runs on, the same way rule 9's self-tests
     // exercise `breadcrumbUrls`/`upLinkHrefs` against synthetic sources
     // rather than only the real tree.

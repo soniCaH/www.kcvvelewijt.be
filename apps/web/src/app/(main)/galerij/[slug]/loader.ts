@@ -70,7 +70,8 @@ export const loadGalleryPage = Effect.fn("loadGalleryPage")(function* (
   const bff = yield* BffService;
   // Semantic tier (#3338), a section: related content is polish, so any
   // failure of the BFF read renders the gallery without it rather than
-  // failing the page.
+  // failing the page. The gallery itself comes from Sanity and this BFF read
+  // is an extra, so it may degrade and never takes the page down.
   const semanticItems = yield* degradeSection(
     bff.getRelated(gallery.id).pipe(Effect.map(mapBffRelatedItems)),
     [] as RelatedContentItem[],

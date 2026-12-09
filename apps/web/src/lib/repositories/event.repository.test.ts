@@ -8,7 +8,6 @@ import type {
   EVENTS_QUERY_RESULT,
   EVENT_ARTICLES_QUERY_RESULT,
   EVENT_BY_SLUG_QUERY_RESULT,
-  NEXT_FEATURED_EVENT_QUERY_RESULT,
 } from "../sanity/sanity.types";
 
 // Mock the sanity client before importing the repository
@@ -111,24 +110,6 @@ const makeEventDetailRow = (
     coverImageUrl: "https://cdn.sanity.io/event.webp",
     coverImageAlt: null,
     externalLink: { url: "https://tickets.example.com", label: "Tickets" },
-    ...overrides,
-  };
-};
-
-const makeFeaturedEventRow = (
-  overrides: Partial<NonNullable<NEXT_FEATURED_EVENT_QUERY_RESULT>> = {},
-): NonNullable<NEXT_FEATURED_EVENT_QUERY_RESULT> => {
-  return {
-    id: "event-2",
-    title: "Seizoensopener",
-    slug: "seizoensopener",
-    eventType: "Clubevent",
-    dateStart: "2026-08-01T14:00:00Z",
-    dateEnd: null,
-    location: "Sportpark Driesput, Elewijt",
-    href: "#",
-    coverImageUrl: "https://cdn.sanity.io/featured.webp",
-    featuredOnHome: true,
     ...overrides,
   };
 };
@@ -298,43 +279,6 @@ describe("EventRepository", () => {
         expect(Date.parse(allDayStart)).toBeLessThan(Date.now());
       },
     );
-  });
-
-  describe("findNextFeatured", () => {
-    it("returns null when no upcoming events", async () => {
-      mockFetch.mockResolvedValueOnce(null);
-
-      const result = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* EventRepository;
-          return yield* repo.findNextFeatured();
-        }),
-      );
-
-      expect(result).toBeNull();
-    });
-
-    it("returns GROQ projection shape directly for featured event", async () => {
-      mockFetch.mockResolvedValueOnce(makeFeaturedEventRow());
-
-      const result = await runWithRepo(
-        Effect.gen(function* () {
-          const repo = yield* EventRepository;
-          return yield* repo.findNextFeatured();
-        }),
-      );
-
-      expect(result).toMatchObject({
-        id: "event-2",
-        title: "Seizoensopener",
-        slug: "seizoensopener",
-        dateStart: "2026-08-01T14:00:00Z",
-        dateEnd: null,
-        href: "#",
-        coverImageUrl: "https://cdn.sanity.io/featured.webp",
-        featuredOnHome: true,
-      });
-    });
   });
 
   describe("findBySlug", () => {
