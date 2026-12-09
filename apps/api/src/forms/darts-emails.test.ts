@@ -154,12 +154,19 @@ describe("buildDartsPaidEmail", () => {
     expect(mail.subject).toBe("EK Darts: De Pijlenjagers is er zeker bij");
   });
 
-  it("reads the three hours from the facts file", () => {
+  it("reads the hours of the whole day from the facts file", () => {
+    expect(mail.text).toContain("Zo verloopt de dag:");
     expect(mail.text).toContain(`- ${darts.uren.deuren} — deuren open`);
     expect(mail.text).toContain(
       `- tot ${darts.uren.aanmeldenTot} — aanmelden aan het onthaal, met jullie vier spelers`,
     );
     expect(mail.text).toContain(`- ${darts.uren.eersteWorp} — eerste pijl`);
+    expect(mail.text).toContain(
+      `- tot ${darts.uren.kwalificatieTot} — kwalificatie: drie ontmoetingen, in één ronde zijn jullie vrij`,
+    );
+    expect(mail.text).toContain(
+      `- ${darts.uren.prijsuitreiking} — prijsuitreiking`,
+    );
     expect(mail.html).toContain(`<li>${darts.uren.deuren} — deuren open</li>`);
   });
 
