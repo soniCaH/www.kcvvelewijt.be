@@ -93,8 +93,7 @@ the same contract on every route:
 - HTTP status matches the expected status (200 for content routes, 404 for the
   unknown-slug test).
 - `<h1>` is rendered and visible. Page-shells without a visible heading carry a
-  `sr-only` h1 — see `apps/web/src/app/(landing)/(home)/page.tsx` and
-  `apps/web/src/app/(landing)/nieuws/page.tsx`.
+  `sr-only` h1 — see `apps/web/src/app/(landing)/(home)/page.tsx`.
 - Primary `<nav>` and `<footer>` are visible.
 - The `ready` subject is visible, when the route passes one: its checks then run
   against the hydrated page, not the skeleton, and wait for the page's images to

@@ -24,26 +24,6 @@
       "count": 3
     }
   },
-  "src/app/(landing)/nieuws/actions.input.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/app/(landing)/nieuws/actions.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/app/(landing)/nieuws/actions.ts": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
-  "src/app/(landing)/nieuws/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 2
-    }
-  },
   "src/app/(main)/canonical-urls.test.ts": {
     "kcvv/no-mock-own-module": {
       "count": 1
@@ -147,14 +127,6 @@
     }
   },
   "src/app/(main)/kalender/page.tsx": {
-    "kcvv/no-bare-catch-to-empty": {
-      "count": 1
-    },
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/nieuws/[slug]/page.tsx": {
     "kcvv/no-bare-catch-to-empty": {
       "count": 1
     },
@@ -1429,19 +1401,6 @@
   },
   "src/hooks/useTeamGuess.test.ts": {
     "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/article.repository.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/article.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
       "count": 1
     }
   },
