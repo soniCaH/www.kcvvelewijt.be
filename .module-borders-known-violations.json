@@ -1288,15 +1288,6 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/components/home/SponsorsSection/SponsorsSection.test.tsx",
-    "to": "apps/web/src/components/home/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-components-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/components/home/UpcomingMatches/UpcomingMatches.test.tsx",
     "to": "apps/web/src/components/home/tests/",
     "rule": {
@@ -2647,15 +2638,6 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/lib/repositories/homepage.repository.test.ts",
-    "to": "apps/web/src/lib/repositories/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/lib/repositories/image-cdn-params.test.ts",
     "to": "apps/web/src/lib/repositories/tests/",
     "rule": {
@@ -2665,43 +2647,7 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/lib/repositories/jeugd-landing-page.repository.test.ts",
-    "to": "apps/web/src/lib/repositories/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/repositories/page.repository.test.ts",
-    "to": "apps/web/src/lib/repositories/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/lib/repositories/player.repository.test.ts",
-    "to": "apps/web/src/lib/repositories/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/repositories/preview-detail-reads.test.ts",
-    "to": "apps/web/src/lib/repositories/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/repositories/responsibility.repository.test.ts",
     "to": "apps/web/src/lib/repositories/tests/",
     "rule": {
       "severity": "error",

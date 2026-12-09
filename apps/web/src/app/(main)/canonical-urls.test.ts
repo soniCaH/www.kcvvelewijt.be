@@ -173,11 +173,12 @@ describe("Canonical URLs backfilled via buildPageMetadata", () => {
 
   it("/club/[slug] includes canonical URL", async () => {
     mockRunPromise.mockResolvedValueOnce({
-      title: "Praktische Informatie",
-      metaDescription: null,
-      ogImageUrl: null,
-      heroImageUrl: null,
-      body: [],
+      page: {
+        title: "Praktische Informatie",
+        metaDescription: null,
+        ogImageUrl: null,
+        heroImageUrl: null,
+      },
     });
     const metadata = await clubSlug.generateMetadata({
       params: Promise.resolve({ slug: "praktische-informatie" }),

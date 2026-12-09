@@ -45,6 +45,15 @@ test.describe("static routes", () => {
     await smokeTest(page, { path: "/jeugd" });
   });
 
+  test("/galerij", async ({ page }) => {
+    await smokeTest(page, { path: "/galerij" });
+    // The loader's galleries reach the view (#3994): a gallery card, not the
+    // empty state. The pinned fixture is the oldest, so it may sit past the
+    // first window: any gallery will do.
+    await expect(page.locator('a[href^="/galerij/"]').first()).toBeAttached();
+    await expect(page.getByText("Nog geen fotogalerijen")).toHaveCount(0);
+  });
+
   test("/kalender", async ({ page }) => {
     await smokeTest(page, { path: "/kalender" });
   });
@@ -206,6 +215,18 @@ test.describe("dynamic routes", () => {
 
   test("/galerij/[slug]", async ({ page }) => {
     await smokeTest(page, { path: `/galerij/${FIXTURES.gallerySlug}` });
+  });
+
+  // A CMS page is a `page` document, and `staging` pins none, so the route is
+  // held on the answer it can always give: no such page is a real 404 from the
+  // same-segment layout, not a soft one (#2968).
+  test("/club/[slug] answers 404 for a CMS page that does not exist", async ({
+    page,
+  }) => {
+    await smokeTest(page, {
+      path: "/club/e2e-no-such-cms-page",
+      expectedStatus: 404,
+    });
   });
 });
 

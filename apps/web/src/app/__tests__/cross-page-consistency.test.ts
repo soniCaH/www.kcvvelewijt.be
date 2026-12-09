@@ -474,7 +474,7 @@ describe("rule 3 catches what it claims to (#2601)", () => {
  * never receives more than one. Exempted deliberately rather than by a rule
  * loose enough to let a real second heading through.
  */
-const HOMEPAGE = "app/(landing)/(home)/page.tsx";
+const HOMEPAGE = "app/(landing)/(home)/view.tsx";
 
 /** Every opening tag of a level-1 heading, with its attributes. */
 const H1_TAG = /<h1\b[^>]*>/g;
@@ -1347,7 +1347,11 @@ const hasCaller = (repo: RepositoryDeclaration, method: string): boolean => {
  * orphan this rule found, deliberately not fixed inside the PR that added
  * the rule, with a follow-up issue tracking its resolution.
  */
-const ORPHAN_EXEMPTIONS: Record<string, readonly string[]> = {};
+const ORPHAN_EXEMPTIONS: Record<string, readonly string[]> = {
+  // The homepage reads through `findNextFeaturedEvent` since #3994; the tag
+  // goes with the event slice (#3992).
+  "lib/repositories/event.repository.ts": ["findNextFeatured"],
+};
 
 const isExempt = (file: string, method: string): boolean => {
   return (ORPHAN_EXEMPTIONS[file] ?? []).includes(method);
@@ -2653,10 +2657,10 @@ const sectionSpacingOccurrences = (source: string): number => {
  */
 const SECTION_SPACING_SITES: Record<string, number> = {
   // Already compliant — untouched by this ticket.
-  "app/(landing)/jeugd/(index)/page.tsx": 1,
+  "app/(landing)/jeugd/(index)/view.tsx": 1,
   "app/(main)/club/ultras/page.tsx": 1,
   "app/(main)/evenementen/(index)/page.tsx": 1,
-  "app/(main)/galerij/(index)/page.tsx": 1,
+  "app/(main)/galerij/(index)/view.tsx": 1,
   "app/(main)/inhoud/view.tsx": 1,
   "app/(main)/ploegen/(index)/view.tsx": 1,
   "app/(main)/privacy/page.tsx": 1,
@@ -2771,7 +2775,7 @@ const SEAM_SPACING_SITES: Record<
   // seam above, <SponsorCtaBand>'s seam below.
   "components/sponsors/PackageExplainer/PackageExplainer.tsx": { both: 1 },
   // hero → seam → <ArticleBody> → <CtaBand> (membership page only).
-  "app/(main)/club/[slug]/page.tsx": { bottom: 1 },
+  "app/(main)/club/[slug]/view.tsx": { bottom: 1 },
   // hero → nav → seam → klassement | status line | ranking notice (top
   // opening, three branches) → seam → wedstrijden / spelers / staf (both) →
   // seam → info (above, or both when the youth CTA follows) → seam → youth CTA
