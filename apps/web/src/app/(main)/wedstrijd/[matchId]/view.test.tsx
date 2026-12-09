@@ -131,3 +131,92 @@ describe("MatchPageView standings (#2576)", () => {
     expect(screen.queryByText("KLASSEMENT")).toBeNull();
   });
 });
+
+describe("MatchPageView body sections", () => {
+  const FULL_BODY = planMatchBody({
+    hasLineup: true,
+    hasEvents: true,
+    hasStandings: true,
+    hasRelated: true,
+  });
+  const fullPage = () =>
+    pageData(
+      {
+        homeLineup: [
+          {
+            name: "Home Keeper",
+            number: 1,
+            isCaptain: false,
+            status: "starter",
+          },
+        ],
+        awayLineup: [
+          {
+            name: "Away Spits",
+            number: 9,
+            isCaptain: false,
+            status: "starter",
+          },
+        ],
+        events: [
+          {
+            id: 1,
+            type: "goal",
+            minute: 12,
+            team: "home",
+            player: "Home Keeper",
+          },
+        ],
+        standings: [
+          {
+            position: 1,
+            team_id: 10,
+            club_id: 1,
+            team_name: "KCVV Elewijt",
+            played: 1,
+            won: 1,
+            drawn: 0,
+            lost: 0,
+            goals_for: 1,
+            goals_against: 0,
+            goal_difference: 1,
+            points: 3,
+          },
+        ],
+        relatedRowItems: [
+          { title: "Verslag", href: "/nieuws/verslag", badge: "VERSLAG" },
+        ],
+        body: FULL_BODY,
+      },
+      {
+        status: "finished",
+        home_team: { id: 1, name: "KCVV Elewijt", score: 1 },
+        away_team: { id: 2, name: "KFC Turnhout", score: 0 },
+      },
+    );
+
+  it("renders the lineup, events and standings sections and the related row", () => {
+    render(<MatchPageView {...fullPage()} />);
+
+    expect(screen.getByText("Wie er stond.")).toBeInTheDocument();
+    expect(screen.getByText("Hoe het ging.")).toBeInTheDocument();
+    expect(screen.getByText("KLASSEMENT")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Verslag/ })).toHaveAttribute(
+      "href",
+      "/nieuws/verslag",
+    );
+  });
+
+  it("puts a seam under the hero, between the sections and before the related row", () => {
+    const { container } = render(<MatchPageView {...fullPage()} />);
+
+    // hero | lineup | events | standings | related: four seams.
+    expect(container.querySelectorAll("svg[data-color-pair]")).toHaveLength(4);
+  });
+
+  it("draws no seam when no body section and no related row follow the hero", () => {
+    const { container } = render(<MatchPageView {...pageData()} />);
+
+    expect(container.querySelectorAll("svg[data-color-pair]")).toHaveLength(0);
+  });
+});
