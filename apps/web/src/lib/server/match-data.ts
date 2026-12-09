@@ -160,15 +160,7 @@ export const buildStripData = (
  * strip on a failure (see `getFirstTeamStripData`).
  */
 export const loadFirstTeamStrip = Effect.fn("loadFirstTeamStrip")(function* () {
-  // The strip is chrome, not a page subject, so its Sanity read degrades
-  // in-effect: no teams → no `psdId` → `null`. Not `Effect.orDie`: at build a
-  // Sanity defect reaching `runPromise` bails the whole page to on-demand
-  // rendering (#3135), too much for a strip.
-  const teams = yield* degradeSection(
-    findTeams(),
-    [],
-    "[MatchStrip] teams read failed; hiding the strip.",
-  );
+  const teams = yield* findTeams();
 
   const psdId = pickFirstTeamPsdId(teams);
   if (psdId === null) return null;
@@ -188,6 +180,9 @@ export const loadFirstTeamStrip = Effect.fn("loadFirstTeamStrip")(function* () {
  */
 export const getFirstTeamStripData = cache(
   async function getFirstTeamStripData(): Promise<MatchStripData | null> {
+    // The strip is chrome, not a page subject: any failure, Sanity or BFF, hides
+    // it. Never `Effect.orDie`: at build a defect reaching `runPromise` bails the
+    // whole page to on-demand rendering (#3135), too much for a strip.
     return runPromise(
       degradeSection(
         loadFirstTeamStrip(),

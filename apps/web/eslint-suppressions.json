@@ -247,11 +247,6 @@
       "count": 1
     }
   },
-  "src/app/sitemap.ts": {
-    "kcvv/no-try-around-run-promise": {
-      "count": 1
-    }
-  },
   "src/components/article/ArticleBody/ArticleBody.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1

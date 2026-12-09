@@ -2,10 +2,7 @@ import { Context, Effect, Layer } from "effect";
 import { defineQuery } from "groq";
 import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
 import { SanityService } from "../sanity/sanity-service";
-import type {
-  PAGES_QUERY_RESULT,
-  PAGE_BY_SLUG_QUERY_RESULT,
-} from "../sanity/sanity.types";
+import type { PAGE_BY_SLUG_QUERY_RESULT } from "../sanity/sanity.types";
 
 // ─── GROQ Queries ────────────────────────────────────────────────────────────
 
@@ -48,15 +45,6 @@ type PAGE_DETAIL = NonNullable<PAGE_BY_SLUG_QUERY_RESULT>;
 /** GROQ projection now returns the final shape — PageVM is a type alias.
  *  Omit + re-declare normalises the `coalesce()` unions typegen emits. */
 export type PageVM = Omit<PAGE_DETAIL, "title" | "slug"> & {
-  title: string;
-  slug: string;
-};
-
-/** One row of {@link PAGES_QUERY} — title, slug and when it last changed. */
-export type PageListItemVM = Omit<
-  PAGES_QUERY_RESULT[number],
-  "title" | "slug"
-> & {
   title: string;
   slug: string;
 };

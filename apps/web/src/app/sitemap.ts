@@ -23,16 +23,14 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   const now = new Date();
   // A broken `AppLayer` fails outside the effect, where the loader's own
   // degrading cannot see it: a sitemap of the static routes still beats a 500
-  // that drops every URL for crawlers. A guarded old site, on the suppressions list.
-  const data = await (async () => {
-    try {
-      return await runPromise(loadSitemapData(now));
-    } catch (error) {
+  // that drops every URL for crawlers.
+  const data = await runPromise(loadSitemapData(now)).catch(
+    (error: unknown) => {
       unstable_rethrow(error);
       console.error("[sitemap] data load failed:", error);
       return EMPTY_SITEMAP_DATA;
-    }
-  })();
+    },
+  );
   const redirectedSources = new Set(
     (await nextConfig.redirects?.())?.map((r) => r.source),
   );

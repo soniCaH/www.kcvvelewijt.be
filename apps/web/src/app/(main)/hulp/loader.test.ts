@@ -9,16 +9,19 @@ import { RESPONSIBILITY_PATHS_QUERY } from "@/lib/repositories/responsibility.re
 import { TEAMS_LANDING_QUERY } from "@/lib/repositories/team.repository";
 import { ORGANIGRAM_NODES_QUERY } from "@/lib/repositories/staff.repository";
 import { SanityService } from "@/lib/sanity/sanity-service";
+import type { TEAMS_LANDING_QUERY_RESULT } from "@/lib/sanity/sanity.types";
 import { loadHulpPage } from "./loader";
+
+type SanityRows = Parameters<typeof SanityService.layerTest>[0];
 
 const NOW = new Date("2026-12-08T10:00:00Z");
 
-const load = (rows: Record<string, unknown>) =>
-  loadHulpPage(NOW).pipe(
-    Effect.provide(SanityService.layerTest(rows as never)),
-  );
+const load = (rows: SanityRows) =>
+  loadHulpPage(NOW).pipe(Effect.provide(SanityService.layerTest(rows)));
 
-const landingTeam = (over: Record<string, unknown>) => ({
+const landingTeam = (
+  over: Partial<TEAMS_LANDING_QUERY_RESULT[number]>,
+): TEAMS_LANDING_QUERY_RESULT[number] => ({
   _id: "team-1",
   psdId: null,
   name: "U15",

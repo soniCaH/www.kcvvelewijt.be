@@ -36,7 +36,7 @@ const formatDateTime = (match: Match): string | undefined => {
   return match.time ? `${weekday} · ${match.time}` : weekday;
 };
 
-export const toMatchOption = (
+const toMatchOption = (
   match: Match,
   matchbals: ReadonlyMap<string, MatchbalSponsorVM>,
 ): MatchOption => {
@@ -77,7 +77,7 @@ const dateParts = (
   };
 };
 
-export const toArticleItem = (row: ShareArticleRow): ShareItem => {
+const toArticleItem = (row: ShareArticleRow): ShareItem => {
   // An event article is dated by its event, every other one by publication.
   const fact = row.eventFact;
   const {
@@ -101,7 +101,7 @@ export const toArticleItem = (row: ShareArticleRow): ShareItem => {
   };
 };
 
-export const toEventItem = (row: ShareEventRow): ShareItem => {
+const toEventItem = (row: ShareEventRow): ShareItem => {
   const { dt, multiDay, ...date } = dateParts(row.dateStart, row.dateEnd);
   const hour = dt?.toFormat("HH:mm");
   return {
@@ -217,20 +217,23 @@ export const loadSharePage = Effect.fn("loadSharePage")(function* (
     [loadShareSubject(), loadShareItems(articleSlug, eventSlug)],
     { concurrency: 2 },
   );
-  const initial = (() => {
+  // The deep link picks the tool's first item and its key (see `view.tsx`).
+  const deepLink = () => {
     if (articleSlug) {
-      return { kind: "article" as const, item: share.pickedArticle };
+      return {
+        pageKey: `a:${articleSlug}`,
+        initial: { kind: "article" as const, item: share.pickedArticle },
+      };
     }
-    if (eventSlug) return { kind: "event" as const, item: share.pickedEvent };
-    return undefined;
-  })();
-  // A new key per deep link: client navigation between two links starts the
-  // tool afresh instead of keeping the first link's state.
-  const pageKey = (() => {
-    if (articleSlug) return `a:${articleSlug}`;
-    if (eventSlug) return `e:${eventSlug}`;
-    return "share";
-  })();
+    if (eventSlug) {
+      return {
+        pageKey: `e:${eventSlug}`,
+        initial: { kind: "event" as const, item: share.pickedEvent },
+      };
+    }
+    return { pageKey: "share", initial: undefined };
+  };
+  const { pageKey, initial } = deepLink();
   return {
     pageKey,
     matches,

@@ -18,6 +18,8 @@ import type {
 } from "@/lib/sanity/sanity.types";
 import { loadInhoudPage } from "./loader";
 
+type SanityRows = Parameters<typeof SanityService.layerTest>[0];
+
 const teams: TEAMS_QUERY_RESULT = [
   {
     _id: "team-a",
@@ -56,8 +58,8 @@ const pages: PAGES_QUERY_RESULT = [
   },
 ];
 
-const load = (rows: Record<string, unknown>) =>
-  loadInhoudPage().pipe(Effect.provide(SanityService.layerTest(rows as never)));
+const load = (rows: SanityRows) =>
+  loadInhoudPage().pipe(Effect.provide(SanityService.layerTest(rows)));
 
 const titles = (data: { groups: { id: string; entries: unknown[] }[] }) =>
   data.groups.map((g) => g.id);

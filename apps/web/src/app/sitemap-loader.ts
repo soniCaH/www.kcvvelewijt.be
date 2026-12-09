@@ -119,35 +119,35 @@ export const loadSitemapData = Effect.fn("loadSitemapData")(function* (
         degradeSection(
           findArticleSitemapRows(),
           [],
-          "[sitemap] fetchArticleSlugs failed",
+          "[sitemap] articles read failed",
         ),
         degradeSection(
           findEventSitemapRows(
             new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
           ),
           [],
-          "[sitemap] fetchEventSlugs failed",
+          "[sitemap] events read failed",
         ),
         degradeSection(
           findGallerySitemapRows(),
           [],
-          "[sitemap] fetchGallerySlugs failed",
+          "[sitemap] galleries read failed",
         ),
-        degradeSection(findPages(), [], "[sitemap] fetchPageSlugs failed"),
+        degradeSection(findPages(), [], "[sitemap] pages read failed"),
         degradeSection(
           findPlayerSitemapRows(),
           [],
-          "[sitemap] fetchPlayerSlugs failed",
+          "[sitemap] players read failed",
         ),
         degradeSection(
           findStaffSitemapRows(),
           [],
-          "[sitemap] fetchStaffSlugs failed",
+          "[sitemap] staff read failed",
         ),
         degradeSection(
           findTeamSitemapRows(),
           [],
-          "[sitemap] fetchTeamSlugs failed",
+          "[sitemap] teams read failed",
         ),
       ],
       { concurrency: "unbounded" },

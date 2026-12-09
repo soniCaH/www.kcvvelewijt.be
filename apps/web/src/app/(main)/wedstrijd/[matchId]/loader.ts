@@ -21,7 +21,8 @@ import type {
   RankingTable,
 } from "@kcvv/api-contract";
 import { KCVV_CLUB_ID } from "@/lib/constants";
-import { BffService, type BffError } from "@/lib/effect/bff-service";
+import { BffService } from "@/lib/effect/bff-service";
+import { degradeIfPermanent } from "@/lib/effect/degrade-if-permanent";
 import { degradeSection } from "@/lib/effect/degrade";
 import { findArticlesByLinkedMatch } from "@/lib/repositories/article.repository";
 import { findGalleriesByLinkedMatch } from "@/lib/repositories/photoGallery.repository";
@@ -66,17 +67,6 @@ export interface MatchPageData {
   readonly body: MatchBodyPlan;
 }
 
-/** Warn-and-degrade for the ranking read's genuine failure: a permanent
- *  `BffError` means this deploy cannot read what PSD sent, unlike
- *  `HttpNotFound` (handled in `loadStandings`; see its docblock). */
-const warnAndDegradeRankingRead = (error: BffError) => {
-  console.warn(
-    `[fetchStandings] ${error.message} classified as permanent; degrading instead of retrying.`,
-    { error },
-  );
-  return Effect.succeed(null);
-};
-
 /**
  * Match-day standings (#2162): league matches only. A cup/friendly/other match
  * has no meaningful league table, so this gates on the BFF's structured
@@ -102,8 +92,8 @@ const warnAndDegradeRankingRead = (error: BffError) => {
  * at all" are indistinguishable there. Showing the failure notice for it would
  * put *"Het klassement is even niet beschikbaar"* on every youth fixture for
  * weeks before the association publishes a table. `HttpNotFound` therefore
- * resolves to `[]`: not applicable. This is why this read cannot reuse
- * `degradeIfPermanent`, which treats every permanent failure alike.
+ * resolves to `[]`: not applicable, before `degradeIfPermanent` classifies
+ * what is left (the same split as `/ploegen/[slug]`'s ranking read).
  *
  * The BFF hands back every official table this team plays in (#2631), so this
  * picks the one holding **both** sides of the match: a fixture belongs to
@@ -122,17 +112,16 @@ export const loadStandings = Effect.fn("loadStandings")(function* (
   }
   const teamId = match.kcvv_team_id;
   const bff = yield* BffService;
-  const tables: readonly RankingTable[] | null = yield* bff
-    .getRanking(teamId)
-    .pipe(
-      Effect.catchTag("HttpNotFound", () =>
-        Effect.succeed([] as readonly RankingTable[]),
+  const tables = yield* degradeIfPermanent(
+    bff
+      .getRanking(teamId)
+      .pipe(
+        Effect.catchTag("HttpNotFound", () =>
+          Effect.succeed([] as readonly RankingTable[]),
+        ),
       ),
-      Effect.catchIf(
-        (error) => error.reason === "permanent",
-        (error) => warnAndDegradeRankingRead(error),
-      ),
-    );
+    null,
+  );
   if (tables === null) return null;
 
   const holds = (table: RankingTable, clubId: number) =>

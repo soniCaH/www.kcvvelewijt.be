@@ -19,21 +19,13 @@ import {
 import nextConfig from "../../next.config";
 import {
   buildSitemap,
+  EMPTY_SITEMAP_DATA,
   loadSitemapData,
   type SitemapData,
 } from "./sitemap-loader";
 import * as sitemapModule from "./sitemap";
 
-const emptyData = (): SitemapData => ({
-  articles: [],
-  events: [],
-  galleries: [],
-  pages: [],
-  players: [],
-  staff: [],
-  teams: [],
-  teamMatches: [],
-});
+type SanityRows = Parameters<typeof SanityService.layerTest>[0];
 
 const NOW = new Date("2026-06-30T12:00:00.000Z");
 const URL_BASE = "https://www.kcvvelewijt.be";
@@ -43,7 +35,11 @@ const sitemap = async (over: Partial<SitemapData> = {}, now = NOW) => {
   const redirectedSources = new Set(
     (await nextConfig.redirects?.())?.map((r) => r.source),
   );
-  return buildSitemap({ ...emptyData(), ...over }, redirectedSources, now);
+  return buildSitemap(
+    { ...EMPTY_SITEMAP_DATA, ...over },
+    redirectedSources,
+    now,
+  );
 };
 
 type Entry = Awaited<ReturnType<typeof sitemap>>[number];
@@ -520,11 +516,11 @@ describe("loadSitemapData", () => {
   });
 
   const load = (
-    sanity: Record<string, unknown>,
+    sanity: SanityRows,
     getMatches: (teamId: number) => Effect.Effect<readonly Match[], never>,
   ) =>
     loadSitemapData(NOW).pipe(
-      Effect.provide(SanityService.layerTest(sanity as never)),
+      Effect.provide(SanityService.layerTest(sanity)),
       Effect.provide(
         BffService.layerTest({
           getMatches: getMatches as never,

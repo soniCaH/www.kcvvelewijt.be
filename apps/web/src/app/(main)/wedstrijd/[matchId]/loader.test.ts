@@ -30,6 +30,8 @@ import type {
 import { createMatchDetail } from "./match-detail.fixtures";
 import { loadMatchPage, loadStandings } from "./loader";
 
+type SanityRows = Parameters<typeof SanityService.layerTest>[0];
+
 const OPPONENT_ID = 4321;
 
 const teamRow = (
@@ -97,11 +99,11 @@ const bff = (over: Partial<BffServiceInterface> = {}) =>
 
 const load = (
   match = leagueMatch(),
-  rows: Record<string, unknown> = sanityRows(),
+  rows: SanityRows = sanityRows(),
   bffAnswers: Partial<BffServiceInterface> = {},
 ) =>
   loadMatchPage(String(match.id), match.id, match).pipe(
-    Effect.provide(SanityService.layerTest(rows as never)),
+    Effect.provide(SanityService.layerTest(rows)),
     Effect.provide(bff(bffAnswers)),
   );
 

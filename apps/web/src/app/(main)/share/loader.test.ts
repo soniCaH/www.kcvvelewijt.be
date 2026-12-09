@@ -24,6 +24,8 @@ import type {
 import type { Match } from "@/lib/effect/match.schema";
 import { loadSharePage } from "./loader";
 
+type SanityRows = Parameters<typeof SanityService.layerTest>[0];
+
 const match = (id: number): Match => ({
   id,
   date: new Date("2026-12-12T15:00:00"),
@@ -68,13 +70,13 @@ const sanityRows = (over: Record<string, unknown> = {}) => ({
 });
 
 const load = (
-  rows: Record<string, unknown> = sanityRows(),
+  rows: SanityRows = sanityRows(),
   getMatchesWindow: BffServiceInterface["getMatchesWindow"] = () =>
     Effect.succeed([match(3602)]),
   slugs: [string | undefined, string | undefined] = [undefined, undefined],
 ) =>
   loadSharePage(...slugs).pipe(
-    Effect.provide(SanityService.layerTest(rows as never)),
+    Effect.provide(SanityService.layerTest(rows)),
     Effect.provide(BffService.layerTest({ getMatchesWindow })),
   );
 

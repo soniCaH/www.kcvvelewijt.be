@@ -230,20 +230,21 @@ describe("loadFirstTeamStrip", () => {
   );
 
   it.effect(
-    "degrades a failed Sanity teams read in-effect, so runPromise never sees a defect (#3135)",
+    "fails when the teams read fails, and reads no feed: the caller hides the strip",
     () =>
       Effect.gen(function* () {
-        // At build, a Sanity defect reaching `runPromise` bails the whole page to
-        // on-demand rendering: too much for a strip. The read itself resolves.
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        const data = yield* load(
+        const asked: number[] = [];
+        const exit = yield* load(
           () =>
             Effect.fail(new SanityReadError({ cause: new Error("HTTP 503") })),
-          () => Effect.succeed([]),
-        );
-        expect(data).toBeNull();
-        expect(warn).toHaveBeenCalledOnce();
-        warn.mockRestore();
+          (psdId) =>
+            Effect.sync(() => {
+              asked.push(psdId);
+              return [];
+            }),
+        ).pipe(Effect.exit);
+        expect(Exit.isFailure(exit)).toBe(true);
+        expect(asked).toEqual([]);
       }),
   );
 
