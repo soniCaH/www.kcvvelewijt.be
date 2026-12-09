@@ -15,7 +15,7 @@ import {
   EmailDeliveryError,
   type EmailTransportInterface,
 } from "../../email/resend";
-import { runForms } from "./forms.harness";
+import { BEFORE_EVENT, runForms } from "./forms.harness";
 
 const payload = S.decodeUnknownSync(DartsSignupRequest)({
   teamName: "De Pijlenjagers",
@@ -28,8 +28,6 @@ const payload = S.decodeUnknownSync(DartsSignupRequest)({
 });
 
 type Counts = { teams: number; waitlist: number };
-
-const BEFORE_EVENT = new Date("2026-11-25T10:00:00Z");
 
 const signup = (
   opts: {
@@ -45,7 +43,7 @@ const signup = (
 ) =>
   runForms(
     {
-      now: opts.now ?? BEFORE_EVENT,
+      now: opts.now,
       mutation: {
         writeDartsSignup: opts.write ?? (() => Effect.succeed(undefined)),
       },

@@ -28,7 +28,7 @@ import { fakeHttpClient } from "../../test-helpers/fake-http-client";
 import { noopDurableKv } from "../../test-helpers/kv-cache-mock";
 import { makeSanityProjectionStub } from "../../test-helpers/sanity-projection-stub";
 
-const BEFORE_EVENT = new Date("2026-11-25T10:00:00Z");
+export const BEFORE_EVENT = new Date("2026-11-25T10:00:00Z");
 
 export const formsClient = HttpApiTest.groups(PsdApi, ["forms"]);
 export type FormsClient = Effect.Success<typeof formsClient>;

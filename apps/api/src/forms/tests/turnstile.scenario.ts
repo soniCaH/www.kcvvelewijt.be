@@ -84,6 +84,20 @@ export const turnstileScenarios = () => {
       ).toEqual({ secret: "s3cret", response: "tok" });
     });
 
+    it("sends no trace headers to Cloudflare, even inside a span", async () => {
+      const http = fakeHttpClient(() => Response.json({ success: true }));
+      await Effect.runPromise(
+        verifyTurnstile("tok").pipe(
+          Effect.withSpan("parent"),
+          Effect.provide(http.layer),
+          Effect.provide(makeTestEnvLayer(withSecret)),
+        ),
+      );
+      const names = Object.keys(http.requests[0]?.headers ?? {});
+      expect(names).not.toContain("traceparent");
+      expect(names).not.toContain("b3");
+    });
+
     it("rejects on siteverify success: false", async () => {
       const { result } = run(withSecret, () =>
         Response.json({ success: false }),

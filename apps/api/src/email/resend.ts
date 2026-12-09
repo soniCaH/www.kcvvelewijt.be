@@ -111,13 +111,17 @@ export class EmailTransportService extends Context.Service<
           );
 
           const { status, body } = yield* http.execute(request).pipe(
-            Effect.flatMap((response) =>
-              response.text.pipe(
-                // An unreadable error body still leaves the status to report.
-                Effect.orElseSucceed(() => ""),
-                Effect.map((body) => ({ status: response.status, body })),
-              ),
-            ),
+            Effect.flatMap((response) => {
+              // A 2xx is accepted mail: its body is never read, so a stalled
+              // body cannot fail it. An unreadable error body still leaves
+              // the status to report.
+              const ok = response.status >= 200 && response.status < 300;
+              return (
+                ok
+                  ? Effect.succeed("")
+                  : response.text.pipe(Effect.orElseSucceed(() => ""))
+              ).pipe(Effect.map((body) => ({ status: response.status, body })));
+            }),
             Effect.timeout(RESEND_TIMEOUT),
             // A third-party API: no trace headers, as for PSD.
             Effect.provideService(HttpClient.TracerPropagationEnabled, false),

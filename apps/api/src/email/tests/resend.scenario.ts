@@ -169,6 +169,32 @@ export const resendScenarios = () => {
       expect(names).not.toContain("b3");
     });
 
+    it("succeeds on a 2xx whose body never arrives: the body is not read", async () => {
+      const http = fakeHttpClient(
+        () => new Response(new ReadableStream(), { status: 200 }),
+      );
+      const program = Effect.gen(function* () {
+        const transport = yield* EmailTransportService;
+        const fiber = yield* Effect.forkChild(transport.dispatchEmail(message));
+        yield* TestClock.adjust(8_000);
+        return yield* Effect.exit(Fiber.join(fiber));
+      });
+
+      const exit = await Effect.runPromise(
+        program.pipe(
+          Effect.provide(
+            EmailTransportService.layerWithoutDependencies.pipe(
+              Layer.provide(http.layer),
+            ),
+          ),
+          Effect.provide(makeTestEnvLayer(withKey)),
+          Effect.provide(TestClock.layer()),
+        ),
+      );
+
+      expect(exit._tag).toBe("Success");
+    });
+
     it("carries Resend's status and error name on a non-2xx response", async () => {
       const { exit } = dispatch(
         withKey,

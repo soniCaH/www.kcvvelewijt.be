@@ -1,4 +1,4 @@
-import { Duration, Effect, Option, Redacted, Schema as S } from "effect";
+import { Duration, Effect, Redacted, Schema as S } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import {
   allowMissingFormSecrets,
@@ -11,9 +11,7 @@ const SITEVERIFY_URL =
 
 const SITEVERIFY_TIMEOUT = Duration.seconds(5);
 
-const decodeSiteverify = S.decodeUnknownOption(
-  S.Struct({ success: S.Boolean }),
-);
+const Siteverify = S.Struct({ success: S.Boolean });
 
 /**
  * Verify a Cloudflare Turnstile token server-side. Fails closed (#3464).
@@ -51,14 +49,11 @@ export const verifyTurnstile = Effect.fn("verifyTurnstile")(function* (
     }),
     http.execute,
     Effect.flatMap(HttpClientResponse.filterStatusOk),
-    Effect.flatMap((response) => response.json),
-    Effect.flatMap((body) => {
-      const data = decodeSiteverify(body);
-      return Option.isNone(data)
-        ? Effect.fail("siteverify body has no boolean success")
-        : Effect.succeed(data.value.success);
-    }),
+    Effect.flatMap(HttpClientResponse.schemaBodyJson(Siteverify)),
+    Effect.map((body) => body.success),
     Effect.timeout(SITEVERIFY_TIMEOUT),
+    // A third-party API: no trace headers, as for PSD.
+    Effect.provideService(HttpClient.TracerPropagationEnabled, false),
     Effect.catch((cause) =>
       Effect.as(
         Effect.logError(
