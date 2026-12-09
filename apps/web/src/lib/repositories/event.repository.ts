@@ -1,7 +1,6 @@
-import { Clock, Context, Effect, Layer } from "effect";
+import { Clock, Effect } from "effect";
 import { defineQuery } from "groq";
 import { DateTime } from "luxon";
-import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
 import { SanityService } from "../sanity/sanity-service";
 import { CLUB_TIMEZONE, clubDayStart, clubToday } from "../utils/dates";
 import type { EventType } from "@/lib/sanity/event-type";
@@ -49,7 +48,7 @@ export const NEXT_FEATURED_EVENT_QUERY = defineQuery(`
  * `eventType` + `location` drive the `<EventHero>` pill, kicker and location
  * line (#1967); a missing `eventType` falls back to "Andere" at render time.
  */
-const EVENT_BY_SLUG_QUERY =
+export const EVENT_BY_SLUG_QUERY =
   defineQuery(`*[_type == "event" && slug.current == $slug][0] {
   "id": _id,
   "updatedAt": _updatedAt,
@@ -284,15 +283,42 @@ export const mergeEventFeed = (
 // ─── Queries ─────────────────────────────────────────────────────────────────
 
 /**
- * Plain query functions (#3995, ADR 0002): they require `SanityService`. The
- * rest of this file is still the old tag, until the event repository moves
- * (#3992); its methods read through these.
+ * Plain query functions (#3992, ADR 0002): they require `SanityService`. The
+ * result types come from Sanity typegen through `SanityService.query`.
  */
 
 /** The upcoming event documents, from the start of the club's day. */
 export const findEvents = Effect.fn("findEvents")(function* () {
   const sanity = yield* SanityService;
   return yield* sanity.query(EVENTS_QUERY, { dayStart: clubDayStart() });
+});
+
+/**
+ * The merged `/evenementen` feed: upcoming `event` documents plus
+ * `articleType:event` articles, chronological. `findEvents` stays
+ * event-documents-only, for the detail page's siblings.
+ */
+export const findUpcomingEventFeed = Effect.fn("findUpcomingEventFeed")(
+  function* () {
+    const sanity = yield* SanityService;
+    const events = yield* sanity.query(EVENTS_QUERY, {
+      dayStart: clubDayStart(),
+    });
+    const articles = yield* sanity.query(EVENT_ARTICLES_QUERY, {
+      // Brussels-local calendar day — see EVENT_ARTICLES_QUERY's $today note.
+      today: clubToday(),
+    });
+    return mergeEventFeed(events, articles);
+  },
+);
+
+/** One event for `/evenementen/[slug]`; `null` when no document has the slug. */
+export const findEventBySlug = Effect.fn("findEventBySlug")(function* (
+  slug: string,
+) {
+  const sanity = yield* SanityService;
+  const row = yield* sanity.query(EVENT_BY_SLUG_QUERY, { slug });
+  return row ?? null;
 });
 
 /** The next featured event, else the next upcoming one; `null` when there is none. */
@@ -316,47 +342,4 @@ export const findEventsForShare = Effect.fn("findEventsForShare")(function* (
     since: clubDayStart(7),
     slug: slug ?? "",
   });
-});
-
-// ─── Service ─────────────────────────────────────────────────────────────────
-
-export interface EventRepositoryInterface {
-  readonly findAll: () => Effect.Effect<EventVM[], SanityReadError>;
-  /**
-   * Merged `/evenementen` feed: upcoming `event` docs + `articleType:event`
-   * articles, chronological. `findAll` stays event-docs-only for the calendar
-   * (Phase 6.D) and the legacy list.
-   */
-  readonly findUpcomingForList: () => Effect.Effect<
-    EventListItemVM[],
-    SanityReadError
-  >;
-  readonly findBySlug: (
-    slug: string,
-  ) => Effect.Effect<EventDetailVM | null, SanityReadError>;
-}
-
-export class EventRepository extends Context.Service<
-  EventRepository,
-  EventRepositoryInterface
->()("EventRepository") {}
-
-export const EventRepositoryLive = Layer.succeed(EventRepository, {
-  findAll: () => findEvents().pipe(Effect.provide(SanityService.layer)),
-  findUpcomingForList: () =>
-    Effect.all({
-      events: fetchGroq<EVENTS_QUERY_RESULT>(EVENTS_QUERY, {
-        dayStart: clubDayStart(),
-      }),
-      articles: fetchGroq<EVENT_ARTICLES_QUERY_RESULT>(EVENT_ARTICLES_QUERY, {
-        // Brussels-local calendar day — see EVENT_ARTICLES_QUERY's $today note.
-        today: clubToday(),
-      }),
-    }).pipe(
-      Effect.map(({ events, articles }) => mergeEventFeed(events, articles)),
-    ),
-  findBySlug: (slug) =>
-    fetchGroq<EVENT_BY_SLUG_QUERY_RESULT>(EVENT_BY_SLUG_QUERY, { slug }).pipe(
-      Effect.map((row) => row ?? null),
-    ),
 });
