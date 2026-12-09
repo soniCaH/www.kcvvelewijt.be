@@ -313,12 +313,12 @@ describe("buildBreadcrumbJsonLd", () => {
     };
 
     it("/spelers/[slug] names its parent 'Ploegen', not the club name", () => {
-      const names = routeBreadcrumbNames("(main)/spelers/[slug]/page.tsx");
+      const names = routeBreadcrumbNames("(main)/spelers/[slug]/view.tsx");
       expect(names[names.length - 2]).toBe('"Ploegen"');
     });
 
     it("/staf/[slug] simplifies to Home → Hulp → name, dropping the Club/Staf segments and the #structuur anchor", () => {
-      const names = routeBreadcrumbNames("(main)/staf/[slug]/page.tsx");
+      const names = routeBreadcrumbNames("(main)/staf/[slug]/view.tsx");
       expect(names).toHaveLength(3);
       expect(names[1]).toBe('"Hulp"');
     });

@@ -6,16 +6,9 @@
  * `@/lib/og/share-card`.
  */
 
-import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import { degradeSection } from "@/lib/effect/degrade";
-import { StaffRepository } from "@/lib/repositories/staff.repository";
-import {
-  OG_CONTENT_TYPE,
-  OG_SIZE,
-  renderShareCard,
-  type ShareCardProps,
-} from "@/lib/og/share-card";
+import { OG_CONTENT_TYPE, OG_SIZE, renderShareCard } from "@/lib/og/share-card";
+import { loadStaffShareCard } from "./opengraph-card";
 
 export const runtime = "nodejs";
 
@@ -40,9 +33,6 @@ interface ImageProps {
   params: Promise<{ slug: string }>;
 }
 
-/** Club-branded card for an unknown or unfetchable staff member. */
-const FALLBACK: ShareCardProps = { nameTop: "KCVV", nameBottom: "Elewijt" };
-
 /**
  * Generate an Open Graph PNG for a staff member identified by the provided slug.
  *
@@ -52,29 +42,8 @@ const FALLBACK: ShareCardProps = { nameTop: "KCVV", nameBottom: "Elewijt" };
 const Image = async ({ params }: ImageProps) => {
   const { slug } = await params;
 
-  // An OG route has no error boundary to bubble into — a throw here serves a
-  // broken image to every social crawler, so it degrades to the club card.
-  // `StaffRepository.findByPsdId` carries a typed `SanityReadError` (#2864),
-  // so the guard must be `degradeSection` — a plain `Effect.catch` would
-  // only catch that channel, not a stray defect elsewhere in the same
-  // `Effect.gen`.
-  const card = await runPromise(
-    degradeSection(
-      Effect.gen(function* () {
-        const repo = yield* StaffRepository;
-        const member = yield* repo.findByPsdId(slug);
-        if (!member) return FALLBACK;
-        const role = member.organigramPositions[0]?.title;
-        return {
-          nameTop: member.firstName,
-          nameBottom: member.lastName,
-          ...(role ? { meta: role } : {}),
-        } satisfies ShareCardProps;
-      }),
-      FALLBACK,
-      "[staf/[slug]/opengraph-image] staff-member read failed; falling back to the club card.",
-    ),
-  );
+  // `loadStaffShareCard` degrades a failed read to the club card.
+  const card = await runPromise(loadStaffShareCard(slug));
 
   return renderShareCard(card);
 };

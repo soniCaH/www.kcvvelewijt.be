@@ -56,11 +56,11 @@ const {
   mockRunPromise: vi.fn(),
 }));
 
-vi.mock("@/app/(main)/spelers/[slug]/page", () => ({
+vi.mock("@/app/(main)/spelers/[slug]/player-data", () => ({
   fetchPlayerOrNull: mockFetchPlayer,
 }));
 
-vi.mock("@/app/(main)/staf/[slug]/page", () => ({
+vi.mock("@/app/(main)/staf/[slug]/staff-data", () => ({
   fetchStaffMemberOrNull: mockFetchStaffMember,
 }));
 
