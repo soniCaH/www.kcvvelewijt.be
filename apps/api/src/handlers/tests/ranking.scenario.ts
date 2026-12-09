@@ -1,8 +1,9 @@
 /**
  * The ranking group's tests, run on Node (`ranking.test.ts`) and in real
  * workerd (`ranking.workerd.test.ts`). They go through `HttpApiTest` over fake
- * services: the real group, the real `TypedKvCacheService`, an in-memory KV and
- * gate, the inline runner, and a `TestClock` (#3979).
+ * services: the real group, the real `TypedKvCacheService`, the KV of a
+ * `KvWorld` (memory on Node, the real `PSD_CACHE` in workerd, #4081), an
+ * in-memory gate, the inline runner, and a `TestClock` (#3979).
  */
 import { describe, expect, it, vi } from "vitest";
 import { Effect, Layer } from "effect";
@@ -23,7 +24,8 @@ import {
   UpstreamUnavailableError,
   type BffError,
 } from "../../psd/errors";
-import { testEnvLayer } from "../../test-helpers/env-layer";
+import { makeTestEnvLayer } from "../../test-helpers/env-layer";
+import type { KvWorld } from "../../test-helpers/kv-world";
 import { fakePsd } from "../../test-helpers/fake-psd";
 
 const rankingTables: readonly RankingTable[] = [
@@ -71,41 +73,42 @@ const rankingClient = HttpApiTest.groups(PsdApi, ["ranking"]);
 type Client = Effect.Success<typeof rankingClient>;
 
 /** Runs `program` with the ranking client and the services behind it. */
-const run = <A, E>(
-  answer: { getRanking: GetRanking },
-  program: (client: Client) => Effect.Effect<A, E, KvCacheService>,
-  runner: Layer.Layer<BackgroundRunnerService> = BackgroundRunnerService.layerTest,
-) => {
-  const { psd, calls } = makePsd(answer);
-  const services = Layer.mergeAll(
-    Layer.succeed(PsdService, psd),
-    TypedKvCacheService.layer,
-  ).pipe(
-    Layer.provideMerge(
-      Layer.mergeAll(
-        KvCacheService.layerMemory,
-        PsdGateService.layerMemory(),
-        runner,
+const runIn =
+  (world: KvWorld) =>
+  async <A, E>(
+    answer: { getRanking: GetRanking },
+    program: (client: Client) => Effect.Effect<A, E, KvCacheService>,
+    runner: Layer.Layer<BackgroundRunnerService> = BackgroundRunnerService.layerTest,
+  ) => {
+    const { psd, calls } = makePsd(answer);
+    const env = makeTestEnvLayer({ PSD_CACHE: await world.freshKv() });
+    const services = Layer.mergeAll(
+      Layer.succeed(PsdService, psd),
+      TypedKvCacheService.layer,
+    ).pipe(
+      Layer.provideMerge(
+        Layer.mergeAll(
+          KvCacheService.layer.pipe(Layer.provide(env)),
+          PsdGateService.layerMemory(),
+          runner,
+        ),
       ),
-    ),
-  );
-  const layer = RankingHandlers.pipe(
-    Layer.provideMerge(services),
-    Layer.provideMerge(testEnvLayer),
-    Layer.provideMerge(HttpServer.layerServices),
-    Layer.provideMerge(TestClock.layer()),
-  );
-  return {
-    calls,
-    result: Effect.runPromise(
+    );
+    const layer = RankingHandlers.pipe(
+      Layer.provideMerge(services),
+      Layer.provideMerge(env),
+      Layer.provideMerge(HttpServer.layerServices),
+      Layer.provideMerge(TestClock.layer()),
+    );
+    const result = await Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
           return yield* program(yield* rankingClient);
         }),
       ).pipe(Effect.provide(layer)),
-    ),
+    );
+    return { calls, result };
   };
-};
 
 const read = (client: Client) =>
   Effect.result(client.ranking.getRanking({ params: { teamId: 1 } }));
@@ -132,14 +135,14 @@ const psdDown = () =>
     new UpstreamUnavailableError({ message: "HTTP 429", status: 429 }),
   );
 
-export const rankingScenarios = () => {
+export const rankingScenarios = (world: KvWorld) => {
+  const run = runIn(world);
   describe("ranking group", () => {
     it("answers every ranking table", async () => {
-      const { result } = run(
+      const { result: answer } = await run(
         { getRanking: () => Effect.succeed(rankingTables) },
         read,
       );
-      const answer = await result;
       expect(answer._tag).toBe("Success");
       if (answer._tag === "Success") {
         expect(answer.success[0]?.competition_id).toBe(222464);
@@ -148,8 +151,8 @@ export const rankingScenarios = () => {
     });
 
     it("answers 503 when PSD is down and nothing is cached", async () => {
-      const { result } = run({ getRanking: psdDown }, read);
-      expect(failureTag(await result)).toBe("HttpServiceUnavailable");
+      const { result } = await run({ getRanking: psdDown }, read);
+      expect(failureTag(result)).toBe("HttpServiceUnavailable");
     });
 
     // #3059 — a team with no table (onderbouw/middenbouw, U19) used to reach
@@ -162,10 +165,10 @@ export const rankingScenarios = () => {
     ] as const)(
       "remembers %s, so the next read never reaches PSD",
       async (_label, getRanking) => {
-        const { result, calls } = run({ getRanking }, (client) =>
+        const { result, calls } = await run({ getRanking }, (client) =>
           Effect.all([read(client), read(client)]),
         );
-        const [first, second] = await result;
+        const [first, second] = result;
         expect(calls).toHaveBeenCalledTimes(1);
         // The wire contract does not move: both reads answer 404.
         expect(failureTag(first)).toBe("HttpNotFound");
@@ -180,7 +183,7 @@ export const rankingScenarios = () => {
       const answer: { getRanking: GetRanking } = {
         getRanking: () => Effect.succeed(rankingTables),
       };
-      const { result, calls } = run(answer, (client) =>
+      const { result, calls } = await run(answer, (client) =>
         Effect.gen(function* () {
           const fresh = yield* read(client);
           answer.getRanking = () => Effect.succeed([]);
@@ -191,7 +194,7 @@ export const rankingScenarios = () => {
           return { reads: [fresh, stale, after], note };
         }),
       );
-      const { reads, note } = await result;
+      const { reads, note } = result;
       expect(calls).toHaveBeenCalledTimes(2); // the refresh really ran
       for (const answered of reads) {
         expect(answered._tag).toBe("Success");
@@ -220,7 +223,7 @@ export const rankingScenarios = () => {
       const answer: { getRanking: GetRanking } = {
         getRanking: () => Effect.succeed(rankingTables),
       };
-      const { result, calls } = run(
+      const { result, calls } = await run(
         answer,
         (client) =>
           Effect.gen(function* () {
@@ -240,7 +243,7 @@ export const rankingScenarios = () => {
           }),
         collect,
       );
-      const { stale, after, detached } = await result;
+      const { stale, after, detached } = result;
       expect(detached.length).toBeGreaterThan(0);
       expect(calls).toHaveBeenCalledTimes(2); // the detached refresh reached PSD
       expect(
@@ -269,14 +272,16 @@ export const rankingScenarios = () => {
         );
 
       it("still answers 404 when PSD is down", async () => {
-        const { result, calls } = withExpiredNote(psdDown);
-        expect(failureTag(await result)).toBe("HttpNotFound");
+        const { result, calls } = await withExpiredNote(psdDown);
+        expect(failureTag(result)).toBe("HttpNotFound");
         expect(calls).toHaveBeenCalledTimes(1); // it did try PSD first
       });
 
       it("gives way to a table PSD now publishes", async () => {
-        const { result } = withExpiredNote(() => Effect.succeed(rankingTables));
-        expect((await result)._tag).toBe("Success");
+        const { result } = await withExpiredNote(() =>
+          Effect.succeed(rankingTables),
+        );
+        expect(result._tag).toBe("Success");
       });
     });
   });

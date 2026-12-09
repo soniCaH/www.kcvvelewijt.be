@@ -1,8 +1,9 @@
 /**
  * The matches group's tests, run on Node (`matches.test.ts`) and in real
  * workerd (`matches.workerd.test.ts`). They go through `HttpApiTest` over fake
- * services: the real group, the real `TypedKvCacheService`, an in-memory KV and
- * gate, the inline runner, and a `TestClock` set to `NOW` (#3982). The TTL
+ * services: the real group, the real `TypedKvCacheService`, the KV of a
+ * `KvWorld` (memory on Node, the real `PSD_CACHE` in workerd, #4081), an
+ * in-memory gate, the inline runner, and a `TestClock` set to `NOW` (#3982). The TTL
  * ladders are pure functions with their own test (`match-ttl.test.ts`); here
  * they are tested as the group wires them: an entry's age decides between a
  * fresh read and a fan-out.
@@ -37,7 +38,8 @@ import { fakePsd } from "../../test-helpers/fake-psd";
 import { fakeHttpClient } from "../../test-helpers/fake-http-client";
 import { makeSanityProjectionStub } from "../../test-helpers/sanity-projection-stub";
 import { SanityProjectionService } from "../../sanity/projection";
-import { testEnvLayer } from "../../test-helpers/env-layer";
+import { makeTestEnvLayer } from "../../test-helpers/env-layer";
+import type { KvWorld } from "../../test-helpers/kv-world";
 import { decodeCachedPartial } from "../../test-helpers/cached-partial";
 import { wireDate } from "../../test-helpers/wire-date";
 
@@ -142,92 +144,94 @@ interface RunOptions {
 }
 
 /** Runs `program` with the matches client and the services behind it. */
-const run = <A, E>(
-  options: RunOptions,
-  program: (client: Client) => Effect.Effect<A, E, KvCacheService>,
-) => {
-  const writes: KvWrite[] = [];
-  const recordingKv = Layer.effect(
-    KvCacheService,
-    Effect.gen(function* () {
-      const real = yield* KvCacheService;
-      return KvCacheService.of({
-        ...real,
-        set: (key, value, ttl) => {
-          writes.push({ key, value, ttl });
-          return real.set(key, value, ttl);
-        },
-      });
-    }),
-  ).pipe(Layer.provide(KvCacheService.layerMemory));
-  const unexpectedPsdCalls: string[] = [];
-  const psdLayer = options.psdHttp
-    ? PsdService.layerWithoutDependencies.pipe(
-        Layer.provide(
-          Layer.mergeAll(
-            fakeHttpClient((url) => {
-              const reply = options.psdHttp?.(url);
-              if (reply !== undefined) return reply;
-              unexpectedPsdCalls.push(url.pathname);
-              throw new Error(`unexpected PSD call: ${url.pathname}`);
-            }).layer,
-            Layer.succeed(
-              SanityProjectionService,
-              makeSanityProjectionStub({
-                getVisibleTeamPsdIds: () => Effect.succeed(["1"]),
-              }),
+const runIn =
+  (world: KvWorld) =>
+  async <A, E>(
+    options: RunOptions,
+    program: (client: Client) => Effect.Effect<A, E, KvCacheService>,
+  ) => {
+    const env = makeTestEnvLayer({ PSD_CACHE: await world.freshKv() });
+    const writes: KvWrite[] = [];
+    const recordingKv = Layer.effect(
+      KvCacheService,
+      Effect.gen(function* () {
+        const real = yield* KvCacheService;
+        return KvCacheService.of({
+          ...real,
+          set: (key, value, ttl) => {
+            writes.push({ key, value, ttl });
+            return real.set(key, value, ttl);
+          },
+        });
+      }),
+    ).pipe(Layer.provide(KvCacheService.layer), Layer.provide(env));
+    const unexpectedPsdCalls: string[] = [];
+    const psdLayer = options.psdHttp
+      ? PsdService.layerWithoutDependencies.pipe(
+          Layer.provide(
+            Layer.mergeAll(
+              fakeHttpClient((url) => {
+                const reply = options.psdHttp?.(url);
+                if (reply !== undefined) return reply;
+                unexpectedPsdCalls.push(url.pathname);
+                throw new Error(`unexpected PSD call: ${url.pathname}`);
+              }).layer,
+              Layer.succeed(
+                SanityProjectionService,
+                makeSanityProjectionStub({
+                  getVisibleTeamPsdIds: () => Effect.succeed(["1"]),
+                }),
+              ),
             ),
           ),
+        )
+      : Layer.succeed(PsdService, makePsd(options.psd));
+    const services = Layer.mergeAll(psdLayer, TypedKvCacheService.layer).pipe(
+      Layer.provideMerge(
+        Layer.mergeAll(
+          recordingKv,
+          PsdGateService.layerMemory(),
+          options.runner ?? BackgroundRunnerService.layerTest,
         ),
-      )
-    : Layer.succeed(PsdService, makePsd(options.psd));
-  const services = Layer.mergeAll(
-    psdLayer,
-    TypedKvCacheService.layer,
-  ).pipe(
-    Layer.provideMerge(
-      Layer.mergeAll(
-        recordingKv,
-        PsdGateService.layerMemory(),
-        options.runner ?? BackgroundRunnerService.layerTest,
       ),
-    ),
-  );
-  const layer = MatchesHandlers.pipe(
-    Layer.provideMerge(services),
-    Layer.provideMerge(testEnvLayer),
-    Layer.provideMerge(HttpServer.layerServices),
-    Layer.provideMerge(TestClock.layer()),
-  );
-  const ran = Effect.runPromise(
-    Effect.scoped(
-      Effect.gen(function* () {
-        yield* TestClock.setTime(NOW);
-        const kv = yield* KvCacheService;
-        for (const [key, [value, ageMs]] of Object.entries(
-          options.seed ?? {},
-        )) {
-          yield* kv.set(
-            key,
-            JSON.stringify({ value, fetchedAt: NOW - ageMs }),
-            HARD_TTL_DEFAULT,
-          );
-        }
-        writes.length = 0; // only what the read itself writes
-        return {
-          answer: yield* program(yield* matchesClient),
-          writes,
-        };
-      }),
-    ).pipe(Effect.provide(layer)),
-  );
-  return ran.then((done) => {
-    if (unexpectedPsdCalls.length > 0) {
-      throw new Error(`unexpected PSD calls: ${unexpectedPsdCalls.join(", ")}`);
-    }
-    return done;
-  });
-};
+    );
+    const layer = MatchesHandlers.pipe(
+      Layer.provideMerge(services),
+      Layer.provideMerge(env),
+      Layer.provideMerge(HttpServer.layerServices),
+      Layer.provideMerge(TestClock.layer()),
+    );
+    const ran = Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          yield* TestClock.setTime(NOW);
+          const kv = yield* KvCacheService;
+          for (const [key, [value, ageMs]] of Object.entries(
+            options.seed ?? {},
+          )) {
+            yield* kv.set(
+              key,
+              JSON.stringify({ value, fetchedAt: NOW - ageMs }),
+              HARD_TTL_DEFAULT,
+            );
+          }
+          writes.length = 0; // only what the read itself writes
+          return {
+            answer: yield* program(yield* matchesClient),
+            writes,
+          };
+        }),
+      ).pipe(Effect.provide(layer)),
+    );
+    return ran.then((done) => {
+      if (unexpectedPsdCalls.length > 0) {
+        throw new Error(
+          `unexpected PSD calls: ${unexpectedPsdCalls.join(", ")}`,
+        );
+      }
+      return done;
+    });
+  };
 
 const ids = (answer: { readonly _tag: string; readonly success?: unknown }) =>
   answer._tag === "Success"
@@ -260,7 +264,8 @@ const readDetail = (client: Client, matchId = 99) =>
 const readStats = (client: Client, memberId = 42) =>
   Effect.result(client.matches.getPlayerStats({ params: { memberId } }));
 
-export const matchesScenarios = () => {
+export const matchesScenarios = (world: KvWorld) => {
+  const run = runIn(world);
   describe("matches group", () => {
     describe("a team's matches", () => {
       it("answers the matches PSD gives", async () => {

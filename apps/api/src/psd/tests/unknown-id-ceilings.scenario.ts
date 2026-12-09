@@ -25,7 +25,8 @@ import { SanityProjectionService } from "../../sanity/projection";
 import { MatchesHandlers } from "../../handlers/matches";
 import { RankingHandlers } from "../../handlers/ranking";
 import { OpponentHandlers } from "../../handlers/opponent";
-import { DAY_MS, NOW, type PsdWorld } from "./psd-service.harness";
+import { DAY_MS, NOW } from "./psd-service.harness";
+import type { KvWorld } from "../../test-helpers/kv-world";
 
 const UNKNOWN = 999999;
 
@@ -59,7 +60,7 @@ const psdAnswer = (url: URL): Response => {
   throw new Error(`unexpected PSD call: ${path}`);
 };
 
-export const unknownIdCeilingsScenarios = (world: PsdWorld) => {
+export const unknownIdCeilingsScenarios = (world: KvWorld) => {
   // A fresh KV and a fresh call log per test.
   const current = {
     kv: undefined as unknown as KVNamespace,

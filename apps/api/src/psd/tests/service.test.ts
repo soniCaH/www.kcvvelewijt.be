@@ -1,4 +1,4 @@
-import { nodeWorld } from "./psd-service.harness";
+import { nodeWorld } from "../../test-helpers/kv-world";
 import { psdServiceScenarios } from "./service.scenario";
 
 psdServiceScenarios(nodeWorld);

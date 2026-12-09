@@ -9,7 +9,8 @@ import { OpponentHistory } from "@kcvv/api-contract";
 import { isPartialFanout } from "../service";
 import type { UpstreamUnavailableError } from "../errors";
 import { CLUB_VENUE } from "../venue";
-import { runPsd, type PsdWorld } from "./psd-service.harness";
+import { runPsd } from "./psd-service.harness";
+import type { KvWorld } from "../../test-helpers/kv-world";
 
 const kvSeed: Record<string, string> = {
   // An empty label map, so getCompetitionLabels() makes no /competitions call.
@@ -102,7 +103,7 @@ const season2Matches = {
   ],
 };
 
-export const opponentScenarios = (world: PsdWorld) => {
+export const opponentScenarios = (world: KvWorld) => {
   const run = runPsd(world);
 
   describe("PsdService.getOpponentHistory", () => {
