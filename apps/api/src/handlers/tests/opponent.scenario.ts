@@ -1,8 +1,9 @@
 /**
  * The opponent group's tests, run on Node (`opponent.test.ts`) and in real
  * workerd (`opponent.workerd.test.ts`). They go through `HttpApiTest` over a
- * fake `PsdService`: the real group, the real `TypedKvCacheService`, an
- * in-memory KV and gate, the inline runner, and a `TestClock` (#3983).
+ * fake `PsdService`: the real group, the real `TypedKvCacheService`, the KV of
+ * a `KvWorld` (memory on Node, the real `PSD_CACHE` in workerd, #4081), an
+ * in-memory gate, the inline runner, and a `TestClock` (#3983).
  */
 import { describe, expect, it, vi } from "vitest";
 import { Effect, Layer } from "effect";
@@ -21,7 +22,8 @@ import {
   UpstreamUnavailableError,
   type BffError,
 } from "../../psd/errors";
-import { testEnvLayer } from "../../test-helpers/env-layer";
+import { makeTestEnvLayer } from "../../test-helpers/env-layer";
+import type { KvWorld } from "../../test-helpers/kv-world";
 import { fakePsd } from "../../test-helpers/fake-psd";
 import { decodeCachedPartial } from "../../test-helpers/cached-partial";
 import { wireDate } from "../../test-helpers/wire-date";
@@ -62,38 +64,41 @@ const opponentClient = HttpApiTest.groups(PsdApi, ["opponent"]);
 type Client = Effect.Success<typeof opponentClient>;
 
 /** Runs `program` with the opponent client, the clock at `NOW`, and the services behind it. */
-const run = <A, E>(
-  getOpponentHistory: GetOpponentHistory,
-  program: (client: Client) => Effect.Effect<A, E, KvCacheService>,
-  runner: Layer.Layer<BackgroundRunnerService> = BackgroundRunnerService.layerTest,
-) => {
-  const services = Layer.mergeAll(
-    Layer.succeed(PsdService, fakePsd({ getOpponentHistory })),
-    TypedKvCacheService.layer,
-  ).pipe(
-    Layer.provideMerge(
-      Layer.mergeAll(
-        KvCacheService.layerMemory,
-        PsdGateService.layerMemory(),
-        runner,
+const runIn =
+  (world: KvWorld) =>
+  async <A, E>(
+    getOpponentHistory: GetOpponentHistory,
+    program: (client: Client) => Effect.Effect<A, E, KvCacheService>,
+    runner: Layer.Layer<BackgroundRunnerService> = BackgroundRunnerService.layerTest,
+  ) => {
+    const env = makeTestEnvLayer({ PSD_CACHE: await world.freshKv() });
+    const services = Layer.mergeAll(
+      Layer.succeed(PsdService, fakePsd({ getOpponentHistory })),
+      TypedKvCacheService.layer,
+    ).pipe(
+      Layer.provideMerge(
+        Layer.mergeAll(
+          KvCacheService.layer.pipe(Layer.provide(env)),
+          PsdGateService.layerMemory(),
+          runner,
+        ),
       ),
-    ),
-  );
-  const layer = OpponentHandlers.pipe(
-    Layer.provideMerge(services),
-    Layer.provideMerge(testEnvLayer),
-    Layer.provideMerge(HttpServer.layerServices),
-    Layer.provideMerge(TestClock.layer()),
-  );
-  return Effect.runPromise(
-    Effect.scoped(
-      Effect.gen(function* () {
-        yield* TestClock.setTime(NOW);
-        return yield* program(yield* opponentClient);
-      }),
-    ).pipe(Effect.provide(layer)),
-  );
-};
+    );
+    const layer = OpponentHandlers.pipe(
+      Layer.provideMerge(services),
+      Layer.provideMerge(env),
+      Layer.provideMerge(HttpServer.layerServices),
+      Layer.provideMerge(TestClock.layer()),
+    );
+    return Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          yield* TestClock.setTime(NOW);
+          return yield* program(yield* opponentClient);
+        }),
+      ).pipe(Effect.provide(layer)),
+    );
+  };
 
 const read = (client: Client) =>
   Effect.result(
@@ -114,7 +119,8 @@ const stored = Effect.gen(function* () {
   return raw === null ? undefined : decodeCachedPartial(raw);
 });
 
-export const opponentScenarios = () => {
+export const opponentScenarios = (world: KvWorld) => {
+  const run = runIn(world);
   describe("opponent group", () => {
     it("answers the history of one squad against one opponent", async () => {
       const answer = await run(() => Effect.succeed(history), read);

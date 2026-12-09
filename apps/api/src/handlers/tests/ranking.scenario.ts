@@ -1,8 +1,9 @@
 /**
  * The ranking group's tests, run on Node (`ranking.test.ts`) and in real
  * workerd (`ranking.workerd.test.ts`). They go through `HttpApiTest` over fake
- * services: the real group, the real `TypedKvCacheService`, an in-memory KV and
- * gate, the inline runner, and a `TestClock` (#3979).
+ * services: the real group, the real `TypedKvCacheService`, the KV of a
+ * `KvWorld` (memory on Node, the real `PSD_CACHE` in workerd, #4081), an
+ * in-memory gate, the inline runner, and a `TestClock` (#3979).
  */
 import { describe, expect, it, vi } from "vitest";
 import { Effect, Layer } from "effect";
@@ -23,7 +24,8 @@ import {
   UpstreamUnavailableError,
   type BffError,
 } from "../../psd/errors";
-import { testEnvLayer } from "../../test-helpers/env-layer";
+import { makeTestEnvLayer } from "../../test-helpers/env-layer";
+import type { KvWorld } from "../../test-helpers/kv-world";
 import { fakePsd } from "../../test-helpers/fake-psd";
 
 const rankingTables: readonly RankingTable[] = [
@@ -71,41 +73,44 @@ const rankingClient = HttpApiTest.groups(PsdApi, ["ranking"]);
 type Client = Effect.Success<typeof rankingClient>;
 
 /** Runs `program` with the ranking client and the services behind it. */
-const run = <A, E>(
-  answer: { getRanking: GetRanking },
-  program: (client: Client) => Effect.Effect<A, E, KvCacheService>,
-  runner: Layer.Layer<BackgroundRunnerService> = BackgroundRunnerService.layerTest,
-) => {
-  const { psd, calls } = makePsd(answer);
-  const services = Layer.mergeAll(
-    Layer.succeed(PsdService, psd),
-    TypedKvCacheService.layer,
-  ).pipe(
-    Layer.provideMerge(
-      Layer.mergeAll(
-        KvCacheService.layerMemory,
-        PsdGateService.layerMemory(),
-        runner,
-      ),
-    ),
-  );
-  const layer = RankingHandlers.pipe(
-    Layer.provideMerge(services),
-    Layer.provideMerge(testEnvLayer),
-    Layer.provideMerge(HttpServer.layerServices),
-    Layer.provideMerge(TestClock.layer()),
-  );
-  return {
-    calls,
-    result: Effect.runPromise(
-      Effect.scoped(
-        Effect.gen(function* () {
-          return yield* program(yield* rankingClient);
-        }),
-      ).pipe(Effect.provide(layer)),
-    ),
+const runIn =
+  (world: KvWorld) =>
+  <A, E>(
+    answer: { getRanking: GetRanking },
+    program: (client: Client) => Effect.Effect<A, E, KvCacheService>,
+    runner: Layer.Layer<BackgroundRunnerService> = BackgroundRunnerService.layerTest,
+  ) => {
+    const { psd, calls } = makePsd(answer);
+    const result = world.freshKv().then((namespace) => {
+      const env = makeTestEnvLayer({ PSD_CACHE: namespace });
+      const services = Layer.mergeAll(
+        Layer.succeed(PsdService, psd),
+        TypedKvCacheService.layer,
+      ).pipe(
+        Layer.provideMerge(
+          Layer.mergeAll(
+            KvCacheService.layer.pipe(Layer.provide(env)),
+            PsdGateService.layerMemory(),
+            runner,
+          ),
+        ),
+      );
+      const layer = RankingHandlers.pipe(
+        Layer.provideMerge(services),
+        Layer.provideMerge(env),
+        Layer.provideMerge(HttpServer.layerServices),
+        Layer.provideMerge(TestClock.layer()),
+      );
+      return Effect.runPromise(
+        Effect.scoped(
+          Effect.gen(function* () {
+            return yield* program(yield* rankingClient);
+          }),
+        ).pipe(Effect.provide(layer)),
+      );
+    });
+    return { calls, result };
   };
-};
 
 const read = (client: Client) =>
   Effect.result(client.ranking.getRanking({ params: { teamId: 1 } }));
@@ -132,7 +137,8 @@ const psdDown = () =>
     new UpstreamUnavailableError({ message: "HTTP 429", status: 429 }),
   );
 
-export const rankingScenarios = () => {
+export const rankingScenarios = (world: KvWorld) => {
+  const run = runIn(world);
   describe("ranking group", () => {
     it("answers every ranking table", async () => {
       const { result } = run(

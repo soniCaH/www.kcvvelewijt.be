@@ -4,21 +4,16 @@
  * stub, the gate in memory, time through a `TestClock` set to `NOW`.
  *
  * The KV is the one edge that changes with the runtime: a scenario file takes
- * a `PsdWorld`. On Node it is an in-memory namespace; in workerd it is the
- * real `PSD_CACHE` binding, cleared before each read (the Cloudflare pool does
- * not clear it between tests of one file).
+ * a `KvWorld` (`test-helpers/kv-world.ts`).
  */
 import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { PsdService } from "../service";
 import { PsdGateService } from "../gate";
 import type { BffError } from "../errors";
-import {
-  KvCacheService,
-  memoryNamespace,
-  type KvCacheInterface,
-} from "../../cache/kv-cache";
+import { KvCacheService, type KvCacheInterface } from "../../cache/kv-cache";
 import { SanityProjectionService } from "../../sanity/projection";
+import type { KvWorld } from "../../test-helpers/kv-world";
 import { makeTestEnvLayer, type TestEnv } from "../../test-helpers/env-layer";
 import { makeSanityProjectionStub } from "../../test-helpers/sanity-projection-stub";
 import {
@@ -29,11 +24,6 @@ import {
 /** The instant every PSD test runs at. Fixtures are built around it. */
 export const NOW = Date.parse("2025-03-01T12:00:00Z");
 export const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Where the KV of one run lives: a fresh, empty namespace per call. */
-export interface PsdWorld {
-  readonly freshKv: () => Promise<KVNamespace>;
-}
 
 /** One `set` the service made, as the cache saw it. */
 export interface KvWrite {
@@ -68,7 +58,7 @@ export interface PsdRun {
  * and the namespace, so a test can read what was stored.
  */
 export const runPsd =
-  (world: PsdWorld) =>
+  (world: KvWorld) =>
   async <A>(
     program: (psd: PsdService["Service"]) => Effect.Effect<A, BffError>,
     run: PsdRun = {},
@@ -139,6 +129,3 @@ export const runPsd =
     }
     return { result, calls: http.calls, writes, namespace };
   };
-
-/** The Node world: a fresh in-memory namespace per run. */
-export const nodeWorld: PsdWorld = { freshKv: async () => memoryNamespace() };

@@ -39,7 +39,8 @@ import {
   fakeHttpClient,
   type FakeAnswer,
 } from "../../test-helpers/fake-http-client";
-import { DAY_MS, NOW, runPsd, type PsdWorld } from "./psd-service.harness";
+import { DAY_MS, NOW, runPsd } from "./psd-service.harness";
+import type { KvWorld } from "../../test-helpers/kv-world";
 
 /** The KV the old default mock gave every read: labels, match-team index and
  * team map all present and empty, so a test's PSD answers need no extra
@@ -138,7 +139,7 @@ const rawDetailResponse = {
 
 type PsdReply = FakeAnswer | Promise<FakeAnswer> | undefined;
 
-export const psdServiceScenarios = (world: PsdWorld) => {
+export const psdServiceScenarios = (world: KvWorld) => {
   const run = runPsd(world);
 
   /** PSD, one URL at a time. A call no test answered fails the run (the

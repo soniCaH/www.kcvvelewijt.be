@@ -3,9 +3,10 @@ import { Layer } from "effect";
 import { KvCacheService, TypedKvCacheService } from "../../cache/kv-cache";
 import { PsdGateService } from "../../psd/gate";
 import { BackgroundRunnerService } from "../../psd/background";
+import { nodeWorld } from "../../test-helpers/kv-world";
 import { rankingScenarios } from "./ranking.scenario";
 
-rankingScenarios();
+rankingScenarios(nodeWorld);
 
 // #3957: with an optional runner, a layer built in the wrong order compiled
 // and then refreshed every stale read inline in the request. The runner is
