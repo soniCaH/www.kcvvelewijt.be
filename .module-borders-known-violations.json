@@ -2638,24 +2638,6 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/lib/repositories/player.repository.test.ts",
-    "to": "apps/web/src/lib/repositories/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/repositories/staff.repository.test.ts",
-    "to": "apps/web/src/lib/repositories/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/lib/responsibility-utils.test.ts",
     "to": "apps/web/src/lib/tests/",
     "rule": {
@@ -2693,15 +2675,6 @@
   {
     "type": "module",
     "from": "apps/web/src/lib/seo/jsonld.test.ts",
-    "to": "apps/web/src/lib/seo/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/web/src/lib/seo/legacy-redirect.test.ts",
     "to": "apps/web/src/lib/seo/tests/",
     "rule": {
       "severity": "error",

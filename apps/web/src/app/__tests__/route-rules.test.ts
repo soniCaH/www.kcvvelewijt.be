@@ -309,9 +309,6 @@ const playerIndexBreaks = (routes: string[]): string[] =>
 const NO_SMOKE_ROUTES: Record<string, string> = {
   "/[shortLink]":
     "307 to the target the board set, or the 404 the unknown-route spec visits",
-  "/player": "legacy URL, 308 to /spelers/<psdId>",
-  "/players": "legacy URL, same redirect as /player/",
-  "/staff": "legacy URL, 308 to /staf/<psdId>",
 };
 
 /** `/club` for `/club/bestuur`, `/` for the home page: the first segment of a route, route groups looked through. */
