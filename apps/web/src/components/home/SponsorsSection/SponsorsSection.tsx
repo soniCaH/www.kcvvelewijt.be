@@ -1,55 +1,21 @@
-import { Effect } from "effect";
-import { runPromise } from "@/lib/effect/runtime";
-import { degradeSection } from "@/lib/effect/degrade";
-import { findSponsors } from "@/lib/repositories/sponsor.repository";
-import { SponsorsBlock } from "@/components/sponsors";
+import { SponsorsBlock, SponsorWallTracker } from "@/components/sponsors";
 import type { Sponsor } from "@/components/sponsors";
-import { SponsorWallTracker } from "@/components/sponsors/SponsorWallTracker";
 import type { SponsorSource } from "@/hooks/useSponsorAnalytics";
 
 export interface SponsorsSectionProps {
   /** The surface this wall sits on; sent on every sponsor event it fires (#3651). */
   source: SponsorSource;
+  /** The wall's sponsors, read by `loadSponsorWall` (`../sponsor-wall.ts`). */
+  sponsors: Sponsor[];
   className?: string;
 }
 
-export const SponsorsSection = async ({
+export const SponsorsSection = ({
   source,
+  sponsors,
   className,
-}: SponsorsSectionProps) => {
-  const sponsors = await runPromise(
-    // `degradeSection`, not `Effect.catch` — `findSponsors()`
-    // carries a typed `SanityReadError` (#2864), and a `catch` would only
-    // catch that channel, not a stray defect elsewhere in the same
-    // `Effect.gen` (#2505 round-3 review finding M1).
-    degradeSection(
-      Effect.gen(function* () {
-        const all = yield* findSponsors();
-        return all
-          .filter(
-            (s) =>
-              s.tier === "hoofdsponsor" ||
-              s.tier === "sponsor" ||
-              (!s.tier &&
-                s.type &&
-                ["crossing", "green", "white"].includes(s.type)),
-          )
-          .map((s): Sponsor => ({
-            id: s.id,
-            name: s.name,
-            logo: s.logoUrl ?? "",
-            url: s.url ?? undefined,
-            tier: s.tier ?? "sponsor",
-          }));
-      }),
-      [] as Sponsor[],
-      "[SponsorsSection] sponsors read failed; falling back to an empty list.",
-    ),
-  );
-
-  return (
-    <SponsorWallTracker source={source}>
-      <SponsorsBlock sponsors={sponsors} className={className} />
-    </SponsorWallTracker>
-  );
-};
+}: SponsorsSectionProps) => (
+  <SponsorWallTracker source={source}>
+    <SponsorsBlock sponsors={sponsors} className={className} />
+  </SponsorWallTracker>
+);

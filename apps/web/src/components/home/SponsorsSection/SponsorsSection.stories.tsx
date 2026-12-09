@@ -3,23 +3,23 @@ import { SponsorsBlock } from "@/components/sponsors";
 import {
   mockHoofdsponsors,
   mockSponsorsTier,
-} from "@/components/sponsors/SponsorsBlock/SponsorsBlock.mocks";
+} from "@/components/sponsors/sponsors-block.mocks";
 
 /**
- * SponsorsSection is an async server component (fetches from Sanity) that renders
- * the redesign `<SponsorsBlock>`. This story renders that block with the homepage
- * subset (hoofd + sponsor tiers). Uses the local-fixture mocks (`fixtureImage`
- * logos) so the VR baseline stays deterministic — the runner's
+ * SponsorsSection renders the redesign `<SponsorsBlock>` inside its wall
+ * tracker, from sponsors the page's loader reads (`../sponsor-wall.ts`). This
+ * story renders that block with the homepage subset (hoofd + sponsor tiers).
+ * Uses the local-fixture mocks (`fixtureImage` logos) so the VR baseline stays
+ * deterministic — the runner's
  * deny-by-default network route (#3137) aborts and fails any story that
  * requests a remote image, rather than merely risking a non-deterministic capture.
  *
- * The `className` override matches `app/(landing)/(home)/page.tsx`'s own call
+ * The `className` override matches `app/(landing)/(home)/view.tsx`'s own call
  * exactly (#2571 review finding 2): homepage air is #2402's call, still open,
  * so the homepage keeps its pre-#2571 padding rather than following
  * `<SponsorsBlock>`'s own literal down to `py-12 sm:py-16`. Without this the
- * story would drift from what the homepage actually renders — it stands in
- * for `<SponsorsSection>` precisely because that's an async server component
- * Storybook can't render live.
+ * story would drift from what the homepage actually renders. The tracker is a
+ * `display: contents` wrapper that paints nothing, so the story leaves it out.
  */
 const meta = {
   title: "Features/Home/SponsorsSection",

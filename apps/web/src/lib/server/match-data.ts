@@ -199,16 +199,17 @@ export const getFirstTeamStripData = cache(
  * typed or a defect, gives `null`, which the band shows as "unavailable"
  * (#2399), while `[]` stays a genuinely empty agenda.
  */
+export const readUpcomingMatchesOrNull = (note: string) =>
+  degradeSection(
+    Effect.gen(function* () {
+      const bff = yield* BffService;
+      return yield* bff.getNextMatches();
+    }),
+    null as readonly Match[] | null,
+    note,
+  );
+
 export const fetchUpcomingMatchesOrNull = (
   note: string,
 ): Promise<readonly Match[] | null> =>
-  runPromise(
-    degradeSection(
-      Effect.gen(function* () {
-        const bff = yield* BffService;
-        return yield* bff.getNextMatches();
-      }),
-      null as readonly Match[] | null,
-      note,
-    ),
-  );
+  runPromise(readUpcomingMatchesOrNull(note));

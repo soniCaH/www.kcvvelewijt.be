@@ -16,3 +16,6 @@ export { SponsorsPage } from "./SponsorsPage/SponsorsPage";
 // `mockSponsors` and `formatSponsorAlt` are deliberately NOT re-exported
 // here: every consumer imports each directly ("../Sponsors.mocks",
 // "../formatSponsorAlt").
+// The wall's impression/click tracker (`components/home/SponsorsSection`).
+export { SponsorWallTracker } from "./SponsorWallTracker";
+export type { SponsorWallTrackerProps } from "./SponsorWallTracker";
