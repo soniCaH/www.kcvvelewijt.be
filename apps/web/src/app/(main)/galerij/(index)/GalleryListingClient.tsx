@@ -5,7 +5,7 @@ import { LoadMoreFooter } from "@/components/design-system";
 import {
   GalleryCardGrid,
   type GalleryCardGridItem,
-} from "@/components/gallery/GalleryCardGrid/GalleryCardGrid";
+} from "@/components/gallery/gallery-card-grid";
 import { LISTING_BATCH_SIZE } from "@/lib/constants";
 import { deduplicateById, type Paginated } from "@/lib/utils/pagination";
 

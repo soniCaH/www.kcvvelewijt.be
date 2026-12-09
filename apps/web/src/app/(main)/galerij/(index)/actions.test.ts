@@ -1,39 +1,26 @@
 /**
  * `fetchGalleriesAction` is a `"use server"` export, so a public POST endpoint:
- * it decodes its argument before it reaches the repository (#3875).
+ * it decodes its argument before it reaches Sanity (#3875). The real runtime
+ * runs over a fake `@sanity/client`, the third-party edge.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const findPaginated = vi.hoisted(() => vi.fn());
+const { sanityFetch } = vi.hoisted(() => ({ sanityFetch: vi.fn() }));
 
-vi.mock(
-  "@/lib/repositories/photoGallery.repository",
-  async (importOriginal) => {
-    const mod =
-      await importOriginal<
-        typeof import("@/lib/repositories/photoGallery.repository")
-      >();
-    const { Effect, Layer } = await import("effect");
-    return {
-      ...mod,
-      PhotoGalleryRepositoryLive: Layer.succeed(mod.PhotoGalleryRepository, {
-        findPaginated: (...args: unknown[]) => {
-          findPaginated(...args);
-          return Effect.succeed([]);
-        },
-        findBySlug: () => Effect.die("not used by this suite"),
-        findByLinkedEvent: () => Effect.die("not used by this suite"),
-      }),
-    };
-  },
-);
+vi.mock("@sanity/client", () => ({
+  createClient: () => ({
+    fetch: (...args: unknown[]) => sanityFetch(...args),
+    withConfig: () => ({}),
+  }),
+}));
 
 import { fetchGalleriesAction } from "./actions";
 
 describe("fetchGalleriesAction decodes its public input (#3875)", () => {
   beforeEach(() => {
-    findPaginated.mockClear();
+    sanityFetch.mockReset();
+    sanityFetch.mockResolvedValue([]);
   });
 
   it.each([
@@ -45,13 +32,26 @@ describe("fetchGalleriesAction decodes its public input (#3875)", () => {
         input as unknown as Parameters<typeof fetchGalleriesAction>[0],
       ),
     ).rejects.toThrow();
-    expect(findPaginated).not.toHaveBeenCalled();
+    expect(sanityFetch).not.toHaveBeenCalled();
   });
 
-  it("reads one window for a valid argument", async () => {
+  it("reads one window, plus the row that says whether more follow, for a valid argument", async () => {
     await expect(
       fetchGalleriesAction({ offset: 0, limit: 12 }),
     ).resolves.toEqual({ items: [], hasMore: false });
-    expect(findPaginated).toHaveBeenCalledWith({ offset: 0, limit: 13 });
+    expect(sanityFetch).toHaveBeenCalledTimes(1);
+    expect(sanityFetch).toHaveBeenCalledWith(
+      expect.any(String),
+      { offset: 0, end: 13 },
+      expect.anything(),
+    );
+  });
+
+  it("rejects when Sanity fails, so the client can offer a retry", async () => {
+    sanityFetch.mockRejectedValue(new Error("Sanity is unreachable"));
+
+    await expect(
+      fetchGalleriesAction({ offset: 0, limit: 12 }),
+    ).rejects.toThrow();
   });
 });
