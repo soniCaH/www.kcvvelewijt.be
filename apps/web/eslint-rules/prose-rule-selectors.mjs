@@ -94,11 +94,24 @@ export const NO_GRAYSCALE = [
   ),
 ];
 
-// R98 (DESIGN.md → Typography): Freight Big Pro has no 900 italic.
+// R98 (DESIGN.md → Typography): Freight Big Pro has no 900 italic. Two cases: one class string that
+// holds `font-display-big`, `font-black` and `italic`; and an italic that names no family of its own
+// inside an element whose class holds `font-display-big`, which inherits that family (#4079).
+const ITALIC_WITHOUT_FAMILY = classStringMissing(
+  "(?<![\\w-])italic(?![\\w-])",
+  "(?<![\\w-])font-(?:display|body|mono)(?![\\w-])",
+);
+const CLASS_NAME_OF = (inner) =>
+  `JSXAttribute[name.name="className"] ${inner}`;
+
 export const NO_BLACK_ITALIC_ACCENT = [
   rule(
     classString(allTokens("font-display-big", "font-black", "italic")),
-    "A Freight Big Pro accent is never black italic — the family has no 900 italic, so the browser fakes one (apps/web/DESIGN.md → Typography). Rule: #3970.",
+    "A Freight Big Pro accent is never black italic — the family has no 900 italic, so the page would ask for a weight the kit does not serve (apps/web/DESIGN.md → Typography). Rule: #3970.",
+  ),
+  rule(
+    `JSXElement:has(> JSXOpeningElement:has(${CLASS_NAME_OF(classString("(?<![\\w-])font-display-big(?![\\w-])"))})) JSXElement > JSXOpeningElement > ${CLASS_NAME_OF(ITALIC_WITHOUT_FAMILY)}`,
+    "An italic inside a `font-display-big` heading inherits Freight Big Pro, which has no 900 italic — name the family on the italic itself: `font-display` (apps/web/DESIGN.md → Typography, The Missing Italic Rule). Rule: #4079.",
   ),
 ];
 

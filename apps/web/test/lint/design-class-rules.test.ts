@@ -117,11 +117,23 @@ const cases: RuleCase[] = [
       'const a = "font-display-big font-black italic";',
       'const a = "italic font-black font-display-big";',
       "const a = `font-display-big\n font-black\n italic`;",
+      'const a = <h2 className="font-display-big font-black">Juli <em className="text-jersey-deep font-bold italic">’26</em>.</h2>;',
+      'const a = <h2 className="font-display-big font-black">Juli <em className="italic">’26</em>.</h2>;',
+      'const a = <h2 className="font-display-big font-black">Juli <span><em className="md:italic">’26</em></span>.</h2>;',
+      'const a = <h2 className="font-display-big"><em className={cn("text-jersey-deep", "italic")}>x</em></h2>;',
     ],
     allowed: [
       'const a = "font-display-big font-bold italic";',
       'const a = "font-display-big font-black";',
       'const a = "font-display-big font-black not-italic";',
+      // The inherited case (#4079): an italic with no family of its own inside a `font-display-big`
+      // heading. The scheurkalender year was this; the wedstrijden year, which names `font-display`, is the fix.
+      'const a = <h2 className="font-display-big font-black">Juli <em className="font-display text-jersey-deep italic">’26</em>.</h2>;',
+      'const a = <h2 className="font-display-big font-black">Juli <em className="font-mono italic">’26</em>.</h2>;',
+      'const a = <h2 className="font-display-big font-black">Juli <em className="not-italic">’26</em>.</h2>;',
+      'const a = <h2 className="font-display-big font-black">Juli</h2>;',
+      'const a = <p className="font-sans"><em className="italic">x</em></p>;',
+      'const a = <h2 className="font-display-big"><em className={cn("font-display italic", x)}>x</em></h2>;',
     ],
   },
   {
