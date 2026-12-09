@@ -2629,15 +2629,6 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/lib/repositories/event.repository.test.ts",
-    "to": "apps/web/src/lib/repositories/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-lib-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/lib/repositories/image-cdn-params.test.ts",
     "to": "apps/web/src/lib/repositories/tests/",
     "rule": {
