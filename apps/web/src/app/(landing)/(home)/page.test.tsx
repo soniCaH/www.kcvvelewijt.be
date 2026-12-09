@@ -72,17 +72,11 @@ vi.mock("@/lib/repositories/article.repository", async (importOriginal) => {
     >();
   return {
     ...mod,
-    ArticleRepositoryLive: Layer.succeed(mod.ArticleRepository, {
-      // At least one article so the page's "nothing at all" early return
-      // (`articles.length === 0 && matches.length === 0`) doesn't fire —
-      // these tests are about the FirstTeamsBlock/agenda sections, not that
-      // fallback screen.
-      findAll: () => mockArticlesFindAll(),
-      findBySlug: () => Effect.die("not used by this suite"),
-      findPaginated: () => Effect.die("not used by this suite"),
-      findTags: () => Effect.die("not used by this suite"),
-      findRelatedByPerson: () => Effect.die("not used by this suite"),
-    }),
+    // At least one article so the page's "nothing at all" early return
+    // (`articles.length === 0 && matches.length === 0`) doesn't fire —
+    // these tests are about the FirstTeamsBlock/agenda sections, not that
+    // fallback screen.
+    findArticles: () => mockArticlesFindAll(),
   };
 });
 

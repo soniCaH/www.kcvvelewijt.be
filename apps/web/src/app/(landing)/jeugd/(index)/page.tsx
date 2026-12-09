@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { findTeamsForLanding } from "@/lib/repositories/team.repository";
 import {
-  ArticleRepository,
+  findArticlesPaginated,
   type ArticleVM,
 } from "@/lib/repositories/article.repository";
 import {
@@ -83,14 +83,7 @@ const fetchJeugdArticles = async (): Promise<ArticleVM[]> => {
   try {
     return await runPromise(
       degradeSection(
-        Effect.gen(function* () {
-          const repo = yield* ArticleRepository;
-          return yield* repo.findPaginated({
-            offset: 0,
-            limit: 3,
-            category: "Jeugd",
-          });
-        }),
+        findArticlesPaginated({ offset: 0, limit: 3, category: "Jeugd" }),
         [],
         "[jeugd] failed to fetch jeugd articles",
       ),

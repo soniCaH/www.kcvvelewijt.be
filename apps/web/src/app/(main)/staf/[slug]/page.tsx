@@ -18,7 +18,7 @@ import type { PortableTextBlock } from "@portabletext/react";
 import { runPromise } from "@/lib/effect/runtime";
 import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { StaffRepository } from "@/lib/repositories/staff.repository";
-import { ArticleRepository } from "@/lib/repositories/article.repository";
+import { findRelatedArticlesByPerson } from "@/lib/repositories/article.repository";
 import { findTeamsByMemberId } from "@/lib/repositories/team.repository";
 import { degradeSection } from "@/lib/effect/degrade";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -135,10 +135,7 @@ const StafPage = async ({ params }: StaffPageProps) => {
     ),
     runPromise(
       degradeSection(
-        Effect.gen(function* () {
-          const repo = yield* ArticleRepository;
-          return yield* repo.findRelatedByPerson(member.id, member);
-        }),
+        findRelatedArticlesByPerson(member.id, member),
         [],
         "[staf/[slug]] related-articles lookup failed; rendering without the RelatedRow.",
       ),

@@ -1,11 +1,6 @@
-import { Context, Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { defineQuery } from "groq";
-import {
-  fetchGroq,
-  readPreviewMode,
-  type SanityReadError,
-} from "../sanity/fetch-groq";
-import { SanityService } from "../sanity/sanity-service";
+import { readPreviewMode, SanityService } from "../sanity/sanity-service";
 import {
   SANITY_PUBLISH_WINDOW_REVALIDATE,
   SANITY_TAGS,
@@ -17,7 +12,6 @@ import type {
   ARTICLE_BY_SLUG_QUERY_RESULT,
   RELATED_ARTICLES_QUERY_RESULT,
   MATCH_ARTICLES_QUERY_RESULT,
-  RELATED_ARTICLES_BY_PERSON_QUERY_RESULT,
   SHARE_ARTICLES_QUERY_RESULT,
 } from "../sanity/sanity.types";
 import { formatArticleDate } from "../utils/dates";
@@ -29,7 +23,7 @@ import { formatArticleDate } from "../utils/dates";
 // GROQ-side coalesce (the web-side `resolvePullQuoteSpeaker` applies the
 // photo fallback order), discriminated at render time by the dereferenced
 // `_type`. `ARTICLE_BY_SLUG_QUERY` only (#2517 review) — `ARTICLES_QUERY`
-// powers `findAll()`, whose `ArticleVM` carries no `body` and whose query
+// powers `findArticles()`, whose `ArticleVM` carries no `body` and whose query
 // selects none (#3472: only the first transfer/event fact), so dereferencing a
 // speaker there is pure unread payload on every homepage/listing fetch.
 const PULL_QUOTE_SPEAKER_PROJECTION = `"speaker": select(_type == "pullQuote" => speaker->{ _type, firstName, lastName, position, "transparentImageUrl": transparentImage.asset->url + "?w=600&q=80&fm=webp&fit=max", "psdImageUrl": psdImage.asset->url + "?w=600&q=80&fm=webp&fit=max", "photoUrl": photo.asset->url + "?w=600&q=80&fm=webp&fit=max", functionTitle }, null)`;
@@ -71,7 +65,7 @@ export const ARTICLES_QUERY =
 }`);
 
 // One entry per (published article, tag) pair — `findTags` counts them.
-const ARTICLE_TAGS_QUERY = defineQuery(
+export const ARTICLE_TAGS_QUERY = defineQuery(
   `*[_type == "article" && publishedAt <= now() && (!defined(unpublishAt) || unpublishAt > now())]{ "tags": array::unique(tags) }.tags[]`,
 );
 
@@ -102,7 +96,7 @@ export const RELATED_ARTICLES_QUERY =
 // flattened text only travels for the handful of match candidates. One OR
 // query yields one row per document: an article both linked and named is
 // already deduplicated.
-const RELATED_ARTICLES_BY_PERSON_QUERY =
+export const RELATED_ARTICLES_BY_PERSON_QUERY =
   defineQuery(`*[_type == "article" && (references($documentId) || pt::text(body) match $phrase) && publishedAt <= now() && (!defined(unpublishAt) || unpublishAt > now())] | order(publishedAt desc) {
   ${RELATED_ARTICLE_PROJECTION},
   "linked": references($documentId),
@@ -517,16 +511,16 @@ const countTags = (tags: ARTICLE_TAGS_QUERY_RESULT): TagCount[] => {
 
 // ─── Queries ─────────────────────────────────────────────────────────────────
 
+/**
+ * The reads of the article repository (ADR 0002, #3991): plain query functions
+ * that require `SanityService`. A test answers each query with typed rows
+ * through `SanityService.layerTest`.
+ */
+
 const ARTICLE_LIST_CACHE = {
   revalidate: SANITY_PUBLISH_WINDOW_REVALIDATE,
   tags: [SANITY_TAGS.articles, SANITY_TAGS.players, SANITY_TAGS.staff],
 };
-
-/**
- * The plain query functions of #3995 (ADR 0002): they require `SanityService`.
- * The rest of this file is still the old tag, until the article repository
- * moves (#3991); its methods read through these.
- */
 
 /** Every published article, featured first. */
 export const findArticles = Effect.fn("findArticles")(function* () {
@@ -546,6 +540,38 @@ export const findArticlesPaginated = Effect.fn("findArticlesPaginated")(
     return rows.map(widenToArticleVM);
   },
 );
+
+/**
+ * One article by slug, with the unpublished references dropped.
+ *
+ * Tagged like the lists rather than left to inherit the route segment's window
+ * (#2563): an inherited Data-Cache entry would have taken every Sanity read on
+ * the prebuilt news corpus down with the segment's 900 s window. The 900 s here
+ * is the publish-window bound (#3472), the same figure by design. Saves still
+ * bust it on demand, `/api/revalidate` already fires `revalidateTag('articles')`.
+ *
+ * `$preview` drops the publication window for the one detail page an editor
+ * previews (#3619): a never-published or future-scheduled article has no
+ * passing `publishedAt` yet. Lists keep the window.
+ */
+export const findArticleBySlug = Effect.fn("findArticleBySlug")(function* (
+  slug: string,
+) {
+  const sanity = yield* SanityService;
+  const preview = yield* readPreviewMode;
+  const row = yield* sanity.query(
+    ARTICLE_BY_SLUG_QUERY,
+    { slug, preview },
+    ARTICLE_LIST_CACHE,
+  );
+  return row ? filterUnpublishedRefs(row) : null;
+});
+
+/** Every tag of the published articles, with the number of articles that carry it. */
+export const findArticleTags = Effect.fn("findArticleTags")(function* () {
+  const sanity = yield* SanityService;
+  return countTags(yield* sanity.query(ARTICLE_TAGS_QUERY));
+});
 
 /**
  * The match preview/recap articles linked to a PSD match by its string id
@@ -585,40 +611,7 @@ export const findArticlesForShare = Effect.fn("findArticlesForShare")(
   },
 );
 
-// ─── Service ─────────────────────────────────────────────────────────────────
-
-export interface ArticleRepositoryInterface {
-  readonly findAll: () => Effect.Effect<ArticleVM[], SanityReadError>;
-  readonly findBySlug: (
-    slug: string,
-  ) => Effect.Effect<ArticleDetailVM | null, SanityReadError>;
-  readonly findPaginated: (params: {
-    offset: number;
-    limit: number;
-    category?: string;
-  }) => Effect.Effect<ArticleVM[], SanityReadError>;
-  readonly findTags: () => Effect.Effect<TagCount[], SanityReadError>;
-  /** Player / staff pages (#3339): articles that reference the person, then
-   *  articles that name them in full (first + last, as a phrase — never the
-   *  last name alone), each group newest-first, one row per article. A blank
-   *  first or last name degrades to the reference edge alone. */
-  readonly findRelatedByPerson: (
-    documentId: string,
-    person: { firstName: string; lastName: string },
-  ) => Effect.Effect<ArticleVM[], SanityReadError>;
-}
-
-export class ArticleRepository extends Context.Service<
-  ArticleRepository,
-  ArticleRepositoryInterface
->()("ArticleRepository") {}
-
-/**
- * The articles related to one document (#3990): a plain query function that
- * requires `SanityService` (ADR 0002). The rest of this file is still the old
- * tag, until the article repository moves (#3991); `findRelatedByPerson` falls
- * back to it for a person with no full name.
- */
+/** The articles related to one document (#3990): the ones that reference it. */
 export const findRelatedArticles = Effect.fn("findRelatedArticles")(function* (
   documentId: string,
 ) {
@@ -634,69 +627,38 @@ export const findRelatedArticles = Effect.fn("findRelatedArticles")(function* (
   return rows.map(widenToArticleVM);
 });
 
-const findRelated = (documentId: string) =>
-  findRelatedArticles(documentId).pipe(Effect.provide(SanityService.layer));
-
-export const ArticleRepositoryLive = Layer.succeed(ArticleRepository, {
-  findAll: () => findArticles().pipe(Effect.provide(SanityService.layer)),
-  // Tagged like `findAll` above rather than left to inherit the route segment's
-  // window (#2563): an inherited Data-Cache entry would have taken every Sanity
-  // read on the prebuilt news corpus down with the segment's 900 s window. The
-  // 900 s here is the publish-window bound (#3472), the same figure by design.
-  // Saves still bust it on demand, `/api/revalidate` already fires
-  // `revalidateTag('articles')`.
-  // `$preview` drops the publication window for the one detail page an editor
-  // previews (#3619): a never-published or future-scheduled article has no
-  // passing `publishedAt` yet. Lists keep the window.
-  findBySlug: (slug) =>
-    readPreviewMode.pipe(
-      Effect.flatMap((preview) =>
-        fetchGroq<ARTICLE_BY_SLUG_QUERY_RESULT>(
-          ARTICLE_BY_SLUG_QUERY,
-          { slug, preview },
-          {
-            revalidate: SANITY_PUBLISH_WINDOW_REVALIDATE,
-            tags: [
-              SANITY_TAGS.articles,
-              SANITY_TAGS.players,
-              SANITY_TAGS.staff,
-            ],
-          },
-        ),
-      ),
-      Effect.map((row) => (row ? filterUnpublishedRefs(row) : null)),
-    ),
-  findPaginated: (params) =>
-    findArticlesPaginated(params).pipe(Effect.provide(SanityService.layer)),
-  findTags: () =>
-    fetchGroq<ARTICLE_TAGS_QUERY_RESULT>(ARTICLE_TAGS_QUERY).pipe(
-      Effect.map(countTags),
-    ),
-  findRelatedByPerson: (documentId, { firstName, lastName }) => {
-    // Never the last name alone (#3339): without both names there is no
-    // phrase to match, so only the reference edge applies.
-    const fullName = `${firstName.trim()} ${lastName.trim()}`;
-    if (!firstName.trim() || !lastName.trim()) return findRelated(documentId);
-    return fetchGroq<RELATED_ARTICLES_BY_PERSON_QUERY_RESULT>(
-      RELATED_ARTICLES_BY_PERSON_QUERY,
-      { documentId, phrase: fullName },
-      {
-        revalidate: SANITY_PUBLISH_WINDOW_REVALIDATE,
-        tags: [SANITY_TAGS.articles],
-      },
-    ).pipe(
-      Effect.map((rows) => {
-        const kept = rows.filter(
-          (row) => row.linked || namesPhrase(row.bodyText ?? "", fullName),
-        );
-        // Stable sort of a newest-first list: linked group, then named group.
-        return [
-          ...kept.filter((r) => r.linked),
-          ...kept.filter((r) => !r.linked),
-        ]
-          .map(({ linked: _linked, bodyText: _bodyText, ...row }) => row)
-          .map(widenToArticleVM);
-      }),
-    );
-  },
+/**
+ * Player / staff pages (#3339): articles that reference the person, then
+ * articles that name them in full (first + last, as a phrase — never the last
+ * name alone), each group newest-first, one row per article. A blank first or
+ * last name degrades to the reference edge alone.
+ */
+export const findRelatedArticlesByPerson = Effect.fn(
+  "findRelatedArticlesByPerson",
+)(function* (
+  documentId: string,
+  { firstName, lastName }: { firstName: string; lastName: string },
+) {
+  // Never the last name alone (#3339): without both names there is no
+  // phrase to match, so only the reference edge applies.
+  const fullName = `${firstName.trim()} ${lastName.trim()}`;
+  if (!firstName.trim() || !lastName.trim()) {
+    return yield* findRelatedArticles(documentId);
+  }
+  const sanity = yield* SanityService;
+  const rows = yield* sanity.query(
+    RELATED_ARTICLES_BY_PERSON_QUERY,
+    { documentId, phrase: fullName },
+    {
+      revalidate: SANITY_PUBLISH_WINDOW_REVALIDATE,
+      tags: [SANITY_TAGS.articles],
+    },
+  );
+  const kept = rows.filter(
+    (row) => row.linked || namesPhrase(row.bodyText ?? "", fullName),
+  );
+  // Stable sort of a newest-first list: linked group, then named group.
+  return [...kept.filter((r) => r.linked), ...kept.filter((r) => !r.linked)]
+    .map(({ linked: _linked, bodyText: _bodyText, ...row }) => row)
+    .map(widenToArticleVM);
 });
