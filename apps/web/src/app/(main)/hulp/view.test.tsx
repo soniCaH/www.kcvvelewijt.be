@@ -27,4 +27,49 @@ describe("HulpPageView", () => {
     const contact = screen.getAllByRole("link", { name: /Contacteer de club/ });
     expect(contact.at(-1)).toHaveAttribute("href", "/club/contact");
   });
+
+  const pageJsonLd = (faqEntries: { question: string; answer: string }[]) => {
+    const { container } = render(
+      <HulpPageView
+        members={[]}
+        responsibilityPaths={[]}
+        faqEntries={faqEntries}
+        structureIndex={{ posities: 0, mensen: 0, afdelingen: 0 }}
+        youthTeamCard={{ teams: [], seasonYear: 2026, calendarYear: 2026 }}
+      />,
+    );
+    return Array.from(
+      container.querySelectorAll('script[type="application/ld+json"]'),
+    ).map((script) => JSON.parse(script.textContent ?? "") as unknown);
+  };
+
+  it("ships the FAQ rich result when a path yields a question", () => {
+    expect(
+      pageJsonLd([
+        { question: "Hoe schrijf ik me in?", answer: "Via de club." },
+      ]),
+    ).toContainEqual(
+      expect.objectContaining({
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "Hoe schrijf ik me in?",
+            acceptedAnswer: { "@type": "Answer", text: "Via de club." },
+          },
+        ],
+      }),
+    );
+  });
+
+  it("ships no FAQ rich result without a question, and keeps the breadcrumb", () => {
+    const data = pageJsonLd([]);
+
+    expect(data).toContainEqual(
+      expect.objectContaining({ "@type": "BreadcrumbList" }),
+    );
+    expect(data).not.toContainEqual(
+      expect.objectContaining({ "@type": "FAQPage" }),
+    );
+  });
 });

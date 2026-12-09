@@ -19,6 +19,7 @@ import { MATCHBALS_QUERY } from "@/lib/repositories/sponsor.repository";
 import { SanityService } from "@/lib/sanity/sanity-service";
 import type {
   MATCHBALS_QUERY_RESULT,
+  SHARE_ARTICLES_QUERY_RESULT,
   SHARE_EVENTS_QUERY_RESULT,
 } from "@/lib/sanity/sanity.types";
 import type { Match } from "@/lib/effect/match.schema";
@@ -53,6 +54,33 @@ const eventRow = (
   dimensions: null,
   ...over,
 });
+
+const articleRow = (
+  over: Partial<SHARE_ARTICLES_QUERY_RESULT["list"][number]>,
+): SHARE_ARTICLES_QUERY_RESULT["list"][number] => ({
+  slug: "verslag",
+  articleType: "matchRecap",
+  publishedAt: "2026-12-13T09:00:00Z",
+  title: "Winst in Turnhout",
+  spans: [
+    { text: "Winst in ", accent: false },
+    { text: "Turnhout", accent: true },
+    { text: "", accent: false },
+  ],
+  coverUrl: null,
+  hotspot: null,
+  crop: null,
+  dimensions: null,
+  eventFact: null,
+  ...over,
+});
+
+/** The picker read of a query that knows one article: the slug must reach it. */
+const pickedBySlug = (slug: string) => (params: Record<string, unknown>) =>
+  Effect.succeed({
+    list: [],
+    picked: params.slug === slug ? articleRow({ slug }) : null,
+  });
 
 const matchbals: MATCHBALS_QUERY_RESULT = [
   {
@@ -173,6 +201,162 @@ describe("loadSharePage", () => {
         }),
       );
       expect(data.events[0]?.time).toBe("");
+    }),
+  );
+
+  it.effect(
+    "dates a plain article by its publication, without its empty spans",
+    () =>
+      Effect.gen(function* () {
+        const data = yield* load(
+          sanityRows({
+            [SHARE_ARTICLES_QUERY]: { list: [articleRow({})], picked: null },
+          }),
+        );
+        expect(data.articles).toEqual([
+          {
+            kind: "article",
+            slug: "verslag",
+            type: "matchRecap",
+            title: "Winst in Turnhout",
+            spans: [
+              { text: "Winst in ", accent: false },
+              { text: "Turnhout", accent: true },
+            ],
+            date: "zondag 13 december",
+            day: "13",
+            month: "dec",
+            time: "",
+            location: "",
+            cover: null,
+          },
+        ]);
+      }),
+  );
+
+  it.effect("dates an event article by its event, with hour and place", () =>
+    Effect.gen(function* () {
+      const data = yield* load(
+        sanityRows({
+          [SHARE_ARTICLES_QUERY]: {
+            list: [
+              articleRow({
+                articleType: null,
+                spans: null,
+                eventFact: {
+                  date: "2026-12-12T17:00:00Z",
+                  endDate: null,
+                  startTime: "18:00",
+                  location: "Sporthal",
+                },
+              }),
+            ],
+            picked: null,
+          },
+        }),
+      );
+      expect(data.articles[0]).toMatchObject({
+        type: "announcement",
+        spans: [],
+        date: "zaterdag 12 december",
+        day: "12",
+        time: "18:00",
+        location: "Sporthal",
+      });
+    }),
+  );
+
+  it.effect("gives a multi-day event article no hour", () =>
+    Effect.gen(function* () {
+      const data = yield* load(
+        sanityRows({
+          [SHARE_ARTICLES_QUERY]: {
+            list: [
+              articleRow({
+                eventFact: {
+                  date: "2026-12-12T17:00:00Z",
+                  endDate: "2026-12-13T17:00:00Z",
+                  startTime: "18:00",
+                  location: null,
+                },
+              }),
+            ],
+            picked: null,
+          },
+        }),
+      );
+      expect(data.articles[0]?.date).toBe("zaterdag 12 – zondag 13 december");
+      expect(data.articles[0]?.time).toBe("");
+    }),
+  );
+
+  it.effect(
+    "reads an article with a missing or unreadable date as an empty date block",
+    () =>
+      Effect.gen(function* () {
+        const data = yield* load(
+          sanityRows({
+            [SHARE_ARTICLES_QUERY]: {
+              list: [
+                articleRow({ publishedAt: null }),
+                articleRow({ publishedAt: "not-a-date" }),
+              ],
+              picked: null,
+            },
+          }),
+        );
+        expect(data.articles).toHaveLength(2);
+        for (const article of data.articles) {
+          expect(article).toMatchObject({ date: "", day: "", month: "" });
+        }
+      }),
+  );
+
+  it.effect("reads an event without a start as an empty date block", () =>
+    Effect.gen(function* () {
+      const data = yield* load(
+        sanityRows({
+          [SHARE_EVENTS_QUERY]: {
+            list: [eventRow({ dateStart: "" })],
+            picked: null,
+          },
+        }),
+      );
+      expect(data.events[0]).toMatchObject({
+        date: "",
+        day: "",
+        month: "",
+        time: "",
+      });
+    }),
+  );
+
+  it.effect("opens a deep-linked article, and keys the tool by it", () =>
+    Effect.gen(function* () {
+      const data = yield* load(
+        sanityRows({
+          [SHARE_ARTICLES_QUERY]: pickedBySlug("verslag"),
+        }),
+        undefined,
+        ["verslag", undefined],
+      );
+      expect(data.pageKey).toBe("a:verslag");
+      expect(data.initial).toMatchObject({
+        kind: "article",
+        item: { slug: "verslag", title: "Winst in Turnhout" },
+      });
+    }),
+  );
+
+  it.effect("opens the empty picker for an article slug nobody knows", () =>
+    Effect.gen(function* () {
+      const data = yield* load(
+        sanityRows({ [SHARE_ARTICLES_QUERY]: pickedBySlug("verslag") }),
+        undefined,
+        ["onbekend", undefined],
+      );
+      expect(data.pageKey).toBe("a:onbekend");
+      expect(data.initial).toEqual({ kind: "article", item: null });
     }),
   );
 });

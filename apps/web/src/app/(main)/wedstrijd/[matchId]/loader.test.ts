@@ -137,6 +137,16 @@ describe("loadStandings", () => {
     }),
   );
 
+  it.effect("falls back to the table that holds only one side", () =>
+    Effect.gen(function* () {
+      const result = yield* standings(leagueMatch(), {
+        getRanking: () =>
+          Effect.succeed([table(1, [999]), table(2, [OPPONENT_ID, 998])]),
+      });
+      expect(result?.map((e) => e.club_id)).toEqual([OPPONENT_ID, 998]);
+    }),
+  );
+
   it.effect("asks nothing for a match that is not a league fixture", () =>
     Effect.gen(function* () {
       // `layerTest` dies on a read it has no answer for: a call would fail this.
@@ -307,4 +317,99 @@ describe("loadMatchPage", () => {
       expect(Exit.isFailure(exit)).toBe(true);
     }),
   );
+
+  describe("related row", () => {
+    it.effect("shows the KCVV team's picture and no placeholder artefact", () =>
+      Effect.gen(function* () {
+        const data = yield* load(
+          leagueMatch(),
+          sanityRows({
+            [TEAMS_QUERY]: [
+              teamRow({
+                _id: "team-a",
+                psdId: "1",
+                displayName: "A-ploeg",
+                teamImageUrl: "https://cdn.example.com/a-ploeg.jpg",
+              }),
+            ],
+          }),
+        );
+        const team = data.relatedRowItems.find((i) => i.badge === "PLOEG");
+        expect(team?.imageUrl).toBe("https://cdn.example.com/a-ploeg.jpg");
+        expect(team?.artefact).toBeUndefined();
+      }),
+    );
+
+    it.effect("gives a KCVV team without a picture the team artefact", () =>
+      Effect.gen(function* () {
+        const data = yield* load();
+        const team = data.relatedRowItems.find((i) => i.badge === "PLOEG");
+        expect(team?.imageUrl).toBeUndefined();
+        expect(team?.artefact).toEqual({ kind: "team" });
+      }),
+    );
+
+    it.effect("links the home side as the opponent when KCVV is away", () =>
+      Effect.gen(function* () {
+        const data = yield* load(
+          leagueMatch({
+            home_team: { id: OPPONENT_ID, name: "Opponent FC" },
+            away_team: { id: KCVV_CLUB_ID, name: "KCVV Elewijt" },
+          }),
+        );
+        const opponent = data.relatedRowItems.find(
+          (i) => i.badge === "TEGENSTANDER",
+        );
+        expect(opponent).toMatchObject({
+          title: "Opponent FC",
+          href: `/tegenstander/${OPPONENT_ID}`,
+        });
+      }),
+    );
+
+    it.effect("links no opponent when neither side is KCVV", () =>
+      Effect.gen(function* () {
+        const data = yield* load(
+          leagueMatch({
+            home_team: { id: 11, name: "Club A" },
+            away_team: { id: 12, name: "Club B" },
+          }),
+        );
+        expect(data.relatedRowItems.map((i) => i.badge)).toEqual(["PLOEG"]);
+      }),
+    );
+
+    it.effect("shows the opponent's logo and no placeholder artefact", () =>
+      Effect.gen(function* () {
+        const data = yield* load(
+          leagueMatch({
+            away_team: {
+              id: OPPONENT_ID,
+              name: "Opponent FC",
+              logo: "https://cdn.example.com/opponent.png",
+            },
+          }),
+        );
+        const opponent = data.relatedRowItems.find(
+          (i) => i.badge === "TEGENSTANDER",
+        );
+        expect(opponent?.imageUrl).toBe("https://cdn.example.com/opponent.png");
+        expect(opponent?.artefact).toBeUndefined();
+      }),
+    );
+
+    it.effect("gives an opponent without a logo a club artefact", () =>
+      Effect.gen(function* () {
+        const data = yield* load();
+        const opponent = data.relatedRowItems.find(
+          (i) => i.badge === "TEGENSTANDER",
+        );
+        expect(opponent?.imageUrl).toBeUndefined();
+        expect(opponent?.artefact).toEqual({
+          kind: "club",
+          name: "Opponent FC",
+        });
+      }),
+    );
+  });
 });
