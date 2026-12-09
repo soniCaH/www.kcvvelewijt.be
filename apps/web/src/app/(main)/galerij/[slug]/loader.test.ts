@@ -96,6 +96,17 @@ describe("loadGalleryPage", () => {
       }),
   );
 
+  it.effect("shows a linked event with no start date, without a date", () =>
+    Effect.gen(function* () {
+      const { relatedRowItems } = yield* load(
+        gallery({ linkedEvent: { ...linkedEvent, dateStart: "" } }),
+        () => Effect.succeed([]),
+      );
+      expect(relatedRowItems).toHaveLength(1);
+      expect(relatedRowItems[0]?.date).toBeUndefined();
+    }),
+  );
+
   it.effect("drops a linked event that has no slug or no title", () =>
     Effect.gen(function* () {
       const noSlug = yield* load(

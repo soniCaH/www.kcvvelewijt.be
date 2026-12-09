@@ -79,6 +79,39 @@ describe("GalleryPageView", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
+  it("keeps a relative link in the tab, and falls back to # for a link with no href", () => {
+    const link = (key: string, text: string, href?: string) => ({
+      _type: "block" as const,
+      _key: `b-${key}`,
+      style: "normal" as const,
+      markDefs: [
+        { _type: "link" as const, _key: key, ...(href ? { href } : {}) },
+      ],
+      children: [
+        { _type: "span" as const, _key: `s-${key}`, text, marks: [key] },
+      ],
+    });
+    render(
+      <GalleryPageView
+        gallery={gallery({
+          descriptionRich: [
+            link("l1", "naar de hulp", "/hulp"),
+            link("l2", "zonder adres"),
+          ],
+        })}
+        relatedRowItems={[]}
+      />,
+    );
+
+    const relative = screen.getByRole("link", { name: "naar de hulp" });
+    expect(relative).toHaveAttribute("href", "/hulp");
+    expect(relative).not.toHaveAttribute("target");
+    expect(screen.getByRole("link", { name: "zonder adres" })).toHaveAttribute(
+      "href",
+      "#",
+    );
+  });
+
   it("shows no intro when the gallery has none", () => {
     render(<GalleryPageView gallery={gallery()} relatedRowItems={[]} />);
 

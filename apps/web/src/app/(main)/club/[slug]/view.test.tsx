@@ -165,6 +165,20 @@ describe("ClubPageView", () => {
       expect(body.className).toContain("pb-10");
     });
 
+    it("renders the heading plain when the band has no emphasis", () => {
+      const { container } = render(
+        <ClubPageView
+          {...data({ closingCta: { ...closingCta, emphasis: undefined } })}
+        />,
+      );
+
+      const band = screen.getByRole("region", {
+        name: "Staat je vraag er niet bij?",
+      });
+      expect(band).toHaveTextContent(closingCta.lead);
+      expect(container.querySelector("[aria-label] em")).toBeNull();
+    });
+
     it("renders no band when the page has none", () => {
       const { container } = render(<ClubPageView {...data()} />);
 

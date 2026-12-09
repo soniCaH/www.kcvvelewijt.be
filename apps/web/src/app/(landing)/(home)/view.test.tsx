@@ -8,6 +8,8 @@ import { render, screen, within } from "@testing-library/react";
 import type { Match } from "@kcvv/api-contract";
 import { mapMatchesToUpcomingMatches } from "@/lib/mappers";
 import { pickMatchbalBand, toFeaturedEventBandEvent } from "@/components/home";
+import { toEditorialHeroProps } from "@/components/article/editorial-hero";
+import type { ArticleVM } from "@/lib/repositories/article.repository";
 import { HomePageView } from "./view";
 import type { HomePageData } from "./loader";
 
@@ -82,6 +84,72 @@ describe("HomePageView", () => {
         screen.getByText(/Inhoud kan momenteel niet worden geladen/),
       ).toBeInTheDocument();
       expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("the hero", () => {
+    const article: ArticleVM = {
+      id: "art-1",
+      title: "Groenwit wint van Londerzeel",
+      slug: "groenwit-wint-van-londerzeel",
+      publishedAt: "2026-09-01T10:00:00Z",
+      featured: true,
+      coverImageUrl: "https://cdn.example.com/cover.jpg",
+      tags: [],
+      articleType: null,
+      subjects: null,
+      firstTransferFact: null,
+      firstEventFact: null,
+    };
+
+    it("is the page's one h1, in place of the sr-only club name", () => {
+      render(
+        <HomePageView
+          {...homepage({ heroProps: toEditorialHeroProps(article) })}
+        />,
+      );
+
+      const headings = screen.getAllByRole("heading", { level: 1 });
+      expect(headings).toHaveLength(1);
+      expect(headings[0]).toHaveTextContent("Groenwit wint van Londerzeel");
+      expect(headings[0]).not.toHaveClass("sr-only");
+    });
+  });
+
+  describe("the Uitgelicht row", () => {
+    const uitgelichtArticles = [
+      {
+        href: "/nieuws/een",
+        title: "Eerste uitgelicht",
+        date: "1 september 2026",
+        articleType: null,
+      },
+    ];
+    const seams = (container: HTMLElement) =>
+      container.querySelectorAll('[data-color-pair="cream-jersey-deep"]')
+        .length;
+
+    it("renders the cards it is given", () => {
+      render(<HomePageView {...homepage({ uitgelichtArticles })} />);
+
+      expect(
+        screen.getByRole("link", { name: /Eerste uitgelicht/ }),
+      ).toHaveAttribute("href", "/nieuws/een");
+    });
+
+    // Its cream field is the identity band's lower edge. Without the row the
+    // band closes with a seam of its own, or it would run into the next dark
+    // band.
+    it("has the identity band close with its own seam only when the row is empty", () => {
+      const withRow = render(
+        <HomePageView {...homepage({ uitgelichtArticles })} />,
+      );
+      const withRowSeams = seams(withRow.container);
+      withRow.unmount();
+
+      const withoutRow = render(<HomePageView {...homepage()} />);
+
+      expect(seams(withoutRow.container)).toBe(withRowSeams + 1);
     });
   });
 
