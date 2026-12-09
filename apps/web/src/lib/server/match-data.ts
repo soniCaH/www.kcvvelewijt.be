@@ -154,14 +154,12 @@ export const buildStripData = (
  * `getNextMatches()` — that endpoint only ever returns upcoming matches, so
  * the strip was structurally incapable of showing a score (#2387).
  *
- * `readMatches` is the feed read: production gives `getTeamMatches`, which
- * dedupes it per render, and a test gives its own. It rejects on a BFF
- * failure; `null` here means no team or no match, and the caller hides the
+ * The feed read is `readTeamMatches`, so it shares one BFF read per render with
+ * a page that asks for the same team. A BFF failure stays typed in the error
+ * channel; `null` here means no team or no match, and the caller hides the
  * strip on a failure (see `getFirstTeamStripData`).
  */
-export const loadFirstTeamStrip = Effect.fn("loadFirstTeamStrip")(function* (
-  readMatches: (psdId: number) => Promise<readonly Match[]>,
-) {
+export const loadFirstTeamStrip = Effect.fn("loadFirstTeamStrip")(function* () {
   // The strip is chrome, not a page subject, so its Sanity read degrades
   // in-effect: no teams → no `psdId` → `null`. Not `Effect.orDie`: at build a
   // Sanity defect reaching `runPromise` bails the whole page to on-demand
@@ -175,10 +173,7 @@ export const loadFirstTeamStrip = Effect.fn("loadFirstTeamStrip")(function* (
   const psdId = pickFirstTeamPsdId(teams);
   if (psdId === null) return null;
 
-  const matches = yield* Effect.tryPromise({
-    try: () => readMatches(psdId),
-    catch: (cause) => cause,
-  });
+  const matches = yield* readTeamMatches(psdId);
   return buildStripData(matches, new Date());
 });
 
@@ -195,7 +190,7 @@ export const getFirstTeamStripData = cache(
   async function getFirstTeamStripData(): Promise<MatchStripData | null> {
     return runPromise(
       degradeSection(
-        loadFirstTeamStrip(getTeamMatches),
+        loadFirstTeamStrip(),
         null,
         "[MatchStrip] strip read failed; hiding the strip.",
       ),

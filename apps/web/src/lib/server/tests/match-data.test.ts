@@ -1,12 +1,13 @@
 /**
  * The match strip's data (#3995): `buildStripData` is pure, and
  * `loadFirstTeamStrip` runs the real team read over `SanityService.layerTest`
- * with the feed read given as an argument.
+ * and the feed read over `BffService.layerTest`.
  */
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Exit } from "effect";
 import { afterEach, beforeEach, vi } from "vitest";
 import type { Match } from "@kcvv/api-contract";
+import { BffError, BffService } from "@/lib/effect/bff-service";
 import { TEAMS_QUERY } from "@/lib/repositories/team.repository";
 import { SanityReadError, SanityService } from "@/lib/sanity/sanity-service";
 import type { TEAMS_QUERY_RESULT } from "@/lib/sanity/sanity.types";
@@ -184,19 +185,24 @@ describe("loadFirstTeamStrip", () => {
 
   const load = (
     rows: TEAMS_QUERY_RESULT | (() => Effect.Effect<never, SanityReadError>),
-    readMatches: (psdId: number) => Promise<readonly Match[]>,
+    getMatches: BffService["Service"]["getMatches"],
   ) =>
-    loadFirstTeamStrip(readMatches).pipe(
-      Effect.provide(SanityService.layerTest({ [TEAMS_QUERY]: rows })),
+    loadFirstTeamStrip().pipe(
+      Effect.provide([
+        SanityService.layerTest({ [TEAMS_QUERY]: rows }),
+        BffService.layerTest({ getMatches }),
+      ]),
     );
 
   it.effect("reads the feed of the A side, and nothing else", () =>
     Effect.gen(function* () {
       const asked: number[] = [];
-      const data = yield* load(A_ROWS, async (psdId) => {
-        asked.push(psdId);
-        return [match(2, { status: "scheduled", date: hoursAhead(48) })];
-      });
+      const data = yield* load(A_ROWS, (psdId) =>
+        Effect.sync(() => {
+          asked.push(psdId);
+          return [match(2, { status: "scheduled", date: hoursAhead(48) })];
+        }),
+      );
       expect(asked).toEqual([111]);
       expect(data?.fixture?.id).toBe(2);
     }),
@@ -212,10 +218,11 @@ describe("loadFirstTeamStrip", () => {
             teamRow({ psdId: null, slug: "eerste-elftallen-a" }),
             teamRow({ psdId: "999", age: "U21", slug: "u21" }),
           ],
-          async (psdId) => {
-            asked.push(psdId);
-            return [];
-          },
+          (psdId) =>
+            Effect.sync(() => {
+              asked.push(psdId);
+              return [];
+            }),
         );
         expect(data).toBeNull();
         expect(asked).toEqual([]);
@@ -232,7 +239,7 @@ describe("loadFirstTeamStrip", () => {
         const data = yield* load(
           () =>
             Effect.fail(new SanityReadError({ cause: new Error("HTTP 503") })),
-          async () => [],
+          () => Effect.succeed([]),
         );
         expect(data).toBeNull();
         expect(warn).toHaveBeenCalledOnce();
@@ -240,14 +247,12 @@ describe("loadFirstTeamStrip", () => {
       }),
   );
 
-  it.effect(
-    "fails when the feed read rejects: the caller hides the strip",
-    () =>
-      Effect.gen(function* () {
-        const exit = yield* load(A_ROWS, async () => {
-          throw new Error("BFF down");
-        }).pipe(Effect.exit);
-        expect(Exit.isFailure(exit)).toBe(true);
-      }),
+  it.effect("fails when the feed read fails: the caller hides the strip", () =>
+    Effect.gen(function* () {
+      const exit = yield* load(A_ROWS, () =>
+        Effect.fail(new BffError({ reason: "transient" })),
+      ).pipe(Effect.exit);
+      expect(Exit.isFailure(exit)).toBe(true);
+    }),
   );
 });

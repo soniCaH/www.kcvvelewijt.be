@@ -10,7 +10,6 @@ import {
   SANITY_PUBLISH_WINDOW_REVALIDATE,
   SANITY_TAGS,
 } from "../sanity/cache-tags";
-import { SanityService } from "../sanity/sanity-service";
 import type {
   ARTICLES_QUERY_RESULT,
   ARTICLES_PAGINATED_QUERY_RESULT,

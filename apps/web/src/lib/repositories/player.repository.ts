@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from "effect";
+import { Clock, Context, Effect, Layer } from "effect";
 import { defineQuery } from "groq";
 import { fetchGroq, type SanityReadError } from "../sanity/fetch-groq";
 import { SanityService } from "../sanity/sanity-service";
@@ -228,7 +228,7 @@ export const findPlayers = Effect.fn("findPlayers")(function* () {
  * coerce to string before membership testing.
  */
 export const findKeeperPsdIds = Effect.fn("findKeeperPsdIds")(function* () {
-  const now = Date.now();
+  const now = yield* Clock.currentTimeMillis;
   if (keeperCache.entry && keeperCache.entry.expiresAt > now) {
     return keeperCache.entry.value;
   }
