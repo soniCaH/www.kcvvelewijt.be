@@ -6,9 +6,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { Effect } from "effect";
 import {
+  SanityReadError,
   SanityService,
   type GroqCacheOptions,
-  type SanityReadError,
 } from "../../sanity/sanity-service";
 import type {
   TEAMS_QUERY_RESULT,
@@ -550,6 +550,25 @@ describe("team.repository", () => {
       const result = await run(findTeamBySlug("unknown-slug"));
 
       expect(result).toBeNull();
+    });
+
+    // A subject read: only `null` is a 404, a failed read takes the page down.
+    it("leaves a failed read in the error channel, never reads it as no such team", async () => {
+      const failing = SanityService.layerTest({
+        [TEAM_BY_SLUG_QUERY]: () =>
+          Effect.fail(
+            new SanityReadError({ cause: new Error("Sanity is unreachable") }),
+          ),
+      });
+
+      const error = await Effect.runPromise(
+        findTeamBySlug("kcvv-elewijt-u13").pipe(
+          Effect.provide(failing),
+          Effect.flip,
+        ),
+      );
+
+      expect(error._tag).toBe("SanityReadError");
     });
   });
 
