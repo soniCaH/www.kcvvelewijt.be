@@ -7,7 +7,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { Effect, Schema as S } from "effect";
 import { unstable_cache } from "next/cache";
 import { draftMode } from "next/headers";
-import { unstable_rethrow } from "next/navigation";
 import { proxyPostToBff } from "@/lib/server/bff-proxy";
 import { runPromise } from "@/lib/effect/runtime";
 import { findPlayers } from "@/lib/repositories/player.repository";
@@ -17,6 +16,8 @@ import {
   loadSearchResults,
   parseSearchRequest,
   searchCacheControl,
+  searchFailureResponse,
+  type SearchType,
 } from "./loader";
 
 const encodeSearchResponse = S.encodeSync(LexicalSearchResponse);
@@ -46,6 +47,19 @@ const getAllPlayers = unstable_cache(
     tags: ["players"],
   },
 );
+
+const readSearchResults = (query: string, type: SearchType | undefined) =>
+  runPromise(
+    loadSearchResults(
+      query,
+      type,
+      Effect.promise(() => getAllPlayers()),
+    ).pipe(
+      // Subject read: the results are this route's entire purpose, so a failure bubbles
+      // to the `catch` in `GET` (#2864).
+      Effect.orDie,
+    ),
+  );
 
 /**
  * Handle GET /api/search requests and return matching articles, players, staff, and teams.
@@ -83,17 +97,7 @@ export const GET = async (request: NextRequest) => {
   const { query, type } = parsed;
 
   try {
-    const results = await runPromise(
-      loadSearchResults(
-        query,
-        type,
-        Effect.promise(() => getAllPlayers()),
-      ).pipe(
-        // Subject read: the results are this route's entire purpose, so a failure bubbles
-        // to the `catch` below (#2864).
-        Effect.orDie,
-      ),
-    );
+    const results = await readSearchResults(query, type);
 
     // In preview mode the Sanity reads above returned unpublished changes, so
     // the answer must never reach a shared cache (#3619). Errors stay uncached.
@@ -107,16 +111,6 @@ export const GET = async (request: NextRequest) => {
       { headers: { "Cache-Control": searchCacheControl(preview) } },
     );
   } catch (error) {
-    // Next's own control flow (a dynamic-usage bailout) is not a search failure.
-    unstable_rethrow(error);
-    // Log full error server-side for debugging
-    console.error("[Search API] Error:", error);
-    // Return only generic error message to client (no internal details)
-    return NextResponse.json(
-      {
-        error: "Internal server error",
-      },
-      { status: 500 },
-    );
+    return searchFailureResponse(error);
   }
 };

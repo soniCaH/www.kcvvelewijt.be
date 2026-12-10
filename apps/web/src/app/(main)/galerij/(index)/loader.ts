@@ -13,15 +13,24 @@
  */
 import { Effect, Schema as S } from "effect";
 import { findGalleriesPaginated } from "@/lib/repositories/photoGallery.repository";
-import { paginateResults, type Paginated } from "@/lib/utils/pagination";
+import {
+  clampListingWindow,
+  paginateResults,
+  type Paginated,
+} from "@/lib/utils/pagination";
 import type { GalleryCardGridItem } from "@/components/gallery/gallery-card-grid";
 import { toGalleryCardGridItems } from "@/components/gallery/gallery-card-items";
 
+/** The window of one load-more call (`fetchGalleriesAction` is a public POST endpoint, #3875). */
+const GalleriesParams = S.Struct({ offset: S.Number, limit: S.Number });
+const decodeGalleriesParams = S.decodeUnknownSync(GalleriesParams);
+
 /**
- * The window of one load-more call. `fetchGalleriesAction` is a public POST
- * endpoint, so it decodes its argument with this schema before the read (#3875).
+ * The window a client asked for, decoded and clamped before it reaches GROQ: a
+ * bad shape throws, an oversized or negative window is clamped.
  */
-export const GalleriesParams = S.Struct({ offset: S.Number, limit: S.Number });
+export const decodeGalleriesWindow = (params: unknown) =>
+  clampListingWindow(decodeGalleriesParams(params));
 
 export const loadGalleriesWindow = Effect.fn("loadGalleriesWindow")(
   function* (range: { offset: number; limit: number }) {

@@ -5,10 +5,14 @@
  * gives these `SanityService.layerTest` and `BffService.layerTest`.
  */
 import { Effect } from "effect";
+import { NextResponse } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import type { Match } from "@kcvv/api-contract";
 import { BffService, BFF_FAN_OUT_CONCURRENCY } from "@/lib/effect/bff-service";
-import type { EventListItemVM } from "@/lib/repositories/event.repository";
+import {
+  findUpcomingEventFeed,
+  type EventListItemVM,
+} from "@/lib/repositories/event.repository";
 import {
   findHiddenPsdIds,
   findTeams,
@@ -46,7 +50,7 @@ const toPsdIds = (psdIds: readonly (string | null)[]): number[] =>
     .filter((id) => id !== null);
 
 /** Every shown team's `psdId`, in Sanity order — the all-teams feed. */
-export const readKnownTeamIds = Effect.fn("readKnownTeamIds")(function* () {
+const readKnownTeamIds = Effect.fn("readKnownTeamIds")(function* () {
   const teams = yield* findTeams();
   return toPsdIds(teams.map((t) => t.psdId));
 });
@@ -103,6 +107,7 @@ export const emptyWhenFailed = async (
   try {
     return await read();
   } catch (error) {
+    unstable_rethrow(error);
     console.warn(
       "[Calendar API] event-feed lookup failed; rendering matches only.",
       error,
@@ -184,4 +189,24 @@ export const composeCalendar = (
     body: buildIcalFeed(matches, events, variant, side),
     filename: getFeedVariantMeta(variant).filename,
   };
+};
+
+/**
+ * The club activities (#2704) for the route's cached read. Deliberately not
+ * degraded: `unstable_cache` only overwrites its entry when the wrapped read
+ * resolves, so a failure must reject here and Next keeps the last good list; a
+ * degraded `[]` would be cached for `CACHE_MAX_AGE`.
+ */
+export const readUpcomingEvents = Effect.fn("readUpcomingEvents")(function* () {
+  return yield* findUpcomingEventFeed().pipe(
+    // `unstable_cache` must never commit a degraded body: a failure
+    // rejects this callback, so Next keeps the last good entry.
+    Effect.orDie,
+  );
+});
+
+/** What `GET` answers when the feed could not be built: a generic 500, details only in the server log. */
+export const calendarFailureResponse = (error: unknown): NextResponse => {
+  console.error("[Calendar API] Error:", error);
+  return NextResponse.json({ error: "Internal server error" }, { status: 500 });
 };

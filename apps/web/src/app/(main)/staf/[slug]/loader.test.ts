@@ -13,11 +13,7 @@ import type {
   RELATED_ARTICLES_BY_PERSON_QUERY_RESULT,
   TEAMS_BY_MEMBER_QUERY_RESULT,
 } from "@/lib/sanity/sanity.types";
-import {
-  loadStaffPage,
-  staffMetadata,
-  STAFF_READ_FAILED_METADATA,
-} from "./loader";
+import { loadStaffPage, staffMetadata, staffMetadataFromRead } from "./loader";
 import { bioOf, staffVM } from "./staff.fixtures";
 
 const team: TEAMS_BY_MEMBER_QUERY_RESULT[number] = {
@@ -254,9 +250,31 @@ describe("staffMetadata", () => {
     });
   });
 
-  it("does not ask Google to drop a live page when the read fails", () => {
-    expect(STAFF_READ_FAILED_METADATA).toEqual({
-      title: "Stafmedewerker niet gevonden",
+  it("does not ask Google to drop a live page when the read fails", async () => {
+    const metadata = await staffMetadataFromRead("778", () =>
+      Promise.reject(new Error("Sanity is unreachable")),
+    );
+
+    expect(metadata).toEqual({ title: "Stafmedewerker niet gevonden" });
+    expect(metadata).not.toHaveProperty("robots");
+  });
+
+  it("keeps a real not-found out of the index and names the staff otherwise", async () => {
+    await expect(
+      staffMetadataFromRead("778", () => Promise.resolve(null)),
+    ).resolves.toMatchObject({ robots: { index: false, follow: false } });
+    await expect(
+      staffMetadataFromRead("778", () => Promise.resolve(staffVM())),
+    ).resolves.not.toHaveProperty("robots");
+  });
+
+  it("leaves Next's own control-flow signals untouched", async () => {
+    const signal = Object.assign(new Error("NEXT_HTTP_ERROR_FALLBACK;404"), {
+      digest: "NEXT_HTTP_ERROR_FALLBACK;404",
     });
+
+    await expect(
+      staffMetadataFromRead("778", () => Promise.reject(signal)),
+    ).rejects.toBe(signal);
   });
 });

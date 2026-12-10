@@ -3,7 +3,8 @@
  * by Sanity typegen, and `fetched` records what each query sends (its params
  * and cache options) and answers it.
  */
-import { describe, expect, it, vi } from "vitest";
+import { it } from "@effect/vitest";
+import { describe, expect, vi } from "vitest";
 import { Effect } from "effect";
 import {
   SanityReadError,
@@ -553,23 +554,27 @@ describe("team.repository", () => {
     });
 
     // A subject read: only `null` is a 404, a failed read takes the page down.
-    it("leaves a failed read in the error channel, never reads it as no such team", async () => {
-      const failing = SanityService.layerTest({
-        [TEAM_BY_SLUG_QUERY]: () =>
-          Effect.fail(
-            new SanityReadError({ cause: new Error("Sanity is unreachable") }),
-          ),
-      });
+    it.effect(
+      "leaves a failed read in the error channel, never reads it as no such team",
+      () =>
+        Effect.gen(function* () {
+          const error = yield* findTeamBySlug("kcvv-elewijt-u13").pipe(
+            Effect.provide(
+              SanityService.layerTest({
+                [TEAM_BY_SLUG_QUERY]: () =>
+                  Effect.fail(
+                    new SanityReadError({
+                      cause: new Error("Sanity is unreachable"),
+                    }),
+                  ),
+              }),
+            ),
+            Effect.flip,
+          );
 
-      const error = await Effect.runPromise(
-        findTeamBySlug("kcvv-elewijt-u13").pipe(
-          Effect.provide(failing),
-          Effect.flip,
-        ),
-      );
-
-      expect(error._tag).toBe("SanityReadError");
-    });
+          expect(error._tag).toBe("SanityReadError");
+        }),
+    );
   });
 
   describe("findTeamsForLanding", () => {

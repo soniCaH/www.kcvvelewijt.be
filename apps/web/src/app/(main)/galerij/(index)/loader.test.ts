@@ -3,11 +3,11 @@
  * rows are typed by Sanity typegen and the real mapper runs.
  */
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Schema as S } from "effect";
+import { Effect } from "effect";
 import { GALLERIES_QUERY } from "@/lib/repositories/photoGallery.repository";
 import { SanityReadError, SanityService } from "@/lib/sanity/sanity-service";
 import type { GALLERIES_QUERY_RESULT } from "@/lib/sanity/sanity.types";
-import { GalleriesParams, loadGalleriesWindow } from "./loader";
+import { decodeGalleriesWindow, loadGalleriesWindow } from "./loader";
 
 const row = (id: string): GALLERIES_QUERY_RESULT[number] => ({
   id,
@@ -98,19 +98,31 @@ describe("loadGalleriesWindow", () => {
   );
 });
 
-// `fetchGalleriesAction` is a public POST endpoint: it decodes its argument with
-// this schema on its first line, before the read (#3875).
-describe("GalleriesParams, the action's public input (#3875)", () => {
-  const decode = S.decodeUnknownSync(GalleriesParams);
-
+// `fetchGalleriesAction` is a public POST endpoint: its window is decoded and
+// clamped before it reaches GROQ (#3875).
+describe("decodeGalleriesWindow, the action's public input (#3875)", () => {
   it.each([
     ["null", null],
     ["a string", "x"],
   ])("rejects %s", (_, input) => {
-    expect(() => decode(input)).toThrow();
+    expect(() => decodeGalleriesWindow(input)).toThrow();
   });
 
   it("accepts a window", () => {
-    expect(decode({ offset: 0, limit: 12 })).toEqual({ offset: 0, limit: 12 });
+    expect(decodeGalleriesWindow({ offset: 0, limit: 12 })).toEqual({
+      offset: 0,
+      limit: 12,
+    });
+  });
+
+  it("clamps an oversized window before it reaches the read", () => {
+    const window = decodeGalleriesWindow({ offset: 0, limit: 100_000 });
+
+    expect(window.limit).toBeLessThan(100);
+    expect(window.limit).toBeGreaterThanOrEqual(1);
+  });
+
+  it("clamps a negative offset to the start", () => {
+    expect(decodeGalleriesWindow({ offset: -5, limit: 12 }).offset).toBe(0);
   });
 });

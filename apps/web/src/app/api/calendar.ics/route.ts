@@ -3,10 +3,7 @@ import { Effect } from "effect";
 import { unstable_cache } from "next/cache";
 import { draftMode } from "next/headers";
 import { runPromise } from "@/lib/effect/runtime";
-import {
-  findUpcomingEventFeed,
-  type EventListItemVM,
-} from "@/lib/repositories/event.repository";
+import type { EventListItemVM } from "@/lib/repositories/event.repository";
 import type { Match } from "@kcvv/api-contract";
 import {
   CALENDAR_EVENTS_PARAM,
@@ -15,6 +12,7 @@ import {
 import {
   CACHE_MAX_AGE,
   calendarCacheControl,
+  calendarFailureResponse,
   composeCalendar,
   emptyWhenFailed,
   orNullWhenFailed,
@@ -22,6 +20,7 @@ import {
   planMatchesRead,
   readMatches,
   readSelectableTeamIds,
+  readUpcomingEvents,
 } from "./loader";
 
 export const runtime = "nodejs";
@@ -80,14 +79,7 @@ const fetchMatches = (
  * reach any cache at all, at any layer.
  */
 const fetchUpcomingEventsCached = unstable_cache(
-  (): Promise<EventListItemVM[]> =>
-    runPromise(
-      findUpcomingEventFeed().pipe(
-        // `unstable_cache` must never commit a degraded body: a failure
-        // rejects this callback, so Next keeps the last good entry.
-        Effect.orDie,
-      ),
-    ),
+  (): Promise<EventListItemVM[]> => runPromise(readUpcomingEvents()),
   ["ical:events"],
   { revalidate: CACHE_MAX_AGE },
 );
@@ -147,10 +139,6 @@ export const GET = async (request: NextRequest) => {
       },
     });
   } catch (error) {
-    console.error("[Calendar API] Error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return calendarFailureResponse(error);
   }
 };

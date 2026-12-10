@@ -16,7 +16,11 @@ import {
   type ArticleVM,
   type TagCount,
 } from "@/lib/repositories/article.repository";
-import { paginateResults, type Paginated } from "@/lib/utils/pagination";
+import {
+  clampListingWindow,
+  paginateResults,
+  type Paginated,
+} from "@/lib/utils/pagination";
 import { toCategoryChips } from "./categories";
 
 /**
@@ -30,6 +34,20 @@ export const ArticlesParams = S.Struct({
   // Tags carry no length limit in the Studio schema; 100 is a generous bound.
   category: S.optional(S.String.pipe(S.check(S.isMaxLength(100)))),
 });
+
+const decodeArticlesParams = S.decodeUnknownSync(ArticlesParams);
+
+/**
+ * The window and category a client asked for, decoded and clamped before they
+ * reach GROQ. `fetchArticlesAction` is a public POST endpoint, so its argument
+ * is untrusted: a bad shape throws, an oversized or negative window is clamped
+ * (#3875, #2569).
+ */
+export const decodeArticlesWindow = (params: unknown) => {
+  const decoded = decodeArticlesParams(params);
+  const { offset, limit } = clampListingWindow(decoded);
+  return { offset, limit, category: decoded.category };
+};
 
 /**
  * One window of the archive, newest first. It reads one row past `limit`, so

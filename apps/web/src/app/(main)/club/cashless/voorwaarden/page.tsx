@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import DynamicClubPage, {
-  generateMetadata as clubPageMetadata,
+  generateMetadata as generateClubPageMetadata,
 } from "../../[slug]/page";
 
 /**
@@ -19,7 +19,7 @@ const SLUG = "cashless/voorwaarden";
 export const revalidate = 3600;
 
 export const generateMetadata = (): Promise<Metadata> => {
-  return clubPageMetadata({ params: Promise.resolve({ slug: SLUG }) });
+  return generateClubPageMetadata({ params: Promise.resolve({ slug: SLUG }) });
 };
 
 const CashlessTermsPage = () => {

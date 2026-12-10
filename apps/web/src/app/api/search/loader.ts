@@ -4,6 +4,8 @@
  * HTTP shape; a test gives it `SanityService.layerTest`.
  */
 import { Effect } from "effect";
+import { NextResponse } from "next/server";
+import { unstable_rethrow } from "next/navigation";
 import { teamHref } from "@/lib/utils/team-href";
 import { findArticles } from "@/lib/repositories/article.repository";
 import { findOrgChartNodes } from "@/lib/repositories/staff.repository";
@@ -14,7 +16,7 @@ import type { OrgChartMember } from "@/types/organigram";
 import type { SearchResult } from "@/types/search";
 import { readOptionalServerEnv } from "@/lib/env/server";
 
-export const SEARCH_TYPES = ["article", "player", "staff", "team"] as const;
+const SEARCH_TYPES = ["article", "player", "staff", "team"] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
 
 /**
@@ -51,7 +53,7 @@ export const debugLog = (...args: unknown[]) => {
 /**
  * Search across articles by title and tags
  */
-export const searchArticles = (query: string) =>
+const searchArticles = (query: string) =>
   Effect.gen(function* () {
     const allArticles = yield* findArticles();
 
@@ -82,7 +84,7 @@ export const searchArticles = (query: string) =>
 /**
  * Search across players by name
  */
-export const searchPlayers = (
+const searchPlayers = (
   query: string,
   readPlayers: Effect.Effect<readonly PlayerVM[], never, SanityService>,
 ) =>
@@ -122,7 +124,7 @@ export const searchPlayers = (
 /**
  * Search across staff members by name
  */
-export const searchStaff = (query: string) =>
+const searchStaff = (query: string) =>
   Effect.gen(function* () {
     const allNodes = yield* findOrgChartNodes();
 
@@ -181,7 +183,7 @@ export const searchStaff = (query: string) =>
 /**
  * Search across teams by name
  */
-export const searchTeams = (query: string) =>
+const searchTeams = (query: string) =>
   Effect.gen(function* () {
     const teams = yield* findTeams();
 
@@ -294,3 +296,14 @@ export const loadSearchResults = Effect.fn("loadSearchResults")(function* (
   debugLog(`[Search API] Returning ${sorted.length} sorted results`);
   return sorted;
 });
+
+/**
+ * What `GET` answers when the search failed: a generic 500, the detail only in
+ * the server log. Next's own control flow (a dynamic-usage bailout) is not a
+ * search failure and leaves untouched.
+ */
+export const searchFailureResponse = (error: unknown): NextResponse => {
+  unstable_rethrow(error);
+  console.error("[Search API] Error:", error);
+  return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+};

@@ -8,7 +8,7 @@
  * articles, whose grid has its own retry UI.
  */
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Schema as S } from "effect";
+import { Effect } from "effect";
 import { vi } from "vitest";
 import { LISTING_INITIAL_TOTAL } from "@/lib/constants";
 import {
@@ -17,7 +17,7 @@ import {
 } from "@/lib/repositories/article.repository";
 import { SanityReadError, SanityService } from "@/lib/sanity/sanity-service";
 import type { ARTICLES_PAGINATED_QUERY_RESULT } from "@/lib/sanity/sanity.types";
-import { ArticlesParams, loadNewsPage, readArticlesPage } from "./loader";
+import { decodeArticlesWindow, loadNewsPage, readArticlesPage } from "./loader";
 
 const row = (id: string): ARTICLES_PAGINATED_QUERY_RESULT[number] => ({
   id,
@@ -201,31 +201,49 @@ describe("readArticlesPage", () => {
   );
 });
 
-// `fetchArticlesAction` is a public POST endpoint: it decodes its argument with
-// this schema on its first line, before the read (#3875).
-describe("ArticlesParams, the action's public input (#3875)", () => {
-  const decode = S.decodeUnknownSync(ArticlesParams);
-
+// `fetchArticlesAction` is a public POST endpoint: its first line is this decode,
+// before the read (#3875), and it clamps the window before it reaches GROQ.
+describe("decodeArticlesWindow, the action's public input (#3875)", () => {
   it.each([
     ["an object", {}],
     ["an array", ["a"]],
     ["a number", 1],
   ])("rejects a category that is %s", (_, category) => {
-    expect(() => decode({ offset: 0, limit: 12, category })).toThrow();
+    expect(() =>
+      decodeArticlesWindow({ offset: 0, limit: 12, category }),
+    ).toThrow();
   });
 
   it("rejects a category longer than 100 characters", () => {
     expect(() =>
-      decode({ offset: 0, limit: 12, category: "a".repeat(101) }),
+      decodeArticlesWindow({ offset: 0, limit: 12, category: "a".repeat(101) }),
     ).toThrow();
   });
 
+  it("rejects an argument that is no window", () => {
+    expect(() => decodeArticlesWindow(null)).toThrow();
+    expect(() => decodeArticlesWindow("x")).toThrow();
+  });
+
   it("accepts a string category, or none", () => {
-    expect(decode({ offset: 0, limit: 12, category: "a" })).toEqual({
+    expect(
+      decodeArticlesWindow({ offset: 0, limit: 12, category: "a" }),
+    ).toEqual({ offset: 0, limit: 12, category: "a" });
+    expect(decodeArticlesWindow({ offset: 0, limit: 12 })).toEqual({
       offset: 0,
       limit: 12,
-      category: "a",
+      category: undefined,
     });
-    expect(decode({ offset: 0, limit: 12 })).toEqual({ offset: 0, limit: 12 });
+  });
+
+  it("clamps an oversized window before it reaches the read", () => {
+    const window = decodeArticlesWindow({ offset: 0, limit: 100_000 });
+
+    expect(window.limit).toBeLessThan(100);
+    expect(window.limit).toBeGreaterThanOrEqual(1);
+  });
+
+  it("clamps a negative offset to the start", () => {
+    expect(decodeArticlesWindow({ offset: -5, limit: 12 }).offset).toBe(0);
   });
 });

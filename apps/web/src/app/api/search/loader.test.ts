@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { vi } from "vitest";
 import { ARTICLES_QUERY } from "@/lib/repositories/article.repository";
 import {
   findPlayers,
@@ -24,6 +25,7 @@ import {
   parseSearchRequest,
   rankResults,
   searchCacheControl,
+  searchFailureResponse,
   type SearchType,
 } from "./loader";
 
@@ -216,6 +218,44 @@ describe("loadSearchResults", () => {
         ).pipe(Effect.flip);
 
         expect(error).toBeInstanceOf(SanityReadError);
+      }),
+  );
+
+  it.effect(
+    "a failed read, dying as the route's orDie makes it, becomes a generic 500",
+    () =>
+      Effect.gen(function* () {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        const rejection = yield* Effect.promise(() =>
+          Effect.runPromise(
+            search(
+              "test",
+              undefined,
+              {},
+              {
+                [ARTICLES_QUERY]: () =>
+                  Effect.fail(
+                    new SanityReadError({ cause: new Error("boom") }),
+                  ),
+              },
+            ).pipe(Effect.orDie),
+          ).then(
+            () => undefined,
+            (reason: unknown) => reason,
+          ),
+        );
+
+        const response = searchFailureResponse(rejection);
+
+        expect(response.status).toBe(500);
+        expect(yield* Effect.promise(() => response.json())).toEqual({
+          error: "Internal server error",
+        });
+        expect(error).toHaveBeenCalledWith(
+          "[Search API] Error:",
+          expect.anything(),
+        );
+        error.mockRestore();
       }),
   );
 
@@ -463,5 +503,15 @@ describe("loadSearchResults", () => {
       expect(rankResults(given, "x").map((r) => r.title)).toEqual(["a", "b"]);
       expect(given.map((r) => r.title)).toEqual(["b", "a"]);
     });
+  });
+});
+
+describe("searchFailureResponse", () => {
+  it("leaves Next's own control-flow signal untouched: it is no search failure", () => {
+    const signal = Object.assign(new Error("NEXT_HTTP_ERROR_FALLBACK;404"), {
+      digest: "NEXT_HTTP_ERROR_FALLBACK;404",
+    });
+
+    expect(() => searchFailureResponse(signal)).toThrow(signal);
   });
 });

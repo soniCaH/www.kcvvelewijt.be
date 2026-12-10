@@ -13,7 +13,7 @@ import type { RELATED_ARTICLES_BY_PERSON_QUERY_RESULT } from "@/lib/sanity/sanit
 import {
   loadPlayerPage,
   playerMetadata,
-  PLAYER_READ_FAILED_METADATA,
+  playerMetadataFromRead,
 } from "./loader";
 import { bioWithPullquotes, playerVM } from "./player.fixtures";
 
@@ -254,9 +254,31 @@ describe("playerMetadata", () => {
     });
   });
 
-  it("does not ask Google to drop a live page when the read fails", () => {
-    expect(PLAYER_READ_FAILED_METADATA).toEqual({
-      title: "Speler niet gevonden",
+  it("does not ask Google to drop a live page when the read fails", async () => {
+    const metadata = await playerMetadataFromRead("778", () =>
+      Promise.reject(new Error("Sanity is unreachable")),
+    );
+
+    expect(metadata).toEqual({ title: "Speler niet gevonden" });
+    expect(metadata).not.toHaveProperty("robots");
+  });
+
+  it("keeps a real not-found out of the index and names the player otherwise", async () => {
+    await expect(
+      playerMetadataFromRead("778", () => Promise.resolve(null)),
+    ).resolves.toMatchObject({ robots: { index: false, follow: false } });
+    await expect(
+      playerMetadataFromRead("778", () => Promise.resolve(playerVM())),
+    ).resolves.not.toHaveProperty("robots");
+  });
+
+  it("leaves Next's own control-flow signals untouched", async () => {
+    const signal = Object.assign(new Error("NEXT_HTTP_ERROR_FALLBACK;404"), {
+      digest: "NEXT_HTTP_ERROR_FALLBACK;404",
     });
+
+    await expect(
+      playerMetadataFromRead("778", () => Promise.reject(signal)),
+    ).rejects.toBe(signal);
   });
 });

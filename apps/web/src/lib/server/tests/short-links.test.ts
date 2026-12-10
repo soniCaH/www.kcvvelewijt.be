@@ -79,6 +79,7 @@ describe("redirectToShortLink", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   const visit = (link: (typeof LINKS)[number] | null) => {
@@ -123,6 +124,37 @@ describe("redirectToShortLink", () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).events).toEqual([
       { name: "short_link_click", params: { short_link_name: "stage" } },
     ]);
+  });
+
+  it("still redirects with a 307, and sends nothing, when the GA4 env is missing", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("GA4_MEASUREMENT_ID", "G-TEST123");
+    vi.stubEnv("GA4_API_SECRET", "");
+
+    expect(visit(LINKS[0] ?? null)).toBe(
+      "NEXT_REDIRECT;replace;/nieuws/herfststage-2026;307;",
+    );
+    await Promise.all(afterCallbacks.map((callback) => callback()));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("still redirects with a 307 when the GA4 request is rejected", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new Error("network down")),
+    );
+    vi.stubEnv("GA4_MEASUREMENT_ID", "G-TEST123");
+    vi.stubEnv("GA4_API_SECRET", "s3cret");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    expect(visit(LINKS[0] ?? null)).toBe(
+      "NEXT_REDIRECT;replace;/nieuws/herfststage-2026;307;",
+    );
+    await expect(
+      Promise.all(afterCallbacks.map((callback) => callback())),
+    ).resolves.toBeDefined();
   });
 
   it("counts nothing for an unknown name", () => {

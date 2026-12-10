@@ -7,11 +7,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { runPromise } from "@/lib/effect/runtime";
-import {
-  loadStaffPage,
-  staffMetadata,
-  STAFF_READ_FAILED_METADATA,
-} from "./loader";
+import { loadStaffPage, staffMetadataFromRead } from "./loader";
 import { fetchStaffMemberOrNull } from "./staff-data";
 import { StaffPageView } from "./view";
 
@@ -32,11 +28,7 @@ export const generateMetadata = async ({
   params,
 }: StaffPageProps): Promise<Metadata> => {
   const { slug } = await params;
-  try {
-    return staffMetadata(slug, await fetchStaffMemberOrNull(slug));
-  } catch {
-    return STAFF_READ_FAILED_METADATA;
-  }
+  return staffMetadataFromRead(slug, () => fetchStaffMemberOrNull(slug));
 };
 
 const StafPage = async ({ params }: StaffPageProps) => {

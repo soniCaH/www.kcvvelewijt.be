@@ -7,11 +7,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { runPromise } from "@/lib/effect/runtime";
-import {
-  loadPlayerPage,
-  playerMetadata,
-  PLAYER_READ_FAILED_METADATA,
-} from "./loader";
+import { loadPlayerPage, playerMetadataFromRead } from "./loader";
 import { fetchPlayerOrNull } from "./player-data";
 import { PlayerPageView } from "./view";
 
@@ -30,11 +26,7 @@ export const generateMetadata = async ({
   params,
 }: PlayerPageProps): Promise<Metadata> => {
   const { slug } = await params;
-  try {
-    return playerMetadata(slug, await fetchPlayerOrNull(slug));
-  } catch {
-    return PLAYER_READ_FAILED_METADATA;
-  }
+  return playerMetadataFromRead(slug, () => fetchPlayerOrNull(slug));
 };
 
 const PlayerPage = async ({ params }: PlayerPageProps) => {

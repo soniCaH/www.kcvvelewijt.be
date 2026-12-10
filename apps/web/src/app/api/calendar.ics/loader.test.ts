@@ -5,7 +5,7 @@
  * is `route.test.ts`; the feed's own rendering is `lib/utils/ical.test.ts`.
  */
 import { describe, expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Cause, Effect, Exit } from "effect";
 import { vi } from "vitest";
 import type { Match } from "@kcvv/api-contract";
 import { BffService } from "@/lib/effect/bff-service";
@@ -27,6 +27,7 @@ import {
 } from "@/lib/utils/ical";
 import {
   calendarCacheControl,
+  calendarFailureResponse,
   composeCalendar,
   emptyWhenFailed,
   orNullWhenFailed,
@@ -34,6 +35,7 @@ import {
   planMatchesRead,
   readMatches,
   readSelectableTeamIds,
+  readUpcomingEvents,
   selectTeamIds,
   type SelectableTeamIds,
 } from "./loader";
@@ -215,6 +217,52 @@ describe("the event read", () => {
     );
     warn.mockRestore();
   });
+
+  it("emptyWhenFailed rethrows Next's own control-flow signal instead of reading it as a failed lookup", async () => {
+    const redirectSignal = Object.assign(new Error("NEXT_REDIRECT"), {
+      digest: "NEXT_REDIRECT;replace;/x;307;",
+    });
+
+    await expect(
+      emptyWhenFailed(() => Promise.reject(redirectSignal)),
+    ).rejects.toBe(redirectSignal);
+  });
+
+  // The route's cached callback runs this: `unstable_cache` keeps its last good
+  // entry only when the callback rejects, and a degraded `[]` would be cached.
+  it.effect(
+    "readUpcomingEvents dies on a failed read, so the cache never stores an empty list",
+    () =>
+      Effect.gen(function* () {
+        const exit = yield* readUpcomingEvents().pipe(
+          Effect.provide(
+            SanityService.layerTest({
+              [EVENTS_QUERY]: failing,
+              [EVENT_ARTICLES_QUERY]: [],
+            }),
+          ),
+          Effect.exit,
+        );
+
+        expect(Exit.isFailure(exit)).toBe(true);
+        expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+      }),
+  );
+
+  it.effect("readUpcomingEvents hands a successful read through", () =>
+    Effect.gen(function* () {
+      const events = yield* readUpcomingEvents().pipe(
+        Effect.provide(
+          SanityService.layerTest({
+            [EVENTS_QUERY]: [],
+            [EVENT_ARTICLES_QUERY]: [],
+          }),
+        ),
+      );
+
+      expect(events).toEqual([]);
+    }),
+  );
 
   it("emptyWhenFailed hands a successful read through", async () => {
     await expect(
@@ -493,4 +541,39 @@ describe("planMatchesRead hidden teams (#3898)", () => {
       planMatchesRead("1235", "all", known([1, 1235], [HIDDEN])),
     );
   });
+});
+
+describe("calendarFailureResponse", () => {
+  it.effect("answers a failed read with a generic 500 and no detail", () =>
+    Effect.gen(function* () {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      const rejection = yield* Effect.promise(() =>
+        Effect.runPromise(
+          readUpcomingEvents().pipe(
+            Effect.provide(
+              SanityService.layerTest({
+                [EVENTS_QUERY]: failing,
+                [EVENT_ARTICLES_QUERY]: [],
+              }),
+            ),
+          ),
+        ).then(
+          () => undefined,
+          (reason: unknown) => reason,
+        ),
+      );
+
+      const response = calendarFailureResponse(rejection);
+
+      expect(response.status).toBe(500);
+      expect(yield* Effect.promise(() => response.json())).toEqual({
+        error: "Internal server error",
+      });
+      expect(error).toHaveBeenCalledWith(
+        "[Calendar API] Error:",
+        expect.anything(),
+      );
+      error.mockRestore();
+    }),
+  );
 });

@@ -7,6 +7,7 @@
  */
 import { Effect } from "effect";
 import type { Metadata } from "next";
+import { unstable_rethrow } from "next/navigation";
 import type { PortableTextBlock } from "@portabletext/react";
 import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { degradeSection } from "@/lib/effect/degrade";
@@ -142,10 +143,20 @@ export const staffMetadata = (
 };
 
 /**
- * The metadata when the read fails (Sanity/BFF outage, timeout, parse error).
- * Deliberately NOT `noindex`: that would ask Google to drop a live, indexed
- * page during an outage. Only the genuine not-found metadata carries it.
+ * `staffMetadata` for the read `read` makes, or the metadata of a failed read
+ * (Sanity/BFF outage, timeout, parse error). A failed read is deliberately NOT
+ * `noindex`: that would ask Google to drop a live, indexed page during an
+ * outage. Only the genuine not-found metadata carries it. Next's own control-flow
+ * signals leave untouched.
  */
-export const STAFF_READ_FAILED_METADATA: Metadata = {
-  title: "Stafmedewerker niet gevonden",
+export const staffMetadataFromRead = async (
+  slug: string,
+  read: () => Promise<StaffDetailVM | null>,
+): Promise<Metadata> => {
+  try {
+    return staffMetadata(slug, await read());
+  } catch (error) {
+    unstable_rethrow(error);
+    return { title: "Stafmedewerker niet gevonden" };
+  }
 };
