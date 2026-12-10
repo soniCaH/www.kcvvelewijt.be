@@ -299,6 +299,17 @@ test.describe("dynamic routes", () => {
     });
   });
 
+  // No such event is a real 404 from the same-segment layout, not a soft one
+  // (#2968, #3996).
+  test("/evenementen/[slug] answers 404 for an event that does not exist", async ({
+    page,
+  }) => {
+    await smokeTest(page, {
+      path: "/evenementen/e2e-no-such-event",
+      expectedStatus: 404,
+    });
+  });
+
   test("/evenementen/[slug]", async ({ page }) => {
     // The legacy `/events/[slug]` → `/evenementen/[slug]` redirect is
     // covered by next.config.test.ts.
