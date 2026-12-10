@@ -18,7 +18,7 @@ const OWN_SPECIFIER =
 
 // The string a mock names: `"./a"`, `import("./a")`, a template (its fixed start when it has
 // expressions), with a `as const`, `satisfies` or `!` wrapper looked through.
-const specifierOf = (argument) => {
+export const specifierOf = (argument) => {
   if (argument?.type === "ImportExpression")
     return specifierOf(argument.source);
   if (
@@ -50,7 +50,7 @@ export const noMockOwnModule = {
     schema: [],
     messages: {
       ownModule:
-        "`{{caller}}.{{method}}` of `{{specifier}}`: a test never fakes a module this repo owns. Run the real module and fake the edge below it (the Sanity client library, the network, a third-party widget). Rule: docs/agents/testing-ops.md, #3968.",
+        "`{{caller}}.{{method}}` of `{{specifier}}`: a test never fakes a module this repo owns. Run the real module and fake the edge below it (the network, a third-party widget; Sanity is `SanityService.layerTest`). Rule: docs/agents/testing-ops.md, #3968.",
     },
   },
   create: (context) => ({

@@ -138,6 +138,9 @@
     "src/lib/utils/match-schedule.ts"
   ],
   "apps/web: kcvv/no-mock-own-module": [],
+  "apps/web: kcvv/no-mock-sanity-client": [
+    "src/lib/sanity/tests/sanity-service.test.ts"
+  ],
   "apps/web: kcvv/no-off-curve-motion": [],
   "apps/web: kcvv/no-off-ramp-font-size": [],
   "apps/web: kcvv/no-off-ramp-leading": [],

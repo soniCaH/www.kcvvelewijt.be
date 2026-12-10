@@ -423,6 +423,15 @@ const eslintConfig = [
     },
   }),
   {
+    // No test goes through the `ManagedRuntime` behind `runPromise` (#3944 rule 2, #4126): a test gives a
+    // loader `SanityService.layerTest`. The one file that tests the real layer is the allow list, pinned in
+    // `scripts/eslint-allow-lists.json`, so it can only shrink.
+    files: ["**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}"],
+    ignores: ["src/lib/sanity/tests/sanity-service.test.ts"],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-mock-sanity-client": "error" },
+  },
+  {
     settings: {
       next: {
         rootDir: __dirname,

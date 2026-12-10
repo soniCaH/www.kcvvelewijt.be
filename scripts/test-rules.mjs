@@ -1,11 +1,13 @@
-// Two rules about how a test is written, shared by every workspace that runs Vitest (#4008, ledger rows
+// Rules about how a test is written, shared by every workspace that runs Vitest (#4008, ledger rows
 // R129 and R16, check 3 of #3941): each `eslint.config.mjs` imports this file, like
-// `scripts/no-mock-own-module.mjs`.
+// `scripts/no-mock-own-module.mjs`. A third, `no-mock-sanity-client` (#4126), is wired in `apps/web` only.
 //
 // shortcut: both rules read the syntax of one file. `process.env` held in a variable (`const env =
 // process.env; env.X = 1`) is not seen. A timeout is resolved through a `const` declared in the same file (a
 // number, arithmetic on numbers, an options object literal); a constant that is imported, or an options
 // object built with a spread or a call, is not resolved. Upgrade with type information when a site needs it.
+
+import { specifierOf } from "./no-mock-own-module.mjs";
 
 const TEST_CALLEES = new Set([
   "it",
@@ -230,10 +232,51 @@ export const noTestTimeout = {
   },
 };
 
+/**
+ * `vi.mock("@sanity/client", …)` fakes the library under `SanityService.layer`, so the test that uses it
+ * runs a page, route, action or data module through the real `runPromise` and its `ManagedRuntime`:
+ * the door #3944 rule 2 closes. A test gives a loader `SanityService.layerTest` instead. The one file
+ * that tests the real layer is the allow list of the block that enables this rule.
+ *
+ * shortcut: only `vi.mock` and `vi.doMock` of the exact specifier are read (a template literal and a
+ * `import("@sanity/client")` argument count, a variable does not). A mock of another package that wraps
+ * the client is not seen. Upgrade when a site needs it.
+ *
+ * @type {import("eslint").Rule.RuleModule}
+ */
+export const noMockSanityClient = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      sanityClient:
+        "`vi.{{method}}` of `@sanity/client`: a test never goes through the `ManagedRuntime` behind `runPromise` (#3944 rule 2). Give a loader or a data function `SanityService.layerTest` (`BffService.layerTest` for the BFF) and call it; the thin page, route or action is covered by E2E. Only `lib/sanity/tests/sanity-service.test.ts` tests the real layer. Rule: apps/web/CLAUDE.md, #4126.",
+    },
+  },
+  create: (context) => ({
+    CallExpression: ({ callee, arguments: args }) => {
+      if (
+        callee.type !== "MemberExpression" ||
+        callee.computed ||
+        !isNamed(callee.object, "vi") ||
+        !["mock", "doMock"].includes(callee.property.name) ||
+        specifierOf(args[0]) !== "@sanity/client"
+      )
+        return;
+      context.report({
+        node: args[0],
+        messageId: "sanityClient",
+        data: { method: callee.property.name },
+      });
+    },
+  }),
+};
+
 /** The rules, to spread into a workspace's `kcvv` plugin object: `rules: { ...TEST_PLUGIN_RULES, … }`. */
 export const TEST_PLUGIN_RULES = {
   "no-process-env-write": noProcessEnvWrite,
   "no-test-timeout": noTestTimeout,
+  "no-mock-sanity-client": noMockSanityClient,
 };
 
 const ANY_FILE = ["**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}"];
