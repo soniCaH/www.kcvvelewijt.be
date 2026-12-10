@@ -28,14 +28,11 @@ export type IncidentAlert =
     };
 
 export interface IncidentTrackerOptions {
-  /** Injectable clock (ms). Default `Date.now`. */
-  readonly now?: () => number;
   /** Debounce window (ms). Default {@link HEALTH_WINDOW_MS}. */
   readonly healthWindowMs?: number;
 }
 
 export class IncidentTracker {
-  private readonly now: () => number;
   private readonly healthWindowMs: number;
 
   private open = false;
@@ -45,7 +42,6 @@ export class IncidentTracker {
   private lastFailureAt = Number.NEGATIVE_INFINITY;
 
   constructor(opts: IncidentTrackerOptions = {}) {
-    this.now = opts.now ?? (() => Date.now());
     this.healthWindowMs = opts.healthWindowMs ?? HEALTH_WINDOW_MS;
   }
 
@@ -59,7 +55,7 @@ export class IncidentTracker {
    * outcome doesn't flip incident state (the common case — most reports are
    * "still healthy" or "still down").
    */
-  report(ok: boolean, at: number = this.now()): IncidentAlert | null {
+  report(ok: boolean, at: number): IncidentAlert | null {
     const healthyForWindow = at - this.lastFailureAt >= this.healthWindowMs;
 
     if (ok) {

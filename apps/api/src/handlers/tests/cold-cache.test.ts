@@ -3,7 +3,7 @@
  * real KV cache over an empty KV, fakes only for the services behind them. A
  * warm cache hides a bad answer.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { Schema as S } from "effect";
 import { HttpApi } from "effect/http-api";
 import {
@@ -24,6 +24,9 @@ import { buildHandler, makeKv } from "../../test-helpers/fake-app";
 import { validMembershipRaw } from "../../test-helpers/membership-request";
 
 // ─── One row per endpoint of the contract ────────────────────────────────────
+
+// The darts signup closes after the event day; this clock is before it.
+const NOW = Date.parse("2026-01-02T12:00:00Z");
 
 const json = (body: unknown) => ({
   method: "POST",
@@ -104,15 +107,6 @@ const endpoints: ReadonlyArray<{
 ];
 
 describe("every endpoint of the contract answers on a cold cache", () => {
-  beforeEach(() => {
-    // The darts signup closes after the event day; this clock is before it.
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-01-02T12:00:00Z"));
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it("covers all 14 endpoints the contract declares", () => {
     const declared: string[] = [];
     HttpApi.reflect(PsdApi, {
@@ -126,7 +120,7 @@ describe("every endpoint of the contract answers on a cold cache", () => {
   it.each(endpoints)("$name", async ({ path, init, success }) => {
     const { kv, store } = makeKv();
     expect(store.size).toBe(0);
-    const { handler, dispose } = buildHandler(kv);
+    const { handler, dispose } = buildHandler(kv, NOW);
     try {
       const response = await handler(
         new Request(`https://kcvv-api.workers.dev${path}`, init),

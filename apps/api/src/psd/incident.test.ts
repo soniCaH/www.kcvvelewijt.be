@@ -1,30 +1,17 @@
 import { describe, it, expect } from "vitest";
 import { IncidentTracker, HEALTH_WINDOW_MS } from "./incident";
 
-/** Mutable clock so we can place reports on a timeline deterministically. */
-const clock = (start = 1_000_000) => {
-  const state = { t: start };
-  return {
-    now: () => state.t,
-    at: (ms: number) => {
-      state.t = ms;
-      return ms;
-    },
-  };
-};
-
 describe("IncidentTracker", () => {
   it("opens an incident on the first failure and returns outage-start once", () => {
-    const c = clock();
-    const tracker = new IncidentTracker({ now: c.now });
+    const tracker = new IncidentTracker();
 
-    const first = tracker.report(false, c.at(0));
+    const first = tracker.report(false, 0);
     expect(first).toEqual({ kind: "outage-start", startedAt: 0 });
     expect(tracker.isOpen).toBe(true);
 
     // A second failure inside the incident does NOT re-alert (not per-429).
-    expect(tracker.report(false, c.at(5_000))).toBeNull();
-    expect(tracker.report(false, c.at(30_000))).toBeNull();
+    expect(tracker.report(false, 5_000)).toBeNull();
+    expect(tracker.report(false, 30_000)).toBeNull();
     expect(tracker.isOpen).toBe(true);
   });
 

@@ -4,6 +4,7 @@ import { handleIndexWebhook } from "../index-handler";
 import { SanityClientService } from "../../sanity/client";
 import { WorkerEnvService, type WorkerEnv } from "../../env";
 import { makeTestEnv, type TestEnv } from "../../test-helpers/env-layer";
+import { clockAt } from "../../test-helpers/test-clock";
 import { TEST_SECRET, signPayload } from "../../test-helpers/webhook-signing";
 import { EmbeddingService } from "../../search/embedding";
 import { VectorizeService } from "../../search/vectorize";
@@ -19,6 +20,9 @@ import {
   RESPONSIBILITY_ACTIVE_FILTER,
   RESPONSIBILITY_INDEX_PROJECTION,
 } from "../../search/index-queries";
+
+// The instant every request is signed at and the handler reads.
+const NOW = Date.UTC(2026, 11, 10, 12);
 
 // The Sanity fetch the webhook makes returns controlled docs.
 const mockSanityFetch = vi.fn();
@@ -39,6 +43,7 @@ const callWebhook = (
       Effect.provide(KvCacheService.layer),
       Effect.provide(sanity),
       Effect.provide(WorkerEnvService.layer(env)),
+      Effect.provide(clockAt(NOW)),
     ),
   );
 
@@ -55,9 +60,7 @@ const makeSignedRequest = async (
     missingHeaders?: boolean;
   } = {},
 ): Promise<Request> => {
-  const timestamp = options.oldTimestamp
-    ? Date.now() - 5 * 60 * 1000 - 1000
-    : Date.now();
+  const timestamp = options.oldTimestamp ? NOW - 5 * 60 * 1000 - 1000 : NOW;
 
   const signature = options.invalidSig
     ? `t=${timestamp},v1=invalidsignature`
@@ -264,6 +267,7 @@ describe("handleIndexWebhook", () => {
           ),
         ),
         Effect.provide(WorkerEnvService.layer(env)),
+        Effect.provide(clockAt(NOW)),
       ),
     );
 

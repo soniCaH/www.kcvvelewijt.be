@@ -11,6 +11,10 @@ import { SanityMutationService } from "../mutation";
 import { SanityProjectionService } from "../projection";
 import { PsdGateService } from "../../psd/gate";
 import { makeTestEnvLayer } from "../../test-helpers/env-layer";
+import { clockAt } from "../../test-helpers/test-clock";
+
+// The instant the webhook is signed at and the handler reads.
+const NOW = Date.UTC(2026, 11, 10, 12);
 
 // Sanity's SDK is the edge: a counted stand-in, so the test sees how many
 // clients the Worker builds.
@@ -58,7 +62,7 @@ describe("SanityClientService", () => {
       ),
     );
     const body = JSON.stringify({ _id: "abc", _type: "dartsSignup" });
-    const signature = await signPayload(body);
+    const signature = await signPayload(body, NOW);
 
     const response = await Effect.runPromise(
       Effect.gen(function* () {
@@ -71,7 +75,7 @@ describe("SanityClientService", () => {
             body,
           }),
         );
-      }).pipe(Effect.provide(services)),
+      }).pipe(Effect.provide(services), Effect.provide(clockAt(NOW))),
     );
 
     expect(response.status).toBe(200);

@@ -26,8 +26,6 @@
 export interface GateLogicOptions {
   /** Pacing rate (PSD calls/second). Default 5 (PSD's limit). */
   readonly ratePerSecond?: number;
-  /** Injectable clock (ms). Default `Date.now`. */
-  readonly now?: () => number;
   /** Injectable sleep. Default a real `setTimeout` promise. */
   readonly sleep?: (ms: number) => Promise<void>;
   /**
@@ -60,7 +58,6 @@ const realSleep = (ms: number): Promise<void> =>
 
 export class GateLogic {
   private readonly rate: number;
-  private readonly now: () => number;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly leaseMs: number;
 
@@ -89,7 +86,6 @@ export class GateLogic {
 
   constructor(opts: GateLogicOptions = {}) {
     this.rate = opts.ratePerSecond ?? 5;
-    this.now = opts.now ?? (() => Date.now());
     this.sleep = opts.sleep ?? realSleep;
     this.leaseMs = opts.leaseMs ?? 15_000;
     this.onCount = opts.onCount;
@@ -97,24 +93,24 @@ export class GateLogic {
 
   // Inline UTC day: this file is bundled into the DO, which must not import
   // Effect or the daily-ceiling helper.
-  private today(): string {
-    return new Date(this.now()).toISOString().slice(0, 10);
+  private today(now: number): string {
+    return new Date(now).toISOString().slice(0, 10);
   }
 
   /** Today's PSD-call count (grants of `acquireToken`). Takes no token and
    * counts nothing — the on-demand budget reads it (#3468, #3490). */
-  getDailyCount(): number {
-    return this.daily.day === this.today() ? this.daily.count : 0;
+  getDailyCount(now: number): number {
+    return this.daily.day === this.today(now) ? this.daily.count : 0;
   }
 
   /** Resume a persisted count after a DO restart; another day's is dropped. */
-  restoreCount(saved: DailyCount): void {
-    if (saved.day === this.today()) this.daily = saved;
+  restoreCount(saved: DailyCount, now: number): void {
+    if (saved.day === this.today(now)) this.daily = saved;
   }
 
   /** A flight whose lease has expired is treated as abandoned (dead leader). */
-  private isLive(flight: Flight | undefined): boolean {
-    return !!flight && this.now() - flight.startedAt < this.leaseMs;
+  private isLive(flight: Flight | undefined, now: number): boolean {
+    return !!flight && now - flight.startedAt < this.leaseMs;
   }
 
   /**
@@ -123,16 +119,20 @@ export class GateLogic {
    * immediately; sustained demand is spaced 1/rate seconds apart. Each grant
    * is one PSD call and bumps the daily count (#3490); counting at the grant,
    * not the request, keeps a queued waiter that never gets a slot uncounted.
+   * `now` is read at the grant, not at the request, so a call queued across
+   * UTC midnight counts on the new day. It names the day of the count and
+   * nothing paces off it (a frozen clock still paces, see `slot`).
    */
-  acquireToken(): Promise<void> {
+  acquireToken(now: () => number): Promise<void> {
     const mine = this.slot;
     this.slot = mine.then(() => this.sleep(1000 / this.rate));
     // A side-effect handler, not the returned promise: chaining the return
     // would delay every caller by a tick. It runs before the caller resumes.
     void mine.then(() => {
+      const grantedAt = now();
       this.daily = {
-        day: this.today(),
-        count: this.getDailyCount() + 1,
+        day: this.today(grantedAt),
+        count: this.getDailyCount(grantedAt) + 1,
       };
       this.onCount?.(this.daily);
     });
@@ -146,9 +146,9 @@ export class GateLogic {
    * stale). A caller also becomes leader if the previous leader's lease has
    * expired (dead-leader reclaim), waking anyone waiting on the abandoned flight.
    */
-  beginFlight(key: string): number | null {
+  beginFlight(key: string, now: number): number | null {
     const existing = this.inFlight.get(key);
-    if (this.isLive(existing)) return null;
+    if (this.isLive(existing, now)) return null;
     // No live leader (never claimed, or the previous lease expired) → take it.
     existing?.resolve(); // wake waiters stuck on the abandoned flight
     const { promise, resolve } = Promise.withResolvers<void>();
@@ -156,7 +156,7 @@ export class GateLogic {
     this.inFlight.set(key, {
       promise,
       resolve,
-      startedAt: this.now(),
+      startedAt: now,
       token,
     });
     return token;
@@ -193,7 +193,7 @@ export class GateLogic {
   }
 
   /** True while a live (unexpired) leader holds the flight for `key`. */
-  isInFlight(key: string): boolean {
-    return this.isLive(this.inFlight.get(key));
+  isInFlight(key: string, now: number): boolean {
+    return this.isLive(this.inFlight.get(key), now);
   }
 }

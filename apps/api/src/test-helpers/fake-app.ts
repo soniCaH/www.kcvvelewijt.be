@@ -8,6 +8,7 @@ import { HttpRouter, HttpServer } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { PsdApi } from "@kcvv/api-contract";
 import { makeTestEnvLayer } from "./env-layer";
+import { clockAt } from "./test-clock";
 import { fakeSlack } from "./fake-slack";
 import { makeSanityProjectionStub } from "./sanity-projection-stub";
 import {
@@ -130,7 +131,10 @@ export const makeKv = () => {
   return { store, kv: memoryNamespace(store) };
 };
 
-export const buildHandler = (kv: KVNamespace) => {
+/** The handler runs on a frozen `TestClock` at `now`, so every Effect `sleep`,
+ * `timeout` and `Schedule` is frozen too: a path that waits hangs instead of
+ * failing, unless the test adjusts the clock. */
+export const buildHandler = (kv: KVNamespace, now: number) => {
   const envLayer = makeTestEnvLayer({
     PSD_CACHE: kv,
     ALLOW_MISSING_FORM_SECRETS: "true",
@@ -182,6 +186,7 @@ export const buildHandler = (kv: KVNamespace) => {
     ),
     Layer.provideMerge(KvCacheService.layer),
     Layer.provideMerge(envLayer),
+    Layer.provideMerge(clockAt(now)),
   );
 
   return HttpRouter.toWebHandler(

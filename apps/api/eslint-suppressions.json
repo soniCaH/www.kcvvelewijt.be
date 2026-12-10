@@ -1,31 +1,11 @@
 {
-  "src/cache/daily-ceiling.ts": {
-    "kcvv/no-direct-time": {
-      "count": 1
-    }
-  },
   "src/psd/background-live.ts": {
     "kcvv/no-live-layer-name": {
       "count": 1
     }
   },
-  "src/psd/gate-logic.ts": {
-    "kcvv/no-direct-time": {
-      "count": 1
-    }
-  },
-  "src/psd/incident.ts": {
-    "kcvv/no-direct-time": {
-      "count": 1
-    }
-  },
   "src/search/index-manifest.ts": {
     "kcvv/no-own-error-class": {
-      "count": 1
-    }
-  },
-  "src/webhooks/sanity-signature.ts": {
-    "kcvv/no-direct-time": {
       "count": 1
     }
   }

@@ -27,6 +27,8 @@ export class PsdGate extends DurableObject<WorkerEnv> {
   // All coordination logic (including the lease that bounds awaitFlight against
   // a dead leader) lives in GateLogic so it stays unit-testable. Only the daily
   // call count is persisted: it must outlive eviction, the rest is per-request.
+  // `Date.now()` is read here and nowhere else: GateLogic takes it as an input
+  // and uses it for the day of the count and the flight lease, never to pace.
   private readonly logic: GateLogic;
   // ONE global incident view across all isolates — debounces 429 storms into a
   // single outage/recovery Slack ping (see incident.ts, #2329).
@@ -43,7 +45,7 @@ export class PsdGate extends DurableObject<WorkerEnv> {
     });
     void ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get<DailyCount>(DAILY_COUNT_KEY);
-      if (saved) this.logic.restoreCount(saved);
+      if (saved) this.logic.restoreCount(saved, Date.now());
     });
   }
 
@@ -62,12 +64,12 @@ export class PsdGate extends DurableObject<WorkerEnv> {
   }
 
   acquireToken(): Promise<void> {
-    return this.logic.acquireToken();
+    return this.logic.acquireToken(() => Date.now());
   }
 
   /** Today's PSD-call count — read-only, takes no token (#3490). */
   getDailyCount(): number {
-    return this.logic.getDailyCount();
+    return this.logic.getDailyCount(Date.now());
   }
 
   /**
@@ -76,7 +78,7 @@ export class PsdGate extends DurableObject<WorkerEnv> {
    * read path can escalate its serve-stale log WARN→ERROR while it's open.
    */
   async reportOutcome(input: PsdOutcome): Promise<{ incidentOpen: boolean }> {
-    const alert = this.incident.report(input.ok);
+    const alert = this.incident.report(input.ok, Date.now());
     if (alert) {
       await Effect.runPromise(
         postSlack(
@@ -89,7 +91,7 @@ export class PsdGate extends DurableObject<WorkerEnv> {
   }
 
   beginFlight(key: string): number | null {
-    return this.logic.beginFlight(key);
+    return this.logic.beginFlight(key, Date.now());
   }
 
   endFlight(key: string, token: number): void {
