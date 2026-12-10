@@ -9,7 +9,7 @@
  * it.
  *
  * Both halves are asserted here against the real Effect pipelines — Sanity is
- * mocked at its client, one level below every repository, so each page's own
+ * faked at its client library, one level below every repository, so each page's own
  * `catch`/no-catch decision is what the assertion actually reads.
  *
  * **A Sanity read carries a typed `SanityReadError` (#2864).** A subject read
@@ -35,73 +35,67 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-// Sanity is unreachable for every read in this file. Repositories left
-// unmocked below therefore die; the two mocked below are the page subjects
-// that must survive so their sections can be the thing that fails.
-vi.mock("@/lib/sanity/client", () => {
-  // The client module builds the clients when the app runs (#3981).
-  const clients = {
-    sanityClient: {
-      fetch: vi.fn(() => Promise.reject(new Error("Sanity is unreachable"))),
-    },
-  };
-  return {
-    makeSanityClients: () => ({
-      published: clients.sanityClient,
-      preview: clients.sanityClient,
-    }),
-  };
+// Sanity is unreachable for every read in this file, except the two page
+// subjects below: they must survive so their sections can be the thing that
+// fails. The edge is the Sanity client library; the real `SanityService` and
+// repositories run on top of it.
+const { client } = vi.hoisted(() => {
+  const fake = { fetch: vi.fn(), withConfig: vi.fn() };
+  fake.withConfig.mockReturnValue(fake);
+  return { client: fake };
 });
-
-vi.mock("@/lib/repositories/player.repository", async (importOriginal) => {
-  const mod =
-    await importOriginal<
-      typeof import("@/lib/repositories/player.repository")
-    >();
-  const { Effect, Layer } = await import("effect");
-  const player = {
-    id: "player-1",
-    firstName: "Jan",
-    lastName: "Peeters",
-    position: "Middenvelder",
-  };
-  return {
-    ...mod,
-    PlayerRepositoryLive: Layer.succeed(mod.PlayerRepository, {
-      findByPsdId: () => Effect.succeed(player),
-    }),
-  };
-});
-
-vi.mock("@/lib/repositories/staff.repository", async (importOriginal) => {
-  const mod =
-    await importOriginal<
-      typeof import("@/lib/repositories/staff.repository")
-    >();
-  const { Effect, Layer } = await import("effect");
-  const member = {
-    id: "staff-1",
-    psdId: "42",
-    firstName: "An",
-    lastName: "Willems",
-    href: "/staf/42",
-    organigramPositions: [],
-    responsibilityPaths: [],
-  };
-  return {
-    ...mod,
-    StaffRepositoryLive: Layer.succeed(mod.StaffRepository, {
-      findByPsdId: () => Effect.succeed(member),
-      findKeyContacts: () => Effect.succeed([]),
-    }),
-  };
-});
+vi.mock("@sanity/client", () => ({ createClient: () => client }));
 
 import SponsorsPage from "@/app/(landing)/sponsors/page";
 import CalendarPage from "@/app/(main)/kalender/page";
 import JeugdPage from "@/app/(landing)/jeugd/(index)/page";
 import PlayerPage from "@/app/(main)/spelers/[slug]/page";
 import StaffPage from "@/app/(main)/staf/[slug]/page";
+import { PLAYER_BY_PSD_ID_QUERY } from "@/lib/repositories/player.repository";
+import { STAFF_MEMBER_BY_PSD_ID_QUERY } from "@/lib/repositories/staff.repository";
+import type {
+  PLAYER_BY_PSD_ID_QUERY_RESULT,
+  STAFF_MEMBER_BY_PSD_ID_QUERY_RESULT,
+} from "@/lib/sanity/sanity.types";
+
+const player: NonNullable<PLAYER_BY_PSD_ID_QUERY_RESULT> = {
+  _id: "player-1",
+  psdId: "42",
+  firstName: "Jan",
+  lastName: "Peeters",
+  jerseyNumber: null,
+  keeper: false,
+  positionPsd: null,
+  position: "Middenvelder",
+  birthDate: null,
+  psdImageUrl: null,
+  transparentImageUrl: null,
+  celebrationImageUrl: null,
+  bio: null,
+  currentTeam: null,
+};
+
+const member: NonNullable<STAFF_MEMBER_BY_PSD_ID_QUERY_RESULT> = {
+  _id: "staff-1",
+  psdId: "42",
+  firstName: "An",
+  lastName: "Willems",
+  email: null,
+  phone: null,
+  bio: null,
+  photoUrl: null,
+  psdImageUrl: null,
+  organigramPositions: [],
+  responsibilityPaths: [],
+};
+
+beforeEach(() => {
+  client.fetch.mockImplementation((query: string) => {
+    if (query === PLAYER_BY_PSD_ID_QUERY) return Promise.resolve(player);
+    if (query === STAFF_MEMBER_BY_PSD_ID_QUERY) return Promise.resolve(member);
+    return Promise.reject(new Error("Sanity is unreachable"));
+  });
+});
 
 describe("a failed subject takes the page down (#2563)", () => {
   it("/sponsors — the sponsor wall is the subject, so the page throws", async () => {

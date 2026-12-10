@@ -135,7 +135,7 @@ const targets = (
     // An organigram edit also moves the org chart, and that read
     // (ORGANIGRAM_NODES_QUERY, via findOrgChartNodes) carries the
     // `staff` tag — `/hulp`'s structuur panel and the search index consume it.
-    // So does `StaffRepository.findKeyContacts` (#3483), which is why `staff`
+    // So does `findKeyContacts` (#3483), which is why `staff`
     // alone also refreshes `/club/contact`: no path bust needed for it.
     case "organigramNode":
       return { paths: [HULP], tags: [SANITY_TAGS.staff] };

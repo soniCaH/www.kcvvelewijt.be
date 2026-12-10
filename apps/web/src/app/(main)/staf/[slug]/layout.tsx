@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { fetchStaffMemberOrNull } from "./page";
+import { fetchStaffMemberOrNull } from "./staff-data";
 
 interface StaffLayoutProps {
   children: React.ReactNode;

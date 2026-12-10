@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { runPromise } from "@/lib/effect/runtime";
-import { fetchPlayerRows, resolvePersonPsdId } from "@/lib/seo/legacy-redirect";
+import { loadLegacyPlayerPath } from "../../legacy-person-loader";
 
 interface LegacyPlayerProps {
   params: Promise<{ slug: string }>;
@@ -17,12 +17,13 @@ interface LegacyPlayerProps {
  */
 const LegacyPlayerRedirect = async ({ params }: LegacyPlayerProps) => {
   const { slug } = await params;
-  // Subject read: this route exists only to resolve the redirect target, so a
-  // failed read takes the page down with it (#2864).
-  const rows = await runPromise(fetchPlayerRows().pipe(Effect.orDie));
-  const psdId = resolvePersonPsdId(slug, rows);
-  if (!psdId) notFound();
-  permanentRedirect(`/spelers/${psdId}`);
+  const path = await runPromise(
+    // Subject read: this route exists only to resolve the redirect target, so a
+    // failed read takes the page down with it (#2864).
+    loadLegacyPlayerPath(slug).pipe(Effect.orDie),
+  );
+  if (!path) notFound();
+  permanentRedirect(path);
 };
 
 export default LegacyPlayerRedirect;

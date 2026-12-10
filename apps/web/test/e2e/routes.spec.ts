@@ -89,6 +89,14 @@ test.describe("static routes", () => {
     await smokeTest(page, { path: "/club/bestuur" });
   });
 
+  test("/club/contact", async ({ page }) => {
+    await smokeTest(page, { path: "/club/contact" });
+    // No assertion on a key-contact card: the staging dataset holds none (its
+    // organigram role codes are upper case, the read asks for lower case), so
+    // such a check could not pass there. The read is pinned by
+    // `staff.repository.test.ts`.
+  });
+
   test("/club/word-lid", async ({ page }) => {
     await smokeTest(page, { path: "/club/word-lid" });
   });
@@ -182,6 +190,25 @@ test.describe("dynamic routes", () => {
 
   test("/spelers/[slug]", async ({ page }) => {
     await smokeTest(page, { path: `/spelers/${FIXTURES.playerSlug}` });
+    // The loader's player reaches the view (#3993): their own name, and the
+    // way back to the teams.
+    await expect(page.getByTestId("player-hero")).toBeAttached();
+    await expect(page.locator("h1").first()).toContainText("Breugelmans");
+    await expect(page.getByTestId("up-link")).toHaveAttribute(
+      "href",
+      "/ploegen",
+    );
+  });
+
+  // No such player is a real 404 from the same-segment layout, not a soft one
+  // (#2968).
+  test("/spelers/[slug] answers 404 for a player that does not exist", async ({
+    page,
+  }) => {
+    await smokeTest(page, {
+      path: "/spelers/e2e-no-such-player",
+      expectedStatus: 404,
+    });
   });
 
   test("/ploegen/[slug]", async ({ page }) => {
@@ -193,6 +220,20 @@ test.describe("dynamic routes", () => {
 
   test("/staf/[slug]", async ({ page }) => {
     await smokeTest(page, { path: `/staf/${FIXTURES.staffSlug}` });
+    // The loader's member reaches the view (#3993): their own name, and the
+    // way back to the help page.
+    await expect(page.getByTestId("staff-hero")).toBeAttached();
+    await expect(page.locator("h1").first()).toContainText("Thyssens");
+    await expect(page.getByTestId("up-link")).toHaveAttribute("href", "/hulp");
+  });
+
+  test("/staf/[slug] answers 404 for a staff member that does not exist", async ({
+    page,
+  }) => {
+    await smokeTest(page, {
+      path: "/staf/e2e-no-such-member",
+      expectedStatus: 404,
+    });
   });
 
   test("/tegenstander/[clubId]", async ({ page, request }) => {
@@ -219,6 +260,38 @@ test.describe("dynamic routes", () => {
     const id = await discoverMatchId(request);
     expect(id, "no match ids in sitemap").not.toBeNull();
     await smokeTest(page, { path: `/wedstrijd/${id}` });
+  });
+
+  // The legacy Gatsby URLs are live: an old link resolves its name-slug to the
+  // person's PSD id and lands on the canonical profile (#2227, #3993). The
+  // landing is asserted as some PSD id, not the pinned one: the pinned
+  // documents are not seeded, so no other document of that name is ruled out.
+  test("/player/[slug] redirects a name-slug to /spelers/[psdId]", async ({
+    page,
+  }) => {
+    await smokeTest(page, { path: `/player/${FIXTURES.playerLegacySlug}` });
+    await expect(page).toHaveURL(/\/spelers\/\d+$/);
+  });
+
+  test("/players/[slug] redirects a name-slug to /spelers/[psdId]", async ({
+    page,
+  }) => {
+    await smokeTest(page, { path: `/players/${FIXTURES.playerLegacySlug}` });
+    await expect(page).toHaveURL(/\/spelers\/\d+$/);
+  });
+
+  test("/staff/[slug] redirects a name-slug to /staf/[psdId]", async ({
+    page,
+  }) => {
+    await smokeTest(page, { path: `/staff/${FIXTURES.staffLegacySlug}` });
+    await expect(page).toHaveURL(/\/staf\/\d+$/);
+  });
+
+  test("/player/[slug] answers 404 for a name nobody has", async ({ page }) => {
+    await smokeTest(page, {
+      path: "/player/e2e-no-such-person",
+      expectedStatus: 404,
+    });
   });
 
   test("/evenementen/[slug]", async ({ page }) => {

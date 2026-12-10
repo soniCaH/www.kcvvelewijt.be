@@ -4,21 +4,11 @@ import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { connection } from "next/server";
 import { SanityReadError, SanityService } from "../sanity/sanity-service";
 import { BffService } from "./bff-service";
-import {
-  PlayerRepository,
-  PlayerRepositoryLive,
-} from "../repositories/player.repository";
-import {
-  StaffRepository,
-  StaffRepositoryLive,
-} from "../repositories/staff.repository";
 import { readOptionalServerEnv } from "@/lib/env/server";
 
 const AppLayer = Layer.mergeAll(
   SanityService.layer,
   BffService.layer,
-  PlayerRepositoryLive,
-  StaffRepositoryLive,
 );
 const runtime = ManagedRuntime.make(AppLayer);
 
@@ -88,11 +78,7 @@ const runtime = ManagedRuntime.make(AppLayer);
  * anything this module tests or maintains itself.
  */
 export const runPromise = <A>(
-  effect: Effect.Effect<
-    A,
-    never,
-    BffService | PlayerRepository | SanityService | StaffRepository
-  >,
+  effect: Effect.Effect<A, never, BffService | SanityService>,
 ) =>
   runtime.runPromise(effect).catch(async (error: unknown) => {
     unstable_rethrow(error);
@@ -107,4 +93,4 @@ export const runPromise = <A>(
     throw error;
   });
 
-export { BffService, PlayerRepository, StaffRepository };
+export { BffService };

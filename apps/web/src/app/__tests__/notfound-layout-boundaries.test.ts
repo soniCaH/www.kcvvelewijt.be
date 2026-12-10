@@ -18,13 +18,14 @@
  * below asserts a layout either produces that digest (unknown param) or
  * passes `children` through untouched (known param).
  *
- * Each route's fetch function is mocked at its own module (`./page`, `./read`,
- * `./article-data` or `./team-data`) rather than through the Effect/repository layer,
- * except the event route (#3992): it runs its real read over the Sanity client — the
- * repository-level existence semantics are already covered by that route's
- * own `page.test.tsx` / `opponent-data.test.ts`; this file's job is only the
- * layout's placement in the shell, which is orthogonal to how the entity is
- * fetched.
+ * Each route's fetch function is mocked at its own module (`./read`,
+ * `./article-data` or `./team-data`) rather than through the Effect/repository
+ * layer — the repository-level existence semantics are already covered by that
+ * route's own tests; this file's job is only the layout's placement in the
+ * shell, which is orthogonal to how the entity is fetched. Three routes are the
+ * exception: the event route (#3992) and the two person routes (`/spelers`,
+ * `/staf`, #3993) run their real read and the real `runPromise` over one fake
+ * of the Sanity client library, the edge.
  *
  * @see https://github.com/soniCaH/www.kcvvelewijt.be/issues/2968
  */
@@ -33,8 +34,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createElement } from "react";
 
 const {
-  mockFetchPlayer,
-  mockFetchStaffMember,
   mockFetchArticle,
   mockFetchClubPage,
   mockFetchGallery,
@@ -44,8 +43,6 @@ const {
   mockFetchTeam,
   mockRunPromise,
 } = vi.hoisted(() => ({
-  mockFetchPlayer: vi.fn(),
-  mockFetchStaffMember: vi.fn(),
   mockFetchArticle: vi.fn(),
   mockFetchClubPage: vi.fn(),
   mockFetchGallery: vi.fn(),
@@ -56,13 +53,15 @@ const {
   mockRunPromise: vi.fn(),
 }));
 
-vi.mock("@/app/(main)/spelers/[slug]/page", () => ({
-  fetchPlayerOrNull: mockFetchPlayer,
-}));
-
-vi.mock("@/app/(main)/staf/[slug]/page", () => ({
-  fetchStaffMemberOrNull: mockFetchStaffMember,
-}));
+// `fetchPlayerOrNull` and `fetchStaffMemberOrNull` wrap themselves in React's
+// request-scoped `cache()`, which has no request boundary here (#3993).
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return {
+    ...actual,
+    cache: <T extends (...args: never[]) => unknown>(fn: T) => fn,
+  };
+});
 
 vi.mock("@/app/(main)/nieuws/[slug]/article-data", () => ({
   fetchArticleOrNull: mockFetchArticle,
@@ -76,9 +75,9 @@ vi.mock("@/app/(main)/galerij/[slug]/read", () => ({
   readGallery: mockFetchGallery,
 }));
 
-// The event route reads through the real runtime, `SanityService` and event
-// read; only the Sanity client library and the request's draft-mode cookie, the
-// third-party edges, are faked (#3992).
+// The event and person routes read through the real runtime and
+// `SanityService`; only the Sanity client library and the request's draft-mode
+// cookie, the third-party edges, are faked (#3992, #3993).
 vi.mock("@sanity/client", () => ({
   createClient: () => {
     const client = {
@@ -126,6 +125,8 @@ import BestuurLayout from "@/app/(main)/club/bestuur/layout";
 import JeugdbestuurLayout from "@/app/(main)/club/jeugdbestuur/layout";
 import AngelsLayout from "@/app/(main)/club/angels/layout";
 import { MatchStripSlot } from "@/components/layout/MatchStrip";
+import { playerRow } from "@/app/(main)/spelers/[slug]/player.fixtures";
+import { staffRow } from "@/app/(main)/staf/[slug]/staff.fixtures";
 
 /** A stable, identity-checkable stand-in for `children` — proves a resolving
  * layout passes it through untouched rather than swallowing or replacing it. */
@@ -145,9 +146,21 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+/** Runs the real Effect runtime under the `mockRunPromise` the board layouts below replace. */
+const useRealRuntime = async () => {
+  const actual = await vi.importActual<typeof import("@/lib/effect/runtime")>(
+    "@/lib/effect/runtime",
+  );
+  mockRunPromise.mockImplementation(actual.runPromise);
+};
+
 describe("(main)/spelers/[slug]/layout — #2968", () => {
+  beforeEach(async () => {
+    await useRealRuntime();
+  });
+
   it("throws notFound()'s digest for an unknown slug", async () => {
-    mockFetchPlayer.mockResolvedValue(null);
+    mockSanityFetch.mockResolvedValue(null);
     await expect(
       PlayerLayout({
         children: CHILDREN,
@@ -159,7 +172,7 @@ describe("(main)/spelers/[slug]/layout — #2968", () => {
   });
 
   it("mounts the strip, then passes children through, for a known slug", async () => {
-    mockFetchPlayer.mockResolvedValue({ id: "player-1" });
+    mockSanityFetch.mockResolvedValue(playerRow());
     await expect(
       PlayerLayout({
         children: CHILDREN,
@@ -170,8 +183,12 @@ describe("(main)/spelers/[slug]/layout — #2968", () => {
 });
 
 describe("(main)/staf/[slug]/layout — #2968", () => {
+  beforeEach(async () => {
+    await useRealRuntime();
+  });
+
   it("throws notFound()'s digest for an unknown slug", async () => {
-    mockFetchStaffMember.mockResolvedValue(null);
+    mockSanityFetch.mockResolvedValue(null);
     await expect(
       StaffLayout({
         children: CHILDREN,
@@ -183,7 +200,7 @@ describe("(main)/staf/[slug]/layout — #2968", () => {
   });
 
   it("passes children through for a known slug", async () => {
-    mockFetchStaffMember.mockResolvedValue({ id: "staff-1" });
+    mockSanityFetch.mockResolvedValue(staffRow());
     await expect(
       StaffLayout({
         children: CHILDREN,

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { MatchStripSlot } from "@/components/layout/MatchStrip";
-import { fetchPlayerOrNull } from "./page";
+import { MatchStripSlot } from "@/components/layout/match-strip-slot";
+import { fetchPlayerOrNull } from "./player-data";
 
 interface PlayerLayoutProps {
   children: React.ReactNode;
