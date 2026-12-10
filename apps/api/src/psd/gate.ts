@@ -142,8 +142,10 @@ const makeMemoryGate = (
   incident: IncidentTracker,
 ): PsdGate => ({
   acquireToken: Effect.gen(function* () {
-    const now = yield* Clock.currentTimeMillis;
-    yield* Effect.promise(() => logic.acquireToken(now));
+    const clock = yield* Clock.Clock;
+    yield* Effect.promise(() =>
+      logic.acquireToken(() => clock.currentTimeMillisUnsafe()),
+    );
   }),
   getDailyCount: Effect.gen(function* () {
     return logic.getDailyCount(yield* Clock.currentTimeMillis);

@@ -64,7 +64,7 @@ export class PsdGate extends DurableObject<WorkerEnv> {
   }
 
   acquireToken(): Promise<void> {
-    return this.logic.acquireToken(Date.now());
+    return this.logic.acquireToken(() => Date.now());
   }
 
   /** Today's PSD-call count — read-only, takes no token (#3490). */

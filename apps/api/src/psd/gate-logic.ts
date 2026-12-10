@@ -119,18 +119,20 @@ export class GateLogic {
    * immediately; sustained demand is spaced 1/rate seconds apart. Each grant
    * is one PSD call and bumps the daily count (#3490); counting at the grant,
    * not the request, keeps a queued waiter that never gets a slot uncounted.
-   * `now` is when the caller asked: it names the day of the count, and no
-   * pacing reads it (a frozen clock still paces, see `slot`).
+   * `now` is read at the grant, not at the request, so a call queued across
+   * UTC midnight counts on the new day. It names the day of the count and
+   * nothing paces off it (a frozen clock still paces, see `slot`).
    */
-  acquireToken(now: number): Promise<void> {
+  acquireToken(now: () => number): Promise<void> {
     const mine = this.slot;
     this.slot = mine.then(() => this.sleep(1000 / this.rate));
     // A side-effect handler, not the returned promise: chaining the return
     // would delay every caller by a tick. It runs before the caller resumes.
     void mine.then(() => {
+      const grantedAt = now();
       this.daily = {
-        day: this.today(now),
-        count: this.getDailyCount(now) + 1,
+        day: this.today(grantedAt),
+        count: this.getDailyCount(grantedAt) + 1,
       };
       this.onCount?.(this.daily);
     });

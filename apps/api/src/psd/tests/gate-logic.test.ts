@@ -38,9 +38,9 @@ const fakeClock = (start = 0) => {
   };
 };
 
-/** Clock reading at the moment each of `n` sequential grants completes. */
 const T0 = 0;
 
+/** Clock reading at the moment each of `n` sequential grants completes. */
 const grantTimes = async (
   gate: GateLogic,
   clock: () => number,
@@ -49,7 +49,7 @@ const grantTimes = async (
   // Sequential: each grant waits for the previous one before it asks.
   return Array.from({ length: n }).reduce<Promise<number[]>>(async (acc) => {
     const at = await acc;
-    await gate.acquireToken(T0);
+    await gate.acquireToken(() => T0);
     return [...at, clock()];
   }, Promise.resolve([]));
 };
@@ -218,7 +218,7 @@ describe("GateLogic — daily PSD call count (#3490)", () => {
   it("counts one call per acquireToken grant", async () => {
     const gate = new GateLogic({ ratePerSecond: 1e9 });
     await Promise.all(
-      Array.from({ length: 12 }, () => gate.acquireToken(DAY1)),
+      Array.from({ length: 12 }, () => gate.acquireToken(() => DAY1)),
     );
     expect(gate.getDailyCount(DAY1)).toBe(12);
   });
@@ -229,20 +229,32 @@ describe("GateLogic — daily PSD call count (#3490)", () => {
     expect(gate.getDailyCount(DAY1)).toBe(0);
     expect(gate.getDailyCount(DAY1)).toBe(0);
     expect(s.clock).toBe(0);
-    await gate.acquireToken(DAY1);
+    await gate.acquireToken(() => DAY1);
     expect(gate.getDailyCount(DAY1)).toBe(1);
   });
 
   it("rolls over at the UTC date boundary", async () => {
     const clock = fakeClock(DAY1);
     const gate = new GateLogic({ ratePerSecond: 1e9 });
-    await gate.acquireToken(clock.now());
-    await gate.acquireToken(clock.now());
+    await gate.acquireToken(clock.now);
+    await gate.acquireToken(clock.now);
     expect(gate.getDailyCount(clock.now())).toBe(2);
     clock.set(DAY2);
     expect(gate.getDailyCount(clock.now())).toBe(0);
-    await gate.acquireToken(clock.now());
+    await gate.acquireToken(clock.now);
     expect(gate.getDailyCount(clock.now())).toBe(1);
+  });
+
+  it("counts a call on the day it is granted, not the day it was asked", async () => {
+    // Queued behind another call before UTC midnight, granted after it.
+    const s = fakeScheduler();
+    const clock = fakeClock(DAY1);
+    const gate = new GateLogic({ ratePerSecond: 5, sleep: s.sleep });
+    await gate.acquireToken(clock.now);
+    const queued = gate.acquireToken(clock.now);
+    clock.set(DAY2);
+    await queued;
+    expect(gate.getDailyCount(DAY2)).toBe(1);
   });
 
   it("reports every change to onCount, and restoreCount resumes today's count", async () => {
@@ -251,13 +263,13 @@ describe("GateLogic — daily PSD call count (#3490)", () => {
       ratePerSecond: 1e9,
       onCount: (c) => seen.push(c),
     });
-    await gate.acquireToken(DAY1);
+    await gate.acquireToken(() => DAY1);
     expect(seen).toEqual([{ day: "2026-10-15", count: 1 }]);
 
     const restored = new GateLogic({ ratePerSecond: 1e9 });
     restored.restoreCount({ day: "2026-10-15", count: 40 }, DAY1);
     expect(restored.getDailyCount(DAY1)).toBe(40);
-    await restored.acquireToken(DAY1);
+    await restored.acquireToken(() => DAY1);
     expect(restored.getDailyCount(DAY1)).toBe(41);
   });
 
