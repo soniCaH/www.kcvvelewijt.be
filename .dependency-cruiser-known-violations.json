@@ -255,108 +255,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/web/src/app/(main)/club/angels/loading.tsx",
-    "to": "apps/web/src/components/club/BestuurPage/BoardPageLoading.tsx",
-    "unresolvedTo": "@/components/club/BestuurPage/BoardPageLoading",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/club/bestuur/loading.tsx",
-    "to": "apps/web/src/components/club/BestuurPage/BoardPageLoading.tsx",
-    "unresolvedTo": "@/components/club/BestuurPage/BoardPageLoading",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/club/contact/loading.tsx",
-    "to": "apps/web/src/components/club/ContactPage/contact-copy.ts",
-    "unresolvedTo": "@/components/club/ContactPage/contact-copy",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/club/contact/loading.tsx",
-    "to": "apps/web/src/components/layout/PageHero/index.ts",
-    "unresolvedTo": "@/components/layout/PageHero",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/club/contact/page.tsx",
-    "to": "apps/web/src/components/club/ContactPage/ContactPage.tsx",
-    "unresolvedTo": "@/components/club/ContactPage/ContactPage",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/club/createBoardPage.tsx",
-    "to": "apps/web/src/components/club/BestuurPage/BestuurPage.tsx",
-    "unresolvedTo": "@/components/club/BestuurPage/BestuurPage",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/web/src/app/(main)/club/geschiedenis/HistoryContent.tsx",
     "to": "apps/web/src/components/design-system/StripedSeam/index.ts",
     "unresolvedTo": "@/components/design-system/StripedSeam",
@@ -445,23 +343,6 @@
     "from": "apps/web/src/app/(main)/club/geschiedenis/HistoryTimeline.tsx",
     "to": "apps/web/src/components/layout/PageHero/index.ts",
     "unresolvedTo": "@/components/layout/PageHero",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-deep-import"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/app/(main)/club/jeugdbestuur/loading.tsx",
-    "to": "apps/web/src/components/club/BestuurPage/BoardPageLoading.tsx",
-    "unresolvedTo": "@/components/club/BestuurPage/BoardPageLoading",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
