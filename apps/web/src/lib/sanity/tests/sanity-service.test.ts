@@ -10,7 +10,6 @@ import {
   SanityReadError,
   SanityService,
 } from "../sanity-service";
-import { fetchGroq } from "../fetch-groq";
 import { SPONSORS_QUERY } from "../../repositories/sponsor.repository";
 
 const { fetchMock, previewFetchMock, draftModeMock } = vi.hoisted(() => ({
@@ -132,16 +131,6 @@ describe("SanityService.layer", () => {
           `Sanity fetch failed: ${String(clientError)}`,
         );
       }),
-    );
-
-    it.effect(
-      "fetchGroq, the old path, goes through the service and fails the same way",
-      () =>
-        Effect.gen(function* () {
-          const error = yield* Effect.flip(fetchGroq("*[_type=='x']"));
-          expect(error).toBeInstanceOf(SanityReadError);
-          expect(error.cause).toBe(clientError);
-        }),
     );
   });
 });

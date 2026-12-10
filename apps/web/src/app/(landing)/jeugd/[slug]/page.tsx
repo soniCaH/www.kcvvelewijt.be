@@ -3,10 +3,7 @@ import { Effect } from "effect";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { runPromise } from "@/lib/effect/runtime";
-import {
-  fetchYouthTeamRows,
-  resolveYouthSlug,
-} from "@/lib/seo/legacy-redirect";
+import { loadLegacyYouthPath } from "../../../legacy-youth-loader";
 
 interface LegacyYouthProps {
   params: Promise<{ slug: string }>;
@@ -43,10 +40,9 @@ const LegacyYouthRedirect = async ({ params }: LegacyYouthProps) => {
   const { slug } = await params;
   // Subject read: this route exists only to resolve the redirect target, so a
   // failed read takes the page down with it (#2864).
-  const rows = await runPromise(fetchYouthTeamRows().pipe(Effect.orDie));
-  const target = resolveYouthSlug(slug, rows);
-  if (!target) notFound();
-  permanentRedirect(`/ploegen/${target}`);
+  const path = await runPromise(loadLegacyYouthPath(slug).pipe(Effect.orDie));
+  if (!path) notFound();
+  permanentRedirect(path);
 };
 
 export default LegacyYouthRedirect;

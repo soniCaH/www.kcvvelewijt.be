@@ -9,7 +9,7 @@ vi.mock("next/font/google", () => ({
 }));
 
 // `draftMode()` throws outside a Next request scope, which is where every unit
-// test runs. Default it to "preview off" so any test that reaches `fetchGroq`
+// test runs. Default it to "preview off" so any test that reaches `SanityService.query`
 // reads the published perspective; a test of preview mode mocks it itself.
 vi.mock("next/headers", () => ({
   draftMode: async () => ({ isEnabled: false }),
