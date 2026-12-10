@@ -11,7 +11,7 @@ Every web repository was a `Context.Service` tag with a `*Live` layer. Each meth
 - **`SanityService`** (`apps/web/src/lib/sanity/sanity-service.ts`, id `@kcvv/web/SanityService`) is the one authority over Sanity reads. It owns the clients, the read token and the preview decision. Its `layer` builds the clients when the app runs (`makeSanityClients()` reads the env when called, not at import). Its one method is `query(groq, params?, cache?)`; the result type comes from Sanity typegen (`SanityQueries`), so a caller writes no result type.
 - **A repository is a module of plain query functions** that require `SanityService`: `export const findSponsors = Effect.fn("findSponsors")(function* () { const sanity = yield* SanityService; ... })`. No tag, no layer. `apps/web/src/lib/repositories/sponsor.repository.ts` is the example.
 - **A test provides `SanityService.layerTest(rows)`**: a map from query to rows (or to a handler that sees the params and cache options). The rows are typed by typegen, so a row of the wrong shape fails `type-check`. A query with no answer dies with a message that names it. No test mocks one of our own modules to reach Sanity.
-- `fetchGroq` is gone (#3996). Every read calls `SanityService.query`.
+- `fetchGroq` is gone (#3996). Every content read calls `SanityService.query`; the one exception is the preview-secret check in `/api/preview/enable` (`apps/web/src/app/api/preview/enable/route.ts`), because `validatePreviewUrl` from `@sanity/preview-url-secret` takes a client.
 - `SanityReadError` is a `Schema.TaggedError` in the service's file.
 
 ## Why a tag per repository was rejected

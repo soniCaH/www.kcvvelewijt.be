@@ -111,7 +111,7 @@ export class EmailDeliveryError extends Schema.TaggedError<EmailDeliveryError>()
 
 ## Sanity Reads
 
-Never call a Sanity client's `fetch` directly. Every read goes through `SanityService.query` (`apps/web/src/lib/sanity/sanity-service.ts`), which fails with a typed `SanityReadError`. The result type comes from typegen (`apps/web/src/lib/sanity/sanity.types.ts`) through the query string, so a caller writes no result type. In preview mode (an editor's draft-mode cookie) it reads unpublished changes and ignores cache options — see `apps/web/CLAUDE.md`. A repository is a module of query functions, not a tag (`docs/adr/0002-one-sanity-service-repositories-are-query-functions.md`).
+Never call a Sanity client's `fetch` directly. Every content read goes through `SanityService.query` (`apps/web/src/lib/sanity/sanity-service.ts`; the one exception is the preview-secret check in `/api/preview/enable`, because `validatePreviewUrl` takes a client), which fails with a typed `SanityReadError`. The result type comes from typegen (`apps/web/src/lib/sanity/sanity.types.ts`) through the query string, so a caller writes no result type. In preview mode (an editor's draft-mode cookie) it reads unpublished changes and ignores cache options — see `apps/web/CLAUDE.md`. A repository is a module of query functions, not a tag (`docs/adr/0002-one-sanity-service-repositories-are-query-functions.md`).
 
 ```typescript
 // apps/web/src/lib/repositories/sponsor.repository.ts
