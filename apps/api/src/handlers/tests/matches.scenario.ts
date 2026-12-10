@@ -21,10 +21,7 @@ import {
   TypedKvCacheService,
 } from "../../cache/kv-cache";
 import { PsdGateService } from "../../psd/gate";
-import {
-  BackgroundRunnerService,
-  type PsdRefreshEnv,
-} from "../../psd/background";
+import { BackgroundRunnerService } from "../../psd/background";
 import {
   PsdService,
   markPartial,
@@ -806,7 +803,7 @@ export const matchesScenarios = (world: KvWorld) => {
     // services at all, as `ctx.waitUntil` does after the request. A refresh
     // that asks for a service by tag dies with "Service not found".
     it("refreshes a stale list with no services around it", async () => {
-      const forked: Effect.Effect<void, unknown, PsdRefreshEnv>[] = [];
+      const forked: Effect.Effect<void, unknown>[] = [];
       const collect = Layer.succeed(BackgroundRunnerService, {
         fork: (_label, effect) => Effect.sync(() => void forked.push(effect)),
       });
@@ -828,9 +825,7 @@ export const matchesScenarios = (world: KvWorld) => {
             const detached = forked.splice(0);
             yield* Effect.promise(() =>
               Promise.all(
-                detached.map((refresh) =>
-                  Effect.runPromise(refresh as Effect.Effect<void, unknown>),
-                ),
+                detached.map((refresh) => Effect.runPromise(refresh)),
               ),
             );
             return { stale, after: yield* readWindow(client), detached };

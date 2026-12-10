@@ -41,7 +41,7 @@ The whole repo is on `effect` 4.x (`apps/api`, `apps/web`, `packages/api-contrac
 What compiles and then bites (each has a test):
 
 - **A handler answers with a plain object, so the contract is `S.Struct`, never `S.Class`** (lint rule `kcvv/no-schema-class`): a class schema refuses a plain answer with an HTTP 500 on a cold cache. Why: `docs/adr/0001-the-api-contract-is-plain-structs.md`; `handlers/tests/cold-cache.test.ts` runs all 14 endpoints on an empty KV.
-- **A config provider reaches only what its layer outputs.** Config is read per call inside services, so every Worker entry point merges the env layer with `Layer.provideMerge(WorkerEnvService.layer(env))`; `Layer.provide` would hand it to the layer build only. A new entry point needs its own test (`tests/worker.workerd.test.ts`, `tests/worker.scheduled.workerd.test.ts`, `psd/tests/background-live.test.ts`).
+- **A config provider reaches only what its layer outputs.** Config is read per call inside services, so every Worker entry point merges the env layer with `Layer.provideMerge(WorkerEnvService.layer(env))`; `Layer.provide` would hand it to the layer build only. A new entry point needs its own test (`tests/worker.workerd.test.ts`, `tests/worker.scheduled.workerd.test.ts`, `psd/tests/background.scenario.ts`).
 - **Handlers' services are per-request requirements.** `apps/api/src/worker.ts` gives the service layers to the router with `HttpRouter.provideRequest`.
 - **A path id is `PathId`** (`schemas/common.ts`): `S.NumberFromString` reads `""` and `" "` as `0` and `"1e3"` as 1000.
 - **`S.Date` is "already a `Date`"**; the string form is `S.DateFromString`.

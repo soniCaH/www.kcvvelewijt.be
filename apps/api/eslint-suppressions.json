@@ -1,9 +1,4 @@
 {
-  "src/psd/background-live.ts": {
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
   "src/search/index-manifest.ts": {
     "kcvv/no-own-error-class": {
       "count": 1

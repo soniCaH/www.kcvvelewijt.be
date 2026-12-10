@@ -66,9 +66,7 @@ describe("the next matches: a stale read after a kickoff (workerd)", () => {
     const runner = Layer.succeed(BackgroundRunnerService, {
       fork: (_label, effect) =>
         Effect.sync(() => {
-          detached.push(
-            Effect.runPromise(effect as Effect.Effect<void, unknown>),
-          );
+          detached.push(Effect.runPromise(effect));
         }),
     });
 

@@ -17,10 +17,11 @@
 import { abortAllDurableObjects, env } from "cloudflare:test";
 import { describe, it, expect, vi } from "vitest";
 import { Effect, Schema as S } from "effect";
-import { KvCacheService, TypedKvCache } from "../../cache/kv-cache";
+import { KvCacheService } from "../../cache/kv-cache";
 import { PsdGateService } from "../gate";
 import { makeTestEnvLayer } from "../../test-helpers/env-layer";
 import { fakeSlack } from "../../test-helpers/fake-slack";
+import { typedCacheFromContext } from "../../test-helpers/typed-cache";
 
 /** A fresh DO instance per test (unique `idFromName`) — isolates single-flight
  * state the same way the node suite isolates it with `new GateLogic()`.
@@ -149,7 +150,7 @@ describe("TypedKvCache single-flight — real KV + real Durable Object together 
       return { name: "fetched", value: 1 };
     });
 
-    const typedCache = TypedKvCache(TestSchema);
+    const typedCache = typedCacheFromContext(TestSchema);
     const run = () =>
       Effect.runPromise(
         typedCache
