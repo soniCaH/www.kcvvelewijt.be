@@ -21,7 +21,7 @@ const rows = [
 ];
 
 const layer = SanityService.layerTest({
-  [PLAYER_NAME_ROWS_QUERY]: rows,
+  [PLAYER_NAME_ROWS_QUERY]: rows.map((row) => ({ ...row, archived: null })),
   [STAFF_NAME_ROWS_QUERY]: [rows[1]],
 });
 
@@ -53,6 +53,36 @@ describe("loadLegacyPlayerPath", () => {
         }),
       ),
     ),
+  );
+});
+
+describe("loadLegacyPlayerPath, two players sharing a name (#4109)", () => {
+  const archived = {
+    psdId: "100",
+    firstName: "Jan",
+    lastName: "Peeters",
+    archived: true,
+  };
+  const current = { ...archived, psdId: "200", archived: null };
+  const answering = (playerRows: (typeof archived | typeof current)[]) =>
+    SanityService.layerTest({ [PLAYER_NAME_ROWS_QUERY]: playerRows });
+
+  it.effect("goes to the current one, not the archived one", () =>
+    Effect.gen(function* () {
+      expect(yield* loadLegacyPlayerPath("jan-peeters")).toBe("/spelers/200");
+    }).pipe(Effect.provide(answering([archived, current]))),
+  );
+
+  it.effect("goes to the current one in either order", () =>
+    Effect.gen(function* () {
+      expect(yield* loadLegacyPlayerPath("jan-peeters")).toBe("/spelers/200");
+    }).pipe(Effect.provide(answering([current, archived]))),
+  );
+
+  it.effect("still resolves a name only an archived player has", () =>
+    Effect.gen(function* () {
+      expect(yield* loadLegacyPlayerPath("jan-peeters")).toBe("/spelers/100");
+    }).pipe(Effect.provide(answering([archived]))),
   );
 });
 

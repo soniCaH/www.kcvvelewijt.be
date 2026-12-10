@@ -687,5 +687,11 @@ describe("staff.repository", () => {
         );
       }),
     );
+
+    it("leaves archived staff out and orders by psdId as text (#4109)", () => {
+      expect(STAFF_NAME_ROWS_QUERY).toBe(
+        '*[_type == "staffMember" && defined(psdId) && psdId != "" && archived != true] | order(psdId asc) { psdId, firstName, lastName }',
+      );
+    });
   });
 });

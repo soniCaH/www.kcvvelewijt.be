@@ -46,6 +46,48 @@ describe("resolvePersonPsdId", () => {
   it("returns null when nothing matches", () => {
     expect(resolvePersonPsdId("piet-pieters", rows)).toBeNull();
   });
+
+  describe("a name shared by two people (#4109)", () => {
+    it("prefers the current one over an archived one, whatever the order", () => {
+      const archived = {
+        psdId: "100",
+        firstName: "Jan",
+        lastName: "Peeters",
+        archived: true,
+      };
+      const current = {
+        psdId: "200",
+        firstName: "Jan",
+        lastName: "Peeters",
+        archived: false,
+      };
+
+      expect(resolvePersonPsdId("jan-peeters", [archived, current])).toBe(
+        "200",
+      );
+      expect(resolvePersonPsdId("jan-peeters", [current, archived])).toBe(
+        "200",
+      );
+    });
+
+    it("takes the first of two current ones, so the query order decides", () => {
+      const first = { psdId: "100", firstName: "Jan", lastName: "Peeters" };
+      const second = { psdId: "200", firstName: "Jan", lastName: "Peeters" };
+
+      expect(resolvePersonPsdId("jan-peeters", [first, second])).toBe("100");
+    });
+
+    it("still resolves a name only an archived person has", () => {
+      const former = {
+        psdId: "100",
+        firstName: "Jan",
+        lastName: "Peeters",
+        archived: true,
+      };
+
+      expect(resolvePersonPsdId("jan-peeters", [former])).toBe("100");
+    });
+  });
 });
 
 describe("resolveYouthSlug", () => {

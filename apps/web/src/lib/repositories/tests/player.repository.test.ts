@@ -405,7 +405,12 @@ describe("player.repository", () => {
       () =>
         Effect.gen(function* () {
           const rows = [
-            { psdId: "12", firstName: "Jan", lastName: "Janssens" },
+            {
+              psdId: "12",
+              firstName: "Jan",
+              lastName: "Janssens",
+              archived: null,
+            },
           ];
           fetched.mockReturnValueOnce(rows);
 
@@ -417,6 +422,15 @@ describe("player.repository", () => {
           );
         }),
     );
+
+    it("reads archived players too, ordered by psdId as text (#4109)", () => {
+      // No archived filter: a former player's old link keeps working. The
+      // `archived` flag lets the resolver prefer a current namesake, and the
+      // order (text: "100" sorts before "99") makes the pick the same every time.
+      expect(PLAYER_NAME_ROWS_QUERY).toBe(
+        '*[_type == "player" && defined(psdId) && psdId != ""] | order(psdId asc) { psdId, firstName, lastName, archived }',
+      );
+    });
   });
 
   describe("findKeeperPsdIds", () => {

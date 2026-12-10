@@ -221,10 +221,12 @@ export const findKeyContacts = Effect.fn("findKeyContacts")(function* () {
 /**
  * Every staff member's PSD id and name that is not archived: the legacy
  * `/staff/<name-slug>` URLs resolve against it (#2227). The rows are not view
- * models, they feed `resolvePersonPsdId` (`lib/seo/legacy-redirect.ts`).
+ * models, they feed `resolvePersonPsdId` (`lib/seo/legacy-redirect.ts`); the
+ * `psdId` order (as text) makes the pick for a shared name the same every time
+ * (#4109).
  */
 export const STAFF_NAME_ROWS_QUERY = defineQuery(
-  `*[_type == "staffMember" && defined(psdId) && psdId != "" && archived != true]{ psdId, firstName, lastName }`,
+  `*[_type == "staffMember" && defined(psdId) && psdId != "" && archived != true] | order(psdId asc) { psdId, firstName, lastName }`,
 );
 
 export const findStaffNameRows = Effect.fn("findStaffNameRows")(function* () {
