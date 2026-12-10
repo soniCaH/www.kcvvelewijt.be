@@ -31,7 +31,9 @@
  * fake of the Sanity client library, which goes through the `ManagedRuntime`,
  * and no test does (#3944 rule 2). What their layouts decide is read off the
  * loaders' own tests (`isEventNotFound`, the repositories' `null` for an
- * unknown id), and the status a visitor gets is `test/e2e/routes.spec.ts`.
+ * unknown id), and the status a visitor gets is `test/e2e/routes.spec.ts`. The
+ * strip the player layout mounts above its children is pinned by rule 14 of
+ * `cross-page-consistency.test.ts`.
  *
  * @see https://github.com/soniCaH/www.kcvvelewijt.be/issues/2968
  */

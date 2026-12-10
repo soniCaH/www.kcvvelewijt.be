@@ -1447,35 +1447,21 @@ describe("rule 10 catches what it claims to (#2505)", () => {
     ).toBe(false);
   });
 
-  it("does not count a repository's own test file as a caller", () => {
+  it("reproduces #2505's own regression: a function called only by its own test file has no caller", () => {
+    // The test file passes both signals (it imports the module and names the
+    // function), so only `callerCandidates` leaving it out stops the function
+    // reading as wired into a page.
     const homepageRepo = repositories.find(
       (r) => r.file === "lib/repositories/homepage.repository.ts",
     )!;
-    expect(callerCandidates(homepageRepo)).not.toContain(
-      "lib/repositories/tests/homepage.repository.test.ts",
-    );
-  });
-
-  it("reproduces #2505's own regression: a function with a caller only in its own test file is no caller", () => {
-    // Structural reproduction, not a live orphan: it asserts the mechanism
-    // the rule runs on, the same way rule 9's self-tests exercise
-    // `breadcrumbUrls`/`upLinkHrefs` against synthetic sources rather than
-    // only the real tree. The test names the function but never imports the
-    // module from a file that is not its own test.
-    const testOnlySource = `
-      describe("findPlaceholder", () => {
-        it("maps the raw GROQ result", () => {
-          expect(toPlaceholderVM(row)).toBeTruthy();
-        });
-      });
-    `;
+    const ownTest = "lib/repositories/tests/homepage.repository.test.ts";
+    expect(scannableSources).toContain(ownTest);
     expect(
-      callsQueryFunction(
-        testOnlySource,
-        "homepage.repository",
-        "findPlaceholder",
+      homepageRepo.methods.some((method) =>
+        callsQueryFunction(code.get(ownTest)!, "homepage.repository", method),
       ),
-    ).toBe(false);
+    ).toBe(true);
+    expect(callerCandidates(homepageRepo)).not.toContain(ownTest);
   });
 });
 
