@@ -3052,79 +3052,7 @@
   },
   {
     "type": "module",
-    "from": "apps/api/src/email/resend.test.ts",
-    "to": "apps/api/src/email/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/forms/darts-emails.test.ts",
-    "to": "apps/api/src/forms/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/forms/darts-emails.workerd.test.ts",
-    "to": "apps/api/src/forms/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/forms/membership-emails.test.ts",
-    "to": "apps/api/src/forms/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/forms/membership-rules.test.ts",
-    "to": "apps/api/src/forms/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/forms/turnstile.test.ts",
-    "to": "apps/api/src/forms/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/handlers/darts.test.ts",
-    "to": "apps/api/src/handlers/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/api/src/handlers/error-mapping.test.ts",
-    "to": "apps/api/src/handlers/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "api-test-location"
-    }
-  },
-  {
-    "type": "module",
-    "from": "apps/api/src/handlers/forms.test.ts",
     "to": "apps/api/src/handlers/tests/",
     "rule": {
       "severity": "error",

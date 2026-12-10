@@ -34,6 +34,8 @@ src/
 │   ├── slack-alert.ts        ← Incident + drift + job-alert Slack payloads (framework-free) and `postSlack`, an Effect that requires `HttpClient` (not a service)
 │   ├── background.ts         ← BackgroundRunnerService (detached SWR refresh port)
 │   └── background-live.ts    ← waitUntil-backed runner implementation
+├── email/
+│   └── resend.ts             ← EmailTransportService — Resend over `HttpClient`, 6 s to answer plus 2 s for an error body, request scoped to the dispatch, `Schema.TaggedError` EmailDeliveryError (#3985); `layerTest(dispatch)` is a fake that sends nothing
 ├── sanity/
 │   ├── config.ts             ← Sanity client config (project ID, dataset, token)
 │   ├── client.ts             ← SanityClientService — the one Sanity client of the Worker (#3986)
@@ -48,14 +50,15 @@ src/
 │   ├── related-handler.ts    ← `handleRelated(vectorize, request)` and `NoRelatedItems`
 │   └── …                     ← the nightly index sync: `sanity-index-sync.ts`, `index-manifest.ts`, `index-queries.ts`, `prune-outcome.ts`
 ├── forms/
-│   ├── turnstile.ts          ← verifyTurnstile (fail closed, #3464)
+│   ├── turnstile.ts          ← verifyTurnstile (fail closed, #3464): an Effect that requires `HttpClient`, not a service (#3985)
 │   ├── membership-emails.ts  ← membership mail builders + the `esc` / `shell` HTML helpers darts reuses
-│   └── darts-emails.ts       ← EK Darts mails 1–4 (#3812); reads `apps/web/src/data/darts.json`
+│   └── darts-emails.ts       ← EK Darts mails 1–4 (#3812); reads `dartsFacts` of `@kcvv/api-contract` (`packages/api-contract/src/darts.json`)
 ├── webhooks/
 │   ├── index-handler.ts      ← `POST /webhooks/index` — Sanity → Vectorize sync; an Effect that never fails, services from `index.ts`
 │   └── darts-paid-handler.ts ← `POST /webhooks/darts-paid` — mail 2 when a darts signup's `Betaald` turns on, once (#3812); same shape
 ├── handlers/
-│   ├── darts.ts              ← `POST /forms/darts` + `GET /forms/darts/spots` (#3812): live count, spot or wachtlijst, persist, mail
+│   ├── forms.ts              ← FormsHandlers — the forms group in the target shape (#3985): membership intake, and it hands the darts handlers the services it read at build
+│   ├── darts.ts              ← `POST /forms/darts` + `GET /forms/darts/spots` (#3812): live count, spot or wachtlijst, persist, mail; the handlers of `FormsHandlers`
 │   ├── matches.ts            ← MatchesHandlers — the matches group in the target shape (#3982), with the TTL ladders of the match caches (pure functions of `now`) and the serve-time filters
 │   ├── ranking.ts            ← RankingHandlers — the example group in the target shape (#3979); copy this one
 │   ├── opponent.ts           ← OpponentHandlers — a group in the target shape (#3983); `opponentHistoryTtl(history, now)` is the TTL ladder
@@ -70,7 +73,7 @@ src/
 
 ## A handler group: copy the ranking group (#3979)
 
-`src/handlers/ranking.ts`, `src/handlers/matches.ts` (#3982), `src/handlers/opponent.ts` (#3983), `src/handlers/search.ts` and `src/handlers/related.ts` (#3984) are the groups in the target shape. Copy the ranking group, not a group that still asks by tag (`matches.ts` adds TTL ladders and serve-time filters; `opponent.ts` a TTL ladder over the cached history):
+`src/handlers/ranking.ts`, `src/handlers/matches.ts` (#3982), `src/handlers/opponent.ts` (#3983), `src/handlers/search.ts` and `src/handlers/related.ts` (#3984) and `src/handlers/forms.ts` (#3985) are the groups in the target shape. Copy the ranking group, not a group that still asks by tag (`matches.ts` adds TTL ladders and serve-time filters; `opponent.ts` a TTL ladder over the cached history):
 
 - The `HttpApiBuilder.group` build function reads every service once; the handler and its helpers use those values (#3956). So a refresh handed to the background runner holds its services.
 - The cache is `(yield* TypedKvCacheService).typed(schema)`. Its layer requires `BackgroundRunnerService` (and `HttpClient`, for its Slack pings; `TypedKvCacheService.layer` provides the fetch client), so in `worker.ts` it sits above the runner; a wrong order leaves a requirement open and does not compile (`src/handlers/tests/ranking.test.ts`).
@@ -181,7 +184,7 @@ KV, DO, PSD, Sanity or AI work. The comparison is constant-time
 
 ## EK Darts signup (#3812)
 
-`POST /forms/darts` saves a `dartsSignup` document and mails the captain plus the club; `GET /forms/darts/spots` answers the spots left. Both count **live from Sanity** (published `dartsSignup` documents, `waitlist != true`, 24 spots, `DARTS_TEAM_LIMIT`): the count is never stored and never cached. Deleting a document frees its spot; a freed spot does not move a wachtlijst team up (Kevin unticks `Wachtlijst` by hand). **Wachtlijst first (Kevin, 2026-11-20):** a spot is free only when fewer than 24 teams hold one **and** nobody is on the wachtlijst; while anyone is on it, every new signup also goes on the wachtlijst and `/forms/darts/spots` answers 0, so the page shows the "all spots taken" intro. The wachtlijst number is the count of wachtlijst documents plus one. The date, hours, price and account all come from `apps/web/src/data/darts.json`, imported straight into the worker bundle (`handlers/darts.ts`, `forms/darts-emails.ts`): one file, no second copy. After the event day (`datum.iso`, Brussels calendar day, checked per request) the endpoint answers 400.
+`POST /forms/darts` saves a `dartsSignup` document and mails the captain plus the club; `GET /forms/darts/spots` answers the spots left. Both count **live from Sanity** (published `dartsSignup` documents, `waitlist != true`, 24 spots, `DARTS_TEAM_LIMIT`): the count is never stored and never cached. Deleting a document frees its spot; a freed spot does not move a wachtlijst team up (Kevin unticks `Wachtlijst` by hand). **Wachtlijst first (Kevin, 2026-11-20):** a spot is free only when fewer than 24 teams hold one **and** nobody is on the wachtlijst; while anyone is on it, every new signup also goes on the wachtlijst and `/forms/darts/spots` answers 0, so the page shows the "all spots taken" intro. The wachtlijst number is the count of wachtlijst documents plus one. The date, hours, price and account all come from `packages/api-contract/src/darts.json`, read through `dartsFacts` of `@kcvv/api-contract` and bundled into the worker (`handlers/darts.ts`, `forms/darts-emails.ts`): one file, no second copy, and no app imports another app (#3985). After the event day (`datum.iso`, Brussels calendar day, checked per request) the endpoint answers 400.
 
 **Mail 2 (`Betaald` turns on)** comes from `POST /webhooks/darts-paid`. The Sanity hook only says a document changed; the handler reads it fresh and sends only when `paid == true`, `waitlist != true` and `paidMailSentAt` is empty. `paidMailSentAt` is written by that handler alone (named writer), after the mail went out, on the published document and on its draft when one exists (so publishing an older draft later cannot erase it). The mail carries an `Idempotency-Key` (`darts-paid-<_id>`, `EmailMessage.idempotencyKey` -> Resend header), so a retry of a delivery whose send succeeded but whose answer was lost does not mail twice. A failed send writes nothing and answers 500 so Sanity retries; a claim-first design would re-fire the hook on every clear and loop while Resend is down. A failed `paidMailSentAt` write also answers 500, so the retry repeats the send under the same key (Resend dedupes it for 24 hours) and then the write. Resend's `invalid_idempotent_request` 409 (same key, changed payload: an earlier send was accepted but its answer got lost) counts as already sent; only the record is then still owed (`EmailDeliveryError.resend` carries Resend's status and error name). A document that fails the decode (`captainEmail` not an address, a field of the wrong type) answers 200 `skipped_invalid_doc`: no mail is sent, and only the doc id and the failing paths are logged, never the values (a retry cannot fix a bad document).
 

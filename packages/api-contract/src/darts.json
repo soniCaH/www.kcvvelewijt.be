@@ -1,5 +1,5 @@
 {
-  "_readme": "The single source of facts for the /darts page on www.kcvvelewijt.be (Next.js on Vercel). Copied verbatim to apps/web/src/data/darts.json; never edited in the repo. A field with todo:true is not decided yet: the page does not show it (since 2026-12-03 no rendered field is undecided), and its dummy is a placeholder, never a decision. In reglement.regels, **…** marks bold words. Owned by the darts map, .scratch/darts-tournament/MAP.md.",
+  "_readme": "The single source of facts for the /darts page on www.kcvvelewijt.be (Next.js on Vercel). Copied verbatim to packages/api-contract/src/darts.json; never edited in the repo. A field with todo:true is not decided yet: the page does not show it (since 2026-12-03 no rendered field is undecided), and its dummy is a placeholder, never a decision. In reglement.regels, **…** marks bold words. Owned by the darts map, .scratch/darts-tournament/MAP.md.",
   "_updated": "2026-12-03",
 
   "titel": "EK Darts",

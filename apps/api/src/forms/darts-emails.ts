@@ -1,11 +1,9 @@
 import {
   DARTS_TEAM_LIMIT,
+  dartsFacts as darts,
   dartsPriceAmount,
   type DartsSignupRequest,
 } from "@kcvv/api-contract";
-// One source for the event facts: the web app's own file, never a typed copy
-// (#3812). The worker bundles it at deploy time.
-import darts from "../../../web/src/data/darts.json";
 import type { EmailMessage } from "../email/resend";
 import { esc, shell } from "./membership-emails";
 

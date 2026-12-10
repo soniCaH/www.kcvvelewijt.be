@@ -1,38 +1,5 @@
 [
   {
-    "type": "dependency",
-    "from": "apps/api/src/forms/darts-emails.test.ts",
-    "to": "apps/web/src/data/darts.json",
-    "unresolvedTo": "../../../web/src/data/darts.json",
-    "dependencyTypes": ["local", "import"],
-    "rule": {
-      "severity": "error",
-      "name": "app-not-to-app"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/api/src/forms/darts-emails.ts",
-    "to": "apps/web/src/data/darts.json",
-    "unresolvedTo": "../../../web/src/data/darts.json",
-    "dependencyTypes": ["local", "import"],
-    "rule": {
-      "severity": "error",
-      "name": "app-not-to-app"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/api/src/handlers/darts.ts",
-    "to": "apps/web/src/data/darts.json",
-    "unresolvedTo": "../../../web/src/data/darts.json",
-    "dependencyTypes": ["local", "import"],
-    "rule": {
-      "severity": "error",
-      "name": "app-not-to-app"
-    }
-  },
-  {
     "type": "cycle",
     "from": "apps/api/src/cache/daily-ceiling.ts",
     "to": "apps/api/src/cache/kv-cache.ts",

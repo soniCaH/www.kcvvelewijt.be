@@ -5,7 +5,7 @@ import { SanityClientService } from "../client";
 import { SanityMutationError } from "../mutation";
 import { SanityQueryError } from "../projection";
 import { handleDartsPaidWebhook } from "../../webhooks/darts-paid-handler";
-import { EmailTransport } from "../../email/resend";
+import { EmailTransportService } from "../../email/resend";
 import { TEST_SECRET, signPayload } from "../../test-helpers/webhook-signing";
 import { SanityMutationService } from "../mutation";
 import { SanityProjectionService } from "../projection";
@@ -51,7 +51,7 @@ describe("SanityClientService", () => {
     const services = Layer.mergeAll(
       SanityProjectionService.layer,
       SanityClientService.layer,
-      Layer.succeed(EmailTransport, { dispatchEmail: () => Effect.void }),
+      EmailTransportService.layerTest(),
     ).pipe(
       Layer.provideMerge(
         makeTestEnvLayer({ SANITY_WEBHOOK_SECRET: TEST_SECRET }),

@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   decodeMembership,
   validMembershipRaw,
-} from "../test-helpers/membership-request";
-import { buildMembershipEmails } from "./membership-emails";
+} from "../../test-helpers/membership-request";
+import { buildMembershipEmails } from "../membership-emails";
 
 const payload = decodeMembership(validMembershipRaw);
 

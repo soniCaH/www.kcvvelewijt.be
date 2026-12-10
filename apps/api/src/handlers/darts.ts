@@ -1,20 +1,28 @@
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
+import { HttpClient } from "effect/http";
 import {
   DARTS_TEAM_LIMIT,
   HttpBadRequest,
   HttpServiceUnavailable,
+  dartsFacts,
   isDartsSignupClosed,
   type DartsSignupRequest,
 } from "@kcvv/api-contract";
-// The event date lives in the web app's facts file; see forms/darts-emails.ts.
-import darts from "../../../web/src/data/darts.json";
 import type { SanityMutationInterface } from "../sanity/mutation";
 import type { SanityProjectionInterface } from "../sanity/projection";
-import { EmailTransport } from "../email/resend";
+import type { EmailTransportInterface } from "../email/resend";
 import { verifyTurnstile } from "../forms/turnstile";
 import { buildDartsSignupEmails } from "../forms/darts-emails";
 
 type Counts = { teams: number; waitlist: number };
+
+/** What the forms group reads once at build and hands to its handlers (#3956). */
+export interface DartsServices {
+  readonly projection: SanityProjectionInterface;
+  readonly sanity: SanityMutationInterface;
+  readonly transport: EmailTransportInterface;
+  readonly http: HttpClient.HttpClient;
+}
 
 /**
  * Wachtlijst first (Kevin, 2026-11-20): while anyone is on the wachtlijst a
@@ -56,10 +64,8 @@ export const handleDartsSpots = (projection: SanityProjectionInterface) =>
  * to the wachtlijst by hand.
  */
 export const handleDartsSignup = (
+  { projection, sanity, transport, http }: DartsServices,
   payload: DartsSignupRequest,
-  projection: SanityProjectionInterface,
-  sanity: SanityMutationInterface,
-  now = new Date(),
 ) =>
   Effect.gen(function* () {
     // 1. Honeypot — bots fill `company`. Pretend success, persist nothing.
@@ -69,7 +75,9 @@ export const handleDartsSignup = (
     }
 
     // 2. Turnstile spam check.
-    const human = yield* verifyTurnstile(payload.turnstileToken);
+    const human = yield* verifyTurnstile(payload.turnstileToken).pipe(
+      Effect.provideService(HttpClient.HttpClient, http),
+    );
     if (!human) {
       return yield* Effect.fail(
         new HttpBadRequest({
@@ -79,7 +87,8 @@ export const handleDartsSignup = (
     }
 
     // 3. Closed after the event day — checked per request, never at build time.
-    if (isDartsSignupClosed(darts.datum.iso, now)) {
+    const now = new Date(yield* Clock.currentTimeMillis);
+    if (isDartsSignupClosed(dartsFacts.datum.iso, now)) {
       return yield* Effect.fail(
         new HttpBadRequest({ error: "De inschrijvingen zijn gesloten." }),
       );
@@ -131,7 +140,6 @@ export const handleDartsSignup = (
       );
 
     // 7. Captain mail + club copy — best-effort.
-    const transport = yield* EmailTransport;
     yield* Effect.forEach(
       buildDartsSignupEmails({ payload, waitlist, number }),
       (message) =>

@@ -3,12 +3,13 @@
  *
  * The affiche carries a QR to this URL, so it must always answer 200.
  *
- * ⚠️ `darts.json` is a COPY of Kevin's source file
+ * ⚠️ `darts.json` (`packages/api-contract/src/darts.json`, read through
+ * `dartsFacts`) is a COPY of Kevin's source file
  * personal-development/.scratch/darts-tournament/content/darts.json. Never edit
- * facts here — edit the source and copy it in. This repo holds the only copy on
- * the web side (the old Gatsby site is gone). The BFF reads the very same file for
- * the signup mails and the closing date (#3812), so the form, the page and the
- * mails cannot disagree. The start and end hour also live in the Sanity event
+ * facts here — edit the source and copy it in. The one copy in this repo lives in
+ * `@kcvv/api-contract` (the old Gatsby site is gone). The BFF reads the very same
+ * file for the signup mails and the closing date (#3812), so the form, the page
+ * and the mails cannot disagree. The start and end hour also live in the Sanity event
  * `EK Darts`; change both together.
  *
  * Layout decided by prototype 2026-09-10 (branch `prototype/darts-page`,
@@ -25,6 +26,7 @@
  * blockquote.
  */
 import type { Metadata } from "next";
+import { dartsFacts as darts } from "@kcvv/api-contract";
 import {
   LeaderDotRow,
   PageContainer,
@@ -37,7 +39,6 @@ import {
   DartsSignup,
   DartsSignupCta,
 } from "@/components/darts/DartsSignup/DartsSignup";
-import darts from "@/data/darts.json";
 
 const POSTER = "/darts/poster-liggend-v2.jpg";
 

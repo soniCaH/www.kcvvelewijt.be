@@ -1,7 +1,7 @@
 import { Result, DateTime, Effect, Redacted, Schema as S } from "effect";
 import { EmailAddress } from "@kcvv/api-contract";
 import { sanityWebhookSecret } from "../config";
-import { EmailTransport } from "../email/resend";
+import { EmailTransportService } from "../email/resend";
 import { buildDartsPaidEmail } from "../forms/darts-emails";
 import { parseErrorPaths } from "../parse-error-paths";
 import { SanityClientService, dieOnClientError } from "../sanity/client";
@@ -51,7 +51,7 @@ const QUERY = `*[_id == $id && _type == "dartsSignup"][0]{
 
 const webhookEffect = (request: Request) =>
   Effect.gen(function* () {
-    const transport = yield* EmailTransport;
+    const transport = yield* EmailTransportService;
     const sanity = yield* SanityClientService;
 
     const rawBody = yield* Effect.tryPromise({

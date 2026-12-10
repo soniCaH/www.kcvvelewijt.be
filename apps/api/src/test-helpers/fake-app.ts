@@ -18,7 +18,7 @@ import {
 import { BackgroundRunnerService } from "../psd/background";
 import { PsdGateService } from "../psd/gate";
 import { PsdService, type PsdServiceInterface } from "../psd/service";
-import { EmailTransport } from "../email/resend";
+import { EmailTransportService } from "../email/resend";
 import { EmbeddingService } from "../search/embedding";
 import { VectorizeService } from "../search/vectorize";
 import { AiAnswerService } from "../search/ai-answer";
@@ -33,7 +33,7 @@ import { OpponentHandlers } from "../handlers/opponent";
 import { RankingHandlers } from "../handlers/ranking";
 import { RelatedHandlers } from "../handlers/related";
 import { SearchHandlers } from "../handlers/search";
-import { FormsApiLive } from "../handlers/forms";
+import { FormsHandlers } from "../handlers/forms";
 
 // ─── Plain objects, as the PSD transforms and the handlers build them ────────
 
@@ -137,7 +137,7 @@ export const buildHandler = (kv: KVNamespace) => {
   });
   const services = Layer.mergeAll(
     Layer.succeed(PsdService, psd),
-    Layer.succeed(EmailTransport, { dispatchEmail: () => Effect.void }),
+    EmailTransportService.layerTest(),
     Layer.succeed(EmbeddingService, {
       embed: () => Effect.succeed([0.1, 0.2]),
     }),
@@ -192,7 +192,7 @@ export const buildHandler = (kv: KVNamespace) => {
         RankingHandlers,
         RelatedHandlers,
         SearchHandlers,
-        FormsApiLive,
+        FormsHandlers,
       ]),
       HttpRouter.provideRequest(services),
       Layer.provide(services),
