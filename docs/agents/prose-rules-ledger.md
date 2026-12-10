@@ -51,7 +51,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R21 | Dropped by #3989: the web's `lib/effect` has no `schemas` folder any more; `apps/web/src/lib/effect/match.schema.ts` is a root file of the module and holds re-exports only. | `packages/api-contract/CLAUDE.md:45` | dropped: #3989 (the `schemas` folder and its barrel are gone; the one file is a root file, and `packages/api-contract/CLAUDE.md` names it) |
 | R22 | No club-id literal `1235` in `apps/api`. | `docs/agents/code-patterns.md:19` | check: kcvv/no-club-id-literal |
 | R23 | Every KV access goes through `KvCacheService`. | `apps/api/CLAUDE.md:270`, `docs/agents/api-ops.md:235` | check: kcvv/no-raw-kv-access |
-| R24 | Never rate-limit off `Date.now()` inside the `PsdGate` Durable Object. | `apps/api/CLAUDE.md:271` | ticket: #3988 |
+| R24 | Never rate-limit off `Date.now()` inside the `PsdGate` Durable Object. | `apps/api/CLAUDE.md:311` | check: apps/api/src/psd/tests/gate-logic.test.ts::keeps pacing when the clock never advances |
 | R25 | No CORS middleware on the worker. | `apps/api/CLAUDE.md:131` | check: kcvv/no-cors |
 | R26 | An Effect service has no `throw`: errors are typed in the error channel. | `docs/agents/code-patterns.md:7` | check: kcvv/no-throw-in-effect-service |
 | R27 | `defineType` / `defineField` only in `packages/sanity-schemas`. | `apps/studio/CLAUDE.md:16`, `packages/sanity-studio/CLAUDE.md:12`, `apps/studio/README.md:5` | check: kcvv/no-define-schema-outside-schemas |
