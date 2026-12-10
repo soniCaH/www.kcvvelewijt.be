@@ -22,6 +22,7 @@ const runtime = ManagedRuntime.make(AppLayer);
  * merges exactly `SanityService.layer` and `BffService.layer`. No test goes
  * through this module's `ManagedRuntime`: a test gives a loader
  * `SanityService.layerTest` / `BffService.layerTest` and calls the loader.
+ * Older tests still do; #4126 moves them and adds the lint check.
  *
  * **Next's own control-flow signals leave Effect-land untouched (#3034).**
  * `notFound()` throws a plain `Error` whose *only* load-bearing part is a
