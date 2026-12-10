@@ -11,6 +11,7 @@
  * The player, staff and youth team rows come from `lib/repositories` (#3993,
  * #3996); this file is the pure slug logic over them.
  */
+import type { YOUTH_TEAM_ROWS_QUERY_RESULT } from "@/lib/sanity/sanity.types";
 import { slugify } from "@/lib/utils/slugify";
 
 // ─── Pure slug logic ─────────────────────────────────────────────────────────
@@ -55,11 +56,6 @@ export const resolvePersonPsdId = (
   return rows.some((row) => row.psdId === slug) ? slug : null;
 };
 
-export interface YouthTeamRow {
-  slug: string | null;
-  age: string | null;
-}
-
 const compareSlugs = (a: { slug: string }, b: { slug: string }) => {
   if (a.slug < b.slug) return -1;
   if (a.slug > b.slug) return 1;
@@ -80,12 +76,10 @@ const compareSlugs = (a: { slug: string }, b: { slug: string }) => {
  */
 export const resolveYouthSlug = (
   token: string,
-  rows: readonly YouthTeamRow[],
+  rows: YOUTH_TEAM_ROWS_QUERY_RESULT,
 ): string | null => {
   const lower = token.toLowerCase();
-  const teams = rows.filter((row): row is YouthTeamRow & { slug: string } =>
-    Boolean(row.slug),
-  );
+  const teams = rows.filter((row) => row.slug);
 
   if (teams.some((team) => team.slug === lower)) return lower;
 
