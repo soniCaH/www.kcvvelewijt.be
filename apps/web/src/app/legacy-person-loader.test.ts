@@ -21,7 +21,7 @@ const rows = [
 ];
 
 const layer = SanityService.layerTest({
-  [PLAYER_NAME_ROWS_QUERY]: rows,
+  [PLAYER_NAME_ROWS_QUERY]: rows.map((row) => ({ ...row, archived: null })),
   [STAFF_NAME_ROWS_QUERY]: [rows[1]],
 });
 
@@ -50,6 +50,72 @@ describe("loadLegacyPlayerPath", () => {
         SanityService.layerTest({
           [PLAYER_NAME_ROWS_QUERY]: () =>
             Effect.fail(new SanityReadError({ cause: new Error("down") })),
+        }),
+      ),
+    ),
+  );
+});
+
+describe("loadLegacyPlayerPath, two players sharing a name (#4109)", () => {
+  const shared = (archivedFirst: boolean) =>
+    SanityService.layerTest({
+      [PLAYER_NAME_ROWS_QUERY]: archivedFirst
+        ? [
+            {
+              psdId: "100",
+              firstName: "Jan",
+              lastName: "Peeters",
+              archived: true,
+            },
+            {
+              psdId: "200",
+              firstName: "Jan",
+              lastName: "Peeters",
+              archived: null,
+            },
+          ]
+        : [
+            {
+              psdId: "200",
+              firstName: "Jan",
+              lastName: "Peeters",
+              archived: null,
+            },
+            {
+              psdId: "100",
+              firstName: "Jan",
+              lastName: "Peeters",
+              archived: true,
+            },
+          ],
+    });
+
+  it.effect("goes to the current one, not the archived one", () =>
+    Effect.gen(function* () {
+      expect(yield* loadLegacyPlayerPath("jan-peeters")).toBe("/spelers/200");
+    }).pipe(Effect.provide(shared(true))),
+  );
+
+  it.effect("goes to the current one in either order", () =>
+    Effect.gen(function* () {
+      expect(yield* loadLegacyPlayerPath("jan-peeters")).toBe("/spelers/200");
+    }).pipe(Effect.provide(shared(false))),
+  );
+
+  it.effect("still resolves a name only an archived player has", () =>
+    Effect.gen(function* () {
+      expect(yield* loadLegacyPlayerPath("jan-peeters")).toBe("/spelers/100");
+    }).pipe(
+      Effect.provide(
+        SanityService.layerTest({
+          [PLAYER_NAME_ROWS_QUERY]: [
+            {
+              psdId: "100",
+              firstName: "Jan",
+              lastName: "Peeters",
+              archived: true,
+            },
+          ],
         }),
       ),
     ),

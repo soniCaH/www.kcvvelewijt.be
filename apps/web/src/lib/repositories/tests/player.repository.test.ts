@@ -405,7 +405,12 @@ describe("player.repository", () => {
       () =>
         Effect.gen(function* () {
           const rows = [
-            { psdId: "12", firstName: "Jan", lastName: "Janssens" },
+            {
+              psdId: "12",
+              firstName: "Jan",
+              lastName: "Janssens",
+              archived: null,
+            },
           ];
           fetched.mockReturnValueOnce(rows);
 
@@ -417,6 +422,15 @@ describe("player.repository", () => {
           );
         }),
     );
+
+    it("asks for archived players too, in a stable order (#4109)", () => {
+      // Every player is read (a former player's old link keeps working), each
+      // with its `archived` flag so the resolver can prefer a current one, and
+      // in psdId order so two current namesakes resolve the same every time.
+      expect(PLAYER_NAME_ROWS_QUERY).not.toMatch(/archived\s*!=/);
+      expect(PLAYER_NAME_ROWS_QUERY).toMatch(/order\(psdId asc\)/);
+      expect(PLAYER_NAME_ROWS_QUERY).toMatch(/\barchived\b/);
+    });
   });
 
   describe("findKeeperPsdIds", () => {

@@ -2785,11 +2785,12 @@ export type KEEPER_PSD_IDS_QUERY_RESULT = Array<string | null>;
 
 // Source: ../web/src/lib/repositories/player.repository.ts
 // Variable: PLAYER_NAME_ROWS_QUERY
-// Query: *[_type == "player" && defined(psdId) && psdId != ""]{ psdId, firstName, lastName }
+// Query: *[_type == "player" && defined(psdId) && psdId != ""] | order(psdId asc) { psdId, firstName, lastName, archived }
 export type PLAYER_NAME_ROWS_QUERY_RESULT = Array<{
   psdId: string;
   firstName: string | null;
   lastName: string | null;
+  archived: boolean | null;
 }>;
 
 // Source: ../web/src/lib/repositories/responsibility.repository.ts
@@ -3219,7 +3220,7 @@ declare global {
     '*[_type == "player" && archived != true] | order(lastName asc) {\n  _id, psdId, firstName, lastName, jerseyNumber, keeper, positionPsd, position,\n  birthDate,\n  "psdImageUrl": psdImage.asset->url + "?w=400&q=80&fm=webp&fit=max",\n  "transparentImageUrl": transparentImage.asset->url + "?w=600&q=80&fm=webp&fit=max",\n  "celebrationImageUrl": celebrationImage.asset->url + "?w=600&q=80&fm=webp&fit=max",\n  bio\n}': PLAYERS_QUERY_RESULT;
     '*[_type == "player" && psdId == $psdId][0] {\n  _id, psdId, firstName, lastName, jerseyNumber, keeper, positionPsd, position,\n  birthDate,\n  "psdImageUrl": psdImage.asset->url + "?w=400&q=80&fm=webp&fit=max",\n  "transparentImageUrl": transparentImage.asset->url + "?w=600&q=80&fm=webp&fit=max",\n  "celebrationImageUrl": celebrationImage.asset->url + "?w=600&q=80&fm=webp&fit=max",\n  bio,\n  "currentTeam": *[_type == "team" && archived != true && showInNavigation != false && references(^._id)] | order(name asc)[0] {\n    _id, name, displayName, "slug": slug.current,\n    "teamImageUrl": teamImage.asset->url + "?w=1200&h=800&q=80&fm=webp&fit=crop&crop=focalpoint&fp-x=" + string(coalesce(teamImage.hotspot.x, 0.5)) + "&fp-y=" + string(coalesce(teamImage.hotspot.y, 0.5))\n  }\n}': PLAYER_BY_PSD_ID_QUERY_RESULT;
     '*[_type == "player" && keeper == true && archived != true].psdId': KEEPER_PSD_IDS_QUERY_RESULT;
-    '*[_type == "player" && defined(psdId) && psdId != ""]{ psdId, firstName, lastName }': PLAYER_NAME_ROWS_QUERY_RESULT;
+    '*[_type == "player" && defined(psdId) && psdId != ""] | order(psdId asc) { psdId, firstName, lastName, archived }': PLAYER_NAME_ROWS_QUERY_RESULT;
     '*[_type == "responsibility" && active == true] | order(title asc) {\n  "id": slug.current,\n  title,\n  "role": audience,\n  question,\n  keywords,\n  summary,\n  category,\n  icon,\n  "primaryContact": primaryContact {\n    contactType,\n    teamRole,\n    "position": organigramNode->title,\n    "roleCode": organigramNode->roleCode,\n    "members": organigramNode->members[@->archived != true]->{\n      "id": _id,\n      "name": coalesce(firstName, "") + " " + coalesce(lastName, ""),\n      "photoUrl": photo.asset->url + "?w=200&q=80&fm=webp&fit=max",\n      "psdImageUrl": psdImage.asset->url + "?w=200&q=80&fm=webp&fit=max",\n      email, phone\n    },\n    "nodeId": organigramNode->_id,\n    "role": role,\n    "email": email,\n    "phone": phone,\n    "department": department\n  },\n  "steps": steps[] {\n    description,\n    link,\n    "contact": select(defined(contact) => contact {\n      contactType,\n      teamRole,\n      "position": organigramNode->title,\n      "roleCode": organigramNode->roleCode,\n      "members": organigramNode->members[@->archived != true]->{\n        "id": _id,\n        "name": coalesce(firstName, "") + " " + coalesce(lastName, ""),\n        email, phone\n      },\n      "nodeId": organigramNode->_id,\n      "role": role,\n      "email": email,\n      "phone": phone,\n      "department": department\n    }, null)\n  },\n  "relatedPaths": coalesce(relatedPaths[]->slug.current, [])\n}': RESPONSIBILITY_PATHS_QUERY_RESULT;
     '*[_type == "shortLink" && defined(name) && defined(target)] | order(name asc) {\n  "name": coalesce(name, ""), "target": coalesce(target, "")\n}': SHORT_LINKS_QUERY_RESULT;
     '*[_type == "article" && defined(slug.current) && publishedAt <= now() && (!defined(unpublishAt) || unpublishAt > now())] | order(publishedAt desc) {\n  "slug": slug.current,\n  "updatedAt": _updatedAt\n}': ARTICLE_SITEMAP_QUERY_RESULT;

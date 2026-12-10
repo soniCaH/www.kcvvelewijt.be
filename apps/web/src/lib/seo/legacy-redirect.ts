@@ -32,24 +32,30 @@ export interface PersonRow {
   psdId: string | null;
   firstName: string | null;
   lastName: string | null;
+  /** Absent on staff rows: those are read without archived ones. */
+  archived?: boolean | null;
 }
 
 /**
- * Resolve a legacy person name-slug to a `psdId`. Falls back to treating the
- * slug as a `psdId` directly (covers any `/players/<psdId>` style link).
- * Returns `null` when nothing matches.
+ * Resolve a legacy person name-slug to a `psdId`. Of several people sharing
+ * the name the first current one wins, else the first archived one (an old link
+ * to a former player keeps working), so a stable row order gives a stable
+ * answer (#4109). Falls back to treating the slug as a `psdId` directly
+ * (covers any `/players/<psdId>` style link). Returns `null` when nothing
+ * matches.
  */
 export const resolvePersonPsdId = (
   slug: string,
   rows: readonly PersonRow[],
 ): string | null => {
   const target = slug.toLowerCase();
-  for (const row of rows) {
-    if (!row.psdId) continue;
-    if (nameToSlug(row.firstName ?? "", row.lastName ?? "") === target) {
-      return row.psdId;
-    }
-  }
+  const named = rows.filter(
+    (row) =>
+      row.psdId &&
+      nameToSlug(row.firstName ?? "", row.lastName ?? "") === target,
+  );
+  const match = named.find((row) => row.archived !== true) ?? named[0];
+  if (match) return match.psdId;
   return rows.some((row) => row.psdId === slug) ? slug : null;
 };
 
