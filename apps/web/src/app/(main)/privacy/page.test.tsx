@@ -155,7 +155,9 @@ describe("PrivacyPage (Phase 8 cream-minimal reskin)", () => {
         .closest("li");
       expect(sharing).toHaveTextContent(/e-Kickoff/);
       expect(sharing).toHaveTextContent(/Arena NV/);
-      expect(sharing).toHaveTextContent(/met niemand anders/i);
+      expect(sharing).toHaveTextContent(
+        /uit je ongevalsdossier delen we enkel met die verzekeringsdienst/i,
+      );
     });
 
     it("links the federation and Arena privacy statements as external links", () => {
@@ -184,6 +186,7 @@ describe("PrivacyPage (Phase 8 cream-minimal reskin)", () => {
         .getByText(/sportongevallen, medische stukken/i)
         .closest("li");
       expect(medical).toHaveTextContent(/3 jaar na het afsluiten/i);
+      expect(medical).toHaveTextContent(/verjaringstermijn .* is 3 jaar/i);
     });
 
     it("keeps payment data 7 years", () => {
@@ -192,6 +195,13 @@ describe("PrivacyPage (Phase 8 cream-minimal reskin)", () => {
         .getByText(/sportongevallen, betaalgegevens/i)
         .closest("li");
       expect(payment).toHaveTextContent(/7 jaar/i);
+    });
+
+    it("grounds the claim payment data on the legal bookkeeping duty", () => {
+      render(<PrivacyPage />);
+      const duty = screen.getByText(/wettelijke verplichting:/i).closest("li");
+      expect(duty).toHaveTextContent(/boekhouding/i);
+      expect(duty).toHaveTextContent(/betaalgegevens van een sportongeval/i);
     });
 
     it("lists withdrawing consent among the rights", () => {

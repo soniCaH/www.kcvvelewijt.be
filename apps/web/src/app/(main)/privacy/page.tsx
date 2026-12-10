@@ -197,6 +197,10 @@ const PrivacyPage = () => {
               promotie van de club
             </li>
             <li>
+              <strong>Wettelijke verplichting:</strong> Voor onze boekhouding,
+              onder meer de betaalgegevens van een sportongeval
+            </li>
+            <li>
               <strong>Uitdrukkelijke toestemming:</strong> Voor de gegevens over
               je gezondheid bij een sportongeval. Je geeft die toestemming
               wanneer je het aangifteformulier van de KBVB ondertekent. Voor een
@@ -222,7 +226,8 @@ const PrivacyPage = () => {
               sportongeval. De gerechtigd correspondent zet je aangifte in
               e-Kickoff, het platform van de KBVB. Arena NV beheert de
               schadedossiers voor die verzekering. Gegevens over je gezondheid
-              delen we met niemand anders. Lees de{" "}
+              uit je ongevalsdossier delen we enkel met die verzekeringsdienst.
+              Lees de{" "}
               <a
                 href="https://www.voetbalvlaanderen.be/privacyverklaring"
                 target="_blank"
@@ -270,8 +275,8 @@ const PrivacyPage = () => {
             </li>
             <li>
               <strong>Sportongevallen, medische stukken:</strong> Tot 3 jaar na
-              het afsluiten van je dossier (de wettelijke verjaringstermijn voor
-              verzekeringsclaims). Daarna wissen we ze.
+              het afsluiten van je dossier (de verjaringstermijn voor
+              verzekeringsclaims is 3 jaar). Daarna wissen we ze.
             </li>
             <li>
               <strong>Sportongevallen, betaalgegevens</strong> (naam,
