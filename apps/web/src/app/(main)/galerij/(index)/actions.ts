@@ -3,9 +3,12 @@
 import { Effect, Schema as S } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { clampListingWindow } from "@/lib/utils/pagination";
-import { loadGalleriesWindow, type GalleriesWindow } from "./loader";
+import {
+  GalleriesParams,
+  loadGalleriesWindow,
+  type GalleriesWindow,
+} from "./loader";
 
-const GalleriesParams = S.Struct({ offset: S.Number, limit: S.Number });
 const decodeGalleriesParams = S.decodeUnknownSync(GalleriesParams);
 
 /**

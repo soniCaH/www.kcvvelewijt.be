@@ -11,11 +11,17 @@
  * It asks for one row more than the window to learn whether another window
  * follows.
  */
-import { Effect } from "effect";
+import { Effect, Schema as S } from "effect";
 import { findGalleriesPaginated } from "@/lib/repositories/photoGallery.repository";
 import { paginateResults, type Paginated } from "@/lib/utils/pagination";
 import type { GalleryCardGridItem } from "@/components/gallery/gallery-card-grid";
 import { toGalleryCardGridItems } from "@/components/gallery/gallery-card-items";
+
+/**
+ * The window of one load-more call. `fetchGalleriesAction` is a public POST
+ * endpoint, so it decodes its argument with this schema before the read (#3875).
+ */
+export const GalleriesParams = S.Struct({ offset: S.Number, limit: S.Number });
 
 export const loadGalleriesWindow = Effect.fn("loadGalleriesWindow")(
   function* (range: { offset: number; limit: number }) {

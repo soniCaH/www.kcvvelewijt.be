@@ -3,11 +3,11 @@
  * rows are typed by Sanity typegen and the real mapper runs.
  */
 import { describe, expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Schema as S } from "effect";
 import { GALLERIES_QUERY } from "@/lib/repositories/photoGallery.repository";
 import { SanityReadError, SanityService } from "@/lib/sanity/sanity-service";
 import type { GALLERIES_QUERY_RESULT } from "@/lib/sanity/sanity.types";
-import { loadGalleriesWindow } from "./loader";
+import { GalleriesParams, loadGalleriesWindow } from "./loader";
 
 const row = (id: string): GALLERIES_QUERY_RESULT[number] => ({
   id,
@@ -96,4 +96,21 @@ describe("loadGalleriesWindow", () => {
         expect(error._tag).toBe("SanityReadError");
       }),
   );
+});
+
+// `fetchGalleriesAction` is a public POST endpoint: it decodes its argument with
+// this schema on its first line, before the read (#3875).
+describe("GalleriesParams, the action's public input (#3875)", () => {
+  const decode = S.decodeUnknownSync(GalleriesParams);
+
+  it.each([
+    ["null", null],
+    ["a string", "x"],
+  ])("rejects %s", (_, input) => {
+    expect(() => decode(input)).toThrow();
+  });
+
+  it("accepts a window", () => {
+    expect(decode({ offset: 0, limit: 12 })).toEqual({ offset: 0, limit: 12 });
+  });
 });

@@ -8,7 +8,7 @@
  * articles, whose grid has its own retry UI.
  */
 import { describe, expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Schema as S } from "effect";
 import { vi } from "vitest";
 import { LISTING_INITIAL_TOTAL } from "@/lib/constants";
 import {
@@ -17,7 +17,7 @@ import {
 } from "@/lib/repositories/article.repository";
 import { SanityReadError, SanityService } from "@/lib/sanity/sanity-service";
 import type { ARTICLES_PAGINATED_QUERY_RESULT } from "@/lib/sanity/sanity.types";
-import { loadNewsPage, readArticlesPage } from "./loader";
+import { ArticlesParams, loadNewsPage, readArticlesPage } from "./loader";
 
 const row = (id: string): ARTICLES_PAGINATED_QUERY_RESULT[number] => ({
   id,
@@ -158,4 +158,74 @@ describe("readArticlesPage", () => {
       expect(error._tag).toBe("SanityReadError");
     }),
   );
+
+  it.effect(
+    "tells the caller whether more articles follow, from the one row past the limit",
+    () =>
+      Effect.gen(function* () {
+        const sent: Array<Record<string, unknown>> = [];
+        const page = yield* readArticlesPage({ offset: 0, limit: 2 }).pipe(
+          Effect.provide(
+            SanityService.layerTest({
+              [ARTICLES_PAGINATED_QUERY]: (params) => {
+                sent.push(params);
+                return Effect.succeed([row("a"), row("b"), row("c")]);
+              },
+            }),
+          ),
+        );
+
+        expect(page.items.map((a) => a.id)).toEqual(["a", "b"]);
+        expect(page.hasMore).toBe(true);
+        // One row past the limit, and no category reads as the empty string.
+        expect(sent).toEqual([{ offset: 0, end: 3, category: "" }]);
+      }),
+  );
+
+  it.effect("passes a string category through to the read", () =>
+    Effect.gen(function* () {
+      const sent: Array<Record<string, unknown>> = [];
+      yield* readArticlesPage({ offset: 0, limit: 12, category: "a" }).pipe(
+        Effect.provide(
+          SanityService.layerTest({
+            [ARTICLES_PAGINATED_QUERY]: (params) => {
+              sent.push(params);
+              return Effect.succeed([]);
+            },
+          }),
+        ),
+      );
+
+      expect(sent).toEqual([{ offset: 0, end: 13, category: "a" }]);
+    }),
+  );
+});
+
+// `fetchArticlesAction` is a public POST endpoint: it decodes its argument with
+// this schema on its first line, before the read (#3875).
+describe("ArticlesParams, the action's public input (#3875)", () => {
+  const decode = S.decodeUnknownSync(ArticlesParams);
+
+  it.each([
+    ["an object", {}],
+    ["an array", ["a"]],
+    ["a number", 1],
+  ])("rejects a category that is %s", (_, category) => {
+    expect(() => decode({ offset: 0, limit: 12, category })).toThrow();
+  });
+
+  it("rejects a category longer than 100 characters", () => {
+    expect(() =>
+      decode({ offset: 0, limit: 12, category: "a".repeat(101) }),
+    ).toThrow();
+  });
+
+  it("accepts a string category, or none", () => {
+    expect(decode({ offset: 0, limit: 12, category: "a" })).toEqual({
+      offset: 0,
+      limit: 12,
+      category: "a",
+    });
+    expect(decode({ offset: 0, limit: 12 })).toEqual({ offset: 0, limit: 12 });
+  });
 });
