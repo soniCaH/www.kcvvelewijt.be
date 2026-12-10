@@ -13,7 +13,7 @@ const KEY_CONTACTS: KeyContactVM[] = [
   { role: "Secretaris", name: "Piet Pieters", email: "piet@kcvvelewijt.be" },
   // Covers jeugd@ — should dedupe the static "Jeugdwerking" category.
   {
-    role: "Jeugdcoördinator",
+    role: "Jeugdvoorzitter",
     name: "Marie Maes",
     email: "jeugd@kcvvelewijt.be",
   },
@@ -141,7 +141,7 @@ describe("ContactPage — Contacteer ons (merged grid)", () => {
 
   it("dedupes a static category whose email is already covered by a key contact", () => {
     render(<ContactPage keyContacts={KEY_CONTACTS} />);
-    // The Jeugdcoördinator key contact covers jeugd@ → the static
+    // The Jeugdvoorzitter key contact covers jeugd@ → the static
     // "Jeugdwerking" category must not render a duplicate.
     expect(screen.queryByText("Jeugdwerking")).not.toBeInTheDocument();
     const jeugdLinks = screen

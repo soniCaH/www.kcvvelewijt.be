@@ -176,7 +176,7 @@ export const ContactPage = ({ keyContacts }: ContactPageProps = {}) => {
   );
 
   // A key contact already exposing an address makes the matching static
-  // category redundant (e.g. the Jeugdcoördinator covers jeugd@ → drop the
+  // category redundant (e.g. the Jeugdvoorzitter covers jeugd@ → drop the
   // "Jeugdwerking" bucket). Dedupe on a case-insensitive e-mail match.
   const coveredEmails = new Set(
     keyContactCards.map((card) => card.email.toLowerCase()),

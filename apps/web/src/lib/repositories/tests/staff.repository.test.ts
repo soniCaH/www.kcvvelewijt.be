@@ -661,7 +661,7 @@ describe("staff.repository", () => {
       Effect.gen(function* () {
         fetched.mockReturnValueOnce([
           {
-            title: "Jeugdcoördinator",
+            title: "Jeugdvoorzitter",
             roleCode: "JVZ",
             members: [
               { name: "An Anssens", email: "an@kcvv.be" },
@@ -728,7 +728,14 @@ describe("KEY_CONTACT_ROLE_CODES", () => {
       .find((t) => t.name === "organigramNode")
       ?.fields?.find((f) => f.name === "roleCode");
     const seen: number[] = [];
-    const rule = { max: (n: number) => (seen.push(n), rule) };
+    // Any chained call (`.warning()`, `.regex()`, ...) answers with the rule itself.
+    const rule: unknown = new Proxy(
+      {},
+      {
+        get: (_target, method) =>
+          method === "max" ? (n: number) => (seen.push(n), rule) : () => rule,
+      },
+    );
     field?.validation?.(rule);
     expect(seen).toHaveLength(1);
     return seen[0];
@@ -740,6 +747,8 @@ describe("KEY_CONTACT_ROLE_CODES", () => {
   });
 
   it("holds upper-case codes only", () => {
+    // Upper case is a content convention the schema does not enforce, and GROQ
+    // `in` is case-sensitive (#4110).
     expect(KEY_CONTACT_ROLE_CODES.filter((c) => c !== c.toUpperCase())).toEqual(
       [],
     );

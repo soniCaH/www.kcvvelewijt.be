@@ -42,6 +42,12 @@ export const FIXTURES = {
   /** The name-slug of the same staff member — `/staff/[name-slug]` (#3993); asserted as a redirect to some `/staf/<psdId>`. */
   staffLegacySlug: "dennis-thyssens",
   teamSlug: "eerste-elftallen-a",
+  /**
+   * The role title of the staging organigram node with role code `JVZ` and its member, which
+   * `/club/contact` shows as a key-contact card (#4110). A real staging document, pinned as it
+   * exists, not seeded.
+   */
+  keyContactRoleTitle: "Jeugdvoorzitter",
 } as const;
 
 /**

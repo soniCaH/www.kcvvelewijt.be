@@ -91,13 +91,13 @@ test.describe("static routes", () => {
 
   test("/club/contact", async ({ page }) => {
     await smokeTest(page, { path: "/club/contact" });
-    // A key-contact card (#4110): staging has a `Jeugdvoorzitter` card. The
+    // A key-contact card (#4110): the pinned staging `JVZ` node. The
     // fixed cards already render jeugd@, sponsoring@ and kevin@, so the card is
     // found by its role title, not by a `mailto:`.
     await expect(
       page
         .getByRole("main")
-        .getByText("Jeugdvoorzitter", { exact: true })
+        .getByText(FIXTURES.keyContactRoleTitle, { exact: true })
         .first(),
     ).toBeVisible();
   });
