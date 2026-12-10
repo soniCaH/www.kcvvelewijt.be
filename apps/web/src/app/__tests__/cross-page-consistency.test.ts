@@ -1203,7 +1203,7 @@ describe("rule 9 catches what it claims to (#2570)", () => {
  * so `pnpm test:coverage` reported it fully covered while its only intended
  * caller, `(landing)/page.tsx`, had not been written yet. Coverage measures
  * that a line ran, not that anything outside the test file depends on it
- * running; a repository method invoked only by its own unit test is
+ * running; a repository function invoked only by its own unit test is
  * structurally indistinguishable, to that number, from one wired into a
  * live page.
  *
@@ -1212,99 +1212,74 @@ describe("rule 9 catches what it claims to (#2570)", () => {
  * serializer map (#2275's `qaSectionDivider`): declared, never wired,
  * nothing catches it. That guard holds one surface (Portable Text body
  * blocks) to "every declared type resolves to a handler." This one holds
- * every repository to the mirror rule: every declared method resolves to a
- * caller.
+ * every repository to the mirror rule: every exported query function
+ * resolves to a caller.
  *
  * `failed-read-boundaries.test.ts` calls itself a pin for the specific
  * routes #2563 touched and names rule 5 in this file as "the rule that
- * scales." This is that rule for the repository layer: it covers all 11
- * repositories under `lib/repositories/`, forever, the way rules 1-9 above
+ * scales." This is that rule for the repository layer: it covers every
+ * repository under `lib/repositories/`, forever, the way rules 1-9 above
  * cover their own bug class site-wide rather than one ticket's routes.
  *
- * **Two independent signals, not one.** `findAll` and `findBySlug` are not
- * unique to one repository — `ArticleRepository` and
- * others declare a `findAll`. A file counts as a caller of
- * `Repo.method` only when it contains BOTH the repository's own Context.Service
- * identifier (`ArticleRepository`, say) AND a `.method(` call —
- * `referencesCaller` below — the same two-part shape every real call site
- * in this codebase already has (`const repo = yield* ArticleRepository;`
- * paired with `repo.findAll()`, `articleRepo.findAll()`, …: the variable
- * name varies, the tag reference and the dotted call don't).
- *
- * **What this cannot see**, named so nobody reads it as more: a caller that
- * destructures the yielded service (`const { findAll } = yield* X`) instead
- * of binding it to a variable and dotting off it — no call site in this
- * codebase does that today, but a future one that did would read as an
- * orphan. And a method called only from a Storybook story or another
- * repository's `.test.ts` file reads as covered when it arguably still
- * lacks a production reader — this rule's bar is "outside the repository's
- * own test file," not "outside every test file," deliberately the
- * narrower, provable claim: a real orphan (#2505's own) has *zero* callers
- * anywhere outside its own repository's test, not merely zero *production*
- * callers.
- *
- * **Two shapes while the Sanity slices run (#3981, until #3996).** A
- * repository in the target shape has no tag: it exports plain query
- * functions (`export const findSponsors = Effect.fn(...)`) that require
- * `SanityService`. For it, a caller is a file that names the repository's
+ * **One shape: query functions (#3981, #3996, ADR 0002).** A repository is a
+ * module of plain query functions that require `SanityService`
+ * (`export const findSponsors = Effect.fn(...)`), never a `Context.Service`
+ * tag: a repository file that holds a tag, or no query function at all,
+ * fails the file load. A caller is a file that names the repository's
  * module in an import path (`…/sponsor.repository"`) AND names the function
- * (`findSponsors`, called or passed as a value):
- * the same two signals, for an import instead of a tag. Its own test may sit
- * beside it or in `tests/` (the module rules).
+ * (called or passed as a value) outside its imports: two independent
+ * signals, so a same-named function in another module is no match. Its own
+ * test may sit beside it or in `tests/` (the module rules).
+ *
+ * **What this cannot see**, named so nobody reads it as more: a function
+ * called only from a Storybook story or another repository's `.test.ts` file
+ * reads as covered when it arguably still lacks a production reader — this
+ * rule's bar is "outside the repository's own test file," not "outside every
+ * test file," deliberately the narrower, provable claim: a real orphan
+ * (#2505's own) has *zero* callers anywhere outside its own repository's
+ * test, not merely zero *production* callers.
  */
 const REPOSITORY_FILE = /\.repository\.ts$/;
 const repositoryFiles = scannableSources.filter((relPath) =>
   REPOSITORY_FILE.test(relPath),
 );
 
-const REPOSITORY_TAG = /export class (\w+) extends Context\.Service/;
-const INTERFACE_METHOD = /readonly (\w+):/g;
-/** A repository in the target shape (#3981): exported query functions. */
+const SERVICE_TAG = /extends Context\.Service/;
 const QUERY_FUNCTION = /export const (\w+) = Effect\.fn\(/g;
 
 interface RepositoryDeclaration {
   file: string;
-  /** The Context.Service identifier, or `null` for the query-function shape. */
-  tag: string | null;
   methods: string[];
 }
 
-/** One entry per `*.repository.ts` file — its own Context.Service identifier
- *  and every method its own interface declares, or (no tag) every query
- *  function it exports, in source order. */
-const repositories: RepositoryDeclaration[] = repositoryFiles.map((file) => {
-  const source = code.get(file)!;
-  const tag = REPOSITORY_TAG.exec(source)?.[1] ?? null;
-  const methods = [
-    ...source.matchAll(tag ? INTERFACE_METHOD : QUERY_FUNCTION),
-  ].map((m) => m[1]!);
-  if (methods.length === 0) {
+/** Every query function `source` exports, in source order. Throws for a
+ *  repository file in the old tag shape, or with no query function: a silent
+ *  pass over a file it cannot read is the failure this rule exists to close. */
+const queryFunctionsOf = (file: string, source: string): string[] => {
+  if (SERVICE_TAG.test(source)) {
     throw new Error(
-      `${file}: expected "export class X extends Context.Service<...>()(...)" or "export const findX = Effect.fn(...)" — what this rule keys callers off of.`,
+      `${file}: a repository is a module of query functions, not a Context.Service tag (ADR 0002).`,
     );
   }
-  return { file, tag, methods };
-});
-
-/** True when a source file both references `tag` and calls `.method(` — see
- *  the docblock's "two independent signals" paragraph for why both are
- *  required together (a bare `.findAll(` match alone is not repository-
- *  specific enough to mean anything). */
-const referencesCaller = (
-  source: string,
-  tag: string,
-  method: string,
-): boolean => {
-  return (
-    new RegExp(`\\b${tag}\\b`).test(source) &&
-    new RegExp(`\\.${method}\\(`).test(source)
-  );
+  const methods = [...source.matchAll(QUERY_FUNCTION)].map((m) => m[1]!);
+  if (methods.length === 0) {
+    throw new Error(
+      `${file}: expected "export const findX = Effect.fn(...)" — what this rule keys callers off of.`,
+    );
+  }
+  return methods;
 };
+
+/** One entry per `*.repository.ts` file — every query function it exports. */
+const repositories: RepositoryDeclaration[] = repositoryFiles.map((file) => ({
+  file,
+  methods: queryFunctionsOf(file, code.get(file)!),
+}));
 
 const IMPORT_DECLARATION = /^\s*import\s[^;]*?\sfrom\s*["'][^"']+["'];?/gm;
 
 /** True when a source file both imports the repository's module and names the
- *  query function `fn` outside its imports — the query-function shape's two signals. */
+ *  query function `fn` outside its imports — the rule's two signals. */
 const callsQueryFunction = (
   source: string,
   moduleName: string,
@@ -1314,7 +1289,7 @@ const callsQueryFunction = (
   // A use outside the import: an unused import is not a caller.
   new RegExp(`\\b${fn}\\b`).test(source.replace(IMPORT_DECLARATION, ""));
 
-/** Every scannable source that could plausibly call `repo`'s methods —
+/** Every scannable source that could plausibly call `repo`'s functions —
  *  everything except the repository's own declaration file and its own
  *  test file, beside it or in `tests/` (see the docblock's "what this cannot
  *  see" for the boundary). */
@@ -1328,18 +1303,10 @@ const callerCandidates = (repo: RepositoryDeclaration): string[] => {
   );
 };
 
-const hasCaller = (repo: RepositoryDeclaration, method: string): boolean => {
-  const { tag } = repo;
-  return callerCandidates(repo).some((relPath) =>
-    tag
-      ? referencesCaller(code.get(relPath)!, tag, method)
-      : callsQueryFunction(
-          code.get(relPath)!,
-          basename(repo.file, ".ts"),
-          method,
-        ),
+const hasCaller = (repo: RepositoryDeclaration, method: string): boolean =>
+  callerCandidates(repo).some((relPath) =>
+    callsQueryFunction(code.get(relPath)!, basename(repo.file, ".ts"), method),
   );
-};
 
 /**
  * Pinned by declaration, not by file — rule 8's own convention (see that
@@ -1358,11 +1325,11 @@ describe("a repository method with no caller renders nothing, silently (#2505)",
   const cases = repositories.flatMap((repo) =>
     repo.methods
       .filter((method) => !isExempt(repo.file, method))
-      .map((method) => [repo.file, repo.tag, method] as const),
+      .map((method) => [repo.file, method] as const),
   );
   it.each(cases)(
-    "%s — %s.%s has at least one caller outside its own test file",
-    (file, _tag, method) => {
+    "%s — %s has at least one caller outside its own test file",
+    (file, method) => {
       const repo = repositories.find((r) => r.file === file)!;
       expect(hasCaller(repo, method)).toBe(true);
     },
@@ -1395,9 +1362,10 @@ describe("a repository method with no caller renders nothing, silently (#2505)",
 /**
  * The list is derived, so an edit that emptied it would read as a pass on
  * every repository — the same coverage pin rules 5 and 9 carry.
- * `referencesCaller` gets its own cases too, since it is what makes a
- * same-named method on an unrelated repository a non-match instead of a
- * false pass (mirrors rule 9's own `chOccurrences`/`upLinkHrefs` self-tests).
+ * `queryFunctionsOf` and `callsQueryFunction` get their own cases too, since
+ * they are what refuses a tag repository and makes a same-named function from
+ * another module a non-match instead of a false pass (mirrors rule 9's own
+ * `chOccurrences`/`upLinkHrefs` self-tests).
  */
 describe("rule 10 catches what it claims to (#2505)", () => {
   it("covers every repository under lib/repositories/", () => {
@@ -1407,62 +1375,10 @@ describe("rule 10 catches what it claims to (#2505)", () => {
     );
   });
 
-  it("extracts every readonly method off an interface, ignoring an unrelated `readonly` type annotation", () => {
-    const source = `
-      export interface FooRepositoryInterface {
-        readonly findAll: () => Effect.Effect<Foo[]>;
-        readonly findBySlug: (slug: string) => Effect.Effect<Foo | null>;
-      }
-      function widen(articles: readonly Foo[]) {}
-    `;
-    expect([...source.matchAll(INTERFACE_METHOD)].map((m) => m[1]!)).toEqual([
-      "findAll",
-      "findBySlug",
-    ]);
-  });
-
-  it("matches a real call site regardless of the local variable name", () => {
-    expect(
-      referencesCaller(
-        "const repo = yield* ArticleRepository; repo.findAll();",
-        "ArticleRepository",
-        "findAll",
-      ),
-    ).toBe(true);
-    expect(
-      referencesCaller(
-        "const articleRepo = yield* ArticleRepository; return yield* articleRepo.findAll();",
-        "ArticleRepository",
-        "findAll",
-      ),
-    ).toBe(true);
-  });
-
-  it("refuses a same-named method whose only match is an unrelated repository's own tag", () => {
-    // The false-pass this rule exists to refuse: this source calls
-    // `.findAll(` and mentions a repository tag, but never ArticleRepository.
-    const teamCallerOnly =
-      "const repo = yield* EventRepository; return yield* repo.findAll();";
-    expect(
-      referencesCaller(teamCallerOnly, "ArticleRepository", "findAll"),
-    ).toBe(false);
-  });
-
-  it("refuses a bare `.method(` call with no repository tag anywhere in the file", () => {
-    expect(
-      referencesCaller(
-        "someUnrelatedThing.findAll();",
-        "ArticleRepository",
-        "findAll",
-      ),
-    ).toBe(false);
-  });
-
-  it("reads the query-function shape (#3981): its functions, called by a file that imports its module", () => {
+  it("reads each repository's query functions", () => {
     const sponsorRepo = repositories.find(
       (r) => r.file === "lib/repositories/sponsor.repository.ts",
     )!;
-    expect(sponsorRepo.tag).toBeNull();
     expect(sponsorRepo.methods).toEqual([
       "findSponsors",
       "findMatchbalSponsor",
@@ -1471,6 +1387,25 @@ describe("rule 10 catches what it claims to (#2505)", () => {
     expect(callerCandidates(sponsorRepo)).not.toContain(
       "lib/repositories/tests/sponsor.repository.test.ts",
     );
+  });
+
+  it("refuses a repository in the old tag shape", () => {
+    const tag = `export class FooRepository extends Context.Service<FooRepository, FooRepositoryInterface>()("@kcvv/web/FooRepository") {}`;
+    expect(() =>
+      queryFunctionsOf("lib/repositories/foo.repository.ts", tag),
+    ).toThrow(/not a Context\.Service tag/);
+  });
+
+  it("refuses a repository with no query function, instead of passing it", () => {
+    expect(() =>
+      queryFunctionsOf(
+        "lib/repositories/foo.repository.ts",
+        "export const x = 1;",
+      ),
+    ).toThrow(/expected "export const findX = Effect\.fn/);
+  });
+
+  it("matches a caller that imports the module and uses the function", () => {
     const caller = `import { findSponsors } from "@/lib/repositories/sponsor.repository";\nyield* findSponsors();`;
     expect(
       callsQueryFunction(caller, "sponsor.repository", "findSponsors"),
@@ -1483,6 +1418,9 @@ describe("rule 10 catches what it claims to (#2505)", () => {
         "findMatchbals",
       ),
     ).toBe(true);
+  });
+
+  it("refuses an import with no use, a lookalike module and a bare name", () => {
     // An import with no use is not a caller.
     expect(
       callsQueryFunction(
@@ -1518,21 +1456,25 @@ describe("rule 10 catches what it claims to (#2505)", () => {
     );
   });
 
-  it("reproduces #2505's own regression: getPlaceholder had a caller only in its own test file, before this branch wired it in", () => {
-    // Structural reproduction, not a live orphan: this is true today only
-    // because the homepage (this branch's own fix) calls it. Asserts
-    // the mechanism the rule runs on, the same way rule 9's self-tests
-    // exercise `breadcrumbUrls`/`upLinkHrefs` against synthetic sources
-    // rather than only the real tree.
+  it("reproduces #2505's own regression: a function with a caller only in its own test file is no caller", () => {
+    // Structural reproduction, not a live orphan: it asserts the mechanism
+    // the rule runs on, the same way rule 9's self-tests exercise
+    // `breadcrumbUrls`/`upLinkHrefs` against synthetic sources rather than
+    // only the real tree. The test names the function but never imports the
+    // module from a file that is not its own test.
     const testOnlySource = `
-      describe("getPlaceholder", () => {
+      describe("findPlaceholder", () => {
         it("maps the raw GROQ result", () => {
-          expect(toPlaceholderVM(HomepageRepositoryLive)).toBeTruthy();
+          expect(toPlaceholderVM(row)).toBeTruthy();
         });
       });
     `;
     expect(
-      referencesCaller(testOnlySource, "HomepageRepository", "getPlaceholder"),
+      callsQueryFunction(
+        testOnlySource,
+        "homepage.repository",
+        "findPlaceholder",
+      ),
     ).toBe(false);
   });
 });
@@ -1825,8 +1767,8 @@ describe("rule 11 catches what it claims to (#2578)", () => {
  * class; this rule is what fills that specific gap.
  *
  * **Why this is a hand-list, not rule 10 one level down.** Rule 10's
- * `Repo.method` two-signal trick (the repository's own `Context.Service`
- * identifier AND a `.method(` call, both required in the same file) has
+ * two-signal trick (the repository's module in an import path AND the
+ * function's name, both required in the same file) has
  * no analogue at the field level — `url`, `alt`, `width` are common
  * enough as field names that a site-wide `.fieldName` sweep would return
  * mostly matches that have nothing to do with this VM, and an exemption
@@ -1846,7 +1788,7 @@ describe("rule 11 catches what it claims to (#2578)", () => {
  * exists to close. `interfaceBody`/`fieldNamesOf`/`nestedFieldBody` below
  * extract the two shapes' field names straight out of
  * `lib/repositories/homepage.repository.ts` at collection time — the same
- * "derive it, don't retype it" convention rule 10's `INTERFACE_METHOD`
+ * "derive it, don't retype it" convention rule 10's `QUERY_FUNCTION`
  * already uses one layer up. A field added to either interface shape is
  * automatically a new `it.each` case; there is no separate list to forget
  * to update.
@@ -1913,7 +1855,7 @@ interface VmFieldGroup {
  *  shape) doesn't end the extraction early. Throws loudly if `name` isn't
  *  declared as expected, or if the interface's braces never balance before
  *  `source` runs out — the same "fail the file load, don't pass silently"
- *  contract rule 10's own `REPOSITORY_TAG` check uses, extended to cover
+ *  contract rule 10's own `queryFunctionsOf` check uses, extended to cover
  *  both ways this extraction can go wrong. Without the length bound, an
  *  unterminated interface would run `i` past the end of `source` forever
  *  (`source[i]` is `undefined` there, so neither brace branch ever fires
@@ -2044,7 +1986,7 @@ describe("a named view-model field with no reader renders nothing, silently (#28
  * silently wrong: that the two covered shapes are still exactly the ones
  * named, and that the extraction/detector functions still do what they
  * claim on synthetic input, the same way rule 10's and rule 11's own
- * self-tests exercise `referencesCaller`/`hasExternalArrowGlyph` rather
+ * self-tests exercise `callsQueryFunction`/`hasExternalArrowGlyph` rather
  * than only the real tree.
  */
 describe("rule 12 catches what it claims to (#2865)", () => {

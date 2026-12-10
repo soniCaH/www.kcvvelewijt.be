@@ -11,7 +11,7 @@ Every web repository was a `Context.Service` tag with a `*Live` layer. Each meth
 - **`SanityService`** (`apps/web/src/lib/sanity/sanity-service.ts`, id `@kcvv/web/SanityService`) is the one authority over Sanity reads. It owns the clients, the read token and the preview decision. Its `layer` builds the clients when the app runs (`makeSanityClients()` reads the env when called, not at import). Its one method is `query(groq, params?, cache?)`; the result type comes from Sanity typegen (`SanityQueries`), so a caller writes no result type.
 - **A repository is a module of plain query functions** that require `SanityService`: `export const findSponsors = Effect.fn("findSponsors")(function* () { const sanity = yield* SanityService; ... })`. No tag, no layer. `apps/web/src/lib/repositories/sponsor.repository.ts` is the example.
 - **A test provides `SanityService.layerTest(rows)`**: a map from query to rows (or to a handler that sees the params and cache options). The rows are typed by typegen, so a row of the wrong shape fails `type-check`. A query with no answer dies with a message that names it. No test mocks one of our own modules to reach Sanity.
-- `fetchGroq` stays as a thin call through `SanityService.layer` for the repositories that still use it, until #3996 moves them.
+- `fetchGroq` is gone (#3996). Every read calls `SanityService.query`.
 - `SanityReadError` is a `Schema.TaggedError` in the service's file.
 
 ## Why a tag per repository was rejected
@@ -22,6 +22,6 @@ Every web repository was a `Context.Service` tag with a `*Live` layer. Each meth
 
 ## Consequences
 
-- `runtime.ts`'s `AppLayer` provides `SanityService.layer`; a page that calls a query function needs nothing more.
+- `runtime.ts`'s `AppLayer` merges exactly two layers, `SanityService.layer` and `BffService.layer`; a page that calls a query function needs nothing more.
 - Only the preview endpoint calls `makeSanityClients()` directly; it stays on published data. The sitemap reads through `SanityService` since #3995 (`apps/web/src/lib/repositories/sitemap.repository.ts`).
-- `cross-page-consistency.test.ts` rule 10 accepts both shapes until #3996 sets its final form.
+- `cross-page-consistency.test.ts` rule 10 accepts the query-function shape only: a repository file that holds a tag fails the file load (#3996).
