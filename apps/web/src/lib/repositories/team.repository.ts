@@ -26,6 +26,12 @@ export const HIDDEN_TEAM_PSD_IDS_QUERY = defineQuery(
   `*[_type == "team" && archived != true && showInNavigation == false && defined(psdId)].psdId`,
 );
 
+// Slug and age of every youth team, for the legacy `/jeugd/<age>` redirect
+// (`lib/seo/legacy-redirect.ts`, #2227).
+export const YOUTH_TEAM_ROWS_QUERY = defineQuery(
+  `*[_type == "team" && archived != true && defined(slug.current) && age match "U*"]{ "slug": slug.current, age }`,
+);
+
 export const TEAM_BY_SLUG_QUERY =
   defineQuery(`*[_type == "team" && slug.current == $slug && archived != true][0] {
   _id, psdId, name, displayName, "slug": slug.current, age, gender, footbelId, division, divisionFull,
@@ -319,6 +325,16 @@ export const findTeams = Effect.fn("findTeams")(function* () {
     { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.teams] },
   );
   return rows.map(toTeamNavVM);
+});
+
+/** The slug and age of every youth team, for the legacy `/jeugd/<age>` redirect. */
+export const findYouthTeamRows = Effect.fn("findYouthTeamRows")(function* () {
+  const sanity = yield* SanityService;
+  return yield* sanity.query(
+    YOUTH_TEAM_ROWS_QUERY,
+    {},
+    { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.teams] },
+  );
 });
 
 /**

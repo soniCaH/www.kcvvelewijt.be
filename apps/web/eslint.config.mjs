@@ -31,7 +31,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // in a form that fails the build instead of being re-litigated per file.
 //
 // Requiring an `it`/`test` ancestor is what makes this precise: module-scope
-// `await import()` blocks (canonical-urls.test.ts, legacy-redirects.test.ts)
+// `await import()` blocks (canonical-urls.test.ts, the `(landing)/jeugd/(index)` page test)
 // must not trip, and neither must hook bodies — those are charged against
 // `hookTimeout`, and CLAUDE.md scopes the convention to `it()` bodies.
 //

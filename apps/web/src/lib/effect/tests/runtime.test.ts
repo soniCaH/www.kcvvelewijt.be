@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { Data, Effect } from "effect";
 import { notFound, redirect } from "next/navigation";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
-import { SanityReadError } from "@/lib/sanity/fetch-groq";
+import { SanityReadError } from "@/lib/sanity/sanity-service";
 import { runPromise } from "../runtime";
 
 const { DYNAMIC_BAILOUT, connection } = vi.hoisted(() => {
@@ -118,7 +118,7 @@ describe("runPromise", () => {
       }
     })();
 
-    // Shaped like `SanityReadError` (`lib/sanity/fetch-groq.ts`): a genuine
+    // Shaped like `SanityReadError` (`lib/sanity/sanity-service.ts`): a genuine
     // failure whose `.cause` happens to be one of Next's own sentinels.
     // Nothing in this repo constructs this deliberately today — this pins
     // `unstable_rethrow`'s actual behaviour so a future change that DID

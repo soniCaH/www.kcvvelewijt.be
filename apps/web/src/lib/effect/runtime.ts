@@ -6,10 +6,7 @@ import { SanityReadError, SanityService } from "../sanity/sanity-service";
 import { BffService } from "./bff-service";
 import { readOptionalServerEnv } from "@/lib/env/server";
 
-const AppLayer = Layer.mergeAll(
-  SanityService.layer,
-  BffService.layer,
-);
+const AppLayer = Layer.mergeAll(SanityService.layer, BffService.layer);
 const runtime = ManagedRuntime.make(AppLayer);
 
 /**
@@ -20,6 +17,12 @@ const runtime = ManagedRuntime.make(AppLayer);
  * (`lib/effect/degrade.ts`) before it gets here; a **subject** read that
  * should take the page down calls `Effect.orDie` itself, at the call site,
  * with a one-line reason (#2433 rule 2/3).
+ *
+ * **Two layers, and no test door (#3943 rule 7, #3944 rule 2).** `AppLayer`
+ * merges exactly `SanityService.layer` and `BffService.layer`. No test goes
+ * through this module's `ManagedRuntime`: a test gives a loader
+ * `SanityService.layerTest` / `BffService.layerTest` and calls the loader.
+ * Older tests still do; #4126 moves them and adds the lint check.
  *
  * **Next's own control-flow signals leave Effect-land untouched (#3034).**
  * `notFound()` throws a plain `Error` whose *only* load-bearing part is a

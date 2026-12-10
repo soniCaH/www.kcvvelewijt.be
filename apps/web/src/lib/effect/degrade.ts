@@ -9,7 +9,7 @@ import { Effect } from "effect";
  * all, which is the whole point of not having a `degradePage` next to this.
  *
  * **Why `catchCause` and not `catch`.** A Sanity read's own failure is
- * now a typed `SanityReadError` (`lib/sanity/fetch-groq.ts`, #2864) that
+ * now a typed `SanityReadError` (`lib/sanity/sanity-service.ts`, #2864) that
  * `catch` would catch — but `catchCause` also catches a genuine defect
  * (an unexpected throw elsewhere in the same `Effect.gen`), which `catch`
  * would let crash the page regardless. One spelling covers both, so it lives
@@ -45,7 +45,7 @@ export const READ_FAILED: unique symbol = Symbol("READ_FAILED");
 /**
  * `degradeSection`, always falling back to `READ_FAILED`. `E` is generic,
  * same as `degradeSection` above — a Sanity read's `SanityReadError`
- * (`lib/sanity/fetch-groq.ts`) included, since #2864 gave it a typed error
+ * (`lib/sanity/sanity-service.ts`) included, since #2864 gave it a typed error
  * channel. Not a substitute for a BFF call's own `Effect.catch`/
  * `Effect.catchTags` — those classify permanent vs. transient first.
  */

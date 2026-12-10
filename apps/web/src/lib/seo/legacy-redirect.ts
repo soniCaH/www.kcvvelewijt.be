@@ -8,13 +8,10 @@
  * (`/ploegen/kcvve-u9-groen`), so a static prefix redirect 404s. These helpers
  * resolve the legacy form to the current one at request time.
  *
- * The player and staff rows come from `lib/repositories` (#3993). The youth
- * team rows are a plain string (not `defineQuery`) on purpose: they are
- * redirect-only and intentionally kept out of the generated `sanity.types`
- * surface.
+ * The player, staff and youth team rows come from `lib/repositories` (#3993,
+ * #3996); this file is the pure slug logic over them.
  */
-import { fetchGroq } from "@/lib/sanity/fetch-groq";
-import { SANITY_TAGS, SANITY_LIST_REVALIDATE } from "@/lib/sanity/cache-tags";
+import type { YOUTH_TEAM_ROWS_QUERY_RESULT } from "@/lib/sanity/sanity.types";
 import { slugify } from "@/lib/utils/slugify";
 
 // ─── Pure slug logic ─────────────────────────────────────────────────────────
@@ -59,11 +56,6 @@ export const resolvePersonPsdId = (
   return rows.some((row) => row.psdId === slug) ? slug : null;
 };
 
-export interface YouthTeamRow {
-  slug: string | null;
-  age: string | null;
-}
-
 const compareSlugs = (a: { slug: string }, b: { slug: string }) => {
   if (a.slug < b.slug) return -1;
   if (a.slug > b.slug) return 1;
@@ -84,12 +76,10 @@ const compareSlugs = (a: { slug: string }, b: { slug: string }) => {
  */
 export const resolveYouthSlug = (
   token: string,
-  rows: readonly YouthTeamRow[],
+  rows: YOUTH_TEAM_ROWS_QUERY_RESULT,
 ): string | null => {
   const lower = token.toLowerCase();
-  const teams = rows.filter((row): row is YouthTeamRow & { slug: string } =>
-    Boolean(row.slug),
-  );
+  const teams = rows.filter((row) => row.slug);
 
   if (teams.some((team) => team.slug === lower)) return lower;
 
@@ -113,15 +103,3 @@ export const resolveYouthSlug = (
   }
   return ofAge[0].slug;
 };
-
-// ─── Cached Sanity reads ─────────────────────────────────────────────────────
-// Mappings change rarely (PSD-synced) → 24h tag-bounded cache, same as the
-// repository list reads.
-
-const YOUTH_TEAMS_QUERY = `*[_type == "team" && archived != true && defined(slug.current) && age match "U*"]{ "slug": slug.current, age }`;
-
-export const fetchYouthTeamRows = () =>
-  fetchGroq<YouthTeamRow[]>(YOUTH_TEAMS_QUERY, undefined, {
-    revalidate: SANITY_LIST_REVALIDATE,
-    tags: [SANITY_TAGS.teams],
-  });

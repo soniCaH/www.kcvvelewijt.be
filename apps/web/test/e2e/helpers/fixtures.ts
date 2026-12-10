@@ -48,6 +48,12 @@ export const FIXTURES = {
    * exists, not seeded.
    */
   keyContactRoleTitle: "Jeugdvoorzitter",
+  /**
+   * The old Gatsby age token of a youth team that has one team of that age in `staging`, and the slug it now
+   * lives at — `/jeugd/[age-token]` (#2227, #3996).
+   */
+  youthLegacyToken: "u13",
+  youthLegacyTeamSlug: "kcvve-u13",
 } as const;
 
 /**
