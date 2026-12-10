@@ -21,12 +21,15 @@
 import { Context, Effect, Layer } from "effect";
 import { WorkerEnvService, type WorkerEnv } from "../env";
 
+/** A refresh has requirement `never`: it holds its services (#4011). */
+type Fork = (
+  label: string,
+  effect: Effect.Effect<void, unknown>,
+) => Effect.Effect<void>;
+
 export interface BackgroundRunner {
   /** Fire-and-forget a refresh on a runtime of its own via `ctx.waitUntil`. */
-  readonly fork: (
-    label: string,
-    effect: Effect.Effect<void, unknown>,
-  ) => Effect.Effect<void>;
+  readonly fork: Fork;
 }
 
 /**
@@ -35,10 +38,7 @@ export interface BackgroundRunner {
  * fails the read and turns the test red.
  */
 export const inlineRunner: BackgroundRunner = {
-  fork: Effect.fn("BackgroundRunnerService.fork")(function* (
-    label: string,
-    effect: Effect.Effect<void, unknown>,
-  ) {
+  fork: Effect.fn("BackgroundRunnerService.fork")(function* (label, effect) {
     yield* effect.pipe(
       Effect.catch((error) => Effect.logError(`[bg:${label}]`, error)),
     );
@@ -54,24 +54,24 @@ export class BackgroundRunnerService extends Context.Service<
    * its own, with the env layer for its config reads. Every entry point that
    * forks a refresh gives it its own `env` and `ctx`.
    */
-  static readonly layer = (env: WorkerEnv, ctx: ExecutionContext) =>
-    Layer.succeed(BackgroundRunnerService, {
-      fork: Effect.fn("BackgroundRunnerService.fork")(function* (
-        label: string,
-        effect: Effect.Effect<void, unknown>,
-      ) {
-        ctx.waitUntil(
-          Effect.runPromise(
-            effect.pipe(Effect.provide(WorkerEnvService.layer(env))),
-          ).catch((e: unknown) =>
-            console.error(
-              `[bg:${label}]`,
-              e instanceof Error ? (e.stack ?? e.message) : String(e),
+  static readonly layer = (env: WorkerEnv, ctx: ExecutionContext) => {
+    const envLayer = WorkerEnvService.layer(env);
+    return Layer.succeed(BackgroundRunnerService, {
+      fork: Effect.fn("BackgroundRunnerService.fork")(
+        function* (label, effect) {
+          ctx.waitUntil(
+            Effect.runPromise(effect.pipe(Effect.provide(envLayer))).catch(
+              (e: unknown) =>
+                console.error(
+                  `[bg:${label}]`,
+                  e instanceof Error ? (e.stack ?? e.message) : String(e),
+                ),
             ),
-          ),
-        );
-      }),
+          );
+        },
+      ),
     });
+  };
 
   /** {@link inlineRunner}, for tests. */
   static readonly layerTest = Layer.succeed(

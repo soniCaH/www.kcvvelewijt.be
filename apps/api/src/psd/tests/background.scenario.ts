@@ -10,7 +10,7 @@
  * `HttpRouter.toWebHandler` has finished, so a refresh cannot finish inside the
  * request. The runner gives the refresh the env layer and nothing else.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Effect, Layer, Schema as S } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import { HttpApi, HttpApiBuilder } from "effect/http-api";
@@ -171,7 +171,6 @@ const run = async (rig: RefreshRig, seed: Seed) => {
   released.resolve();
   await settle();
   const unhandled = errors.mock.calls.map((call) => call.map(String).join(" "));
-  errors.mockRestore();
 
   const after = await kv.get(KEY);
   const slackRequests = network.requests.filter(
@@ -214,6 +213,9 @@ const run = async (rig: RefreshRig, seed: Seed) => {
 
 export const backgroundRefreshScenarios = (rig: RefreshRig) => {
   describe("a refresh after the request runtime is shut down", () => {
+    // The `console.error` spy of `run` must not outlive a test that throws.
+    afterEach(() => vi.restoreAllMocks());
+
     it("calls PSD, reads its config, takes a gate token and writes KV", async () => {
       const result = await run(rig, {
         drifting: false,

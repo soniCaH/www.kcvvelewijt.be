@@ -9,8 +9,8 @@
  *   request's services, and the refresh outlives the request (`ctx.waitUntil`
  *   after `dispose()`): a service a group reads must hold no cleanup tied to
  *   the request (no `acquireRelease`, no `addFinalizer`; #3957);
- * - the cache is `TypedKvCacheService.typed(schema)`, never the by-tag
- *   `TypedKvCache(...)`;
+ * - the cache is `TypedKvCacheService.typed(schema)`, and its fetch asks for
+ *   nothing by tag (#4011);
  * - time comes from `Clock`, so a test drives it with `TestClock`;
  * - the test goes through `HttpApiTest` over fake services
  *   (`tests/ranking.scenario.ts`).
