@@ -6,9 +6,12 @@
  * The request goes through the real router, the real ranking group, the real
  * `PsdService` and the real runner (`BackgroundRunnerService.layer`), with the
  * services provided the way `worker.ts` does. Fake only at the edges: PSD and
- * Slack answer through one fake `HttpClient`, held until `dispose()` of
- * `HttpRouter.toWebHandler` has finished, so a refresh cannot finish inside the
- * request. The runner gives the refresh the env layer and nothing else.
+ * Slack answer through one fake `HttpClient`. Every refresh the runner forks is
+ * held before its first operation until `dispose()` of
+ * `HttpRouter.toWebHandler` has finished, so its config read, gate token, PSD
+ * call, KV write, outcome report and Slack alert all happen after the request
+ * runtime is gone. The fake network reads the dispose flag at transport entry,
+ * before any await. The runner gives the refresh the env layer and nothing else.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Effect, Layer, Schema as S } from "effect";
@@ -105,7 +108,6 @@ const run = async (rig: RefreshRig, seed: Seed) => {
   const answers: { readonly url: string; readonly afterDispose: boolean }[] =
     [];
   const network = fakeHttpClient(async (url) => {
-    await released.promise;
     answers.push({ url: String(url), afterDispose: state.disposed });
     return url.host === new URL(SLACK_URL).host
       ? new Response("ok")
@@ -126,6 +128,21 @@ const run = async (rig: RefreshRig, seed: Seed) => {
     })),
   ).pipe(Layer.provide(gate));
 
+  // The real runner, with each refresh held before its first operation.
+  const heldRunner = Layer.effect(
+    BackgroundRunnerService,
+    Effect.map(BackgroundRunnerService, (real) => ({
+      fork: (label: string, effect: Effect.Effect<void, unknown>) =>
+        real.fork(
+          label,
+          Effect.andThen(
+            Effect.promise(() => released.promise),
+            effect,
+          ),
+        ),
+    })),
+  ).pipe(Layer.provide(BackgroundRunnerService.layer(env, ctx)));
+
   const services = Layer.mergeAll(
     PsdService.layerWithoutDependencies,
     TypedKvCacheService.layerWithoutDependencies,
@@ -135,7 +152,7 @@ const run = async (rig: RefreshRig, seed: Seed) => {
         network.layer,
         KvCacheService.layer,
         spiedGate,
-        BackgroundRunnerService.layer(env, ctx),
+        heldRunner,
         Layer.succeed(SanityProjectionService, makeSanityProjectionStub()),
       ),
     ),
