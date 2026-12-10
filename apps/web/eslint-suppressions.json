@@ -14,11 +14,6 @@
       "count": 1
     }
   },
-  "src/app/(main)/club/contact/page.tsx": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
   "src/app/(main)/club/geschiedenis/HistoryTimeline.stories.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 1
@@ -58,26 +53,6 @@
       "count": 1
     }
   },
-  "src/app/(main)/spelers/[slug]/opengraph-image.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 2
-    }
-  },
-  "src/app/(main)/spelers/[slug]/page.tsx": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/staf/[slug]/opengraph-image.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 2
-    }
-  },
-  "src/app/(main)/staf/[slug]/page.tsx": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
   "src/app/(main)/tegenstander/[clubId]/OpponentSummaryCard.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 2
@@ -89,14 +64,9 @@
       "count": 1
     }
   },
-  "src/app/__tests__/failed-read-boundaries.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 3
-    }
-  },
   "src/app/__tests__/notfound-layout-boundaries.test.ts": {
     "kcvv/no-mock-own-module": {
-      "count": 9
+      "count": 7
     }
   },
   "src/app/api/preview/enable/route.test.ts": {
@@ -1294,32 +1264,6 @@
   },
   "src/hooks/useTeamGuess.test.ts": {
     "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/player.repository.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/player.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/staff.repository.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/staff.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
       "count": 1
     }
   },
