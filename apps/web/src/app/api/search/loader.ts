@@ -256,39 +256,32 @@ export const loadSearchResults = Effect.fn("loadSearchResults")(function* (
 ) {
   debugLog(`[Search API] Query: "${query}", Type: ${type || "all"}`);
 
-  const results: SearchResult[] = [];
+  // One read per requested type, in this order: `Effect.all` keeps it, so the
+  // combined list is the same as when the reads ran one after another.
+  const read = <E>(
+    label: string,
+    search: Effect.Effect<SearchResult[], E, SanityService>,
+  ) =>
+    Effect.gen(function* () {
+      debugLog(`[Search API] Searching ${label}...`);
+      const found = yield* search;
+      debugLog(`[Search API] Found ${found.length} ${label}`);
+      return found;
+    });
 
-  // Search articles
-  if (!type || type === "article") {
-    debugLog("[Search API] Searching articles...");
-    const articles = yield* searchArticles(query);
-    debugLog(`[Search API] Found ${articles.length} articles`);
-    results.push(...articles);
-  }
-
-  // Search players
-  if (!type || type === "player") {
-    debugLog("[Search API] Searching players...");
-    const players = yield* searchPlayers(query, readPlayers);
-    debugLog(`[Search API] Found ${players.length} players`);
-    results.push(...players);
-  }
-
-  // Search staff
-  if (!type || type === "staff") {
-    debugLog("[Search API] Searching staff...");
-    const staff = yield* searchStaff(query);
-    debugLog(`[Search API] Found ${staff.length} staff`);
-    results.push(...staff);
-  }
-
-  // Search teams
-  if (!type || type === "team") {
-    debugLog("[Search API] Searching teams...");
-    const teams = yield* searchTeams(query);
-    debugLog(`[Search API] Found ${teams.length} teams`);
-    results.push(...teams);
-  }
+  const reads = [
+    ...(!type || type === "article"
+      ? [read("articles", searchArticles(query))]
+      : []),
+    ...(!type || type === "player"
+      ? [read("players", searchPlayers(query, readPlayers))]
+      : []),
+    ...(!type || type === "staff" ? [read("staff", searchStaff(query))] : []),
+    ...(!type || type === "team" ? [read("teams", searchTeams(query))] : []),
+  ];
+  const results = (yield* Effect.all(reads, {
+    concurrency: "unbounded",
+  })).flat();
 
   debugLog(`[Search API] Total results: ${results.length}`);
 

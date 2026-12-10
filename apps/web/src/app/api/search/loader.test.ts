@@ -4,7 +4,7 @@
  * The route's HTTP shape is `route.test.ts`.
  */
 import { describe, expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Latch, Ref } from "effect";
 import { vi } from "vitest";
 import { ARTICLES_QUERY } from "@/lib/repositories/article.repository";
 import {
@@ -256,6 +256,47 @@ describe("loadSearchResults", () => {
           expect.anything(),
         );
         error.mockRestore();
+      }),
+  );
+
+  // The reads wait for each other: the search only completes when all of them
+  // have started, so it fails (times out) when they run in sequence (#4130).
+  it.live(
+    "runs the reads of every type at the same time, and lists them in type order",
+    () =>
+      Effect.gen(function* () {
+        const started = yield* Ref.make(0);
+        const allStarted = yield* Latch.make();
+        const meet =
+          <A>(rows: A) =>
+          () =>
+            Ref.updateAndGet(started, (n) => n + 1).pipe(
+              Effect.flatMap((n) => (n === 4 ? allStarted.open : Effect.void)),
+              Effect.andThen(allStarted.await),
+              Effect.as(rows),
+            );
+
+        const results = yield* search(
+          "mix",
+          undefined,
+          {},
+          {
+            [ARTICLES_QUERY]: meet([article("a", "Mix")]),
+            [PLAYERS_QUERY]: meet([player("p", "Mix", "", "1")]),
+            [ORGANIGRAM_NODES_QUERY]: meet([
+              node("n", null, [member("s", "Mix", "2")]),
+            ]),
+            [TEAMS_QUERY]: meet([team("t", "Mix", "Mix", "mix")]),
+          },
+        ).pipe(Effect.timeout("500 millis"));
+
+        // Equal titles keep the order they were combined in, before ranking.
+        expect(results.map((r) => r.type)).toEqual([
+          "article",
+          "player",
+          "staff",
+          "team",
+        ]);
       }),
   );
 
