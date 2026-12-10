@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// A memoising stand-in for `unstable_cache`: the real one needs Next's request
-// scope. It caches per key like the real one, which is what "once per cache
-// fill" is about, and records the options the module hands it.
+// The edges. A stand-in for `unstable_cache`, which needs Next's request scope:
+// it records the options the module hands it. `after()` needs a live request
+// scope too: collect its callbacks and run them by hand, which is what the
+// framework does once the response is sent.
 const cacheOptions = vi.hoisted(() => ({
   seen: [] as { keyParts: string[]; options: unknown }[],
 }));
@@ -13,38 +14,28 @@ vi.mock("next/cache", () => ({
     options: unknown,
   ) => {
     cacheOptions.seen.push({ keyParts, options });
-    const slot: { filled?: Promise<T> } = {};
-    return () => (slot.filled ??= fn());
+    return fn;
   },
 }));
-
-// The edges: Sanity's SDK. The real
-// runtime, `SanityService` and query function run.
-const mockFetch = vi.hoisted(() => vi.fn());
-vi.mock("@sanity/client", () => ({
-  createClient: () => {
-    const client = {
-      fetch: (...args: unknown[]) => mockFetch(...args),
-      withConfig: () => client,
-    };
-    return client;
-  },
+const afterCallbacks = vi.hoisted(() => [] as (() => unknown)[]);
+vi.mock("next/server", () => ({
+  after: (callback: () => unknown) => afterCallbacks.push(callback),
 }));
 
+// `redirect` and `notFound` stay REAL: each throws an error whose `digest`
+// carries the HTTP status Next will answer with (`NEXT_REDIRECT;replace;<url>;307;`
+// and `NEXT_HTTP_ERROR_FALLBACK;404`), so the assertions below pin the status,
+// not just that "something threw".
 import {
-  findShortLink,
-  getShortLinks,
   isSafeRedirectTarget,
+  redirectToShortLink,
+  resolveShortLink,
 } from "../short-links";
 
 const LINKS = [
   { name: "stage", target: "/nieuws/herfststage-2026" },
   { name: "tornooi", target: "https://www.tournify.nl/live/kcvvelewijt2025" },
 ];
-
-beforeEach(() => {
-  mockFetch.mockReset().mockResolvedValue(LINKS);
-});
 
 describe("getShortLinks", () => {
   it("caches under the short-link tag with no time limit of its own and a daily safety net", () => {
@@ -55,36 +46,88 @@ describe("getShortLinks", () => {
       },
     ]);
   });
+});
 
-  it("reads Sanity once for any number of lookups, with the whole list in one query", async () => {
-    await findShortLink("stage");
-    await findShortLink("tornooi");
-    await findShortLink("onbekend");
-
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    const [query, , options] = mockFetch.mock.calls[0];
-    expect(query).toContain('_type == "shortLink"');
-    expect(options).toMatchObject({
-      next: { revalidate: 86400, tags: ["shortLinks"] },
-    });
+describe("resolveShortLink", () => {
+  it("finds a known name", () => {
+    expect(resolveShortLink(LINKS, "stage")).toEqual(LINKS[0]);
   });
 
-  it("returns the list as read", async () => {
-    expect(await getShortLinks()).toEqual(LINKS);
+  it("matches case-insensitively, like the redirects() entries it replaces", () => {
+    expect(resolveShortLink(LINKS, "Tornooi")).toEqual(LINKS[1]);
+  });
+
+  it("returns the stored name when the visitor used other casing", () => {
+    expect(resolveShortLink(LINKS, "STAGE")?.name).toBe("stage");
+  });
+
+  it("returns null for an unknown name", () => {
+    expect(resolveShortLink(LINKS, "onbekend")).toBeNull();
+  });
+
+  it("returns null for a name whose target is not safe to redirect to", () => {
+    expect(
+      resolveShortLink([{ name: "evil", target: "//evil.com" }], "evil"),
+    ).toBeNull();
   });
 });
 
-describe("findShortLink", () => {
-  it("finds a known name", async () => {
-    expect(await findShortLink("stage")).toEqual(LINKS[0]);
+describe("redirectToShortLink", () => {
+  beforeEach(() => {
+    afterCallbacks.length = 0;
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
-  it("matches case-insensitively, like the redirects() entries it replaces", async () => {
-    expect(await findShortLink("Tornooi")).toEqual(LINKS[1]);
+  const visit = (link: (typeof LINKS)[number] | null) => {
+    try {
+      redirectToShortLink(link);
+    } catch (error) {
+      return (error as { digest?: string }).digest ?? String(error);
+    }
+    throw new Error("the visit neither redirected nor 404ed");
+  };
+
+  it("sends a known name to an external target with a 307", () => {
+    expect(visit(LINKS[1] ?? null)).toBe(
+      "NEXT_REDIRECT;replace;https://www.tournify.nl/live/kcvvelewijt2025;307;",
+    );
   });
 
-  it("returns null for an unknown name", async () => {
-    expect(await findShortLink("onbekend")).toBeNull();
+  it("sends a known name to an own-site path with a 307", () => {
+    expect(visit(LINKS[0] ?? null)).toBe(
+      "NEXT_REDIRECT;replace;/nieuws/herfststage-2026;307;",
+    );
+  });
+
+  it("answers an unknown name with the not-found page and a 404 status", () => {
+    expect(visit(null)).toBe("NEXT_HTTP_ERROR_FALLBACK;404");
+  });
+
+  it("counts a known hit once, after the response", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("GA4_MEASUREMENT_ID", "G-TEST123");
+    vi.stubEnv("GA4_API_SECRET", "s3cret");
+
+    visit(LINKS[0] ?? null);
+    expect(afterCallbacks).toHaveLength(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await Promise.all(afterCallbacks.map((callback) => callback()));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).events).toEqual([
+      { name: "short_link_click", params: { short_link_name: "stage" } },
+    ]);
+  });
+
+  it("counts nothing for an unknown name", () => {
+    visit(null);
+    expect(afterCallbacks).toHaveLength(0);
   });
 });
 

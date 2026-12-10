@@ -7,7 +7,7 @@ import { Effect } from "effect";
 import { PAGE_BY_SLUG_QUERY } from "@/lib/repositories/page.repository";
 import { SanityReadError, SanityService } from "@/lib/sanity/sanity-service";
 import type { PAGE_BY_SLUG_QUERY_RESULT } from "@/lib/sanity/sanity.types";
-import { loadClubPage } from "./loader";
+import { clubPageMetadata, loadClubPage } from "./loader";
 
 type PageRow = NonNullable<PAGE_BY_SLUG_QUERY_RESULT>;
 
@@ -223,5 +223,32 @@ describe("loadClubPage", () => {
         expect(data?.showMembershipBand).toBe(false);
       }),
     );
+  });
+});
+
+describe("clubPageMetadata", () => {
+  it.effect(
+    "points the canonical at the route's full path, a two-segment one too",
+    () =>
+      Effect.gen(function* () {
+        const data = yield* load(
+          "cashless/voorwaarden",
+          row({ title: "Algemene voorwaarden: Cashless Clubkaart" }),
+        );
+
+        expect(clubPageMetadata("cashless/voorwaarden", data)).toMatchObject({
+          title: "Algemene voorwaarden: Cashless Clubkaart",
+          alternates: {
+            canonical: expect.stringContaining("/club/cashless/voorwaarden"),
+          },
+        });
+      }),
+  );
+
+  it("keeps a slug no page carries out of the index", () => {
+    expect(clubPageMetadata("nergens", null)).toEqual({
+      title: "Pagina niet gevonden",
+      robots: { index: false, follow: false },
+    });
   });
 });

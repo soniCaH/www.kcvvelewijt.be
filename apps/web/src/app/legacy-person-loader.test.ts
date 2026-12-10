@@ -1,9 +1,8 @@
 /**
  * Where an old Gatsby link now lives, over `SanityService.layerTest` (#3993):
  * the name-slug resolves against the club's people, a PSD id as the slug is
- * taken as it is, and nobody is `null`. The routes' redirects and 404s are
- * `legacy-person-routes.test.ts`; the pure slug logic is
- * `lib/seo/tests/legacy-redirect.test.ts`.
+ * taken as it is, and nobody is `null`. The routes' 308s and 404s are E2E
+ * (`routes.spec.ts`); the pure slug logic is `lib/seo/tests/legacy-redirect.test.ts`.
  */
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";

@@ -5,7 +5,7 @@
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { buildPageMetadata } from "@/lib/seo/page-metadata";
+import { clubPageMetadata } from "./loader";
 import { readClubPage } from "./read";
 import { ClubPageView } from "./view";
 
@@ -24,29 +24,7 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { slug } = await params;
-  const data = await readClubPage(slug);
-  if (!data)
-    return {
-      title: "Pagina niet gevonden",
-      // #2963/#2968: belt-and-braces. The same-segment `layout.tsx` now
-      // gets a real 404 here, but this noindex stays in case a future
-      // `loading.tsx`/ancestor boundary ever reintroduces the soft 200.
-      robots: { index: false, follow: false },
-    };
-
-  const { page } = data;
-  const description =
-    page.metaDescription?.trim() || `${page.title} — KCVV Elewijt`;
-  const ogImageUrl = page.ogImageUrl || page.heroImageUrl;
-  const ogImage = ogImageUrl ? { url: ogImageUrl, alt: page.title } : undefined;
-
-  return buildPageMetadata({
-    title: page.title,
-    description,
-    path: `/club/${slug}`,
-    ogTitle: `${page.title} - KCVV Elewijt`,
-    ogImage,
-  });
+  return clubPageMetadata(slug, await readClubPage(slug));
 };
 
 export const revalidate = 3600;

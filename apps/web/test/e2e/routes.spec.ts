@@ -216,6 +216,21 @@ test.describe("dynamic routes", () => {
     });
   });
 
+  // The segment's layout answers an unknown team with a real 404 for the
+  // detail page and for its fixture list alike (#2968, #4126).
+  test("/ploegen/[slug] and /ploegen/[slug]/wedstrijden answer 404 for a team that does not exist", async ({
+    page,
+  }) => {
+    await smokeTest(page, {
+      path: "/ploegen/e2e-no-such-team",
+      expectedStatus: 404,
+    });
+    await smokeTest(page, {
+      path: "/ploegen/e2e-no-such-team/wedstrijden",
+      expectedStatus: 404,
+    });
+  });
+
   test("/ploegen/[slug]", async ({ page }) => {
     await smokeTest(page, { path: `/ploegen/${FIXTURES.teamSlug}` });
     // The loader's team reaches the view (#3990): its own heading, not a fallback.
@@ -292,9 +307,35 @@ test.describe("dynamic routes", () => {
     await expect(page).toHaveURL(/\/staf\/\d+$/);
   });
 
-  test("/player/[slug] answers 404 for a name nobody has", async ({ page }) => {
+  // The redirect is a permanent one (308), read off the response itself (#4126).
+  test("/player/[slug], /players/[slug] and /staff/[slug] answer a name-slug with a 308", async ({
+    request,
+  }) => {
+    const cases = [
+      { path: `/player/${FIXTURES.playerLegacySlug}`, to: /\/spelers\/\d+$/ },
+      { path: `/players/${FIXTURES.playerLegacySlug}`, to: /\/spelers\/\d+$/ },
+      { path: `/staff/${FIXTURES.staffLegacySlug}`, to: /\/staf\/\d+$/ },
+    ];
+    for (const { path, to } of cases) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(308);
+      expect(response.headers()["location"], path).toMatch(to);
+    }
+  });
+
+  test("/player/[slug], /players/[slug] and /staff/[slug] answer 404 for a name nobody has", async ({
+    page,
+  }) => {
     await smokeTest(page, {
       path: "/player/e2e-no-such-person",
+      expectedStatus: 404,
+    });
+    await smokeTest(page, {
+      path: "/players/e2e-no-such-person",
+      expectedStatus: 404,
+    });
+    await smokeTest(page, {
+      path: "/staff/e2e-no-such-person",
       expectedStatus: 404,
     });
   });
@@ -345,6 +386,17 @@ test.describe("dynamic routes", () => {
 
   test("/galerij/[slug]", async ({ page }) => {
     await smokeTest(page, { path: `/galerij/${FIXTURES.gallerySlug}` });
+  });
+
+  // No such gallery is a real 404 from the same-segment layout, not a soft one
+  // (#2968, #4126).
+  test("/galerij/[slug] answers 404 for a gallery that does not exist", async ({
+    page,
+  }) => {
+    await smokeTest(page, {
+      path: "/galerij/e2e-no-such-gallery",
+      expectedStatus: 404,
+    });
   });
 
   test("/club/[slug]", async ({ page }) => {

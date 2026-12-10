@@ -442,6 +442,20 @@ describe("staff.repository", () => {
       }),
     );
 
+    it.effect("asks for the member by psdId, untagged", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce(null);
+
+        yield* run(findStaffMemberByPsdId("10049"));
+
+        expect(fetched).toHaveBeenLastCalledWith(
+          STAFF_MEMBER_BY_PSD_ID_QUERY,
+          { psdId: "10049" },
+          undefined,
+        );
+      }),
+    );
+
     it.effect("maps organigram positions to VM", () =>
       Effect.gen(function* () {
         fetched.mockReturnValueOnce(

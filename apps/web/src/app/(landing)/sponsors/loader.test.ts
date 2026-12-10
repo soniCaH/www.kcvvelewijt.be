@@ -5,7 +5,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { SPONSORS_QUERY } from "@/lib/repositories/sponsor.repository";
-import { SanityService } from "@/lib/sanity/sanity-service";
+import { SanityReadError, SanityService } from "@/lib/sanity/sanity-service";
 import type { SPONSORS_QUERY_RESULT } from "@/lib/sanity/sanity.types";
 import { loadSponsorsPage } from "./loader";
 
@@ -76,6 +76,30 @@ describe("loadSponsorsPage", () => {
             description: "Bakker",
           },
         ]);
+      }),
+  );
+
+  // The wall is the page's subject (#2563): the page turns this into a throw,
+  // so under ISR the last good page is kept instead of an empty wall cached.
+  it.effect(
+    "leaves a failed read in the error channel, never an empty wall",
+    () =>
+      Effect.gen(function* () {
+        const error = yield* loadSponsorsPage().pipe(
+          Effect.provide(
+            SanityService.layerTest({
+              [SPONSORS_QUERY]: () =>
+                Effect.fail(
+                  new SanityReadError({
+                    cause: new Error("Sanity is unreachable"),
+                  }),
+                ),
+            }),
+          ),
+          Effect.flip,
+        );
+
+        expect(error._tag).toBe("SanityReadError");
       }),
   );
 });

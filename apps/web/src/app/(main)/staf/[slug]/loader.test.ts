@@ -13,7 +13,11 @@ import type {
   RELATED_ARTICLES_BY_PERSON_QUERY_RESULT,
   TEAMS_BY_MEMBER_QUERY_RESULT,
 } from "@/lib/sanity/sanity.types";
-import { loadStaffPage } from "./loader";
+import {
+  loadStaffPage,
+  staffMetadata,
+  STAFF_READ_FAILED_METADATA,
+} from "./loader";
 import { bioOf, staffVM } from "./staff.fixtures";
 
 const team: TEAMS_BY_MEMBER_QUERY_RESULT[number] = {
@@ -230,5 +234,29 @@ describe("loadStaffPage", () => {
         expect(data.hasContentBelowHero).toBe(true);
       }),
     );
+  });
+});
+
+describe("staffMetadata", () => {
+  it("names the tab, the share and the canonical URL after the member", () => {
+    expect(staffMetadata("10049", staffVM())).toMatchObject({
+      title: "Dennis Thyssens",
+      description: "KCVV Elewijt stafmedewerker",
+      alternates: { canonical: expect.stringMatching(/\/staf\/10049$/) },
+      openGraph: { type: "profile", firstName: "Dennis", lastName: "Thyssens" },
+    });
+  });
+
+  it("keeps an unknown member out of the index", () => {
+    expect(staffMetadata("10049", null)).toEqual({
+      title: "Stafmedewerker niet gevonden",
+      robots: { index: false, follow: false },
+    });
+  });
+
+  it("does not ask Google to drop a live page when the read fails", () => {
+    expect(STAFF_READ_FAILED_METADATA).toEqual({
+      title: "Stafmedewerker niet gevonden",
+    });
   });
 });

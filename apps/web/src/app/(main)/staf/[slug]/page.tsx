@@ -7,8 +7,11 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { runPromise } from "@/lib/effect/runtime";
-import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
-import { loadStaffPage } from "./loader";
+import {
+  loadStaffPage,
+  staffMetadata,
+  STAFF_READ_FAILED_METADATA,
+} from "./loader";
 import { fetchStaffMemberOrNull } from "./staff-data";
 import { StaffPageView } from "./view";
 
@@ -30,43 +33,9 @@ export const generateMetadata = async ({
 }: StaffPageProps): Promise<Metadata> => {
   const { slug } = await params;
   try {
-    const member = await fetchStaffMemberOrNull(slug);
-    if (!member)
-      return {
-        title: "Stafmedewerker niet gevonden",
-        // #2963/#2968: belt-and-braces. The same-segment `layout.tsx` now
-        // gets a real 404 here, but this noindex stays in case a future
-        // `loading.tsx`/ancestor boundary ever reintroduces the soft 200.
-        robots: { index: false, follow: false },
-      };
-
-    const fullName = `${member.firstName} ${member.lastName}`.trim() || "Staf";
-    const description = "KCVV Elewijt stafmedewerker";
-
-    return {
-      title: fullName,
-      description,
-      alternates: { canonical: `${SITE_CONFIG.siteUrl}/staf/${slug}` },
-      openGraph: {
-        title: fullName,
-        description,
-        type: "profile",
-        firstName: member.firstName,
-        lastName: member.lastName,
-        images: member.imageUrl
-          ? [{ url: member.imageUrl, alt: fullName }]
-          : [DEFAULT_OG_IMAGE],
-      },
-    };
+    return staffMetadata(slug, await fetchStaffMemberOrNull(slug));
   } catch {
-    return {
-      title: "Stafmedewerker niet gevonden",
-      // Deliberately NOT noindex: this `catch` fires on a read failure
-      // (Sanity/BFF outage, timeout, parse error), not only on an unknown
-      // id. Emitting noindex here would ask Google to drop a live, indexed
-      // page during an outage. Only the genuine not-found branch above
-      // carries it.
-    };
+    return STAFF_READ_FAILED_METADATA;
   }
 };
 
