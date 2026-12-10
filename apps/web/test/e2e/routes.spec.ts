@@ -447,6 +447,10 @@ test.describe("route handlers", () => {
         results: expect.any(Array),
       }),
     );
+    // Public and CDN-cacheable per query (`searchCacheControl`, #4126).
+    expect(response.headers()["cache-control"]).toBe(
+      "public, s-maxage=60, stale-while-revalidate=300",
+    );
   });
 
   test("/api/calendar.ics serves the matches and the club activities as one feed", async ({
@@ -460,6 +464,24 @@ test.describe("route handlers", () => {
     // The pinned staging event is upcoming (see `evenementen.spec.ts`), so the
     // club-activities half of the feed holds at least it.
     expect(body).toContain("BEGIN:VEVENT");
+    // The with-activities filename and the public 15 minute cache
+    // (`composeCalendar`, `calendarCacheControl`, #4126).
+    expect(response.headers()["content-disposition"]).toBe(
+      'attachment; filename="kcvv-wedstrijden-en-activiteiten.ics"',
+    );
+    expect(response.headers()["cache-control"]).toBe(
+      "max-age=900, s-maxage=900",
+    );
+  });
+
+  test("/api/calendar.ics without the events flag names the matches-only file", async ({
+    request,
+  }) => {
+    const response = await request.get("/api/calendar.ics");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-disposition"]).toBe(
+      'attachment; filename="kcvv-wedstrijden.ics"',
+    );
   });
 
   test("/api/matches/upcoming serves the BFF list to any origin", async ({

@@ -99,7 +99,10 @@ export const orNullWhenFailed = async <A>(
 /**
  * `read`, or `[]` when it fails. The catch lives outside the cache boundary on
  * purpose: `unstable_cache` only overwrites its entry when the wrapped read
- * resolves, so a degraded `[]` can never reach any cache (#2711 round 2).
+ * resolves, so a degraded `[]` never reaches the events data cache
+ * (`ical:events`, #2711 round 2). The matches-only response `GET` then sends
+ * still carries the public `Cache-Control`, so an HTTP cache may hold it for
+ * `CACHE_MAX_AGE`.
  */
 export const emptyWhenFailed = async (
   read: () => Promise<EventListItemVM[]>,

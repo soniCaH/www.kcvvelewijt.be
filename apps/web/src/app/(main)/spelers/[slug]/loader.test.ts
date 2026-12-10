@@ -247,6 +247,17 @@ describe("playerMetadata", () => {
     });
   });
 
+  it("shares the player's photo, with their name as its alt, when they have one", () => {
+    expect(
+      playerMetadata(
+        "778",
+        playerVM({ imageUrl: "https://cdn.sanity.io/glenn.webp" }),
+      ).openGraph?.images,
+    ).toEqual([
+      { url: "https://cdn.sanity.io/glenn.webp", alt: "Glenn Breugelmans" },
+    ]);
+  });
+
   it("keeps an unknown player out of the index", () => {
     expect(playerMetadata("778", null)).toEqual({
       title: "Speler niet gevonden",

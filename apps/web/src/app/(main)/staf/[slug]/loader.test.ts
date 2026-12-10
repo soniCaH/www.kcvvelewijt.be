@@ -243,6 +243,17 @@ describe("staffMetadata", () => {
     });
   });
 
+  it("shares the staff's photo, with their name as its alt, when they have one", () => {
+    expect(
+      staffMetadata(
+        "778",
+        staffVM({ imageUrl: "https://cdn.sanity.io/dennis.webp" }),
+      ).openGraph?.images,
+    ).toEqual([
+      { url: "https://cdn.sanity.io/dennis.webp", alt: "Dennis Thyssens" },
+    ]);
+  });
+
   it("keeps an unknown member out of the index", () => {
     expect(staffMetadata("10049", null)).toEqual({
       title: "Stafmedewerker niet gevonden",

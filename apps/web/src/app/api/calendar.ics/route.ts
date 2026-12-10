@@ -74,9 +74,11 @@ const fetchMatches = (
  * this repo's ISR rule ("caught ⇒ CACHED, throw ⇒ last-good", see root
  * CLAUDE.md's Effect & Server Component Patterns). `emptyWhenFailed` degrades
  * to `[]`, but only for its own return value — since #2711 round 2
- * removed the combined-body cache entirely (this function's own `ical:events`
- * entry is the *only* cache either read touches), that degrade can no longer
- * reach any cache at all, at any layer.
+ * removed the combined-body cache entirely, that degrade can no longer reach
+ * a data cache (this function's own `ical:events` entry is the only
+ * `unstable_cache` either read touches). The matches-only response `GET` then
+ * sends still carries the public `Cache-Control`, so an HTTP cache may hold
+ * it for `CACHE_MAX_AGE`.
  */
 const fetchUpcomingEventsCached = unstable_cache(
   (): Promise<EventListItemVM[]> => runPromise(readUpcomingEvents()),
