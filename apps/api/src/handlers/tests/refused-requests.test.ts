@@ -1,10 +1,12 @@
 /** What a caller sees of a request the contract refuses; `apps/api/CLAUDE.md` → "Effect 4" says why (#3976). */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { buildHandler, makeKv } from "../../test-helpers/fake-app";
 import { validMembershipRaw } from "../../test-helpers/membership-request";
 
+const NOW = Date.parse("2026-01-02T12:00:00Z");
+
 const call = async (path: string, init?: RequestInit) => {
-  const { handler, dispose } = buildHandler(makeKv().kv);
+  const { handler, dispose } = buildHandler(makeKv().kv, NOW);
   try {
     const response = await handler(
       new Request(`https://kcvv-api.workers.dev${path}`, init),
@@ -22,14 +24,6 @@ const post = (body: BodyInit, contentType: string) => ({
 });
 
 describe("a request the contract refuses", () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-01-02T12:00:00Z"));
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   it.each([
     ["a path id that is not a number", "/matches/abc"],
     ["a blank path id", "/matches/%20"],
