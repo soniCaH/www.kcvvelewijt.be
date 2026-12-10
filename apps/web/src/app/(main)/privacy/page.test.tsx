@@ -17,7 +17,7 @@ describe("PrivacyPage (Phase 8 cream-minimal reskin)", () => {
   it("renders the mono last-updated line in the header", () => {
     render(<PrivacyPage />);
     expect(
-      screen.getByText(/laatst bijgewerkt · oktober 2026/i),
+      screen.getByText(/laatst bijgewerkt · december 2026/i),
     ).toBeInTheDocument();
   });
 
@@ -118,7 +118,111 @@ describe("PrivacyPage (Phase 8 cream-minimal reskin)", () => {
   it("displays the last updated date in the Wijzigingen section", () => {
     render(<PrivacyPage />);
     expect(
-      screen.getByText(/laatst bijgewerkt:\s*oktober 2026/i),
+      screen.getByText(/laatst bijgewerkt:\s*december 2026/i),
     ).toBeInTheDocument();
+  });
+
+  describe("sports-accident claims", () => {
+    it("lists the claim papers under the collected data", () => {
+      render(<PrivacyPage />);
+      expect(screen.getByText(/medisch getuigschrift/i)).toBeInTheDocument();
+    });
+
+    it("names the claim as a purpose", () => {
+      render(<PrivacyPage />);
+      expect(
+        screen.getByText(/sportongevallen afhandelen bij de verzekering/i),
+      ).toBeInTheDocument();
+    });
+
+    it("grounds health data on explicit consent, signed by a parent under 13, withdrawable", () => {
+      render(<PrivacyPage />);
+      const consent = screen
+        .getByText(/uitdrukkelijke toestemming/i)
+        .closest("li");
+      expect(consent).toHaveTextContent(/gezondheid/i);
+      expect(consent).toHaveTextContent(/aangifteformulier van de KBVB/i);
+      expect(consent).toHaveTextContent(/jonger dan 13 jaar/i);
+      expect(consent).toHaveTextContent(/ouder of voogd/i);
+      expect(consent).toHaveTextContent(/intrekken via info@kcvvelewijt\.be/i);
+      expect(consent).toHaveTextContent(/niet verder opvolgen/i);
+    });
+
+    it("shares with the KBVB insurance service only, via e-Kickoff and Arena NV", () => {
+      render(<PrivacyPage />);
+      const sharing = screen
+        .getByText(/verzekeringsdienst van de KBVB/i)
+        .closest("li");
+      expect(sharing).toHaveTextContent(/e-Kickoff/);
+      expect(sharing).toHaveTextContent(/Arena NV/);
+      expect(sharing).toHaveTextContent(
+        /uit je ongevalsdossier delen we enkel met die verzekeringsdienst/i,
+      );
+    });
+
+    it("links the federation and Arena privacy statements as external links", () => {
+      render(<PrivacyPage />);
+      const federation = screen.getByRole("link", {
+        name: /privacyverklaring van voetbal vlaanderen/i,
+      });
+      expect(federation).toHaveAttribute(
+        "href",
+        "https://www.voetbalvlaanderen.be/privacyverklaring",
+      );
+      const arena = screen.getByRole("link", {
+        name: /privacyverklaring van arena/i,
+      });
+      expect(arena).toHaveAttribute("href", "https://arena-nv.be/privacy/");
+      [federation, arena].forEach((link) => {
+        expect(link).toHaveAttribute("target", "_blank");
+        expect(link).toHaveAttribute("rel", "noopener noreferrer");
+        expect(link).toHaveTextContent(/opent in een nieuw tabblad/i);
+      });
+    });
+
+    it("keeps medical papers 3 years after the claim is closed", () => {
+      render(<PrivacyPage />);
+      const medical = screen
+        .getByText(/sportongevallen, medische stukken/i)
+        .closest("li");
+      expect(medical).toHaveTextContent(/3 jaar na het afsluiten/i);
+      expect(medical).toHaveTextContent(/verjaringstermijn .* is 3 jaar/i);
+    });
+
+    it("keeps payment data 7 years", () => {
+      render(<PrivacyPage />);
+      const payment = screen
+        .getByText(/sportongevallen, betaalgegevens/i)
+        .closest("li");
+      expect(payment).toHaveTextContent(/7 jaar/i);
+    });
+
+    it("grounds the claim payment data on the legal bookkeeping duty", () => {
+      render(<PrivacyPage />);
+      const duty = screen.getByText(/wettelijke verplichting:/i).closest("li");
+      expect(duty).toHaveTextContent(/boekhouding/i);
+      expect(duty).toHaveTextContent(/betaalgegevens van een sportongeval/i);
+    });
+
+    it("lists withdrawing consent among the rights", () => {
+      render(<PrivacyPage />);
+      expect(
+        screen.getByText(/toestemming in te trekken/i),
+      ).toBeInTheDocument();
+    });
+
+    it("links the GBA complaint as an external link", () => {
+      render(<PrivacyPage />);
+      const gba = screen.getByRole("link", {
+        name: /gegevensbeschermingsautoriteit/i,
+      });
+      expect(gba).toHaveAttribute(
+        "href",
+        "https://www.gegevensbeschermingsautoriteit.be",
+      );
+      expect(gba).toHaveAttribute("target", "_blank");
+      expect(gba).toHaveAttribute("rel", "noopener noreferrer");
+      expect(gba).toHaveTextContent(/opent in een nieuw tabblad/i);
+    });
   });
 });

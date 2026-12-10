@@ -11,14 +11,18 @@
 import Link from "next/link";
 import { LinkPendingDots } from "@/components/design-system/LinkPendingDots";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
-import { DottedDivider, PageContainer } from "@/components/design-system";
+import {
+  DottedDivider,
+  ExternalMark,
+  PageContainer,
+} from "@/components/design-system";
 import { PageHero } from "@/components/layout/PageHero";
 
 /**
  * Last updated date for the privacy policy.
  * NOTE: Maintainers must update this constant whenever the privacy policy content changes.
  */
-const LAST_UPDATED = "oktober 2026";
+const LAST_UPDATED = "december 2026";
 
 export const metadata = buildPageMetadata({
   title: "Privacyverklaring",
@@ -116,6 +120,13 @@ const PrivacyPage = () => {
               gemaakt tijdens wedstrijden en evenementen (alleen met
               toestemming)
             </li>
+            <li>
+              <strong>Sportongevallen:</strong> Het aangifteformulier met het
+              medisch getuigschrift, brieven en kwijtingen van de KBVB, medische
+              voorschriften en facturen (ook voor kinesitherapie), het overzicht
+              van je ziekenfonds en je rekeningnummer (IBAN) om de terugbetaling
+              door te storten
+            </li>
           </ul>
 
           <DottedDivider color="paper-edge" />
@@ -163,6 +174,11 @@ const PrivacyPage = () => {
             <li>Publicatie van wedstrijdverslagen en nieuwsberichten</li>
             <li>Verbetering van onze website en dienstverlening</li>
             <li>Voldoen aan wettelijke verplichtingen</li>
+            <li>
+              Sportongevallen afhandelen bij de verzekering van de KBVB (Voetbal
+              Vlaanderen), van de aangifte tot het doorstorten van de
+              terugbetaling
+            </li>
           </ul>
 
           <DottedDivider color="paper-edge" />
@@ -180,6 +196,21 @@ const PrivacyPage = () => {
               <strong>Gerechtvaardigd belang:</strong> Voor het beheer en de
               promotie van de club
             </li>
+            <li>
+              <strong>Wettelijke verplichting:</strong> Voor onze boekhouding,
+              onder meer de betaalgegevens van een sportongeval
+            </li>
+            <li>
+              <strong>Uitdrukkelijke toestemming:</strong> Voor de gegevens over
+              je gezondheid bij een sportongeval. Je geeft die toestemming
+              wanneer je het aangifteformulier van de KBVB ondertekent. Voor een
+              kind jonger dan 13 jaar tekent een ouder of voogd. Je kan je
+              toestemming altijd intrekken via{" "}
+              <a href="mailto:info@kcvvelewijt.be" className="prose-link">
+                info@kcvvelewijt.be
+              </a>
+              , maar dan kunnen we je dossier niet verder opvolgen.
+            </li>
           </ul>
 
           <DottedDivider color="paper-edge" />
@@ -189,6 +220,34 @@ const PrivacyPage = () => {
             <li>
               <strong>Voetbal Vlaanderen:</strong> Voor vergunningen en
               wedstrijdadministratie
+            </li>
+            <li>
+              <strong>Verzekeringsdienst van de KBVB:</strong> Bij een
+              sportongeval. De gerechtigd correspondent zet je aangifte in
+              e-Kickoff, het platform van de KBVB. Arena NV beheert de
+              schadedossiers voor die verzekering. Gegevens over je gezondheid
+              uit je ongevalsdossier delen we enkel met die verzekeringsdienst.
+              Lees de{" "}
+              <a
+                href="https://www.voetbalvlaanderen.be/privacyverklaring"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="prose-link"
+              >
+                privacyverklaring van Voetbal Vlaanderen
+                <ExternalMark />
+              </a>{" "}
+              en de{" "}
+              <a
+                href="https://arena-nv.be/privacy/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="prose-link"
+              >
+                privacyverklaring van Arena NV
+                <ExternalMark />
+              </a>
+              .
             </li>
             <li>
               <strong>Dienstverleners:</strong> Zoals onze website hosting
@@ -214,6 +273,15 @@ const PrivacyPage = () => {
               <strong>Foto&apos;s en video&apos;s:</strong> Zolang toestemming
               geldig is
             </li>
+            <li>
+              <strong>Sportongevallen, medische stukken:</strong> Tot 3 jaar na
+              het afsluiten van je dossier (de verjaringstermijn voor
+              verzekeringsclaims is 3 jaar). Daarna wissen we ze.
+            </li>
+            <li>
+              <strong>Sportongevallen, betaalgegevens</strong> (naam,
+              rekeningnummer, bedrag): 7 jaar (wettelijke boekhoudplicht)
+            </li>
           </ul>
 
           <DottedDivider color="paper-edge" />
@@ -235,6 +303,23 @@ const PrivacyPage = () => {
             <li>
               <strong>Recht op bezwaar:</strong> Je kan bezwaar maken tegen
               bepaalde verwerkingen
+            </li>
+            <li>
+              <strong>Recht om toestemming in te trekken:</strong> Je kan een
+              toestemming op elk moment intrekken
+            </li>
+            <li>
+              <strong>Recht op klacht:</strong> Je kan een klacht indienen bij
+              de{" "}
+              <a
+                href="https://www.gegevensbeschermingsautoriteit.be"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="prose-link"
+              >
+                Gegevensbeschermingsautoriteit
+                <ExternalMark />
+              </a>
             </li>
           </ul>
           <p>
