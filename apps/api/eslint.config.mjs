@@ -6,7 +6,7 @@ import {
 import {
   NO_LEGACY_NAME_PLUGIN_RULES,
   noLegacyNameConfig,
-} from "../../scripts/no-footbalisto-rule.mjs";
+} from "../../scripts/no-legacy-name-rule.mjs";
 import tseslint from "typescript-eslint";
 import {
   EFFECT_NOT_SOURCE,
@@ -31,7 +31,7 @@ const kcvvPlugin = {
     "no-let": builtinRules.get("no-restricted-syntax"),
     // R73: no emoji as an icon (#4000); the rule is in `scripts/no-emoji-rule.mjs`.
     ...NO_EMOJI_PLUGIN_RULES,
-    // R109: no identifier holds "footbalisto" (#4005); the rule is in `scripts/no-footbalisto-rule.mjs`.
+    // R109: no identifier holds "footbalisto" (#4005); the rule is in `scripts/no-legacy-name-rule.mjs`.
     ...NO_LEGACY_NAME_PLUGIN_RULES,
     "no-mock-own-module": noMockOwnModule,
     // R129 and R16 (#4008): how a test sets env and its timeout; the rules are in `scripts/test-rules.mjs`.

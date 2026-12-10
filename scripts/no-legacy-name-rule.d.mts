@@ -10,4 +10,5 @@ export type NoLegacyNameCase = {
 export const noLegacyNameCases: (options: {
   file: string;
   cwd?: string;
+  jsx?: boolean;
 }) => NoLegacyNameCase[];

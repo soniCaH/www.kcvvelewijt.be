@@ -8,7 +8,7 @@ import {
 import {
   NO_LEGACY_NAME_PLUGIN_RULES,
   noLegacyNameConfig,
-} from "../../scripts/no-footbalisto-rule.mjs";
+} from "../../scripts/no-legacy-name-rule.mjs";
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 import storybook from "eslint-plugin-storybook";
@@ -266,7 +266,7 @@ const kcvvPlugin = {
     "no-let": builtinRules.get("no-restricted-syntax"),
     // R73: no emoji as an icon (#4000); the rule is in `scripts/no-emoji-rule.mjs`.
     ...NO_EMOJI_PLUGIN_RULES,
-    // R109: no identifier holds "footbalisto" (#4005); the rule is in `scripts/no-footbalisto-rule.mjs`.
+    // R109: no identifier holds "footbalisto" (#4005); the rule is in `scripts/no-legacy-name-rule.mjs`.
     ...NO_LEGACY_NAME_PLUGIN_RULES,
     // `func-style` skips `export default function`, so that shape gets its own selector.
     "no-default-function": builtinRules.get("no-restricted-syntax"),

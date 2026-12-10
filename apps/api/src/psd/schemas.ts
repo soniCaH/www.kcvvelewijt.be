@@ -161,7 +161,7 @@ export class PsdSeason extends S.Class<PsdSeason>("PsdSeason")({
 export const PsdSeasonsSchema = S.Array(PsdSeason);
 
 // ─── Shared game fields ─────────────────────────────────────────────────────
-// Field names differ from the match-detail and ranking shapes above:
+// Field names differ from the retired Lambda API these shapes replaced:
 //  - competitionType is an object (not a string)
 //  - homeTeam/awayTeam are short team-designation codes for each side. The
 //    queried club's own side is its numeric team id ("1", "2", "21"); the

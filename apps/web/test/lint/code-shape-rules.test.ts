@@ -6,7 +6,7 @@
  */
 import { join } from "node:path";
 
-import { noLegacyNameCases } from "../../../../scripts/no-footbalisto-rule.mjs";
+import { noLegacyNameCases } from "../../../../scripts/no-legacy-name-rule.mjs";
 import { proveRuleCases, webDir, type RuleCase } from "./eslint-rule-harness";
 
 const FILE = "src/components/fixture.tsx";
@@ -217,5 +217,5 @@ const cases: RuleCase[] = [
 // R109 (#4005): no identifier holds "footbalisto"; a test is read too.
 proveRuleCases([
   ...cases,
-  ...noLegacyNameCases({ cwd: webDir, file: "src/lib/fixture.ts" }),
+  ...noLegacyNameCases({ cwd: webDir, file: "src/lib/fixture.ts", jsx: true }),
 ]);

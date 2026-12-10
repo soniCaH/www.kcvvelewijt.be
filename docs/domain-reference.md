@@ -674,7 +674,7 @@ Content management system. Source of truth for editorial content (articles, even
 
 ### Footbalisto
 
-Legacy name for the PSD API integration layer in the BFF, now renamed to `PsdService` in `apps/api/src/psd/`. The `footbalisto.be` domain is still owned and may be used as a custom Worker domain. **Do not use "Footbalisto" for new code — use "PSD" or "BFF".** Lint rule `kcvv/no-footbalisto-identifier` (`scripts/no-footbalisto-rule.mjs`, #4005, R109) fails an identifier that holds the word in any case, in `apps/api`, `apps/web` and `packages/api-contract`, tests included, with no list; the domain in a string or comment passes. The env var is `PSD_LOGO_CDN_URL`.
+Legacy name for the PSD API integration layer in the BFF, now renamed to `PsdService` in `apps/api/src/psd/`. The `footbalisto.be` domain is still owned and may be used as a custom Worker domain. **Do not use "Footbalisto" for new code — use "PSD" or "BFF".** Lint rule `kcvv/no-footbalisto-identifier` (`scripts/no-legacy-name-rule.mjs`, #4005, R109) fails the word in any case in an identifier, a quoted key, a string, a template, a JSX attribute or a private field, in `apps/api`, `apps/web` and `packages/api-contract`, tests included, with no list; the domain `footbalisto.be` in a string and any comment pass. The env var is `PSD_LOGO_CDN_URL`.
 
 ### PSD↔Sanity Sync
 

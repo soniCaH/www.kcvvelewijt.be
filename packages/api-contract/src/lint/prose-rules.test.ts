@@ -4,7 +4,7 @@
  * its own config, so a workspace that stops loading it fails there. Test files are free.
  */
 import { noEmojiCases } from "../../../../scripts/no-emoji-cases.mjs";
-import { noLegacyNameCases } from "../../../../scripts/no-footbalisto-rule.mjs";
+import { noLegacyNameCases } from "../../../../scripts/no-legacy-name-rule.mjs";
 import { proveRuleCases } from "./eslint-rule-harness";
 
 proveRuleCases([

@@ -5,7 +5,7 @@
  * and each allow-list or out-of-scope file must pass the same bad sample.
  */
 import { noEmojiCases } from "../../../../../scripts/no-emoji-cases.mjs";
-import { noLegacyNameCases } from "../../../../../scripts/no-footbalisto-rule.mjs";
+import { noLegacyNameCases } from "../../../../../scripts/no-legacy-name-rule.mjs";
 import { proveRuleCases, type RuleCase } from "../eslint-rule-harness";
 
 const NOT_SOURCE = ["src/psd/transforms.test.ts", "src/index.test.ts"];
