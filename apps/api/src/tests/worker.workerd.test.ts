@@ -181,7 +181,7 @@ describe("worker fetch — /webhooks/index is exempt and keeps its HMAC", () => 
       webhook(
         {
           "content-type": "application/json",
-          "sanity-webhook-signature": await signPayload(body),
+          "sanity-webhook-signature": await signPayload(body, Date.now()), // the Worker entry reads the live clock
         },
         body,
       ),
@@ -221,7 +221,7 @@ describe("worker fetch — /webhooks/darts-paid is exempt and keeps its HMAC (#3
       webhook(
         {
           "content-type": "application/json",
-          "sanity-webhook-signature": await signPayload(body),
+          "sanity-webhook-signature": await signPayload(body, Date.now()), // the Worker entry reads the live clock
         },
         body,
       ),

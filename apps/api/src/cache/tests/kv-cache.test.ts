@@ -2003,16 +2003,26 @@ describe("TypedKvCache — not-found cache (#3468)", () => {
 
 describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
   const budgetEnv = { PSD_ONDEMAND_DAILY_BUDGET: "100" };
+  // One instant for the gate and the read, so a run that crosses UTC midnight
+  // cannot split the day of the count from the day the budget reads.
+  const NOW = Date.UTC(2026, 9, 15, 12);
+  const TODAY = new Date(NOW).toISOString().slice(0, 10);
+  const withClock = (gate: Layer.Layer<PsdGateService>) =>
+    Layer.mergeAll(
+      gate,
+      Layer.effectDiscard(TestClock.setTime(NOW)).pipe(
+        Layer.provideMerge(TestClock.layer()),
+      ),
+    );
   // The count lives in the PsdGate DO (#3490), not KV: seed a gate with `n`
   // calls already granted today.
-  const gateWith = (n: number) => {
+  const seededLogic = (n: number) => {
     const logic = new GateLogic({ ratePerSecond: 1e9 });
-    logic.restoreCount(
-      { day: new Date().toISOString().slice(0, 10), count: n },
-      Date.now(),
-    );
-    return PsdGateService.layerMemory(logic);
+    logic.restoreCount({ day: TODAY, count: n }, NOW);
+    return logic;
   };
+  const gateWith = (n: number) =>
+    withClock(PsdGateService.layerMemory(seededLogic(n)));
 
   it("a cold miss past the budget fails fast with UpstreamUnavailable and makes no fetch", async () => {
     const mockKv = makeMockKv();
@@ -2035,12 +2045,8 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
   });
 
   it("a granted acquireToken moves the count the budget sees", async () => {
-    const logic = new GateLogic({ ratePerSecond: 1e9 });
-    logic.restoreCount(
-      { day: new Date().toISOString().slice(0, 10), count: 99 },
-      Date.now(),
-    );
-    const gate = PsdGateService.layerMemory(logic);
+    const logic = seededLogic(99);
+    const gate = withClock(PsdGateService.layerMemory(logic));
     const run = () =>
       Effect.runPromise(
         TypedKvCache(TestSchema)
@@ -2058,7 +2064,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
       );
 
     expect((await run())._tag).toBe("Success");
-    await logic.acquireToken(Date.now()); // one PSD call elsewhere takes the day to 100
+    await logic.acquireToken(() => NOW); // one PSD call elsewhere takes the day to 100
     expect((await run())._tag).toBe("Failure");
   });
 
@@ -2085,7 +2091,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
     const gate = gateWith(100);
     mockKv.store.set(
       "test-key",
-      makeWrapper({ name: "old", value: 1 }, 2 * 60 * 60 * 1000),
+      makeWrapper({ name: "old", value: 1 }, 2 * 60 * 60 * 1000, NOW),
     );
     const pending: Promise<void>[] = [];
     const layer = Layer.mergeAll(KvCacheService.layer, gate).pipe(

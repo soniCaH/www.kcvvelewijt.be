@@ -9,7 +9,11 @@ import {
 } from "../../email/resend";
 import { WorkerEnvService, type WorkerEnv } from "../../env";
 import { makeTestEnv } from "../../test-helpers/env-layer";
+import { clockAt } from "../../test-helpers/test-clock";
 import { TEST_SECRET, signPayload } from "../../test-helpers/webhook-signing";
+
+// The instant every request is signed at and the handler reads.
+const NOW = Date.UTC(2026, 11, 10, 12);
 
 const mockFetch = vi.fn();
 const mockGetDocument = vi.fn();
@@ -54,6 +58,7 @@ const handle = (request: Request, env: WorkerEnv) =>
       Effect.provide(
         Layer.mergeAll(layer, sanity, WorkerEnvService.layer(env)),
       ),
+      Effect.provide(clockAt(NOW)),
     ),
   );
 
@@ -63,8 +68,8 @@ const call = async (
 ) => {
   const body = JSON.stringify(payload);
   const signature = opts.badSignature
-    ? `t=${Date.now()},v1=nope`
-    : await signPayload(body);
+    ? `t=${NOW},v1=nope`
+    : await signPayload(body, NOW);
   return handle(
     new Request("https://kcvv-api.workers.dev/webhooks/darts-paid", {
       method: "POST",
@@ -97,7 +102,7 @@ describe("handleDartsPaidWebhook", () => {
       const res = await handle(
         new Request("https://kcvv-api.workers.dev/webhooks/darts-paid", {
           method: "POST",
-          headers: { "sanity-webhook-signature": await signPayload(body) },
+          headers: { "sanity-webhook-signature": await signPayload(body, NOW) },
           body,
         }),
         makeTestEnv({ SANITY_WEBHOOK_SECRET: secret }),
@@ -124,7 +129,7 @@ describe("handleDartsPaidWebhook", () => {
       handleDartsPaidWebhook(
         new Request("https://kcvv-api.workers.dev/webhooks/darts-paid", {
           method: "POST",
-          headers: { "sanity-webhook-signature": await signPayload(body) },
+          headers: { "sanity-webhook-signature": await signPayload(body, NOW) },
           body,
         }),
       ).pipe(
@@ -137,6 +142,7 @@ describe("handleDartsPaidWebhook", () => {
             WorkerEnvService.layer(noProject),
           ),
         ),
+        Effect.provide(clockAt(NOW)),
       ),
     );
 

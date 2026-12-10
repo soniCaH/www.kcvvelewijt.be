@@ -4,11 +4,11 @@
  * handlers do, and the KV is a real `KvCacheService.layer` over an empty in-memory KV.
  */
 import { Effect, Layer } from "effect";
-import { TestClock } from "effect/testing";
 import { HttpRouter, HttpServer } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 import { PsdApi } from "@kcvv/api-contract";
 import { makeTestEnvLayer } from "./env-layer";
+import { clockAt } from "./test-clock";
 import { fakeSlack } from "./fake-slack";
 import { makeSanityProjectionStub } from "./sanity-projection-stub";
 import {
@@ -131,13 +131,9 @@ export const makeKv = () => {
   return { store, kv: memoryNamespace(store) };
 };
 
-/** The `Clock` of the handler: a `TestClock` that stands at `now` (ms), so a
- * request reads that instant and nothing else. */
-const clockAt = (now: number) =>
-  Layer.effectDiscard(TestClock.setTime(now)).pipe(
-    Layer.provideMerge(TestClock.layer()),
-  );
-
+/** The handler runs on a frozen `TestClock` at `now`, so every Effect `sleep`,
+ * `timeout` and `Schedule` is frozen too: a path that waits hangs instead of
+ * failing, unless the test adjusts the clock. */
 export const buildHandler = (kv: KVNamespace, now: number) => {
   const envLayer = makeTestEnvLayer({
     PSD_CACHE: kv,

@@ -14,7 +14,7 @@ export const TEST_SECRET = "test-webhook-secret-1234567890ab"; // gitguardian:ig
 /** A `sanity-webhook-signature` header value; `timestamp` is in milliseconds. */
 export const signPayload = (
   body: string,
-  timestamp: number = Date.now(),
+  timestamp: number,
   secret: string = TEST_SECRET,
 ): Promise<string> => {
   return encodeSignatureHeader(body, timestamp, secret);
