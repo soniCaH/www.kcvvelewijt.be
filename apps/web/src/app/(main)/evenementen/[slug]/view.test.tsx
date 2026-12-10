@@ -103,6 +103,28 @@ describe("EventPageView", () => {
     );
   });
 
+  it("shows the cover photo only when the event has one", () => {
+    const { container, rerender } = render(<EventPageView {...data()} />);
+    expect(container.querySelector("figure img")).toBeNull();
+
+    rerender(
+      <EventPageView
+        {...data({
+          event: event({
+            // The shape `EVENT_BY_SLUG` builds: asset URL plus the crop params.
+            coverImageUrl:
+              "https://cdn.sanity.io/images/vhb33jaz/production/spaghetti-1600x900.jpg?w=1200&h=675&q=80&fm=webp&fit=crop&crop=focalpoint&fp-x=0.3&fp-y=0.4",
+          }),
+        })}
+      />,
+    );
+    const src = container.querySelector("figure img")?.getAttribute("src");
+    expect(src).toMatch(
+      /^https:\/\/cdn\.sanity\.io\/images\/vhb33jaz\/production\/spaghetti-1600x900\.jpg\?/,
+    );
+    expect(src).toContain("fp-x=0.3");
+  });
+
   it("adds the Event JSON-LD only when the loader found a place for it", () => {
     const { container, rerender } = render(<EventPageView {...data()} />);
     const types = () =>

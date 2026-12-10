@@ -8,6 +8,7 @@ import { render, screen } from "@testing-library/react";
 import type { Match } from "@/lib/effect/match.schema";
 import type { CalendarPageData } from "./loader";
 import type { CalendarInitialState } from "./initial-state";
+import { buildCalendarFeed } from "./utils";
 import { CalendarPageView } from "./view";
 
 vi.mock("next/navigation", () => ({
@@ -54,6 +55,41 @@ describe("CalendarPageView", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(screen.getByText("FC Elders")).toBeInTheDocument();
+  });
+
+  it("adds the ItemList JSON-LD only when the feed has an upcoming item", () => {
+    const itemLists = (container: HTMLElement) =>
+      [...container.querySelectorAll('script[type="application/ld+json"]')]
+        .map((script) => JSON.parse(script.textContent ?? "{}"))
+        .filter((data) => data["@type"] === "ItemList");
+
+    const feedOn = (dateStart: string) =>
+      buildCalendarFeed(
+        [],
+        [
+          {
+            id: "event-1",
+            title: "Spaghetti-avond",
+            href: "/evenementen/spaghetti-avond",
+            dateStart,
+            dateEnd: null,
+            eventType: "Clubevent",
+            location: null,
+            source: "event",
+          },
+        ],
+      );
+
+    const { container, rerender } = render(view());
+    expect(itemLists(container)).toEqual([]);
+
+    rerender(view({ feed: feedOn("2000-01-01T18:00:00Z") }));
+    expect(itemLists(container)).toEqual([]);
+
+    rerender(view({ feed: feedOn("2099-11-15T18:00:00Z") }));
+    expect(JSON.stringify(itemLists(container))).toContain(
+      "/evenementen/spaghetti-avond",
+    );
   });
 
   it("keeps the calendar, and says the agenda is unavailable, when its read failed", () => {
