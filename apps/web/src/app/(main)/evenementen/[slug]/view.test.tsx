@@ -125,6 +125,24 @@ describe("EventPageView", () => {
     expect(src).toContain("fp-x=0.3");
   });
 
+  it("gives the cover the editor's alt text, and an empty alt when there is none", () => {
+    const coverImageUrl =
+      "https://cdn.sanity.io/images/vhb33jaz/production/spaghetti-1600x900.jpg?w=1200&h=675&q=80&fm=webp&fit=crop";
+    const { container, rerender } = render(
+      <EventPageView
+        {...data({
+          event: event({ coverImageUrl, coverImageAlt: "Gezellige tafels" }),
+        })}
+      />,
+    );
+    expect(container.querySelector("figure img")?.getAttribute("alt")).toBe(
+      "Gezellige tafels",
+    );
+
+    rerender(<EventPageView {...data({ event: event({ coverImageUrl }) })} />);
+    expect(container.querySelector("figure img")?.getAttribute("alt")).toBe("");
+  });
+
   it("adds the Event JSON-LD only when the loader found a place for it", () => {
     const { container, rerender } = render(<EventPageView {...data()} />);
     const types = () =>

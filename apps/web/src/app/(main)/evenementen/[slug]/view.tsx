@@ -50,7 +50,7 @@ export const EventPageView = ({
           event.coverImageUrl ? (
             <SanityImage
               src={event.coverImageUrl}
-              alt=""
+              alt={event.coverImageAlt ?? ""}
               fill
               priority
               sizes="(min-width: 768px) 760px, 100vw"
