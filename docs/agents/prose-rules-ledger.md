@@ -154,7 +154,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R124 | A schema file imports Effect Schema as `import { Schema as S } from "effect"` (no other schema library, no other alias). | `packages/api-contract/CLAUDE.md:37` | check: kcvv/schema-import-alias |
 | R125 | `max-w-[1440px]` is chrome-only: `SiteHeader` and `SiteFooter`. | `apps/web/CLAUDE.md:92` | check: kcvv/no-chrome-width |
 | R126 | A `try/catch` around a read calls `unstable_rethrow` first and never tests for a `NEXT_` digest. | `apps/web/CLAUDE.md:122` | check: kcvv/unstable-rethrow-first |
-| R127 | Preview mode is decided in one place: `draftMode()` is read only in `apps/web/src/lib/sanity/fetch-groq.ts` and the root layout (the two preview endpoints toggle it). | `apps/web/CLAUDE.md:123` | ticket: #4006 |
+| R127 | Preview mode is decided in one place: `draftMode()` is read only in `apps/web/src/lib/sanity/sanity-service.ts` and the root layout (the two preview endpoints toggle it). | `apps/web/CLAUDE.md:123` | ticket: #4006 |
 | R128 | A function expression exists only where the function reads `this` or `arguments`. No list of names. | `apps/web/CLAUDE.md:140` | ticket: #4006 |
 | R129 | A test sets env with `vi.stubEnv` + `vi.unstubAllEnvs`, never by writing `process.env`. | `apps/web/CLAUDE.md:141` | check: kcvv/no-process-env-write |
 | R130 | The search decoders are loaded with `import()`, never statically. | `apps/web/CLAUDE.md:142` | check: kcvv/no-static-search-decoders |
@@ -167,7 +167,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R137 | No global `fetch` in `apps/api` source, no list of files (#3944 rule 5): every outgoing call is an Effect that requires `HttpClient`. Every PSD call takes a gate token first; the type system holds that half, not this lint rule (a layer that builds a PSD client must provide `PsdGateService`). | `docs/agents/api-ops.md:211`, `docs/agents/api-ops.md:77` | check: kcvv/no-global-fetch |
 | R138 | No production caller overrides `backgroundTimeoutMs` or `fetchTimeoutMs` on `getOrFetch`; they are for tests. | `docs/agents/api-ops.md:279`, `docs/agents/api-ops.md:282` | check: kcvv/no-timeout-override-in-get-or-fetch |
 | R139 | The search-index manifest array has exactly one writer: `writeManifest` is called only from `apps/api/src/search/sanity-index-sync.ts` (never read-modify-write from `apps/api/src/search/vectorize.ts`). | `docs/agents/api-ops.md:33`, `docs/agents/api-ops.md:41` | check: kcvv/no-write-manifest-outside-sweep |
-| R140 | A Sanity read goes through `SanityService.query` (or `fetchGroq`, a thin call through it, until #3996), never a Sanity client's `fetch` directly. | `.claude/skills/kcvv-stack/SKILL.md:114` | ticket: #4006 |
+| R140 | A Sanity read goes through `SanityService.query`, never a Sanity client's `fetch` directly. | `.claude/skills/kcvv-stack/SKILL.md:114` | ticket: #4006 |
 | R141 | A test never mocks a module this repo owns; only third-party edges (npm packages, the network) are faked. | `.claude/commands/tdd.md:30` | check: kcvv/no-mock-own-module |
 | R142 | `apps/api/src/psd/job-alert.ts` never imports `apps/api/src/psd/incident.ts` or `apps/api/src/psd/gate.ts`. | `apps/api/CLAUDE.md:265` | check: depcruise/api-job-alert-not-to-incident-or-gate |
 | R143 | `bg-manila` appears once per page, on an index page only. | `apps/web/DESIGN.md:208`, `apps/web/DESIGN.md:237`, `docs/research/decision-sheet.md:734` | check: apps/web/test/design/design-rules.test.ts::bg-manila is used once, on one index page (R143) |
