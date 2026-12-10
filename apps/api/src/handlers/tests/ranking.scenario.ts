@@ -14,10 +14,7 @@ import { PsdApi, type RankingTable } from "@kcvv/api-contract";
 import { RankingHandlers } from "../ranking";
 import { KvCacheService, TypedKvCacheService } from "../../cache/kv-cache";
 import { PsdGateService } from "../../psd/gate";
-import {
-  BackgroundRunnerService,
-  type PsdRefreshEnv,
-} from "../../psd/background";
+import { BackgroundRunnerService } from "../../psd/background";
 import { PsdService } from "../../psd/service";
 import {
   ResourceNotFoundError,
@@ -210,7 +207,7 @@ export const rankingScenarios = (world: KvWorld) => {
     // with no services at all, as `ctx.waitUntil` does after the request.
     // A refresh that asks for a service by tag dies with "Service not found".
     it("refreshes a stale table with no services around it", async () => {
-      const forked: Effect.Effect<void, unknown, PsdRefreshEnv>[] = [];
+      const forked: Effect.Effect<void, unknown>[] = [];
       const collect = Layer.succeed(BackgroundRunnerService, {
         fork: (_label, effect) => Effect.sync(() => void forked.push(effect)),
       });
@@ -234,9 +231,7 @@ export const rankingScenarios = (world: KvWorld) => {
             const detached = forked.splice(0);
             yield* Effect.promise(() =>
               Promise.all(
-                detached.map((refresh) =>
-                  Effect.runPromise(refresh as Effect.Effect<void, unknown>),
-                ),
+                detached.map((refresh) => Effect.runPromise(refresh)),
               ),
             );
             return { stale, after: yield* read(client), detached };

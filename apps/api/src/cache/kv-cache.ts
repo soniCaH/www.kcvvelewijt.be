@@ -19,9 +19,7 @@ import {
 import { PsdGateService, withFlight, type PsdGate } from "../psd/gate";
 import {
   BackgroundRunnerService,
-  inlineRunner,
   type BackgroundRunner,
-  type PsdRefreshEnv,
 } from "../psd/background";
 import {
   buildDriftMessage,
@@ -373,7 +371,7 @@ export interface TypedCacheOptions {
    * GLOBAL PSD incident tracker (`gate.reportOutcome`, `psd/incident.ts`).
    * Defaults to `true` — every cache is PSD-backed except
    * `handlers/related.ts`'s (`related:*` keys, whose `fetch` reads
-   * Vectorize, not PSD; see the `PsdRefreshEnv` doc in `psd/background.ts`).
+   * Vectorize, not PSD).
    *
    * This is a property of the CACHE INSTANCE, not of the key string — a
    * per-key prefix check drifts silently the moment a second non-PSD
@@ -410,8 +408,7 @@ export interface GetOrFetchOptions<A, E> {
   refreshInline?: (value: A, now: number) => boolean;
 }
 
-/** What the cache logic holds: read once, by whoever builds it. The by-tag
- * {@link TypedKvCache} path gives `inlineRunner` when no runner is provided. */
+/** What the cache logic holds: read once, by whoever builds it. */
 interface TypedKvCacheDeps {
   readonly cache: KvCacheInterface;
   readonly gate: PsdGate;
@@ -426,18 +423,21 @@ interface TypedKvCacheDeps {
 
 /** A cache for one schema: what `TypedKvCacheService.typed` gives a group. */
 export interface TypedCache<A> {
-  readonly getOrFetch: <E, R extends PsdRefreshEnv>(
+  /** `fetch` has requirement `never`: the background runner forks the refresh
+   * with no services around it, so a fetch that asks for one by tag does not
+   * compile (#4011). */
+  readonly getOrFetch: <E>(
     key: string,
-    fetch: Effect.Effect<A, E, R>,
+    fetch: Effect.Effect<A, E>,
     softTtl: number | ((value: A, now: number) => number),
     hardTtl?: number,
     options?: GetOrFetchOptions<A, E>,
-  ) => Effect.Effect<A, E, R>;
+  ) => Effect.Effect<A, E>;
 }
 
 /** The cache logic for one schema, over its three services. The schema work
  * is done once per schema; the services are bound after. Nothing in it asks
- * by tag, so a `getOrFetch` requires only what its `fetch` requires. */
+ * by tag, and its `fetch` has requirement `never` (#4011). */
 const makeTypedKvCache = <A, I>(
   schema: S.Codec<A, I>,
   options?: TypedCacheOptions,
@@ -491,12 +491,9 @@ const makeTypedKvCache = <A, I>(
     });
 
   return (deps: TypedKvCacheDeps): TypedCache<A> => ({
-    getOrFetch: Effect.fn("TypedKvCacheService.getOrFetch")(function* <
-      E,
-      R extends PsdRefreshEnv,
-    >(
+    getOrFetch: Effect.fn("TypedKvCacheService.getOrFetch")(function* <E>(
       key: string,
-      fetch: Effect.Effect<A, E, R>,
+      fetch: Effect.Effect<A, E>,
       softTtl: number | ((value: A, now: number) => number),
       hardTtl: number = HARD_TTL_DEFAULT,
       options?: GetOrFetchOptions<A, E>,
@@ -809,12 +806,11 @@ const makeTypedKvCache = <A, I>(
           if (marker !== null) return value;
 
           // Stale-while-revalidate: serve stale NOW, refresh in the
-          // background (single-flight) via the runner — see background-live.ts.
-          // `R extends PsdRefreshEnv` on `getOrFetch` makes this safe by
-          // construction: `fetch`'s own requirements are already within
-          // what the runner's layer provides. A test's inline runner runs the
-          // same single-flight, bounded refresh in place. Either way there
-          // is no unguarded foreground fan-out (#3467).
+          // background (single-flight) via the runner — see background.ts.
+          // `fetch` has requirement `never`, so the refresh holds everything
+          // it needs and runs on the runner's own runtime. A test's inline
+          // runner runs the same single-flight, bounded refresh in place.
+          // Either way there is no unguarded foreground fan-out (#3467).
           if (options?.refreshInline?.(value, now)) {
             // Any failure, timeout or a refresh already in flight leaves
             // `landed` empty: the stale value is served as before.
@@ -894,41 +890,6 @@ const makeTypedKvCache = <A, I>(
       );
     }),
   });
-};
-
-/** The by-tag entry. No handler group uses it any more (each reads
- * {@link TypedKvCacheService} at build); `tests/kv-cache.test.ts` still does,
- * and it goes with the old runner (#4011). It reads the three services on every call,
- * the runner is optional (none → the refresh runs inline), and the client is
- * required: the entry point provides it, so no path reaches the network unseen. */
-export const TypedKvCache = <A, I>(
-  schema: S.Codec<A, I>,
-  cacheOptions?: TypedCacheOptions,
-) => {
-  const forSchema = makeTypedKvCache(schema, cacheOptions);
-  return {
-    getOrFetch: <E, R extends PsdRefreshEnv>(
-      key: string,
-      fetch: Effect.Effect<A, E, R>,
-      softTtl: number | ((value: A, now: number) => number),
-      hardTtl: number = HARD_TTL_DEFAULT,
-      options?: GetOrFetchOptions<A, E>,
-    ): Effect.Effect<
-      A,
-      E,
-      R | KvCacheService | PsdGateService | HttpClient.HttpClient
-    > =>
-      Effect.gen(function* () {
-        const runner = yield* Effect.serviceOption(BackgroundRunnerService);
-        return yield* forSchema({
-          cache: yield* KvCacheService,
-          gate: yield* PsdGateService,
-          // No runner (a test) → the refresh runs inline, in this fiber.
-          runner: Option.getOrElse(runner, () => inlineRunner),
-          http: yield* HttpClient.HttpClient,
-        }).getOrFetch(key, fetch, softTtl, hardTtl, options);
-      }),
-  };
 };
 
 /** The schema work of {@link makeTypedKvCache}, once per schema and options

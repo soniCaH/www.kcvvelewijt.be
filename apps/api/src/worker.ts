@@ -23,7 +23,7 @@ import { workerConfigProvider } from "./config";
 import { PsdTeamClientService } from "./sync/psd-team-client";
 import { PsdService } from "./psd/service";
 import { PsdGateService } from "./psd/gate";
-import { BackgroundRunnerLive } from "./psd/background-live";
+import { BackgroundRunnerService } from "./psd/background";
 import { KvCacheService, TypedKvCacheService } from "./cache/kv-cache";
 import { MatchesHandlers } from "./handlers/matches";
 import { OpponentHandlers } from "./handlers/opponent";
@@ -105,7 +105,7 @@ const buildServices = (
     Layer.provideMerge(TypedKvCacheService.layerWithoutDependencies),
     // The SWR background runner keeps the read path fresh without storming
     // PSD (#2328).
-    Layer.provideMerge(BackgroundRunnerLive(env, ctx)),
+    Layer.provideMerge(BackgroundRunnerService.layer(env, ctx)),
     // One Sanity client for both services and the webhooks (#3986).
     Layer.provideMerge(SanityProjectionService.layerWithoutDependencies),
     Layer.provideMerge(SanityMutationService.layerWithoutDependencies),
