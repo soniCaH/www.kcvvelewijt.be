@@ -15,8 +15,10 @@ import type {
   ORGANIGRAM_NODES_QUERY_RESULT,
   STAFF_MEMBER_BY_PSD_ID_QUERY_RESULT,
 } from "../../sanity/sanity.types";
+import { schemaTypes } from "@kcvv/sanity-schemas";
 import type { OrgChartNode } from "@/types/organigram";
 import {
+  KEY_CONTACT_ROLE_CODES,
   KEY_CONTACTS_QUERY,
   ORGANIGRAM_NODES_QUERY,
   STAFF_MEMBER_BY_PSD_ID_QUERY,
@@ -256,7 +258,7 @@ describe("toKeyContactVMs", () => {
     const rows = [
       {
         title: "Voorzitter",
-        roleCode: "voorzitter",
+        roleCode: "VZ",
         members: [{ name: "Jan Janssens", email: "jan@kcvv.be" }],
       },
     ];
@@ -269,7 +271,7 @@ describe("toKeyContactVMs", () => {
     const rows = [
       {
         title: "Secretaris",
-        roleCode: "secretaris",
+        roleCode: "SEC",
         members: [{ name: " Piet Pieters ", email: "piet@kcvv.be" }],
       },
     ];
@@ -280,7 +282,7 @@ describe("toKeyContactVMs", () => {
     const rows = [
       {
         title: "Voorzitter",
-        roleCode: "voorzitter",
+        roleCode: "VZ",
         members: [{ name: "  ", email: "voorzitter@kcvv.be" }],
       },
     ];
@@ -291,7 +293,7 @@ describe("toKeyContactVMs", () => {
     const rows: KEY_CONTACTS_QUERY_RESULT = [
       {
         title: "Secretaris",
-        roleCode: "secretaris",
+        roleCode: "SEC",
         members: [
           { name: "Piet Pieters", email: null },
           { name: "An Anssens", email: "an@kcvv.be" },
@@ -307,7 +309,7 @@ describe("toKeyContactVMs", () => {
     const rows = [
       {
         title: null as unknown as string,
-        roleCode: "voorzitter",
+        roleCode: "VZ",
         members: [{ name: "Jan", email: "jan@kcvv.be" }],
       },
     ];
@@ -617,17 +619,31 @@ describe("staff.repository", () => {
       }),
     );
 
+    // An organigram node's `roleCode` is an upper-case badge, and GROQ `in` is
+    // case-sensitive (#4110): the read asks for these codes, spelled so.
+    it.effect("asks for the decided role codes", () =>
+      Effect.gen(function* () {
+        fetched.mockReturnValueOnce([]);
+
+        yield* run(findKeyContacts());
+
+        expect(fetched.mock.calls.at(-1)![1]).toEqual({
+          roleCodes: ["VZ", "SEC", "GC", "JVZ", "TVJO"],
+        });
+      }),
+    );
+
     it.effect("returns key contacts with role, name, and email", () =>
       Effect.gen(function* () {
         fetched.mockReturnValueOnce([
           {
             title: "Voorzitter",
-            roleCode: "voorzitter",
+            roleCode: "VZ",
             members: [{ name: "Jan Janssens", email: "jan@kcvv.be" }],
           },
           {
             title: "Secretaris",
-            roleCode: "secretaris",
+            roleCode: "SEC",
             members: [{ name: "Piet Pieters", email: "piet@kcvv.be" }],
           },
         ]);
@@ -646,7 +662,7 @@ describe("staff.repository", () => {
         fetched.mockReturnValueOnce([
           {
             title: "Jeugdcoördinator",
-            roleCode: "jeugdcoordinator",
+            roleCode: "JVZ",
             members: [
               { name: "An Anssens", email: "an@kcvv.be" },
               { name: "Bea Boons", email: "bea@kcvv.be" },
@@ -693,5 +709,39 @@ describe("staff.repository", () => {
         '*[_type == "staffMember" && defined(psdId) && psdId != "" && archived != true] | order(psdId asc) { psdId, firstName, lastName }',
       );
     });
+  });
+});
+
+describe("KEY_CONTACT_ROLE_CODES", () => {
+  // The schema's `roleCode` limit, read by running its validation against a
+  // recording rule: no codes the schema could never store (#4110).
+  const roleCodeMax = (): number => {
+    const field = (
+      schemaTypes as unknown as {
+        name: string;
+        fields?: {
+          name: string;
+          validation?: (rule: unknown) => unknown;
+        }[];
+      }[]
+    )
+      .find((t) => t.name === "organigramNode")
+      ?.fields?.find((f) => f.name === "roleCode");
+    const seen: number[] = [];
+    const rule = { max: (n: number) => (seen.push(n), rule) };
+    field?.validation?.(rule);
+    expect(seen).toHaveLength(1);
+    return seen[0];
+  };
+
+  it("holds no code longer than the schema's roleCode limit", () => {
+    const max = roleCodeMax();
+    expect(KEY_CONTACT_ROLE_CODES.filter((c) => c.length > max)).toEqual([]);
+  });
+
+  it("holds upper-case codes only", () => {
+    expect(KEY_CONTACT_ROLE_CODES.filter((c) => c !== c.toUpperCase())).toEqual(
+      [],
+    );
   });
 });

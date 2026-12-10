@@ -31,13 +31,17 @@ export const ORGANIGRAM_NODES_QUERY =
   }
 }`);
 
-const KEY_CONTACT_ROLE_CODES = [
-  "voorzitter",
-  "secretaris",
-  "gc",
-  "jeugdcoordinator",
-  "sponsoring-verantwoordelijke",
-  "pr-verantwoordelijke",
+/**
+ * The organigram `roleCode` badges whose members are key contacts. A badge is
+ * upper case and at most 6 characters (`organigramNode.ts`), and GROQ `in` is
+ * case-sensitive: a lower-case code matches no node (#4110).
+ */
+export const KEY_CONTACT_ROLE_CODES = [
+  "VZ",
+  "SEC",
+  "GC",
+  "JVZ",
+  "TVJO",
 ] as const;
 
 export const KEY_CONTACTS_QUERY =
