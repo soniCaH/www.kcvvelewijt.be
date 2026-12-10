@@ -5,8 +5,7 @@ import type { KvCacheInterface } from "./kv-cache";
 // (`kv-cache.ts`) and the AI answer cap (`search/ai-answer.ts`) (#3468).
 
 /** UTC date as `YYYY-MM-DD` — the day key of every daily counter. */
-export const utcDay = (d: Date = new Date()): string =>
-  d.toISOString().slice(0, 10);
+export const utcDay = (d: Date): string => d.toISOString().slice(0, 10);
 
 /** A raw KV counter value as a number: absent or malformed reads as `0`, so a
  * stray "NaN" can never persist and poison every later increment. */

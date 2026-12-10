@@ -1,4 +1,4 @@
-import { Result, DateTime, Effect, Redacted, Schema as S } from "effect";
+import { Clock, Result, DateTime, Effect, Redacted, Schema as S } from "effect";
 import { EmailAddress } from "@kcvv/api-contract";
 import { sanityWebhookSecret } from "../config";
 import { EmailTransportService } from "../email/resend";
@@ -67,12 +67,14 @@ const webhookEffect = (request: Request) =>
       ),
       Effect.mapError(() => new WebhookAuthError()),
     );
+    const now = yield* Clock.currentTimeMillis;
     const valid = yield* Effect.tryPromise({
       try: () =>
         verifySanitySignature(
           request.headers,
           rawBody,
           Redacted.value(webhookSecret),
+          now,
         ),
       catch: () => new WebhookAuthError(),
     });

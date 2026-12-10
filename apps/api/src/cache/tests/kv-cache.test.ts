@@ -2007,10 +2007,10 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
   // calls already granted today.
   const gateWith = (n: number) => {
     const logic = new GateLogic({ ratePerSecond: 1e9 });
-    logic.restoreCount({
-      day: new Date().toISOString().slice(0, 10),
-      count: n,
-    });
+    logic.restoreCount(
+      { day: new Date().toISOString().slice(0, 10), count: n },
+      Date.now(),
+    );
     return PsdGateService.layerMemory(logic);
   };
 
@@ -2036,10 +2036,10 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
 
   it("a granted acquireToken moves the count the budget sees", async () => {
     const logic = new GateLogic({ ratePerSecond: 1e9 });
-    logic.restoreCount({
-      day: new Date().toISOString().slice(0, 10),
-      count: 99,
-    });
+    logic.restoreCount(
+      { day: new Date().toISOString().slice(0, 10), count: 99 },
+      Date.now(),
+    );
     const gate = PsdGateService.layerMemory(logic);
     const run = () =>
       Effect.runPromise(
@@ -2058,7 +2058,7 @@ describe("TypedKvCache — PSD on-demand daily budget (#3468)", () => {
       );
 
     expect((await run())._tag).toBe("Success");
-    await logic.acquireToken(); // one PSD call elsewhere takes the day to 100
+    await logic.acquireToken(Date.now()); // one PSD call elsewhere takes the day to 100
     expect((await run())._tag).toBe("Failure");
   });
 
@@ -2200,7 +2200,7 @@ describe("TypedKvCache — whole-fetch cap on the cold-miss leader (#3467)", () 
       expect(result.failure).toBeInstanceOf(UpstreamUnavailableError);
     }
     // The flight ended with the failure, so the next reader can lead.
-    expect(logic.isInFlight("test-key")).toBe(false);
+    expect(logic.isInFlight("test-key", Date.now())).toBe(false);
     // A slow fan-out is not proof PSD is down.
     expect(reportOutcome).not.toHaveBeenCalled();
   });

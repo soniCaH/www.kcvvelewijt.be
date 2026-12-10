@@ -1,4 +1,4 @@
-import { Effect, Redacted, Schema as S } from "effect";
+import { Clock, Effect, Redacted, Schema as S } from "effect";
 import { logConfigError, sanityWebhookSecret } from "../config";
 import { SanityClientService, dieOnClientError } from "../sanity/client";
 import { datasetIndexMismatch } from "../search/dataset-index-guard";
@@ -248,12 +248,14 @@ const webhookEffect = (request: Request) =>
       Effect.tapError((error) => Effect.logError(`[webhook] ${error}`)),
       Effect.mapError(() => new WebhookAuthError()),
     );
+    const now = yield* Clock.currentTimeMillis;
     const valid = yield* Effect.tryPromise({
       try: () =>
         verifySanitySignature(
           request.headers,
           rawBody,
           Redacted.value(webhookSecret),
+          now,
         ),
       catch: () => new WebhookAuthError(),
     });

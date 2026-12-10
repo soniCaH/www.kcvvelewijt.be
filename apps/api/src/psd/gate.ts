@@ -13,7 +13,7 @@
  * gate hiccup never breaks the read path — the KV negative marker + SWR still
  * bound the storm.
  */
-import { Context, Effect, Layer, Option } from "effect";
+import { Clock, Context, Effect, Layer, Option } from "effect";
 import { WorkerEnvService } from "../env";
 import { GateLogic } from "./gate-logic";
 import { IncidentTracker } from "./incident";
@@ -141,10 +141,15 @@ const makeMemoryGate = (
   logic: GateLogic,
   incident: IncidentTracker,
 ): PsdGate => ({
-  acquireToken: Effect.promise(() => logic.acquireToken()),
-  getDailyCount: Effect.sync(() => logic.getDailyCount()),
+  acquireToken: Effect.gen(function* () {
+    const now = yield* Clock.currentTimeMillis;
+    yield* Effect.promise(() => logic.acquireToken(now));
+  }),
+  getDailyCount: Effect.gen(function* () {
+    return logic.getDailyCount(yield* Clock.currentTimeMillis);
+  }),
   beginFlight: Effect.fn("PsdGateService.beginFlight")(function* (key: string) {
-    return logic.beginFlight(key);
+    return logic.beginFlight(key, yield* Clock.currentTimeMillis);
   }),
   endFlight: Effect.fn("PsdGateService.endFlight")(function* (
     key: string,
@@ -160,7 +165,7 @@ const makeMemoryGate = (
   reportOutcome: Effect.fn("PsdGateService.reportOutcome")(function* (
     outcome: PsdOutcome,
   ) {
-    incident.report(outcome.ok);
+    incident.report(outcome.ok, yield* Clock.currentTimeMillis);
     return { incidentOpen: incident.isOpen };
   }),
 });

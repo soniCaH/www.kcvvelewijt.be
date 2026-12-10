@@ -35,10 +35,11 @@ export const verifySanitySignature = async (
   headers: Headers,
   rawBody: string,
   secret: string,
+  now: number,
 ): Promise<boolean> => {
   if (!secret || !rawBody) return false;
   const parsed = parseHeader(headers.get(SIGNATURE_HEADER_NAME) ?? "");
-  if (!parsed || Math.abs(Date.now() - parsed.timestamp) > MAX_AGE_MS) {
+  if (!parsed || Math.abs(now - parsed.timestamp) > MAX_AGE_MS) {
     return false;
   }
   const signature = base64UrlToBytes(parsed.hashedPayload);
