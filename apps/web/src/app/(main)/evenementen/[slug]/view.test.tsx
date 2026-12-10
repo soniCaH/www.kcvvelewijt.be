@@ -103,6 +103,25 @@ describe("EventPageView", () => {
     );
   });
 
+  it("shows the cover photo only when the event has one", () => {
+    const { container, rerender } = render(<EventPageView {...data()} />);
+    expect(container.querySelector("img")).toBeNull();
+
+    rerender(
+      <EventPageView
+        {...data({
+          event: event({
+            coverImageUrl:
+              "https://cdn.sanity.io/images/proj/dataset/spaghetti.jpg",
+          }),
+        })}
+      />,
+    );
+    expect(
+      decodeURIComponent(container.querySelector("img")?.src ?? ""),
+    ).toContain("https://cdn.sanity.io/images/proj/dataset/spaghetti.jpg");
+  });
+
   it("adds the Event JSON-LD only when the loader found a place for it", () => {
     const { container, rerender } = render(<EventPageView {...data()} />);
     const types = () =>
