@@ -299,6 +299,27 @@ test.describe("dynamic routes", () => {
     });
   });
 
+  // The legacy youth URL is live: an old age token resolves to the team that
+  // now holds it, as a permanent redirect (#2227, #3996). The redirect is read
+  // off the response itself, not followed: the team page needs the BFF.
+  test("/jeugd/[age] redirects an age token to /ploegen/[slug] with a 308", async ({
+    request,
+  }) => {
+    const response = await request.get(`/jeugd/${FIXTURES.youthLegacyToken}`, {
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(308);
+    expect(response.headers()["location"]).toMatch(
+      new RegExp(`/ploegen/${FIXTURES.youthLegacyTeamSlug}$`),
+    );
+  });
+
+  test("/jeugd/[age] answers 404 for an age no youth team has", async ({
+    page,
+  }) => {
+    await smokeTest(page, { path: "/jeugd/u99", expectedStatus: 404 });
+  });
+
   // No such event is a real 404 from the same-segment layout, not a soft one
   // (#2968, #3996).
   test("/evenementen/[slug] answers 404 for an event that does not exist", async ({
