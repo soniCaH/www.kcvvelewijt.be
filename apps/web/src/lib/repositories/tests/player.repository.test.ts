@@ -423,13 +423,13 @@ describe("player.repository", () => {
         }),
     );
 
-    it("asks for archived players too, in a stable order (#4109)", () => {
-      // Every player is read (a former player's old link keeps working), each
-      // with its `archived` flag so the resolver can prefer a current one, and
-      // in psdId order so two current namesakes resolve the same every time.
-      expect(PLAYER_NAME_ROWS_QUERY).not.toMatch(/archived\s*!=/);
-      expect(PLAYER_NAME_ROWS_QUERY).toMatch(/order\(psdId asc\)/);
-      expect(PLAYER_NAME_ROWS_QUERY).toMatch(/\barchived\b/);
+    it("reads archived players too, ordered by psdId as text (#4109)", () => {
+      // No archived filter: a former player's old link keeps working. The
+      // `archived` flag lets the resolver prefer a current namesake, and the
+      // order (text: "100" sorts before "99") makes the pick the same every time.
+      expect(PLAYER_NAME_ROWS_QUERY).toBe(
+        '*[_type == "player" && defined(psdId) && psdId != ""] | order(psdId asc) { psdId, firstName, lastName, archived }',
+      );
     });
   });
 

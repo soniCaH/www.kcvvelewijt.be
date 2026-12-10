@@ -252,8 +252,8 @@ export const findPlayerByPsdId = Effect.fn("findPlayerByPsdId")(function* (
  * Every player's PSD id and name, archived or not: the legacy
  * `/player/<name-slug>` URLs resolve against it (#2227). The rows are not view
  * models, they feed `resolvePersonPsdId` (`lib/seo/legacy-redirect.ts`), which
- * prefers a current player over an archived namesake; the `psdId` order makes
- * the pick the same every time (#4109).
+ * prefers a current player over an archived namesake; the `psdId` order (as
+ * text: "100" sorts before "99") makes the pick the same every time (#4109).
  */
 export const PLAYER_NAME_ROWS_QUERY = defineQuery(
   `*[_type == "player" && defined(psdId) && psdId != ""] | order(psdId asc) { psdId, firstName, lastName, archived }`,
