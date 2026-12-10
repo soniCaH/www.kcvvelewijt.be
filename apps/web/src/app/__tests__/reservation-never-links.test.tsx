@@ -10,7 +10,7 @@
  * independent implementations plus this file.
  *
  * **This is the growth guard, not a pin.** `failed-read-boundaries.test.ts`
- * names the split its own docblock draws: a file that *"pins the routes
+ * (gone in #4126) named the split its own docblock drew: a file that *"pins the routes
  * #2563 touched; it is not the growth guard … the rule that scales is rule 5
  * in `cross-page-consistency.test.ts`"*. This file is that rule's sibling for
  * a different concept — table-driven, one row per renderer, so a rule that

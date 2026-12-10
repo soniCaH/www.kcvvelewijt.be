@@ -162,21 +162,28 @@ export const loadFirstTeamStrip = Effect.fn("loadFirstTeamStrip")(function* () {
  * take the page with it. The homepage surfaces the outage separately, in the
  * match sections that own that story.
  *
- * Wrapped in React `cache()` for request-level deduplication — multiple Server
- * Components calling this in the same render share a single fetch.
+ * The strip is chrome, not a page subject: any failure, Sanity or BFF, hides
+ * it. Never `Effect.orDie`: at build a defect reaching `runPromise` bails the
+ * whole page to on-demand rendering (#3135), too much for a strip.
+ */
+export const loadFirstTeamStripOrNull = Effect.fn("loadFirstTeamStripOrNull")(
+  function* () {
+    return yield* degradeSection(
+      loadFirstTeamStrip(),
+      null,
+      "[MatchStrip] strip read failed; hiding the strip.",
+    );
+  },
+);
+
+/**
+ * `loadFirstTeamStripOrNull` run for a Server Component. Wrapped in React
+ * `cache()` for request-level deduplication — multiple Server Components
+ * calling this in the same render share a single fetch.
  */
 export const getFirstTeamStripData = cache(
   async function getFirstTeamStripData(): Promise<MatchStripData | null> {
-    // The strip is chrome, not a page subject: any failure, Sanity or BFF, hides
-    // it. Never `Effect.orDie`: at build a defect reaching `runPromise` bails the
-    // whole page to on-demand rendering (#3135), too much for a strip.
-    return runPromise(
-      degradeSection(
-        loadFirstTeamStrip(),
-        null,
-        "[MatchStrip] strip read failed; hiding the strip.",
-      ),
-    );
+    return runPromise(loadFirstTeamStripOrNull());
   },
 );
 

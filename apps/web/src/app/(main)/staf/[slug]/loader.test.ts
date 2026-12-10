@@ -13,7 +13,7 @@ import type {
   RELATED_ARTICLES_BY_PERSON_QUERY_RESULT,
   TEAMS_BY_MEMBER_QUERY_RESULT,
 } from "@/lib/sanity/sanity.types";
-import { loadStaffPage } from "./loader";
+import { loadStaffPage, staffMetadata, staffMetadataFromRead } from "./loader";
 import { bioOf, staffVM } from "./staff.fixtures";
 
 const team: TEAMS_BY_MEMBER_QUERY_RESULT[number] = {
@@ -230,5 +230,62 @@ describe("loadStaffPage", () => {
         expect(data.hasContentBelowHero).toBe(true);
       }),
     );
+  });
+});
+
+describe("staffMetadata", () => {
+  it("names the tab, the share and the canonical URL after the member", () => {
+    expect(staffMetadata("10049", staffVM())).toMatchObject({
+      title: "Dennis Thyssens",
+      description: "KCVV Elewijt stafmedewerker",
+      alternates: { canonical: expect.stringMatching(/\/staf\/10049$/) },
+      openGraph: { type: "profile", firstName: "Dennis", lastName: "Thyssens" },
+    });
+  });
+
+  it("shares the staff's photo, with their name as its alt, when they have one", () => {
+    expect(
+      staffMetadata(
+        "778",
+        staffVM({ imageUrl: "https://cdn.sanity.io/dennis.webp" }),
+      ).openGraph?.images,
+    ).toEqual([
+      { url: "https://cdn.sanity.io/dennis.webp", alt: "Dennis Thyssens" },
+    ]);
+  });
+
+  it("keeps an unknown member out of the index", () => {
+    expect(staffMetadata("10049", null)).toEqual({
+      title: "Stafmedewerker niet gevonden",
+      robots: { index: false, follow: false },
+    });
+  });
+
+  it("does not ask Google to drop a live page when the read fails", async () => {
+    const metadata = await staffMetadataFromRead("778", () =>
+      Promise.reject(new Error("Sanity is unreachable")),
+    );
+
+    expect(metadata).toEqual({ title: "Stafmedewerker niet gevonden" });
+    expect(metadata).not.toHaveProperty("robots");
+  });
+
+  it("keeps a real not-found out of the index and names the staff otherwise", async () => {
+    await expect(
+      staffMetadataFromRead("778", () => Promise.resolve(null)),
+    ).resolves.toMatchObject({ robots: { index: false, follow: false } });
+    await expect(
+      staffMetadataFromRead("778", () => Promise.resolve(staffVM())),
+    ).resolves.not.toHaveProperty("robots");
+  });
+
+  it("leaves Next's own control-flow signals untouched", async () => {
+    const signal = Object.assign(new Error("NEXT_HTTP_ERROR_FALLBACK;404"), {
+      digest: "NEXT_HTTP_ERROR_FALLBACK;404",
+    });
+
+    await expect(
+      staffMetadataFromRead("778", () => Promise.reject(signal)),
+    ).rejects.toBe(signal);
   });
 });

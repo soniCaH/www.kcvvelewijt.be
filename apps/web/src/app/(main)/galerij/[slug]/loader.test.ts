@@ -10,7 +10,7 @@ import {
   type BffServiceInterface,
 } from "@/lib/effect/bff-service";
 import type { GalleryDetailVM } from "@/lib/repositories/photoGallery.repository";
-import { loadGalleryPage } from "./loader";
+import { galleryMetadata, loadGalleryPage } from "./loader";
 
 const gallery = (over: Partial<GalleryDetailVM> = {}): GalleryDetailVM => ({
   id: "gallery-1",
@@ -142,4 +142,48 @@ describe("loadGalleryPage", () => {
       expect(data.relatedRowItems).toEqual([]);
     }),
   );
+});
+
+describe("galleryMetadata", () => {
+  it("names the tab, the share and the canonical URL after the gallery", () => {
+    const g = gallery({
+      descriptionText: "Foto's van de wedstrijd",
+      images: [
+        {
+          url: "https://cdn.sanity.io/one.jpg",
+          lqip: null,
+          alt: "Doelpunt",
+          caption: "",
+          credit: "",
+        },
+      ],
+    });
+
+    expect(galleryMetadata("kcvv-perk", g)).toMatchObject({
+      title: "KCVV - Perk",
+      description: "Foto's van de wedstrijd",
+      alternates: { canonical: expect.stringContaining("/galerij/kcvv-perk") },
+      openGraph: {
+        images: [
+          {
+            url: "https://cdn.sanity.io/one.jpg?w=1200&h=630&fit=crop&auto=format",
+            alt: "Doelpunt",
+          },
+        ],
+      },
+    });
+  });
+
+  it("describes a gallery with no description after its title", () => {
+    expect(galleryMetadata("kcvv-perk", gallery())).toMatchObject({
+      description: "Foto's van KCVV - Perk — KCVV Elewijt",
+    });
+  });
+
+  it("answers an unknown gallery with a noindex title", () => {
+    expect(galleryMetadata("nergens", null)).toEqual({
+      title: "Galerij niet gevonden",
+      robots: { index: false, follow: false },
+    });
+  });
 });

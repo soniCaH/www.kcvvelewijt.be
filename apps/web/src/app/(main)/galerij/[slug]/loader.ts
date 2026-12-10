@@ -10,6 +10,8 @@
  * vector-nearest articles/pages/galleries (#3338). Auto-hides at zero.
  */
 import { Effect } from "effect";
+import type { Metadata } from "next";
+import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { BffService } from "@/lib/effect/bff-service";
 import { degradeSection } from "@/lib/effect/degrade";
 import type { GalleryDetailVM } from "@/lib/repositories/photoGallery.repository";
@@ -88,3 +90,44 @@ export const loadGalleryPage = Effect.fn("loadGalleryPage")(function* (
 
   return { gallery, relatedRowItems } satisfies GalleryPageData;
 });
+
+/** First gallery image at 1200×630 for the social share card. */
+const ogImageUrl = (url: string | null | undefined): string | null => {
+  return url ? `${url}?w=1200&h=630&fit=crop&auto=format` : null;
+};
+
+/**
+ * The tab, the share and the canonical URL of `/galerij/<slug>`. `gallery` is
+ * `null` for a slug nobody has: that title carries `noindex`.
+ */
+export const galleryMetadata = (
+  slug: string,
+  gallery: GalleryDetailVM | null,
+): Metadata => {
+  if (!gallery)
+    return {
+      title: "Galerij niet gevonden",
+      // #2963/#2968: belt-and-braces. The same-segment `layout.tsx` now
+      // gets a real 404 here, but this noindex stays in case a future
+      // `loading.tsx`/ancestor boundary ever reintroduces the soft 200.
+      robots: { index: false, follow: false },
+    };
+
+  const description =
+    gallery.descriptionText || `Foto's van ${gallery.title} — KCVV Elewijt`;
+  const og = ogImageUrl(gallery.images?.[0]?.url);
+
+  return {
+    title: gallery.title,
+    description,
+    alternates: { canonical: `${SITE_CONFIG.siteUrl}/galerij/${slug}` },
+    openGraph: {
+      title: gallery.title,
+      description,
+      type: "website",
+      images: og
+        ? [{ url: og, alt: gallery.images?.[0]?.alt || gallery.title }]
+        : [DEFAULT_OG_IMAGE],
+    },
+  };
+};

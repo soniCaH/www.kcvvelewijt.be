@@ -25,7 +25,7 @@ Read the issue body. Find the PRD at the path listed. Answer these before writin
 3. **Deep module design:** Can we expose a small interface that hides complex logic internally? Test the interface, not the internals.
 
 4. **What should be mocked?**
-   - DO fake: the edges. The Sanity client library, PSD API HTTP calls, Cloudflare KV, `fetch`, a third-party widget (Turnstile, the map embed).
+   - DO fake: the edges. PSD API HTTP calls, Cloudflare KV, `fetch`, a third-party widget (Turnstile, the map embed). In `apps/web` Sanity is faked one level up, with `SanityService.layerTest` (and `BffService.layerTest` for the BFF) given to a loader: `vi.mock("@sanity/client")` fails `lint` (`kcvv/no-mock-sanity-client`, #4126).
    - DO NOT mock: Effect schemas, pure transformation functions, your own business logic, any module of this repo.
    - `vi.mock` and `vi.doMock` of a path inside the repo (`@/…`, `./`, `../`, `@kcvv/…`) fail `lint` (`kcvv/no-mock-own-module`, #3968). Rule and edges: `docs/agents/testing-ops.md` → "A test fakes an edge".
 

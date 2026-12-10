@@ -22,7 +22,13 @@ const runtime = ManagedRuntime.make(AppLayer);
  * merges exactly `SanityService.layer` and `BffService.layer`. No test goes
  * through this module's `ManagedRuntime`: a test gives a loader
  * `SanityService.layerTest` / `BffService.layerTest` and calls the loader.
- * Older tests still do; #4126 moves them and adds the lint check.
+ * Lint rule `kcvv/no-mock-sanity-client` (#4126) refuses the usual way in, a
+ * fake `@sanity/client` under the real layer. It reads `vi.mock` and
+ * `vi.doMock` of that exact specifier only: a stubbed global `fetch` or a
+ * wrapper module around the client gets past it, so review still reads for
+ * them. `lib/sanity/tests/sanity-service.test.ts` is on its allow list because
+ * it tests `SanityService.layer` itself, not the runtime: no test goes through
+ * the `ManagedRuntime`, and no exception is left.
  *
  * **Next's own control-flow signals leave Effect-land untouched (#3034).**
  * `notFound()` throws a plain `Error` whose *only* load-bearing part is a

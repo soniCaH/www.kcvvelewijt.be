@@ -3,70 +3,27 @@
  * Handles search queries across multiple content types
  */
 
-import { teamHref } from "@/lib/utils/team-href";
 import { NextRequest, NextResponse } from "next/server";
 import { Effect, Schema as S } from "effect";
 import { unstable_cache } from "next/cache";
 import { draftMode } from "next/headers";
-import { unstable_rethrow } from "next/navigation";
 import { proxyPostToBff } from "@/lib/server/bff-proxy";
 import { runPromise } from "@/lib/effect/runtime";
-import { findArticles } from "@/lib/repositories/article.repository";
 import { findPlayers } from "@/lib/repositories/player.repository";
-import { findOrgChartNodes } from "@/lib/repositories/staff.repository";
-import { findTeams } from "@/lib/repositories/team.repository";
-import type { PlayerVM } from "@/lib/repositories/player.repository";
-import type { OrgChartMember } from "@/types/organigram";
-import { LexicalSearchResponse, type SearchResult } from "@/types/search";
-import { readOptionalServerEnv } from "@/lib/env/server";
+import { LexicalSearchResponse } from "@/types/search";
+import {
+  debugLog,
+  loadSearchResults,
+  parseSearchRequest,
+  searchCacheControl,
+  searchFailureResponse,
+  type SearchType,
+} from "./loader";
 
 const encodeSearchResponse = S.encodeSync(LexicalSearchResponse);
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-/**
- * Debug logging helper - only logs in development or when DEBUG_SEARCH is enabled
- */
-const debugLog = (...args: unknown[]) => {
-  if (
-    readOptionalServerEnv().DEBUG_SEARCH === "true" ||
-    process.env.NODE_ENV === "development"
-  ) {
-    console.log(...args);
-  }
-};
-
-/**
- * Search across articles by title and tags
- */
-const searchArticles = (query: string) =>
-  Effect.gen(function* () {
-    const allArticles = yield* findArticles();
-
-    debugLog(`[Search API] Total articles fetched: ${allArticles.length}`);
-
-    const queryLower = query.toLowerCase();
-
-    return allArticles
-      .filter((article) => {
-        const titleMatch = article.title.toLowerCase().includes(queryLower);
-        const tagMatch = article.tags.some((tag) =>
-          tag.toLowerCase().includes(queryLower),
-        );
-        return titleMatch || tagMatch;
-      })
-      .map((article): SearchResult => ({
-        id: article.id,
-        type: "article",
-        title: article.title,
-        description: undefined,
-        url: `/nieuws/${article.slug}`,
-        imageUrl: article.coverImageUrl ?? undefined,
-        tags: article.tags,
-        date: article.publishedAt ?? "",
-      }));
-  });
 
 /**
  * Fetch all players with caching
@@ -91,130 +48,18 @@ const getAllPlayers = unstable_cache(
   },
 );
 
-/**
- * Search across players by name
- */
-const searchPlayers = (query: string) =>
-  Effect.gen(function* () {
-    const allPlayers = yield* Effect.promise(() => getAllPlayers());
-
-    const queryLower = query.toLowerCase();
-
-    const routablePlayers = allPlayers.filter(
-      (p): p is PlayerVM & { href: string } => !!p.href,
-    );
-
-    const filtered = routablePlayers.filter((player) => {
-      const fullName = `${player.firstName} ${player.lastName}`
-        .toLowerCase()
-        .trim();
-      return fullName.includes(queryLower);
-    });
-
-    debugLog(`[Search API] Found ${filtered.length} player matches`);
-
-    return filtered.map((player): SearchResult => {
-      const fullName =
-        `${player.firstName} ${player.lastName}`.trim() || player.id;
-
-      return {
-        id: player.id,
-        type: "player",
-        title: fullName,
-        description: player.position || undefined,
-        url: player.href,
-        imageUrl: player.imageUrl,
-      };
-    });
-  });
-
-/**
- * Search across staff members by name
- */
-const searchStaff = (query: string) =>
-  Effect.gen(function* () {
-    const allNodes = yield* findOrgChartNodes();
-
-    const queryLower = query.toLowerCase();
-
-    const routableMembers = allNodes.flatMap((node) =>
-      node.members
-        .filter(
-          (m): m is OrgChartMember & { href: string; name: string } =>
-            !!m.href && !!m.name && m.name.trim() !== "",
-        )
-        .map((m) => ({ member: m, roleCode: node.roleCode })),
-    );
-
-    const filtered = routableMembers.filter((entry) =>
-      entry.member.name.toLowerCase().includes(queryLower),
-    );
-
-    debugLog(`[Search API] Found ${filtered.length} staff matches`);
-
-    // A staff member can sit in several org-chart nodes (one per role they
-    // hold). Without dedup that yields one near-identical /staf/{psdId} row per
-    // node (#2140). Group by member.id, keeping the first occurrence's canonical
-    // fields and combining the distinct roleCodes (in GROQ node order) into the
-    // description.
-    const byMember = new Map<
-      string,
-      { member: (typeof filtered)[number]["member"]; roles: string[] }
-    >();
-    for (const { member, roleCode } of filtered) {
-      const existing = byMember.get(member.id);
-      if (existing) {
-        if (roleCode && !existing.roles.includes(roleCode)) {
-          existing.roles.push(roleCode);
-        }
-      } else {
-        byMember.set(member.id, {
-          member,
-          roles: roleCode ? [roleCode] : [],
-        });
-      }
-    }
-
-    return Array.from(byMember.values()).map(
-      ({ member, roles }): SearchResult => ({
-        id: member.id,
-        type: "staff",
-        title: member.name,
-        description: roles.join(" · ") || undefined,
-        url: member.href,
-        imageUrl: member.imageUrl,
-      }),
-    );
-  });
-
-/**
- * Search across teams by name
- */
-const searchTeams = (query: string) =>
-  Effect.gen(function* () {
-    const teams = yield* findTeams();
-
-    const queryLower = query.toLowerCase();
-
-    // Matches on both names: the visitor may type what the site shows them
-    // ("A-ploeg", "U16") or what the federation registered ("Eerste Elftallen
-    // A"). Titles with the former, so the result names the page it opens
-    // (#2630).
-    return teams
-      .filter(
-        (team) =>
-          team.displayName.toLowerCase().includes(queryLower) ||
-          team.name.toLowerCase().includes(queryLower),
-      )
-      .map((team): SearchResult => ({
-        id: team.id,
-        type: "team",
-        title: team.displayName,
-        description: team.divisionFull ?? team.division ?? undefined,
-        url: teamHref(team.slug),
-        imageUrl: team.teamImageUrl ?? undefined,
-      }));
-  });
+const readSearchResults = (query: string, type: SearchType | undefined) =>
+  runPromise(
+    loadSearchResults(
+      query,
+      type,
+      Effect.promise(() => getAllPlayers()),
+    ).pipe(
+      // Subject read: the results are this route's entire purpose, so a failure bubbles
+      // to the `catch` in `GET` (#2864).
+      Effect.orDie,
+    ),
+  );
 
 /**
  * Handle GET /api/search requests and return matching articles, players, staff, and teams.
@@ -245,137 +90,27 @@ export const POST = async (request: NextRequest) => {
 };
 
 export const GET = async (request: NextRequest) => {
-  const searchParams = request.nextUrl.searchParams;
-  const rawQuery = searchParams.get("q");
-  const rawType = searchParams.get("type"); // Filter by content type
-
-  // Normalize and validate query
-  const query = rawQuery?.trim();
-  if (!query || query.length === 0) {
-    return NextResponse.json(
-      { error: "Search query is required" },
-      { status: 400 },
-    );
+  const parsed = parseSearchRequest(request.nextUrl.searchParams);
+  if ("error" in parsed) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
-
-  if (query.length < 2) {
-    return NextResponse.json(
-      { error: "Search query must be at least 2 characters" },
-      { status: 400 },
-    );
-  }
-
-  // Normalize and validate type against whitelist
-  const allowedTypes = ["article", "player", "staff", "team"];
-  const type = rawType?.toLowerCase().trim();
-  if (type && !allowedTypes.includes(type)) {
-    return NextResponse.json({ error: "Invalid type" }, { status: 400 });
-  }
+  const { query, type } = parsed;
 
   try {
-    debugLog(`[Search API] Query: "${query}", Type: ${type || "all"}`);
+    const results = await readSearchResults(query, type);
 
-    // Search across content types based on filter
-    const searchProgram = Effect.gen(function* () {
-      const results: SearchResult[] = [];
-
-      // Search articles
-      if (!type || type === "article") {
-        debugLog("[Search API] Searching articles...");
-        const articles = yield* searchArticles(query);
-        debugLog(`[Search API] Found ${articles.length} articles`);
-        results.push(...articles);
-      }
-
-      // Search players
-      if (!type || type === "player") {
-        debugLog("[Search API] Searching players...");
-        const players = yield* searchPlayers(query);
-        debugLog(`[Search API] Found ${players.length} players`);
-        results.push(...players);
-      }
-
-      // Search staff
-      if (!type || type === "staff") {
-        debugLog("[Search API] Searching staff...");
-        const staff = yield* searchStaff(query);
-        debugLog(`[Search API] Found ${staff.length} staff`);
-        results.push(...staff);
-      }
-
-      // Search teams
-      if (!type || type === "team") {
-        debugLog("[Search API] Searching teams...");
-        const teams = yield* searchTeams(query);
-        debugLog(`[Search API] Found ${teams.length} teams`);
-        results.push(...teams);
-      }
-
-      debugLog(`[Search API] Total results: ${results.length}`);
-      return results;
-    });
-
-    const results = await runPromise(
-      searchProgram.pipe(
-        // Subject read: the results are this route's entire purpose, so a failure bubbles
-        // to the `catch` below (#2864).
-        Effect.orDie,
-      ),
-    );
-
-    // Sort by relevance (simple: prioritize title matches)
-    const sorted = results.sort((a, b) => {
-      const queryLower = query.toLowerCase();
-      const aTitle = a.title.toLowerCase();
-      const bTitle = b.title.toLowerCase();
-
-      // Exact match first
-      if (aTitle === queryLower && bTitle !== queryLower) return -1;
-      if (bTitle === queryLower && aTitle !== queryLower) return 1;
-
-      // Starts with query
-      if (aTitle.startsWith(queryLower) && !bTitle.startsWith(queryLower))
-        return -1;
-      if (bTitle.startsWith(queryLower) && !aTitle.startsWith(queryLower))
-        return 1;
-
-      // Alphabetical
-      return aTitle.localeCompare(bTitle);
-    });
-
-    debugLog(`[Search API] Returning ${sorted.length} sorted results`);
-
-    // Public, CDN-cacheable per query: repeated/popular terms hit the edge
-    // instead of re-running the Sanity+BFF fan-out. Short TTL + SWR keeps
-    // freshly-published content surfacing quickly. Errors stay uncached.
     // In preview mode the Sanity reads above returned unpublished changes, so
-    // the answer must never reach a shared cache (#3619).
+    // the answer must never reach a shared cache (#3619). Errors stay uncached.
     const preview = (await draftMode()).isEnabled;
     return NextResponse.json(
       encodeSearchResponse({
         query,
-        count: sorted.length,
-        results: sorted,
+        count: results.length,
+        results,
       }),
-      {
-        headers: {
-          "Cache-Control": preview
-            ? "private, no-store"
-            : "public, s-maxage=60, stale-while-revalidate=300",
-        },
-      },
+      { headers: { "Cache-Control": searchCacheControl(preview) } },
     );
   } catch (error) {
-    // Next's own control flow (a dynamic-usage bailout) is not a search failure.
-    unstable_rethrow(error);
-    // Log full error server-side for debugging
-    console.error("[Search API] Error:", error);
-    // Return only generic error message to client (no internal details)
-    return NextResponse.json(
-      {
-        error: "Internal server error",
-      },
-      { status: 500 },
-    );
+    return searchFailureResponse(error);
   }
 };

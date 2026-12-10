@@ -14,6 +14,7 @@ import type { TEAMS_QUERY_RESULT } from "@/lib/sanity/sanity.types";
 import {
   buildStripData,
   loadFirstTeamStrip,
+  loadFirstTeamStripOrNull,
   pickFirstTeamPsdId,
   RESULT_RECENCY_MS,
 } from "../match-data";
@@ -254,6 +255,63 @@ describe("loadFirstTeamStrip", () => {
         Effect.fail(new BffError({ reason: "transient" })),
       ).pipe(Effect.exit);
       expect(Exit.isFailure(exit)).toBe(true);
+    }),
+  );
+});
+
+describe("loadFirstTeamStripOrNull", () => {
+  const load = (
+    getMatches: BffService["Service"]["getMatches"],
+    rows:
+      | TEAMS_QUERY_RESULT
+      | (() => Effect.Effect<never, SanityReadError>) = A_ROWS,
+  ) =>
+    loadFirstTeamStripOrNull().pipe(
+      Effect.provide([
+        SanityService.layerTest({ [TEAMS_QUERY]: rows }),
+        BffService.layerTest({ getMatches }),
+      ]),
+    );
+
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.effect("hides the strip, with a warning, when the BFF read fails", () =>
+    Effect.gen(function* () {
+      const asked: number[] = [];
+      const data = yield* load((psdId) =>
+        Effect.sync(() => asked.push(psdId)).pipe(
+          Effect.andThen(Effect.fail(new BffError({ reason: "transient" }))),
+        ),
+      );
+
+      expect(data).toBeNull();
+      // The BFF was asked: the strip hid because of its failure, not Sanity's.
+      expect(asked).toEqual([111]);
+      expect(console.warn).toHaveBeenCalledWith(
+        expect.stringContaining("[MatchStrip] strip read failed"),
+        expect.anything(),
+      );
+    }),
+  );
+
+  it.effect("hides the strip, with a warning, when the teams read fails", () =>
+    Effect.gen(function* () {
+      const data = yield* load(
+        () => Effect.succeed([]),
+        () =>
+          Effect.fail(new SanityReadError({ cause: new Error("HTTP 503") })),
+      );
+
+      expect(data).toBeNull();
+      expect(console.warn).toHaveBeenCalledWith(
+        expect.stringContaining("[MatchStrip] strip read failed"),
+        expect.anything(),
+      );
     }),
   );
 });

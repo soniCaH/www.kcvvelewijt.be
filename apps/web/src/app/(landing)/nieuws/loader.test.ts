@@ -17,7 +17,7 @@ import {
 } from "@/lib/repositories/article.repository";
 import { SanityReadError, SanityService } from "@/lib/sanity/sanity-service";
 import type { ARTICLES_PAGINATED_QUERY_RESULT } from "@/lib/sanity/sanity.types";
-import { loadNewsPage, readArticlesPage } from "./loader";
+import { decodeArticlesWindow, loadNewsPage, readArticlesPage } from "./loader";
 
 const row = (id: string): ARTICLES_PAGINATED_QUERY_RESULT[number] => ({
   id,
@@ -158,4 +158,92 @@ describe("readArticlesPage", () => {
       expect(error._tag).toBe("SanityReadError");
     }),
   );
+
+  it.effect(
+    "tells the caller whether more articles follow, from the one row past the limit",
+    () =>
+      Effect.gen(function* () {
+        const sent: Array<Record<string, unknown>> = [];
+        const page = yield* readArticlesPage({ offset: 0, limit: 2 }).pipe(
+          Effect.provide(
+            SanityService.layerTest({
+              [ARTICLES_PAGINATED_QUERY]: (params) => {
+                sent.push(params);
+                return Effect.succeed([row("a"), row("b"), row("c")]);
+              },
+            }),
+          ),
+        );
+
+        expect(page.items.map((a) => a.id)).toEqual(["a", "b"]);
+        expect(page.hasMore).toBe(true);
+        // One row past the limit, and no category reads as the empty string.
+        expect(sent).toEqual([{ offset: 0, end: 3, category: "" }]);
+      }),
+  );
+
+  it.effect("passes a string category through to the read", () =>
+    Effect.gen(function* () {
+      const sent: Array<Record<string, unknown>> = [];
+      yield* readArticlesPage({ offset: 0, limit: 12, category: "a" }).pipe(
+        Effect.provide(
+          SanityService.layerTest({
+            [ARTICLES_PAGINATED_QUERY]: (params) => {
+              sent.push(params);
+              return Effect.succeed([]);
+            },
+          }),
+        ),
+      );
+
+      expect(sent).toEqual([{ offset: 0, end: 13, category: "a" }]);
+    }),
+  );
+});
+
+// `fetchArticlesAction` is a public POST endpoint: its first line is this decode,
+// before the read (#3875), and it clamps the window before it reaches GROQ.
+describe("decodeArticlesWindow, the action's public input (#3875)", () => {
+  it.each([
+    ["an object", {}],
+    ["an array", ["a"]],
+    ["a number", 1],
+  ])("rejects a category that is %s", (_, category) => {
+    expect(() =>
+      decodeArticlesWindow({ offset: 0, limit: 12, category }),
+    ).toThrow();
+  });
+
+  it("rejects a category longer than 100 characters", () => {
+    expect(() =>
+      decodeArticlesWindow({ offset: 0, limit: 12, category: "a".repeat(101) }),
+    ).toThrow();
+  });
+
+  it("rejects an argument that is no window", () => {
+    expect(() => decodeArticlesWindow(null)).toThrow();
+    expect(() => decodeArticlesWindow("x")).toThrow();
+  });
+
+  it("accepts a string category, or none", () => {
+    expect(
+      decodeArticlesWindow({ offset: 0, limit: 12, category: "a" }),
+    ).toEqual({ offset: 0, limit: 12, category: "a" });
+    expect(decodeArticlesWindow({ offset: 0, limit: 12 })).toEqual({
+      offset: 0,
+      limit: 12,
+      category: undefined,
+    });
+  });
+
+  it("clamps an oversized window before it reaches the read", () => {
+    const window = decodeArticlesWindow({ offset: 0, limit: 100_000 });
+
+    expect(window.limit).toBeLessThan(100);
+    expect(window.limit).toBeGreaterThanOrEqual(1);
+  });
+
+  it("clamps a negative offset to the start", () => {
+    expect(decodeArticlesWindow({ offset: -5, limit: 12 }).offset).toBe(0);
+  });
 });

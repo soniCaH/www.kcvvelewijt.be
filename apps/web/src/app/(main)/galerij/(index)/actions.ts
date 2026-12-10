@@ -1,12 +1,12 @@
 "use server";
 
-import { Effect, Schema as S } from "effect";
+import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
-import { clampListingWindow } from "@/lib/utils/pagination";
-import { loadGalleriesWindow, type GalleriesWindow } from "./loader";
-
-const GalleriesParams = S.Struct({ offset: S.Number, limit: S.Number });
-const decodeGalleriesParams = S.decodeUnknownSync(GalleriesParams);
+import {
+  decodeGalleriesWindow,
+  loadGalleriesWindow,
+  type GalleriesWindow,
+} from "./loader";
 
 /**
  * One page of `/galerij`, on the same 24 + 12 contract as `/nieuws` (#2569).
@@ -20,7 +20,7 @@ export const fetchGalleriesAction = async (params: {
   offset: number;
   limit: number;
 }): Promise<GalleriesWindow> => {
-  const range = clampListingWindow(decodeGalleriesParams(params));
+  const range = decodeGalleriesWindow(params);
 
   return runPromise(
     loadGalleriesWindow(range).pipe(

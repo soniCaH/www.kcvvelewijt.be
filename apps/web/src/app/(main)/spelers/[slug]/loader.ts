@@ -5,7 +5,10 @@
  * sections. `page.tsx` runs it; a test gives it `SanityService.layerTest`.
  */
 import { Clock, Effect } from "effect";
+import type { Metadata } from "next";
+import { unstable_rethrow } from "next/navigation";
 import type { PortableTextBlock } from "@portabletext/react";
+import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { degradeSection } from "@/lib/effect/degrade";
 import { findRelatedArticlesByPerson } from "@/lib/repositories/article.repository";
 import type { PlayerVM } from "@/lib/repositories/player.repository";
@@ -131,3 +134,65 @@ export const loadPlayerPage = Effect.fn("loadPlayerPage")(function* (
     relatedRowItems,
   } satisfies PlayerPageData;
 });
+
+/**
+ * The tab, the share and the canonical URL of `/spelers/<slug>`. `player` is
+ * `null` for a slug nobody has: that title carries `noindex`.
+ */
+export const playerMetadata = (
+  slug: string,
+  player: PlayerVM | null,
+): Metadata => {
+  if (!player)
+    return {
+      title: "Speler niet gevonden",
+      // #2963/#2968: belt-and-braces. The same-segment `layout.tsx` now
+      // gets a real 404 here, but this noindex stays in case a future
+      // `loading.tsx`/ancestor boundary ever reintroduces the soft 200.
+      robots: { index: false, follow: false },
+    };
+
+  const fullName = `${player.firstName} ${player.lastName}`.trim() || "Speler";
+  // `metaLabel` (position, else team — #2567) is the same subject the OG
+  // share card's `meta` line uses, so the two surfaces in one share
+  // preview never disagree. The bare-name rung only fires when neither is
+  // known; "bij KCVV Elewijt" still adds the club affiliation beyond the
+  // title, so it's kept rather than an empty description.
+  const subject = player.metaLabel || fullName;
+  const description = `${subject} bij KCVV Elewijt`;
+
+  return {
+    title: fullName,
+    description,
+    alternates: { canonical: `${SITE_CONFIG.siteUrl}/spelers/${slug}` },
+    openGraph: {
+      title: fullName,
+      description,
+      type: "profile",
+      firstName: player.firstName,
+      lastName: player.lastName,
+      images: player.imageUrl
+        ? [{ url: player.imageUrl, alt: fullName }]
+        : [DEFAULT_OG_IMAGE],
+    },
+  };
+};
+
+/**
+ * `playerMetadata` for the read `read` makes, or the metadata of a failed read
+ * (Sanity/BFF outage, timeout, parse error). A failed read is deliberately NOT
+ * `noindex`: that would ask Google to drop a live, indexed page during an
+ * outage. Only the genuine not-found metadata carries it. Next's own control-flow
+ * signals leave untouched.
+ */
+export const playerMetadataFromRead = async (
+  slug: string,
+  read: () => Promise<PlayerVM | null>,
+): Promise<Metadata> => {
+  try {
+    return playerMetadata(slug, await read());
+  } catch (error) {
+    unstable_rethrow(error);
+    return { title: "Speler niet gevonden" };
+  }
+};

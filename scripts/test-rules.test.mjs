@@ -1,6 +1,7 @@
 // Run with `pnpm test:doc-paths` (node:test, no dependencies beyond ESLint).
 // Proves `kcvv/no-process-env-write` (R129) and `kcvv/no-test-timeout` (R16), both #4008: each fires on a
-// known-bad sample, passes on the good one, and is wired in every workspace that runs Vitest.
+// known-bad sample, passes on the good one, and is wired in every workspace that runs Vitest. And
+// `kcvv/no-mock-sanity-client` (#4126), wired in `apps/web` only.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
@@ -8,7 +9,11 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { noProcessEnvWrite, noTestTimeout } from "./test-rules.mjs";
+import {
+  noMockSanityClient,
+  noProcessEnvWrite,
+  noTestTimeout,
+} from "./test-rules.mjs";
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -146,6 +151,28 @@ const TIMEOUT_GOOD = [
   "export default { test: { environment: 'node' } };",
 ];
 
+const SANITY_CLIENT_MOCKS = [
+  'vi.mock("@sanity/client");',
+  'vi.mock("@sanity/client", () => ({ createClient: () => client }));',
+  'vi.doMock("@sanity/client", () => ({}));',
+  "vi.mock(`@sanity/client`);",
+  'vi.mock(import("@sanity/client"));',
+  'vi.mock("@sanity/client" as const);',
+  'vi.mock("@sanity/client", async (importOriginal) => ({ ...(await importOriginal()) }));',
+  'vi.mock(\n  "@sanity/client",\n  () => ({}),\n);',
+];
+
+const SANITY_CLIENT_GOOD = [
+  'vi.mock("next/headers");',
+  'vi.mock("next/cache", () => ({}));',
+  'vi.mock("@sanity/image-url");',
+  'vi.mock("@sanity/client-extra");',
+  'import { createClient } from "@sanity/client";',
+  'const mod = await import("@sanity/client");',
+  "vi.mock(name);",
+  'sb.mock("@sanity/client");',
+];
+
 // `apps/*`, `packages/*` and `scripts/sanity-ops` that have a Vitest `test` script.
 const vitestWorkspaces = ["apps", "packages"]
   .flatMap((group) =>
@@ -195,8 +222,14 @@ const lintInWorkspace = (workspace, file, ruleId, sources) =>
     ),
   );
 
-const proveRule = ({ ruleId, file, bad, good }) =>
-  vitestWorkspaces.forEach((workspace) => {
+const proveRule = ({
+  ruleId,
+  file,
+  bad,
+  good,
+  workspaces = vitestWorkspaces,
+}) =>
+  workspaces.forEach((workspace) => {
     describe(`${ruleId} in ${workspace}`, () => {
       test("fires on a known-bad sample", () => {
         const hits = lintInWorkspace(workspace, file, ruleId, bad);
@@ -252,6 +285,29 @@ proveRule({
   good: TIMEOUT_GOOD,
 });
 
+// Only `apps/web` reads Sanity through `SanityService`, so only it carries the rule (#4126).
+proveRule({
+  ruleId: "kcvv/no-mock-sanity-client",
+  file: "src/test-rules-fixture.test.ts",
+  workspaces: ["apps/web"],
+  bad: SANITY_CLIENT_MOCKS,
+  good: SANITY_CLIENT_GOOD,
+});
+
+describe("kcvv/no-mock-sanity-client allow list", () => {
+  test("the one test of the real layer is left alone, its neighbour is not", () => {
+    const sample = ['vi.mock("@sanity/client", () => ({}));'];
+    const [[listed], [unlisted]] = [
+      "src/lib/sanity/tests/sanity-service.test.ts",
+      "src/lib/sanity/tests/other.test.ts",
+    ].map((file) =>
+      lintInWorkspace("apps/web", file, "kcvv/no-mock-sanity-client", sample),
+    );
+    assert.deepEqual(listed, []);
+    assert.equal(unlisted.length, 1);
+  });
+});
+
 describe("kcvv/no-test-timeout allow list", () => {
   test("a file on the allow list is left alone, its neighbour is not", () => {
     const sample = ['it("x", () => {}, 10_000);'];
@@ -282,6 +338,17 @@ describe("the messages", () => {
     );
     assert.match(message, /vi\.stubEnv/);
     assert.match(message, /vi\.unstubAllEnvs/);
+    assert.match(message, /apps\/web\/CLAUDE\.md/);
+  });
+
+  test("the Sanity client message names the loader test and the doc", () => {
+    const message = messageOf(
+      "no-mock-sanity-client",
+      noMockSanityClient,
+      'vi.mock("@sanity/client");',
+    );
+    assert.match(message, /SanityService\.layerTest/);
+    assert.match(message, /ManagedRuntime/);
     assert.match(message, /apps\/web\/CLAUDE\.md/);
   });
 

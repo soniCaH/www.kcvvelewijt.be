@@ -1,12 +1,10 @@
 "use server";
 
-import { Effect, Schema as S } from "effect";
+import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import type { ArticleVM } from "@/lib/repositories/article.repository";
-import { clampListingWindow, type Paginated } from "@/lib/utils/pagination";
-import { ArticlesParams, readArticlesPage } from "./loader";
-
-const decodeArticlesParams = S.decodeUnknownSync(ArticlesParams);
+import type { Paginated } from "@/lib/utils/pagination";
+import { decodeArticlesWindow, readArticlesPage } from "./loader";
 
 export const fetchArticlesAction = async (params: {
   offset: number;
@@ -14,11 +12,10 @@ export const fetchArticlesAction = async (params: {
   category?: string;
 }): Promise<Paginated<ArticleVM>> => {
   // `"use server"` makes this a public endpoint: decode, then clamp, before GROQ.
-  const decoded = decodeArticlesParams(params);
-  const { offset, limit } = clampListingWindow(decoded);
+  const window = decodeArticlesWindow(params);
 
   return runPromise(
-    readArticlesPage({ offset, limit, category: decoded.category }).pipe(
+    readArticlesPage(window).pipe(
       // A failed read must reject, not degrade (#2863 review round 2).
       // `NewsListingClient` is this action's only caller (its "load more"
       // footer and its category-chip switch) and both `try/catch` a rejection

@@ -7,8 +7,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { runPromise } from "@/lib/effect/runtime";
-import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
-import { loadPlayerPage } from "./loader";
+import { loadPlayerPage, playerMetadataFromRead } from "./loader";
 import { fetchPlayerOrNull } from "./player-data";
 import { PlayerPageView } from "./view";
 
@@ -27,52 +26,7 @@ export const generateMetadata = async ({
   params,
 }: PlayerPageProps): Promise<Metadata> => {
   const { slug } = await params;
-  try {
-    const player = await fetchPlayerOrNull(slug);
-    if (!player)
-      return {
-        title: "Speler niet gevonden",
-        // #2963/#2968: belt-and-braces. The same-segment `layout.tsx` now
-        // gets a real 404 here, but this noindex stays in case a future
-        // `loading.tsx`/ancestor boundary ever reintroduces the soft 200.
-        robots: { index: false, follow: false },
-      };
-
-    const fullName =
-      `${player.firstName} ${player.lastName}`.trim() || "Speler";
-    // `metaLabel` (position, else team — #2567) is the same subject the OG
-    // share card's `meta` line uses, so the two surfaces in one share
-    // preview never disagree. The bare-name rung only fires when neither is
-    // known; "bij KCVV Elewijt" still adds the club affiliation beyond the
-    // title, so it's kept rather than an empty description.
-    const subject = player.metaLabel || fullName;
-    const description = `${subject} bij KCVV Elewijt`;
-
-    return {
-      title: fullName,
-      description,
-      alternates: { canonical: `${SITE_CONFIG.siteUrl}/spelers/${slug}` },
-      openGraph: {
-        title: fullName,
-        description,
-        type: "profile",
-        firstName: player.firstName,
-        lastName: player.lastName,
-        images: player.imageUrl
-          ? [{ url: player.imageUrl, alt: fullName }]
-          : [DEFAULT_OG_IMAGE],
-      },
-    };
-  } catch {
-    return {
-      title: "Speler niet gevonden",
-      // Deliberately NOT noindex: this `catch` fires on a read failure
-      // (Sanity/BFF outage, timeout, parse error), not only on an unknown
-      // id. Emitting noindex here would ask Google to drop a live, indexed
-      // page during an outage. Only the genuine not-found branch above
-      // carries it.
-    };
-  }
+  return playerMetadataFromRead(slug, () => fetchPlayerOrNull(slug));
 };
 
 const PlayerPage = async ({ params }: PlayerPageProps) => {

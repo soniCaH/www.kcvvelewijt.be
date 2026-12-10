@@ -7,11 +7,13 @@
  * channel, and `null` (genuinely no such page) is the only case that 404s.
  */
 import { Effect } from "effect";
+import type { Metadata } from "next";
 import type { PortableTextBlock } from "@portabletext/react";
 import {
   findPageBySlug,
   type PageVM,
 } from "@/lib/repositories/page.repository";
+import { buildPageMetadata } from "@/lib/seo/page-metadata";
 
 /**
  * Slug of the CMS "Praktische Informatie" page — gets a closing CTA to the
@@ -79,3 +81,37 @@ export const loadClubPage = Effect.fn("loadClubPage")(function* (slug: string) {
     showMembershipBand,
   } satisfies ClubPageData;
 });
+
+/**
+ * The tab, the share and the canonical URL of `/club/<slug>`: the route's own
+ * slug, so a two-segment page (`cashless/voorwaarden`) gets its full path.
+ * `data` is `null` for a slug no page document carries: that title carries
+ * `noindex`.
+ */
+export const clubPageMetadata = (
+  slug: string,
+  data: ClubPageData | null,
+): Metadata => {
+  if (!data)
+    return {
+      title: "Pagina niet gevonden",
+      // #2963/#2968: belt-and-braces. The same-segment `layout.tsx` now
+      // gets a real 404 here, but this noindex stays in case a future
+      // `loading.tsx`/ancestor boundary ever reintroduces the soft 200.
+      robots: { index: false, follow: false },
+    };
+
+  const { page } = data;
+  const description =
+    page.metaDescription?.trim() || `${page.title} — KCVV Elewijt`;
+  const ogImageUrl = page.ogImageUrl || page.heroImageUrl;
+  const ogImage = ogImageUrl ? { url: ogImageUrl, alt: page.title } : undefined;
+
+  return buildPageMetadata({
+    title: page.title,
+    description,
+    path: `/club/${slug}`,
+    ogTitle: `${page.title} - KCVV Elewijt`,
+    ogImage,
+  });
+};

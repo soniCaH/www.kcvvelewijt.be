@@ -6,7 +6,10 @@
  * gives it `SanityService.layerTest`.
  */
 import { Effect } from "effect";
+import type { Metadata } from "next";
+import { unstable_rethrow } from "next/navigation";
 import type { PortableTextBlock } from "@portabletext/react";
+import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { degradeSection } from "@/lib/effect/degrade";
 import { findRelatedArticlesByPerson } from "@/lib/repositories/article.repository";
 import type { StaffDetailVM } from "@/lib/repositories/staff.repository";
@@ -101,3 +104,59 @@ export const loadStaffPage = Effect.fn("loadStaffPage")(function* (
     relatedRowItems,
   } satisfies StaffPageData;
 });
+
+/**
+ * The tab, the share and the canonical URL of `/staf/<slug>`. `member` is
+ * `null` for a slug nobody has: that title carries `noindex`.
+ */
+export const staffMetadata = (
+  slug: string,
+  member: StaffDetailVM | null,
+): Metadata => {
+  if (!member)
+    return {
+      title: "Stafmedewerker niet gevonden",
+      // #2963/#2968: belt-and-braces. The same-segment `layout.tsx` now
+      // gets a real 404 here, but this noindex stays in case a future
+      // `loading.tsx`/ancestor boundary ever reintroduces the soft 200.
+      robots: { index: false, follow: false },
+    };
+
+  const fullName = `${member.firstName} ${member.lastName}`.trim() || "Staf";
+  const description = "KCVV Elewijt stafmedewerker";
+
+  return {
+    title: fullName,
+    description,
+    alternates: { canonical: `${SITE_CONFIG.siteUrl}/staf/${slug}` },
+    openGraph: {
+      title: fullName,
+      description,
+      type: "profile",
+      firstName: member.firstName,
+      lastName: member.lastName,
+      images: member.imageUrl
+        ? [{ url: member.imageUrl, alt: fullName }]
+        : [DEFAULT_OG_IMAGE],
+    },
+  };
+};
+
+/**
+ * `staffMetadata` for the read `read` makes, or the metadata of a failed read
+ * (Sanity/BFF outage, timeout, parse error). A failed read is deliberately NOT
+ * `noindex`: that would ask Google to drop a live, indexed page during an
+ * outage. Only the genuine not-found metadata carries it. Next's own control-flow
+ * signals leave untouched.
+ */
+export const staffMetadataFromRead = async (
+  slug: string,
+  read: () => Promise<StaffDetailVM | null>,
+): Promise<Metadata> => {
+  try {
+    return staffMetadata(slug, await read());
+  } catch (error) {
+    unstable_rethrow(error);
+    return { title: "Stafmedewerker niet gevonden" };
+  }
+};

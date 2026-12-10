@@ -25,6 +25,7 @@ import {
   toHomepageArticle,
 } from "../article.repository";
 import {
+  SanityReadError,
   SanityService,
   type GroqCacheOptions,
 } from "../../sanity/sanity-service";
@@ -391,6 +392,29 @@ describe("findArticleBySlug", () => {
     Effect.gen(function* () {
       expect(yield* bySlug(null)).toBeNull();
     }),
+  );
+
+  // A subject read: only `null` is a 404, a failed read takes the page down.
+  it.effect(
+    "leaves a failed read in the error channel, never reads it as no such article",
+    () =>
+      Effect.gen(function* () {
+        const error = yield* findArticleBySlug("test-article-detail").pipe(
+          Effect.provide(
+            SanityService.layerTest({
+              [ARTICLE_BY_SLUG_QUERY]: () =>
+                Effect.fail(
+                  new SanityReadError({
+                    cause: new Error("Sanity is unreachable"),
+                  }),
+                ),
+            }),
+          ),
+          Effect.flip,
+        );
+
+        expect(error._tag).toBe("SanityReadError");
+      }),
   );
 
   it.effect(

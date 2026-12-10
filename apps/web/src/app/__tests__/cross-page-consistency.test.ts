@@ -1217,8 +1217,9 @@ describe("rule 9 catches what it claims to (#2570)", () => {
  * every repository to the mirror rule: every exported query function
  * resolves to a caller.
  *
- * `failed-read-boundaries.test.ts` calls itself a pin for the specific
- * routes #2563 touched and names rule 5 in this file as "the rule that
+ * `failed-read-boundaries.test.ts` (gone in #4126: each route's failed-read
+ * cases are its loader test now) called itself a pin for the specific
+ * routes #2563 touched and named rule 5 in this file as "the rule that
  * scales." This is that rule for the repository layer: it covers every
  * repository under `lib/repositories/`, forever, the way rules 1-9 above
  * cover their own bug class site-wide rather than one ticket's routes.
