@@ -12,8 +12,8 @@ import {
   isSelfMatch,
   transformPsdGame,
   resolveIsHome,
-  transformFootbalistoMatchDetail,
-  transformFootbalistoRankingEntry,
+  transformPsdMatchDetail,
+  transformPsdRankingEntry,
   stripPsdName,
   normaliseClubName,
   psdGameToMs,
@@ -185,9 +185,9 @@ describe("transformPsdGame — strict date validation", () => {
   });
 });
 
-describe("transformFootbalistoMatchDetail — strict date validation", () => {
+describe("transformPsdMatchDetail — strict date validation", () => {
   it("returns a MatchDetail for a valid response", () => {
-    const detail = transformFootbalistoMatchDetail({
+    const detail = transformPsdMatchDetail({
       general: {
         id: 200,
         date: "2026-03-15 15:00",
@@ -205,7 +205,7 @@ describe("transformFootbalistoMatchDetail — strict date validation", () => {
   });
 
   it("marks a self-match as a placeholder — the detail endpoint needs no team context, unlike is_home", () => {
-    const detail = transformFootbalistoMatchDetail({
+    const detail = transformPsdMatchDetail({
       general: {
         id: 202,
         date: "2026-03-15 15:00",
@@ -222,7 +222,7 @@ describe("transformFootbalistoMatchDetail — strict date validation", () => {
 
   it("throws on rolled-over date (Apr 31 → May 1)", () => {
     expect(() =>
-      transformFootbalistoMatchDetail({
+      transformPsdMatchDetail({
         general: {
           id: 201,
           date: "2026-04-31 15:00",
@@ -238,11 +238,11 @@ describe("transformFootbalistoMatchDetail — strict date validation", () => {
   });
 });
 
-describe("transformFootbalistoMatchDetail — lineup shirt number (#2532/#2585)", () => {
+describe("transformPsdMatchDetail — lineup shirt number (#2532/#2585)", () => {
   // `0` is not a number: PSD sends a literal `0` on the match sheet for a
   // player it never recorded a shirt number for, not a real squad number.
   it("folds a literal `0` from PSD to undefined, not a real shirt number", () => {
-    const detail = transformFootbalistoMatchDetail({
+    const detail = transformPsdMatchDetail({
       general: {
         id: 300,
         date: "2026-03-15 15:00",
@@ -262,7 +262,7 @@ describe("transformFootbalistoMatchDetail — lineup shirt number (#2532/#2585)"
   });
 
   it("keeps a real shirt number, including the lowest valid one", () => {
-    const detail = transformFootbalistoMatchDetail({
+    const detail = transformPsdMatchDetail({
       general: {
         id: 301,
         date: "2026-03-15 15:00",
@@ -810,7 +810,7 @@ describe("transformPsdGame / …MatchDetail / …RankingEntry — club-name casi
   });
 
   it("normalises both club names on a match detail", () => {
-    const detail = transformFootbalistoMatchDetail({
+    const detail = transformPsdMatchDetail({
       general: {
         id: 200,
         date: "2026-03-15 15:00",
@@ -828,7 +828,7 @@ describe("transformPsdGame / …MatchDetail / …RankingEntry — club-name casi
 
   it("normalises the RESOLVED ranking name, not just one branch", () => {
     // localName wins over name — the normaliser must see the resolved value.
-    const withLocal = transformFootbalistoRankingEntry(
+    const withLocal = transformPsdRankingEntry(
       {
         rank: 1,
         team: {
@@ -841,7 +841,7 @@ describe("transformPsdGame / …MatchDetail / …RankingEntry — club-name casi
     expect(withLocal.team_name).toBe("KVK Ieper");
 
     // …and the `name` fallback is normalised too.
-    const withoutLocal = transformFootbalistoRankingEntry(
+    const withoutLocal = transformPsdRankingEntry(
       {
         rank: 2,
         team: { id: 10, club: { id: 3, localName: null, name: "Ksv Rumbeke" } },
@@ -852,7 +852,7 @@ describe("transformPsdGame / …MatchDetail / …RankingEntry — club-name casi
   });
 
   it("sets goal_difference to goals scored minus goals conceded", () => {
-    const entry = transformFootbalistoRankingEntry(
+    const entry = transformPsdRankingEntry(
       {
         rank: 3,
         team: { id: 9, club: { id: 2, localName: "Kvk Ieper", name: "x" } },

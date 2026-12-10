@@ -1247,14 +1247,14 @@ export const psdServiceScenarios = (world: KvWorld) => {
       },
     );
 
-    it("reads FOOTBALISTO_LOGO_CDN_URL before the PSD call, so a missing one spends no call", async () => {
+    it("reads PSD_LOGO_CDN_URL before the PSD call, so a missing one spends no call", async () => {
       const result = await runService((svc) => svc.getRanking(1), {
-        envOverrides: { FOOTBALISTO_LOGO_CDN_URL: undefined },
+        envOverrides: { PSD_LOGO_CDN_URL: undefined },
       });
 
       expect(result._tag).toBe("Failure");
       if (result._tag === "Failure") {
-        expect(result.failure.message).toContain("FOOTBALISTO_LOGO_CDN_URL");
+        expect(result.failure.message).toContain("PSD_LOGO_CDN_URL");
       }
       expect(psd).not.toHaveBeenCalled();
     });

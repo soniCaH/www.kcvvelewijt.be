@@ -5,7 +5,7 @@ import {
   allowMissingFormSecrets,
   bffSharedSecret,
   cacheLongTtl,
-  footbalistoLogoCdnUrl,
+  psdLogoCdnUrl,
   psdApi,
   psdApiRequest,
   psdImageBaseUrl,
@@ -50,7 +50,7 @@ const failure = <A>(config: Config.Config<A>, vars: Vars) =>
 describe("required vars", () => {
   const required = [
     ["PSD_IMAGE_BASE_URL", psdImageBaseUrl],
-    ["FOOTBALISTO_LOGO_CDN_URL", footbalistoLogoCdnUrl],
+    ["PSD_LOGO_CDN_URL", psdLogoCdnUrl],
     ["SANITY_PROJECT_ID", sanityProjectId],
     ["SANITY_DATASET", sanityDataset],
   ] as const;

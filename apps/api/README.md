@@ -23,13 +23,13 @@ pnpm --filter @kcvv/api dev                        # wrangler dev on :8787
 
 ## Environment variables
 
-| Variable                   | Where set                            |
-| -------------------------- | ------------------------------------ |
-| `PSD_API_BASE_URL`         | `wrangler.toml [vars]`               |
-| `FOOTBALISTO_LOGO_CDN_URL` | `wrangler.toml [vars]`               |
-| `PSD_API_KEY`              | `wrangler secret put` / CF dashboard |
-| `PSD_API_AUTH`             | `wrangler secret put` / CF dashboard |
-| `PSD_API_CLUB`             | `wrangler secret put` / CF dashboard |
+| Variable           | Where set                            |
+| ------------------ | ------------------------------------ |
+| `PSD_API_BASE_URL` | `wrangler.toml [vars]`               |
+| `PSD_LOGO_CDN_URL` | `wrangler.toml [vars]`               |
+| `PSD_API_KEY`      | `wrangler secret put` / CF dashboard |
+| `PSD_API_AUTH`     | `wrangler secret put` / CF dashboard |
+| `PSD_API_CLUB`     | `wrangler secret put` / CF dashboard |
 
 ## Scripts
 

@@ -8,7 +8,7 @@ export type TestVars = Partial<
   Record<
     | "PSD_API_BASE_URL"
     | "PSD_IMAGE_BASE_URL"
-    | "FOOTBALISTO_LOGO_CDN_URL"
+    | "PSD_LOGO_CDN_URL"
     | "PSD_API_KEY"
     | "PSD_API_CLUB"
     | "PSD_API_AUTH"
@@ -38,7 +38,7 @@ export type TestEnv = WorkerEnv & TestVars;
 const defaultTestEnv: TestEnv = {
   PSD_API_BASE_URL: "https://clubapi.prosoccerdata.com",
   PSD_IMAGE_BASE_URL: "https://kcvv.prosoccerdata.com",
-  FOOTBALISTO_LOGO_CDN_URL: "https://cdn.example.com",
+  PSD_LOGO_CDN_URL: "https://cdn.example.com",
   PSD_API_KEY: "test-key",
   PSD_API_CLUB: "test-club",
   PSD_API_AUTH: "test-auth",

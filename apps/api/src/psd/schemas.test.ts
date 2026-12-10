@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { Schema as S } from "effect";
 import {
-  FootbalistoMatchDetailResponse,
-  FootbalistoRankingArray,
-  FootbalistoRankingEntry,
+  PsdMatchDetailResponse,
+  PsdRankingArray,
+  PsdRankingEntry,
 } from "./schemas";
 
-describe("FootbalistoMatchDetailResponse", () => {
+describe("PsdMatchDetailResponse", () => {
   it("decodes a response without lineup", () => {
     const raw = {
       general: {
@@ -21,7 +21,7 @@ describe("FootbalistoMatchDetailResponse", () => {
         status: 1,
       },
     };
-    const result = S.decodeUnknownSync(FootbalistoMatchDetailResponse)(raw);
+    const result = S.decodeUnknownSync(PsdMatchDetailResponse)(raw);
     expect(result.general.id).toBe(1);
     expect(result.lineup).toBeUndefined();
   });
@@ -43,7 +43,7 @@ describe("FootbalistoMatchDetailResponse", () => {
       substitutes: null,
       events: null,
     };
-    const result = S.decodeUnknownSync(FootbalistoMatchDetailResponse)(raw);
+    const result = S.decodeUnknownSync(PsdMatchDetailResponse)(raw);
     expect(result.general.id).toBe(2);
     expect(result.lineup).toBeNull();
     expect(result.substitutes).toBeNull();
@@ -52,7 +52,7 @@ describe("FootbalistoMatchDetailResponse", () => {
   });
 });
 
-describe("FootbalistoRankingArray", () => {
+describe("PsdRankingArray", () => {
   it("decodes a ranking response", () => {
     const raw = [
       {
@@ -82,14 +82,12 @@ describe("FootbalistoRankingArray", () => {
         ],
       },
     ];
-    const result = S.decodeUnknownSync(FootbalistoRankingArray)(raw);
+    const result = S.decodeUnknownSync(PsdRankingArray)(raw);
     // The competition id is the only stable key for a phase (#2589).
     expect(result[0]?.id).toBe(222464);
     expect(result[0]?.teams).toHaveLength(1);
     // teams are unknown items — decode individually to verify shape
-    const entry = S.decodeUnknownSync(FootbalistoRankingEntry)(
-      result[0]?.teams[0],
-    );
+    const entry = S.decodeUnknownSync(PsdRankingEntry)(result[0]?.teams[0]);
     expect(entry.rank).toBe(1);
   });
 });

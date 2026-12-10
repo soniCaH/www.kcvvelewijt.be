@@ -14,11 +14,11 @@ import {
   PsdGameRow,
   type PsdCompetition,
   type PsdCompetitionType,
-  FootbalistoLineupPlayer,
-  FootbalistoMatchEvent,
-  type FootbalistoMatchDetailResponse as RawDetailResponse,
-  FootbalistoRankingEntry,
-  FootbalistoClub,
+  PsdLineupPlayer,
+  PsdMatchEvent,
+  type PsdMatchDetailResponse as RawDetailResponse,
+  PsdRankingEntry,
+  PsdClub,
 } from "./schemas";
 import { resolveVenue } from "./venue";
 import { gameDateString, parseDateString } from "./date-string";
@@ -284,7 +284,7 @@ export const normaliseClubName = (name: string): string => {
  * new match transform cannot forget to call `normaliseClubName` (#2336).
  */
 const toMatchTeam = (
-  club: FootbalistoClub,
+  club: PsdClub,
   score: number | null | undefined,
   teamLabel?: string,
 ): Match["home_team"] => {
@@ -416,7 +416,7 @@ export const hidesScores = (age: string | null | undefined): boolean => {
 };
 
 /** Goal events dropped; none left → `undefined`, the transform's own "no
- *  events" (see `transformFootbalistoMatchDetail`). */
+ *  events" (see `transformPsdMatchDetail`). */
 const withoutGoals = (
   events: NonNullable<MatchDetail["events"]>,
 ): MatchDetail["events"] => {
@@ -572,9 +572,7 @@ const transformLineupStatus = (
   return "unknown";
 };
 
-const transformLineupPlayer = (
-  player: FootbalistoLineupPlayer,
-): MatchLineupPlayer => {
+const transformLineupPlayer = (player: PsdLineupPlayer): MatchLineupPlayer => {
   return {
     id: player.playerId ?? undefined,
     name: player.playerName,
@@ -591,7 +589,7 @@ const transformLineupPlayer = (
 
 // ─── Card parsing ─────────────────────────────────────────────────────────────
 
-const parseCardType = (event: FootbalistoMatchEvent): CardType | undefined => {
+const parseCardType = (event: PsdMatchEvent): CardType | undefined => {
   const type = event.action.type.toUpperCase();
   const subtype = event.action.subtype?.toLowerCase();
   if (type !== "CARD") return undefined;
@@ -619,7 +617,7 @@ const cardEventType: Record<CardType, MatchEvent["type"]> = {
 };
 
 const buildPlayerCardMap = (
-  events: readonly FootbalistoMatchEvent[],
+  events: readonly PsdMatchEvent[],
 ): Map<number, CardType> => {
   const cardMap = new Map<number, CardType>();
   for (const event of events) {
@@ -642,7 +640,7 @@ const buildPlayerCardMap = (
 // ─── Match event transforms ──────────────────────────────────────────────────
 
 const transformMatchEvent = (
-  event: FootbalistoMatchEvent,
+  event: PsdMatchEvent,
   index: number,
   homeClubId: number,
   awayClubId: number,
@@ -705,7 +703,7 @@ const transformMatchEvent = (
 // ─── Match detail transforms ─────────────────────────────────────────────────
 
 const transformPlayerWithCard = (
-  player: FootbalistoLineupPlayer,
+  player: PsdLineupPlayer,
   cardMap: Map<number, CardType> | null,
 ): MatchLineupPlayer => {
   const base = transformLineupPlayer(player);
@@ -730,7 +728,7 @@ const decodeItemsSync = <A, I>(
   return valid;
 };
 
-export const transformFootbalistoMatchDetail = (
+export const transformPsdMatchDetail = (
   response: RawDetailResponse,
 ): MatchDetail => {
   const general = response.general;
@@ -738,7 +736,7 @@ export const transformFootbalistoMatchDetail = (
 
   // Resilient event decoding — invalid items are filtered, valid ones pass through
   const validEvents = response.events
-    ? decodeItemsSync(FootbalistoMatchEvent, response.events)
+    ? decodeItemsSync(PsdMatchEvent, response.events)
     : [];
 
   const cardMap =
@@ -758,8 +756,8 @@ export const transformFootbalistoMatchDetail = (
         ...(response.substitutes?.away ?? []),
       ];
 
-      const homePlayers = decodeItemsSync(FootbalistoLineupPlayer, rawHome);
-      const awayPlayers = decodeItemsSync(FootbalistoLineupPlayer, rawAway);
+      const homePlayers = decodeItemsSync(PsdLineupPlayer, rawHome);
+      const awayPlayers = decodeItemsSync(PsdLineupPlayer, rawAway);
 
       return {
         home: homePlayers.map((p) => transformPlayerWithCard(p, cardMap)),
@@ -819,8 +817,8 @@ export const stripPsdName = (name: string): string => {
   return stripped.length > 0 ? stripped : name;
 };
 
-export const transformFootbalistoRankingEntry = (
-  entry: FootbalistoRankingEntry,
+export const transformPsdRankingEntry = (
+  entry: PsdRankingEntry,
   logoCdnUrl: string,
 ): RankingEntry => {
   const cdn = logoCdnUrl.replace(/\/+$/, "");

@@ -1,13 +1,11 @@
 /**
- * Raw Footbalisto API schemas — BFF implementation details only.
+ * Raw PSD API schemas — BFF implementation details only.
  * Normalized types (Match, MatchDetail, etc.) come from @kcvv/api-contract.
  */
 import { Schema as S } from "effect";
 import { gameDateString, isValidDateString } from "./date-string";
 
-export class FootbalistoClub extends S.Class<FootbalistoClub>(
-  "FootbalistoClub",
-)({
+export class PsdClub extends S.Class<PsdClub>("PsdClub")({
   id: S.Number,
   name: S.String,
   logo: S.optional(S.NullOr(S.String)),
@@ -16,23 +14,19 @@ export class FootbalistoClub extends S.Class<FootbalistoClub>(
   version: S.optional(S.NullOr(S.Number)),
 }) {}
 
-class FootbalistoRankingClub extends S.Class<FootbalistoRankingClub>(
-  "FootbalistoRankingClub",
-)({
+class PsdRankingClub extends S.Class<PsdRankingClub>("PsdRankingClub")({
   id: S.Number,
   localName: S.NullOr(S.String),
   name: S.NullOr(S.String),
 }) {}
 
-class FootbalistoRankingTeam extends S.Class<FootbalistoRankingTeam>(
-  "FootbalistoRankingTeam",
-)({
+class PsdRankingTeam extends S.Class<PsdRankingTeam>("PsdRankingTeam")({
   id: S.Number,
-  club: FootbalistoRankingClub,
+  club: PsdRankingClub,
 }) {}
 
-export class FootbalistoRankingEntry extends S.Class<FootbalistoRankingEntry>(
-  "FootbalistoRankingEntry",
+export class PsdRankingEntry extends S.Class<PsdRankingEntry>(
+  "PsdRankingEntry",
 )({
   id: S.Number,
   rank: S.Number,
@@ -43,11 +37,11 @@ export class FootbalistoRankingEntry extends S.Class<FootbalistoRankingEntry>(
   goalsScored: S.Number,
   goalsConceded: S.Number,
   points: S.Number,
-  team: FootbalistoRankingTeam,
+  team: PsdRankingTeam,
 }) {}
 
-export class FootbalistoRankingCompetition extends S.Class<FootbalistoRankingCompetition>(
-  "FootbalistoRankingCompetition",
+export class PsdRankingCompetition extends S.Class<PsdRankingCompetition>(
+  "PsdRankingCompetition",
 )({
   id: S.Number,
   name: S.String,
@@ -55,11 +49,9 @@ export class FootbalistoRankingCompetition extends S.Class<FootbalistoRankingCom
   teams: S.Array(S.Unknown),
 }) {}
 
-export const FootbalistoRankingArray = S.Array(FootbalistoRankingCompetition);
+export const PsdRankingArray = S.Array(PsdRankingCompetition);
 
-class FootbalistoEventAction extends S.Class<FootbalistoEventAction>(
-  "FootbalistoEventAction",
-)({
+class PsdEventAction extends S.Class<PsdEventAction>("PsdEventAction")({
   type: S.String,
   subtype: S.optional(S.NullOr(S.String)),
   sortOrder: S.optional(S.Number),
@@ -67,10 +59,8 @@ class FootbalistoEventAction extends S.Class<FootbalistoEventAction>(
   id: S.optional(S.Number),
 }) {}
 
-export class FootbalistoMatchEvent extends S.Class<FootbalistoMatchEvent>(
-  "FootbalistoMatchEvent",
-)({
-  action: FootbalistoEventAction,
+export class PsdMatchEvent extends S.Class<PsdMatchEvent>("PsdMatchEvent")({
+  action: PsdEventAction,
   minute: S.optional(S.NullOr(S.Number)),
   playerId: S.optional(S.NullOr(S.Number)),
   playerName: S.optional(S.NullOr(S.String)),
@@ -79,8 +69,8 @@ export class FootbalistoMatchEvent extends S.Class<FootbalistoMatchEvent>(
   goalsAway: S.optional(S.NullOr(S.Number)),
 }) {}
 
-export class FootbalistoLineupPlayer extends S.Class<FootbalistoLineupPlayer>(
-  "FootbalistoLineupPlayer",
+export class PsdLineupPlayer extends S.Class<PsdLineupPlayer>(
+  "PsdLineupPlayer",
 )({
   number: S.optional(S.NullOr(S.Number)),
   playerName: S.String,
@@ -91,9 +81,7 @@ export class FootbalistoLineupPlayer extends S.Class<FootbalistoLineupPlayer>(
   changed: S.optional(S.Boolean),
 }) {}
 
-export class FootbalistoLineup extends S.Class<FootbalistoLineup>(
-  "FootbalistoLineup",
-)({
+export class PsdLineup extends S.Class<PsdLineup>("PsdLineup")({
   home: S.Array(S.Unknown),
   away: S.Array(S.Unknown),
 }) {}
@@ -131,16 +119,16 @@ export class PsdCompetition extends S.Class<PsdCompetition>("PsdCompetition")({
 
 export const PsdCompetitionsSchema = S.Array(PsdCompetition);
 
-class FootbalistoMatchDetailGeneral extends S.Class<FootbalistoMatchDetailGeneral>(
-  "FootbalistoMatchDetailGeneral",
+class PsdMatchDetailGeneral extends S.Class<PsdMatchDetailGeneral>(
+  "PsdMatchDetailGeneral",
 )({
   id: S.Number,
   date: S.String.check(
     S.makeFilter((date) => isValidDateString(date) || "an invalid date"),
   ),
   time: S.optional(S.String),
-  homeClub: FootbalistoClub,
-  awayClub: FootbalistoClub,
+  homeClub: PsdClub,
+  awayClub: PsdClub,
   goalsHomeTeam: S.NullOr(S.Number),
   goalsAwayTeam: S.NullOr(S.Number),
   homeTeamId: S.optional(S.NullOr(S.Number)),
@@ -154,12 +142,12 @@ class FootbalistoMatchDetailGeneral extends S.Class<FootbalistoMatchDetailGenera
   cancelled: S.optional(S.NullOr(S.Boolean)),
 }) {}
 
-export class FootbalistoMatchDetailResponse extends S.Class<FootbalistoMatchDetailResponse>(
-  "FootbalistoMatchDetailResponse",
+export class PsdMatchDetailResponse extends S.Class<PsdMatchDetailResponse>(
+  "PsdMatchDetailResponse",
 )({
-  general: FootbalistoMatchDetailGeneral,
-  lineup: S.optional(S.NullOr(FootbalistoLineup)),
-  substitutes: S.optional(S.NullOr(FootbalistoLineup)),
+  general: PsdMatchDetailGeneral,
+  lineup: S.optional(S.NullOr(PsdLineup)),
+  substitutes: S.optional(S.NullOr(PsdLineup)),
   events: S.optional(S.NullOr(S.Array(S.Unknown))),
 }) {}
 
@@ -173,7 +161,7 @@ export class PsdSeason extends S.Class<PsdSeason>("PsdSeason")({
 export const PsdSeasonsSchema = S.Array(PsdSeason);
 
 // ─── Shared game fields ─────────────────────────────────────────────────────
-// Field names differ from the old Footbalisto API:
+// Field names differ from the match-detail and ranking shapes above:
 //  - competitionType is an object (not a string)
 //  - homeTeam/awayTeam are short team-designation codes for each side. The
 //    queried club's own side is its numeric team id ("1", "2", "21"); the
@@ -212,8 +200,8 @@ const PsdGameBaseFields = {
 /** A game as PSD lists it, the date text not yet read. */
 export const PsdGameRow = S.Struct({
   ...PsdGameBaseFields,
-  homeClub: FootbalistoClub,
-  awayClub: FootbalistoClub,
+  homeClub: PsdClub,
+  awayClub: PsdClub,
 });
 
 export class PsdGame extends S.Class<PsdGame>("PsdGame")(
