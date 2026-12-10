@@ -57,10 +57,11 @@ export const handleSearch = (
 
     // Over-fetch, then slice: the index holds types this response does not
     // admit (galleries, #3338), and `isResultType` drops them AFTER topK, so
-    // asking for exactly `limit` would let them eat the limit. 20 is
-    // Vectorize's topK ceiling with `returnMetadata: "all"`.
+    // asking for exactly `limit` would let them eat the limit. 50 is
+    // Vectorize's topK ceiling with `returnMetadata: "all"` (20 before
+    // 2026-03-16); the contract's `limit` of at most 10 stays below it.
     const matches = yield* vectorize.query(vector, {
-      topK: Math.min(request.limit * 2, 20),
+      topK: Math.min(request.limit * 2, 50),
       returnMetadata: "all",
       ...(filter ? { filter } : {}),
     });
