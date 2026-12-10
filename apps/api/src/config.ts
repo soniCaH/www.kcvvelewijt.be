@@ -87,7 +87,7 @@ export const psdApiRequest = psdApi.pipe(
 
 /** Club subdomain that serves player images. */
 export const psdImageBaseUrl = text("PSD_IMAGE_BASE_URL");
-export const footbalistoLogoCdnUrl = text("FOOTBALISTO_LOGO_CDN_URL");
+export const psdLogoCdnUrl = text("PSD_LOGO_CDN_URL");
 
 /** Once the PsdGate's daily call count reaches it, a cold cache miss fails fast
  * with no PSD call (#3468). Unset → no budget. */

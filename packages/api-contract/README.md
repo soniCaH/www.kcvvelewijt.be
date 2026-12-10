@@ -5,7 +5,7 @@ definitions for the _normalized_ response shapes the Cloudflare Workers BFF (`ap
 returns and the Next.js web app (`apps/web`) consumes.
 
 Post-transformation types only — `Match`, `MatchDetail`, `RankingEntry`, the `PsdApi`
-HttpApi group, etc. Raw upstream (Footbalisto/PSD) shapes stay in `apps/api`/`apps/web`
+HttpApi group, etc. Raw upstream PSD shapes stay in `apps/api`/`apps/web`
 as an implementation detail and never belong here.
 
 ## Usage

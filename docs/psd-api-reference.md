@@ -336,7 +336,7 @@ Club {
 }
 ```
 
-**Important:** The new PSD API includes `logo` URLs directly on `Club` — no CloudFront CDN workaround needed for clubs. `FOOTBALISTO_LOGO_CDN_URL` was a workaround for the legacy Lambda format.
+**Important:** The new PSD API includes `logo` URLs directly on `Club` — no CloudFront CDN workaround needed for clubs. `PSD_LOGO_CDN_URL` (named `FOOTBALISTO_LOGO_CDN_URL` before #4005) is still read: `getRanking` builds every ranking row's `team_logo` from it (`transformPsdRankingEntry`) and fails without it.
 
 **Competition names (cups):** on the games-list endpoint a cup's `competitionType.name`
 is `null`, so the specific name ("Beker van Brabant", "Croky Cup") is only resolvable

@@ -1,6 +1,6 @@
 import { Clock, Context, Effect, Layer, Option, Schema as S } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { footbalistoLogoCdnUrl } from "../config";
+import { psdLogoCdnUrl } from "../config";
 import { KvCacheService, TTL } from "../cache/kv-cache";
 import { PsdGateService, withFlight } from "./gate";
 import {
@@ -29,9 +29,9 @@ import {
   PsdSeasonsSchema,
   PsdMatchListSchema,
   PsdCompetitionsSchema,
-  FootbalistoMatchDetailResponse,
-  FootbalistoRankingArray,
-  FootbalistoRankingEntry,
+  PsdMatchDetailResponse,
+  PsdRankingArray,
+  PsdRankingEntry,
   PsdGame,
   PsdGameRow,
   PsdPlayerGameStatisticsResponse,
@@ -50,8 +50,8 @@ import {
   resolveCompetitionType,
   mapGameStatus,
   isSettledMatchStatus,
-  transformFootbalistoMatchDetail,
-  transformFootbalistoRankingEntry,
+  transformPsdMatchDetail,
+  transformPsdRankingEntry,
   stripPsdName,
   extractId,
   computeOpponentSummary,
@@ -457,7 +457,7 @@ const make = Effect.gen(function* () {
     });
 
   const fetchRawMatchDetail = (matchId: number) =>
-    countedFetch(`/games/${matchId}/info`, FootbalistoMatchDetailResponse, {
+    countedFetch(`/games/${matchId}/info`, PsdMatchDetailResponse, {
       resourceType: "match",
       resourceId: matchId,
     });
@@ -813,7 +813,7 @@ const make = Effect.gen(function* () {
       matchId: number,
     ) {
       return yield* fetchRawMatchDetail(matchId).pipe(
-        Effect.map(transformFootbalistoMatchDetail),
+        Effect.map(transformPsdMatchDetail),
         // Enrich with the team id and structured competition type that
         // `/games/{id}/info` cannot provide (see the match-team index
         // above). Strictly additive: an index miss/failure leaves the
@@ -831,8 +831,8 @@ const make = Effect.gen(function* () {
         // keeper set from "marked via jersey #1" to "not marked at all".
         // A venue ticket must not change who gets a keeper badge, so
         // `is_home` stays an internal input to `resolveVenue` below, and
-        // this app-facing field is left exactly as `transformFootbalisto-
-        // MatchDetail` set it (always absent).
+        // this app-facing field is left exactly as
+        // `transformPsdMatchDetail` set it (always absent).
         Effect.flatMap((detail) =>
           getMatchTeamIndex().pipe(
             Effect.flatMap((index) =>
@@ -952,10 +952,10 @@ const make = Effect.gen(function* () {
     getRanking: Effect.fn("PsdService.getRanking")(function* (teamId: number) {
       // Read before the PSD call, so a missing value cannot spend the
       // daily call budget on every request.
-      const logoCdnUrl = yield* unavailableOnConfigError(footbalistoLogoCdnUrl);
+      const logoCdnUrl = yield* unavailableOnConfigError(psdLogoCdnUrl);
       const competitions = yield* countedFetch(
         `/teams/${teamId}/ranking`,
-        FootbalistoRankingArray,
+        PsdRankingArray,
       );
 
       // Every OFFICIAL table with rows, in feed order — never one picked
@@ -977,7 +977,7 @@ const make = Effect.gen(function* () {
         const [entries, errors] = yield* Effect.partition(
           competition.teams,
           (item) =>
-            S.decodeUnknownEffect(FootbalistoRankingEntry)(item).pipe(
+            S.decodeUnknownEffect(PsdRankingEntry)(item).pipe(
               Effect.mapError((parseError) => ({
                 id: extractId(item),
                 parseError,
@@ -997,9 +997,7 @@ const make = Effect.gen(function* () {
         tables.push({
           competition_id: competition.id,
           competition_name: stripPsdName(competition.name),
-          entries: entries.map((e) =>
-            transformFootbalistoRankingEntry(e, logoCdnUrl),
-          ),
+          entries: entries.map((e) => transformPsdRankingEntry(e, logoCdnUrl)),
         });
       }
 

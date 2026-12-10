@@ -71,7 +71,7 @@ const makeEnvLayer = (overrides: Partial<TestEnv> = {}) => {
   const envLayer = makeTestEnvLayer({
     PSD_API_BASE_URL: "",
     PSD_IMAGE_BASE_URL: "",
-    FOOTBALISTO_LOGO_CDN_URL: "",
+    PSD_LOGO_CDN_URL: "",
     PSD_API_KEY: "",
     PSD_API_CLUB: "",
     PSD_API_AUTH: "",

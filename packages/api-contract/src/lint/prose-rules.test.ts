@@ -4,11 +4,14 @@
  * its own config, so a workspace that stops loading it fails there. Test files are free.
  */
 import { noEmojiCases } from "../../../../scripts/no-emoji-cases.mjs";
+import { noLegacyNameCases } from "../../../../scripts/no-legacy-name-rule.mjs";
 import { proveRuleCases } from "./eslint-rule-harness";
 
-proveRuleCases(
-  noEmojiCases({
+proveRuleCases([
+  ...noEmojiCases({
     file: "src/schemas/fixture.ts",
     outOfScope: ["src/schemas/fixture.test.ts"],
   }),
-);
+  // R109 (#4005): no identifier holds "footbalisto"; a test is read too.
+  ...noLegacyNameCases({ file: "src/schemas/fixture.ts" }),
+]);

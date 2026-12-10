@@ -88,7 +88,7 @@ const makeEnv = (overrides: Partial<TestEnv> = {}): TestEnv => {
   return makeTestEnv({
     PSD_API_BASE_URL: "",
     PSD_IMAGE_BASE_URL: "",
-    FOOTBALISTO_LOGO_CDN_URL: "",
+    PSD_LOGO_CDN_URL: "",
     PSD_API_KEY: "",
     PSD_API_CLUB: "",
     PSD_API_AUTH: "",

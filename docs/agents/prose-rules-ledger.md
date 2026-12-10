@@ -136,7 +136,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R106 | The domain word is Match: no `game` in an identifier outside the raw PSD layer. | `docs/domain-reference.md:13`, `GLOSSARY.md:13` | ticket: #4006 |
 | R107 | API contract fields are `camelCase`. | `docs/domain-reference.md:736` | check: kcvv/no-snake-case-key |
 | R108 | A Sanity field name is `camelCase`. | `docs/domain-reference.md:732`, `docs/domain-reference.md:738`, `packages/sanity-schemas/CLAUDE.md:31` | check: kcvv/field-name-camel-case |
-| R109 | No "Footbalisto" in new code: say PSD or BFF. | `docs/domain-reference.md:671`, `GLOSSARY.md:206`, `GLOSSARY.md:210` | ticket: #4005 |
+| R109 | No "Footbalisto" in new code: say PSD or BFF. | `docs/domain-reference.md:677`, `GLOSSARY.md:206`, `GLOSSARY.md:210` | check: kcvv/no-footbalisto-identifier |
 | R110 | Youth divisions are Onderbouw/Middenbouw/Bovenbouw: never "scholieren" or "duiveltjes". | `docs/domain-reference.md:254`, `GLOSSARY.md:77`, `docs/plans/2026-04-27-redesign-master-design.md:525` | check: kcvv/no-retired-youth-name |
 | R111 | The dark held-open frame is the one `HELD_OPEN_FRAME` constant, imported, never hand-copied. | `docs/domain-reference.md:479`, `docs/domain-reference.md:481` | check: kcvv/no-hand-copied-held-open-frame |
 | R112 | A staff function is a "role": "position" is for players only. | `docs/domain-reference.md:317`, `GLOSSARY.md:93`, `GLOSSARY.md:86` | check: kcvv/no-staff-position-field |
