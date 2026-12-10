@@ -5,6 +5,10 @@ import {
   noEmojiConfig,
 } from "../../scripts/no-emoji-rule.mjs";
 import {
+  NO_LEGACY_NAME_PLUGIN_RULES,
+  noLegacyNameConfig,
+} from "../../scripts/no-footbalisto-rule.mjs";
+import {
   EFFECT_NOT_SOURCE,
   EFFECT_PLUGIN_RULES,
   SCHEMA_IMPORT_ALIAS,
@@ -24,6 +28,8 @@ const kcvvPlugin = {
     "no-let": builtinRules.get("no-restricted-syntax"),
     // R73: no emoji as an icon (#4000); the rule is in `scripts/no-emoji-rule.mjs`.
     ...NO_EMOJI_PLUGIN_RULES,
+    // R109: no identifier holds "footbalisto" (#4005); the rule is in `scripts/no-footbalisto-rule.mjs`.
+    ...NO_LEGACY_NAME_PLUGIN_RULES,
     "no-mock-own-module": noMockOwnModule,
     // R129 and R16 (#4008): how a test sets env and its timeout; the rules are in `scripts/test-rules.mjs`.
     ...TEST_PLUGIN_RULES,
@@ -129,6 +135,8 @@ export default tseslint.config(
   { linterOptions: { noInlineConfig: true } },
   // R73: no emoji as an icon, in any string, template text or JSX text (#4000). Tests are free.
   noEmojiConfig({ kcvv: kcvvPlugin }),
+  // R109: no identifier holds "footbalisto", tests included; the list is empty (#4005).
+  noLegacyNameConfig({ kcvv: kcvvPlugin }),
   ...testRulesConfig({
     kcvv: kcvvPlugin,
     // R16 (#4008): a timeout on purpose, one reason per file. A new one is red, and this list only shrinks

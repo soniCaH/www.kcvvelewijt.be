@@ -5,11 +5,14 @@
  * and each allow-list or out-of-scope file must pass the same bad sample.
  */
 import { noEmojiCases } from "../../../../../scripts/no-emoji-cases.mjs";
+import { noLegacyNameCases } from "../../../../../scripts/no-footbalisto-rule.mjs";
 import { proveRuleCases, type RuleCase } from "../eslint-rule-harness";
 
 const NOT_SOURCE = ["src/psd/transforms.test.ts", "src/index.test.ts"];
 
 const cases: RuleCase[] = [
+  // R109 (#4005): no identifier holds "footbalisto"; a test is read too.
+  ...noLegacyNameCases({ file: "src/psd/fixture.ts" }),
   ...noEmojiCases({
     file: "src/fixture.ts",
     outOfScope: ["src/fixture.test.ts", "src/__tests__/fixture.ts"],
