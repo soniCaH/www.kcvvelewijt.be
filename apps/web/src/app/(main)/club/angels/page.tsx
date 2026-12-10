@@ -1,11 +1,29 @@
-import { createBoardPage } from "../createBoardPage";
+/**
+ * `/club/angels`: reads the board and renders the view (#4116, ADR 0003).
+ * `board-page/` holds the loader and the view the three board routes share.
+ */
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { boardMetadata } from "../board-page/metadata";
+import { readBoardPage } from "../board-page/read";
+import { BoardPageView } from "../board-page/view";
 
-const { generateMetadata, Page, Layout } = createBoardPage({
+const BOARD = {
   slug: "angels",
   fallbackDescription: "De Angels van KCVV Elewijt",
   fallbackTitle: "Angels",
-});
+};
 
-export { generateMetadata, Layout };
-export default Page;
+export const generateMetadata = (): Promise<Metadata> =>
+  boardMetadata(BOARD, readBoardPage);
+
 export const revalidate = 3600;
+
+const AngelsRoute = async () => {
+  const data = await readBoardPage(BOARD.slug);
+  if (!data) return notFound();
+
+  return <BoardPageView {...data} />;
+};
+
+export default AngelsRoute;

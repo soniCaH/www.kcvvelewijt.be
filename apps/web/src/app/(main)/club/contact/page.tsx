@@ -1,16 +1,13 @@
 /**
- * Contact Page
- * Club contact information and categorized email contacts
+ * `/club/contact`: reads the key contacts and renders the view (#4116,
+ * ADR 0003). `loader.ts` holds the read, `view.tsx` the markup.
  */
 
 import { Effect } from "effect";
-import { SITE_CONFIG } from "@/lib/constants";
-import { JsonLd } from "@/components/seo/JsonLd";
-import { buildBreadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { runPromise } from "@/lib/effect/runtime";
-import { findKeyContacts } from "@/lib/repositories/staff.repository";
-import { ContactPage } from "@/components/club/ContactPage/ContactPage";
+import { loadContactPage } from "./loader";
+import { ContactPageView } from "./view";
 
 export const metadata = buildPageMetadata({
   title: "Contact",
@@ -36,25 +33,14 @@ export const metadata = buildPageMetadata({
 export const revalidate = 3600;
 
 const ContactPageRoute = async () => {
-  const keyContacts = await runPromise(
+  const data = await runPromise(
     // Subject read: the key-contacts list is this page's entire content, so a
-    // failed read takes the page down with it rather than rendering an empty
+    // failed read takes the page with it rather than rendering an empty
     // contact page (#2864).
-    findKeyContacts().pipe(Effect.orDie),
+    loadContactPage().pipe(Effect.orDie),
   );
 
-  return (
-    <>
-      <JsonLd
-        data={buildBreadcrumbJsonLd([
-          { name: "Home", url: SITE_CONFIG.siteUrl },
-          { name: "De club", url: `${SITE_CONFIG.siteUrl}/club` },
-          { name: "Contact", url: `${SITE_CONFIG.siteUrl}/club/contact` },
-        ])}
-      />
-      <ContactPage keyContacts={keyContacts} />
-    </>
-  );
+  return <ContactPageView {...data} />;
 };
 
 export default ContactPageRoute;

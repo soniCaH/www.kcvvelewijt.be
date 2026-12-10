@@ -22,9 +22,8 @@
  * `./article-data` or `./team-data`) rather than through the Effect/repository
  * layer — the repository-level existence semantics are already covered by that
  * route's own tests; this file's job is only the layout's placement in the
- * shell, which is orthogonal to how the entity is fetched. The three
- * board layouts take their one cached team read through the Effect runtime, so
- * `runPromise` is replaced for them.
+ * shell, which is orthogonal to how the entity is fetched. The three board
+ * layouts share the one cached read of `club/board-page/read`.
  *
  * The event route (#3992) and the two person routes (`/spelers`, `/staf`,
  * #3993) are not here (#3996): they used to run the real `runPromise` over a
@@ -48,7 +47,7 @@ const {
   mockReadOpponentPage,
   mockReadMatch,
   mockFetchTeam,
-  mockRunPromise,
+  mockReadBoard,
 } = vi.hoisted(() => ({
   mockFetchArticle: vi.fn(),
   mockFetchClubPage: vi.fn(),
@@ -56,7 +55,7 @@ const {
   mockReadOpponentPage: vi.fn(),
   mockReadMatch: vi.fn(),
   mockFetchTeam: vi.fn(),
-  mockRunPromise: vi.fn(),
+  mockReadBoard: vi.fn(),
 }));
 
 vi.mock("@/app/(main)/nieuws/[slug]/article-data", () => ({
@@ -83,9 +82,9 @@ vi.mock("@/app/(main)/ploegen/[slug]/team-data", () => ({
   fetchTeamOrNull: mockFetchTeam,
 }));
 
-// The three board layouts share `createBoardPage`'s one cached team read, which
-// goes through the Effect runtime rather than a per-route fetch export.
-vi.mock("@/lib/effect/runtime", () => ({ runPromise: mockRunPromise }));
+vi.mock("@/app/(main)/club/board-page/read", () => ({
+  readBoardPage: mockReadBoard,
+}));
 
 import ArticleLayout from "@/app/(main)/nieuws/[slug]/layout";
 import ClubPageLayout from "@/app/(main)/club/[slug]/layout";
@@ -174,17 +173,25 @@ describe.each([
   ["bestuur", BestuurLayout],
   ["jeugdbestuur", JeugdbestuurLayout],
   ["angels", AngelsLayout],
-])("(main)/club/%s/layout — #3483", (_slug, Layout) => {
+])("(main)/club/%s/layout — #3483", (slug, Layout) => {
   it("throws notFound()'s digest when the board team does not exist", async () => {
-    mockRunPromise.mockResolvedValue(null);
+    mockReadBoard.mockResolvedValue(null);
     await expect(Layout({ children: CHILDREN })).rejects.toMatchObject({
       digest: expect.stringMatching(NOT_FOUND_DIGEST),
     });
   });
 
   it("passes children through when the board team exists", async () => {
-    mockRunPromise.mockResolvedValue({ name: "Bestuur" });
+    mockReadBoard.mockResolvedValue({ slug });
     await expect(Layout({ children: CHILDREN })).resolves.toBe(CHILDREN);
+  });
+
+  // The slug is written by hand in each layout: a copied layout that kept
+  // another board's slug would check the wrong team (#4116).
+  it("checks its own board's slug", async () => {
+    mockReadBoard.mockResolvedValue({ slug });
+    await Layout({ children: CHILDREN });
+    expect(mockReadBoard).toHaveBeenCalledWith(slug);
   });
 });
 

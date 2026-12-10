@@ -2,12 +2,12 @@
  * Angels Page — Loading Skeleton.
  *
  * Thin wrapper over the shared `<BoardPageLoading>` (see
- * `@/components/club/BestuurPage/BoardPageLoading`), which mirrors the
+ * `@/components/club`), which mirrors the
  * `BestuurPage` shell shared by `/club/bestuur`, `/club/angels`, and
  * `/club/jeugdbestuur`. Only the sr-only status label differs per route.
  */
 
-import { BoardPageLoading } from "@/components/club/BestuurPage/BoardPageLoading";
+import { BoardPageLoading } from "@/components/club";
 
 const AngelsLoading = () => {
   return <BoardPageLoading label="Angels laden…" />;

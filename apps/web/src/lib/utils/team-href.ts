@@ -2,8 +2,8 @@
  * The three board teams (bestuur, jeugdbestuur, angels) live at `/club/<slug>`
  * only; `/ploegen/<slug>` for them is a 308 (#3483). One list feeds the
  * `next.config.ts` redirect rules, the sitemap and every team-URL builder, so
- * they cannot drift. Keep in step with the `club/*` folders that call
- * `createBoardPage`.
+ * they cannot drift. Keep in step with the `club/*` folders that read through
+ * `club/board-page/`.
  *
  * Plain module on purpose (no `@/` imports): `next.config.ts` loads it.
  */

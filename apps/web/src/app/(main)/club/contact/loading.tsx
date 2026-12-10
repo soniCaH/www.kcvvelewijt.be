@@ -20,11 +20,8 @@ import {
   Skeleton,
   LoadingAnnouncement,
 } from "@/components/design-system";
-import { PageHero } from "@/components/layout/PageHero";
-import {
-  CONTACT_HEADLINE,
-  CONTACT_LEAD,
-} from "@/components/club/ContactPage/contact-copy";
+import { PageHero } from "@/components/layout";
+import { CONTACT_HEADLINE, CONTACT_LEAD } from "@/components/club";
 
 /** A paper TapedCard footprint (border-2 ink + offset shadow). */
 const CardSkeleton = ({ className = "" }: { className?: string }) => {
