@@ -63,28 +63,30 @@ describe("CalendarPageView", () => {
         .map((script) => JSON.parse(script.textContent ?? "{}"))
         .filter((data) => data["@type"] === "ItemList");
 
+    const feedOn = (dateStart: string) =>
+      buildCalendarFeed(
+        [],
+        [
+          {
+            id: "event-1",
+            title: "Spaghetti-avond",
+            href: "/evenementen/spaghetti-avond",
+            dateStart,
+            dateEnd: null,
+            eventType: "Clubevent",
+            location: null,
+            source: "event",
+          },
+        ],
+      );
+
     const { container, rerender } = render(view());
     expect(itemLists(container)).toEqual([]);
 
-    rerender(
-      view({
-        feed: buildCalendarFeed(
-          [],
-          [
-            {
-              id: "event-1",
-              title: "Spaghetti-avond",
-              href: "/evenementen/spaghetti-avond",
-              dateStart: "2099-11-15T18:00:00Z",
-              dateEnd: null,
-              eventType: "Clubevent",
-              location: null,
-              source: "event",
-            },
-          ],
-        ),
-      }),
-    );
+    rerender(view({ feed: feedOn("2000-01-01T18:00:00Z") }));
+    expect(itemLists(container)).toEqual([]);
+
+    rerender(view({ feed: feedOn("2099-11-15T18:00:00Z") }));
     expect(JSON.stringify(itemLists(container))).toContain(
       "/evenementen/spaghetti-avond",
     );
