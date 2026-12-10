@@ -7,7 +7,7 @@ import { notFound, unstable_rethrow } from "next/navigation";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import type { BoardPageData } from "./loader";
 
-export interface BoardConfig {
+interface BoardConfig {
   /** Sanity team slug (`bestuur`, `jeugdbestuur`, `angels`). */
   slug: string;
   /** Description used when the team has no tagline, or Sanity is unreachable. */

@@ -875,10 +875,11 @@ describe("rule 8 catches what it claims to (#2645)", () => {
  * where that up-link points. None of that was ever checked: #2570 shipped
  * 17 routes by hand, and #2428 §4's whole justification for not centralising
  * a parent map — "drift stays visible inside one file" — only holds where
- * the trail and the chip live in the same file. Six of the 17 do not
- * (`/club/contact`, `/club/geschiedenis`, and the three board routes split
- * the trail-authoring `page.tsx` from the component that renders the chip),
- * so "visible" needed a reader, not just proximity.
+ * the trail and the chip live in the same file. Six of the 17 did not when
+ * this rule was written: the trail-authoring `page.tsx` was split from the
+ * component that renders the chip. `/club/contact` and the three board
+ * routes now keep both in one `view.tsx` (#4116); `/club/geschiedenis` is
+ * still split, so "visible" needed a reader, not just proximity.
  *
  * Two arms, on every route (a `page.tsx` plus what it imports, see
  * `routeBundleSources` below):
@@ -891,11 +892,11 @@ describe("rule 8 catches what it claims to (#2645)", () => {
  *   equal the trail's second-to-last `url`, `SITE_CONFIG.siteUrl` stripped.
  *
  * **Two hops, not a full import graph.** A route's `page.tsx` reaches its
- * up-link through at most two local imports today — a loader + view route
- * (#3994, #4116) finds its trail and its up-link in `view.tsx` (hop 1), which
- * names the up-link it hands to a component reached only through a barrel
- * (`BestuurPage`, `ContactPage`) — so `routeBundleSources` follows same-package specifiers (`@/…` and
- * relative) two hops from the route file and stops. Barrel re-exports
+ * trail and its up-link within two local imports: a loader + view route
+ * (#3994, #4116) holds both in `view.tsx`, one hop away, and hands the
+ * up-link to a component it reaches only through a barrel (`BestuurPage`,
+ * `ContactPage`). `routeBundleSources` follows same-package specifiers (`@/…`
+ * and relative) two hops from the route file and stops. Barrel re-exports
  * (`@/components/design-system`, `@/components/layout` — anything resolving
  * to an `index.ts`) are dropped rather than followed: nearly every route
  * imports one, and walking into it would pull unrelated components' own

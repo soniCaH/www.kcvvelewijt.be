@@ -1,6 +1,8 @@
 /**
  * The `/club/contact` view over plain data (#4116, ADR 0003): the real contact
- * page renders, nothing is mocked.
+ * page renders, nothing is mocked. The real `<MapEmbed>` mounts an iframe, and
+ * happy-dom prints a "Failed to load iframe page" trace for it: expected, the
+ * tests pass.
  */
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";

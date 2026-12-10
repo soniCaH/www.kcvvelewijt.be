@@ -26,11 +26,7 @@ export interface BoardPageData {
  * refreshes `/club/<slug>` (#3483). Scoped to this read: `/ploegen/<slug>` is
  * untagged so a player save does not rebuild it.
  */
-export const BOARD_TAGS = [
-  SANITY_TAGS.teams,
-  SANITY_TAGS.staff,
-  SANITY_TAGS.players,
-];
+const BOARD_TAGS = [SANITY_TAGS.teams, SANITY_TAGS.staff, SANITY_TAGS.players];
 
 export const loadBoardPage = Effect.fn("loadBoardPage")(function* (
   slug: string,

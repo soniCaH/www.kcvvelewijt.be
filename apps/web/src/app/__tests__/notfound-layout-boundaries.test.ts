@@ -173,7 +173,7 @@ describe.each([
   ["bestuur", BestuurLayout],
   ["jeugdbestuur", JeugdbestuurLayout],
   ["angels", AngelsLayout],
-])("(main)/club/%s/layout — #3483", (_slug, Layout) => {
+])("(main)/club/%s/layout — #3483", (slug, Layout) => {
   it("throws notFound()'s digest when the board team does not exist", async () => {
     mockReadBoard.mockResolvedValue(null);
     await expect(Layout({ children: CHILDREN })).rejects.toMatchObject({
@@ -182,8 +182,16 @@ describe.each([
   });
 
   it("passes children through when the board team exists", async () => {
-    mockReadBoard.mockResolvedValue({ slug: "bestuur" });
+    mockReadBoard.mockResolvedValue({ slug });
     await expect(Layout({ children: CHILDREN })).resolves.toBe(CHILDREN);
+  });
+
+  // The slug is written by hand in each layout: a copied layout that kept
+  // another board's slug would check the wrong team (#4116).
+  it("checks its own board's slug", async () => {
+    mockReadBoard.mockResolvedValue({ slug });
+    await Layout({ children: CHILDREN });
+    expect(mockReadBoard).toHaveBeenCalledWith(slug);
   });
 });
 
