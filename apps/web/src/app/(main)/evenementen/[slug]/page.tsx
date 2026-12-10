@@ -6,7 +6,6 @@
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Effect } from "effect";
 
 import { runPromise } from "@/lib/effect/runtime";
 import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
@@ -82,13 +81,9 @@ const EventDetailPage = async ({ params }: EventPageProps) => {
   // because the two might disagree — they call the same function.
   if (isEventNotFound(event)) notFound();
 
-  const data = await runPromise(
-    loadEventPage(event).pipe(
-      // The upcoming events share the event's subject-read fate: a failed read
-      // takes the page with it (#2864); the galleries degrade inside the loader.
-      Effect.orDie,
-    ),
-  );
+  // Both of the loader's reads are sections that degrade inside it; the event
+  // itself, the subject, was read by `readEvent` above.
+  const data = await runPromise(loadEventPage(event));
   return <EventPageView {...data} />;
 };
 

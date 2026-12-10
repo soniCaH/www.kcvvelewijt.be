@@ -24,6 +24,7 @@ import {
   mapGalleriesToRelatedRow,
   eventVMsToSiblingItems,
 } from "@/lib/utils/article-related-items";
+import type { EVENTS_QUERY_RESULT } from "@/lib/sanity/sanity.types";
 import type { RelatedRowItem } from "@/lib/utils/related-content.types";
 import { mergeRelatedRow } from "@/components/related/mergeRelatedRow";
 
@@ -39,13 +40,16 @@ export const loadEventPage = Effect.fn("loadEventPage")(function* (
   event: EventDetailVM,
 ) {
   // Both reads need only the event the caller already has, so they run
-  // together. The upcoming events share the event's subject-read fate (the
-  // caller `Effect.orDie`s the loader); the photo galleries linked to this
-  // event (#1471), chronological, are a section: a Sanity hiccup degrades to
-  // "no galleries" rather than failing the page.
+  // together, and both are sections: the page works without them, so a Sanity
+  // hiccup degrades to "no other events" or "no galleries" (#1471) instead of
+  // failing the page. Only the event itself (`read.ts`) is the subject.
   const [upcoming, galleries] = yield* Effect.all(
     [
-      findEvents(),
+      degradeSection(
+        findEvents(),
+        [] as EVENTS_QUERY_RESULT,
+        "[evenementen] upcoming events read failed; rendering the event without them.",
+      ),
       degradeSection(
         findGalleriesByLinkedEvent(event.id),
         [] as GalleryCardVM[],

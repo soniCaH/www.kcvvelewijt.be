@@ -157,21 +157,24 @@ describe("loadEventPage", () => {
   );
 
   it.effect(
-    "fails when the upcoming events cannot be read: they share the event's fate",
+    "renders the event with its galleries, and no siblings, when the upcoming events cannot be read",
     () =>
       Effect.gen(function* () {
-        const failure = yield* loadEventPage(event()).pipe(
+        const e = event();
+        const data = yield* loadEventPage(e).pipe(
           Effect.provide(
             SanityService.layerTest({
               [EVENTS_QUERY]: () =>
                 Effect.fail(new SanityReadError({ cause: new Error("down") })),
-              [GALLERIES_BY_EVENT_QUERY]: [],
+              [GALLERIES_BY_EVENT_QUERY]: [galleryRow()],
             }),
           ),
-          Effect.flip,
         );
 
-        expect(failure).toBeInstanceOf(SanityReadError);
+        expect(data.event).toBe(e);
+        expect(data.relatedRowItems.map((item) => item.title)).toEqual([
+          "Spaghetti 2025",
+        ]);
       }),
   );
 
