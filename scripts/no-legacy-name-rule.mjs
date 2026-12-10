@@ -16,8 +16,8 @@ export const NO_FOOTBALISTO = [
   "Identifier[name=/footbalisto/i]",
   "PrivateIdentifier[name=/footbalisto/i]",
   "JSXIdentifier[name=/footbalisto/i]",
-  "Literal[value=/footbalisto(?!\\.be)/i]",
-  "TemplateElement[value.raw=/footbalisto(?!\\.be)/i]",
+  "Literal[value=/footbalisto(?!\\.be(?![a-z0-9-]))/i]",
+  "TemplateElement[value.raw=/footbalisto(?!\\.be(?![a-z0-9-]))/i]",
 ].map((selector) => ({ selector, message: MESSAGE }));
 
 /** The rule, to spread into a workspace's `kcvv` plugin object: `rules: { ...NO_LEGACY_NAME_PLUGIN_RULES, … }`. */
@@ -52,6 +52,9 @@ export const noLegacyNameCases = ({ file, cwd, jsx = false }) => {
     'const o = { "footbalisto": 1 };',
     "const a = `footbalistoId-${id}`;",
     "class A { #footbalisto = 1; }",
+    // Only the domain `.be` is exempt: a longer host is not the domain.
+    'const u = "https://footbalisto.best/calendar";',
+    "const u = `https://footbalisto.best/${path}`;",
   ];
   const allowed = [
     "const PsdClub = 1;",
@@ -59,6 +62,7 @@ export const noLegacyNameCases = ({ file, cwd, jsx = false }) => {
     // The domain is a value, not an identifier.
     'const url = "https://footbalisto.be/calendar";',
     "const url = `https://footbalisto.be/${path}`;",
+    'const url = "https://footbalisto.be";',
     'const c = text("PSD_LOGO_CDN_URL");',
     "// Footbalisto is the old name of the PSD integration\nconst a = 1;",
   ];
