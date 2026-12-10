@@ -18,15 +18,14 @@
  * below asserts a layout either produces that digest (unknown param) or
  * passes `children` through untouched (known param).
  *
- * Each route's fetch function is mocked at its own module (`./page`, `./read`,
- * `./article-data` or `./team-data`) rather than through the Effect/repository layer,
- * except the event route (#3992): it runs its real read over the Sanity client — the
- * repository-level existence semantics are already covered by that route's
- * own `page.test.tsx` / `opponent-data.test.ts`; this file's job is only the
- * layout's placement in the shell, which is orthogonal to how the entity is
- * fetched. The two person routes (`/spelers`, `/staf`, #3993) are the
- * exception: their layouts run for real over a fake of the Sanity client
- * library, the edge, and the real `runPromise`.
+ * Each route's fetch function is mocked at its own module (`./read`,
+ * `./article-data` or `./team-data`) rather than through the Effect/repository
+ * layer — the repository-level existence semantics are already covered by that
+ * route's own tests; this file's job is only the layout's placement in the
+ * shell, which is orthogonal to how the entity is fetched. Three routes are the
+ * exception: the event route (#3992) and the two person routes (`/spelers`,
+ * `/staf`, #3993) run their real read and the real `runPromise` over one fake
+ * of the Sanity client library, the edge.
  *
  * @see https://github.com/soniCaH/www.kcvvelewijt.be/issues/2968
  */
@@ -35,7 +34,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createElement } from "react";
 
 const {
-  client,
   mockFetchArticle,
   mockFetchClubPage,
   mockFetchGallery,
@@ -45,11 +43,6 @@ const {
   mockFetchTeam,
   mockRunPromise,
 } = vi.hoisted(() => ({
-  client: (() => {
-    const fake = { fetch: vi.fn(), withConfig: vi.fn() };
-    fake.withConfig.mockReturnValue(fake);
-    return fake;
-  })(),
   mockFetchArticle: vi.fn(),
   mockFetchClubPage: vi.fn(),
   mockFetchGallery: vi.fn(),
@@ -60,10 +53,8 @@ const {
   mockRunPromise: vi.fn(),
 }));
 
-// The edge under the `/spelers` and `/staf` layouts (#3993): the Sanity client
-// library. `fetchPlayerOrNull` and `fetchStaffMemberOrNull` wrap themselves in
-// React's request-scoped `cache()`, which has no request boundary here.
-vi.mock("@sanity/client", () => ({ createClient: () => client }));
+// `fetchPlayerOrNull` and `fetchStaffMemberOrNull` wrap themselves in React's
+// request-scoped `cache()`, which has no request boundary here (#3993).
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
@@ -84,9 +75,9 @@ vi.mock("@/app/(main)/galerij/[slug]/read", () => ({
   readGallery: mockFetchGallery,
 }));
 
-// The event route reads through the real runtime, `SanityService` and event
-// read; only the Sanity client library and the request's draft-mode cookie, the
-// third-party edges, are faked (#3992).
+// The event and person routes read through the real runtime and
+// `SanityService`; only the Sanity client library and the request's draft-mode
+// cookie, the third-party edges, are faked (#3992, #3993).
 vi.mock("@sanity/client", () => ({
   createClient: () => {
     const client = {
@@ -169,7 +160,7 @@ describe("(main)/spelers/[slug]/layout — #2968", () => {
   });
 
   it("throws notFound()'s digest for an unknown slug", async () => {
-    client.fetch.mockResolvedValue(null);
+    mockSanityFetch.mockResolvedValue(null);
     await expect(
       PlayerLayout({
         children: CHILDREN,
@@ -181,7 +172,7 @@ describe("(main)/spelers/[slug]/layout — #2968", () => {
   });
 
   it("mounts the strip, then passes children through, for a known slug", async () => {
-    client.fetch.mockResolvedValue(playerRow());
+    mockSanityFetch.mockResolvedValue(playerRow());
     await expect(
       PlayerLayout({
         children: CHILDREN,
@@ -197,7 +188,7 @@ describe("(main)/staf/[slug]/layout — #2968", () => {
   });
 
   it("throws notFound()'s digest for an unknown slug", async () => {
-    client.fetch.mockResolvedValue(null);
+    mockSanityFetch.mockResolvedValue(null);
     await expect(
       StaffLayout({
         children: CHILDREN,
@@ -209,7 +200,7 @@ describe("(main)/staf/[slug]/layout — #2968", () => {
   });
 
   it("passes children through for a known slug", async () => {
-    client.fetch.mockResolvedValue(staffRow());
+    mockSanityFetch.mockResolvedValue(staffRow());
     await expect(
       StaffLayout({
         children: CHILDREN,
