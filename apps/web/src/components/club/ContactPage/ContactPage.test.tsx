@@ -8,6 +8,8 @@ vi.mock("./MapEmbed", () => ({
   MapEmbed: () => <div data-testid="map-embed" />,
 }));
 
+const UP_LINK = { href: "/club", label: "De club" };
+
 const KEY_CONTACTS: KeyContactVM[] = [
   { role: "Voorzitter", name: "Jan Janssens", email: "jan@kcvvelewijt.be" },
   { role: "Secretaris", name: "Piet Pieters", email: "piet@kcvvelewijt.be" },
@@ -21,7 +23,7 @@ const KEY_CONTACTS: KeyContactVM[] = [
 
 describe("ContactPage — hero", () => {
   it("renders the PageHero with the 'Contact' headline and no kicker", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     expect(
       screen.getByRole("heading", { level: 1, name: /contact/i }),
     ).toBeInTheDocument();
@@ -30,7 +32,7 @@ describe("ContactPage — hero", () => {
   });
 
   it("renders the up-link to /club above the hero", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     const upLink = screen.getByTestId("up-link");
     expect(upLink).toHaveAttribute("href", "/club");
     expect(upLink).toHaveTextContent("De club");
@@ -39,18 +41,18 @@ describe("ContactPage — hero", () => {
 
 describe("ContactPage — Clubgegevens", () => {
   it("renders the corrected Driesstraat 32 address", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     expect(screen.getByText(/Driesstraat 32/)).toBeInTheDocument();
     expect(screen.getByText(/1982 Elewijt/)).toBeInTheDocument();
   });
 
   it("does not render the legacy 'Driesstraat 30' address", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     expect(screen.queryByText(/Driesstraat 30/)).not.toBeInTheDocument();
   });
 
   it("links the route description to the Driesstraat 32 map deep-link", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     const route = screen.getByRole("link", { name: /routebeschrijving/i });
     expect(route).toHaveAttribute(
       "href",
@@ -63,7 +65,7 @@ describe("ContactPage — Clubgegevens", () => {
   // Envelope icon as-is; only the affordance chrome (`hover:underline`) is
   // replaced by the marker.
   it("gives the Maps and mailto action links the .prose-link marker", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     const route = screen.getByRole("link", { name: /routebeschrijving/i });
     expect(route).toHaveClass("prose-link");
     const [infoLink] = screen.getAllByRole("link", {
@@ -77,7 +79,7 @@ describe("ContactPage — Clubgegevens", () => {
   // bare Phosphor ArrowRight it used to carry. The mailto links stay outside
   // this ticket's population (#2547 — "the mailto:/tel: family").
   it("marks the Routebeschrijving link external, replacing its bare ArrowRight", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     const route = screen.getByRole("link", { name: /routebeschrijving/i });
     expect(route.textContent).toContain("(opent in een nieuw tabblad)");
     expect(route.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
@@ -89,7 +91,7 @@ describe("ContactPage — Clubgegevens", () => {
   });
 
   it("renders the general info mailto and both cross-links", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     // info@ appears here AND as the "Algemene vragen" category card (the
     // locked mockup keeps both — only the key-contact↔category overlap is
     // deduped, not the headline club email), so assert at least one.
@@ -109,28 +111,28 @@ describe("ContactPage — Clubgegevens", () => {
   });
 
   it("renders the paper-framed MapEmbed", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     expect(screen.getByTestId("map-embed")).toBeInTheDocument();
   });
 });
 
 describe("ContactPage — Contacteer ons (merged grid)", () => {
   it("renders the single merged 'Contacteer ons' heading", () => {
-    render(<ContactPage keyContacts={KEY_CONTACTS} />);
+    render(<ContactPage upLink={UP_LINK} keyContacts={KEY_CONTACTS} />);
     expect(
       screen.getByRole("heading", { name: /contacteer ons/i }),
     ).toBeInTheDocument();
   });
 
   it("no longer renders a separate 'Snelle contacten' heading", () => {
-    render(<ContactPage keyContacts={KEY_CONTACTS} />);
+    render(<ContactPage upLink={UP_LINK} keyContacts={KEY_CONTACTS} />);
     expect(
       screen.queryByRole("heading", { name: /snelle contacten/i }),
     ).not.toBeInTheDocument();
   });
 
   it("renders each key contact with role, name, and mailto link", () => {
-    render(<ContactPage keyContacts={KEY_CONTACTS} />);
+    render(<ContactPage upLink={UP_LINK} keyContacts={KEY_CONTACTS} />);
     expect(screen.getByText("Voorzitter")).toBeInTheDocument();
     expect(screen.getByText("Jan Janssens")).toBeInTheDocument();
     const mailtoLink = screen.getByRole("link", {
@@ -140,7 +142,7 @@ describe("ContactPage — Contacteer ons (merged grid)", () => {
   });
 
   it("dedupes a static category whose email is already covered by a key contact", () => {
-    render(<ContactPage keyContacts={KEY_CONTACTS} />);
+    render(<ContactPage upLink={UP_LINK} keyContacts={KEY_CONTACTS} />);
     // The Jeugdvoorzitter key contact covers jeugd@ → the static
     // "Jeugdwerking" category must not render a duplicate.
     expect(screen.queryByText("Jeugdwerking")).not.toBeInTheDocument();
@@ -153,7 +155,7 @@ describe("ContactPage — Contacteer ons (merged grid)", () => {
   });
 
   it("still renders the non-overlapping static categories", () => {
-    render(<ContactPage keyContacts={KEY_CONTACTS} />);
+    render(<ContactPage upLink={UP_LINK} keyContacts={KEY_CONTACTS} />);
     expect(
       screen.getByRole("link", { name: /sponsoring@kcvvelewijt.be/i }),
     ).toHaveAttribute("href", "mailto:sponsoring@kcvvelewijt.be");
@@ -163,7 +165,7 @@ describe("ContactPage — Contacteer ons (merged grid)", () => {
   });
 
   it("renders the static categories even when no key contacts are provided", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     expect(
       screen.getByRole("heading", { name: /contacteer ons/i }),
     ).toBeInTheDocument();
@@ -176,20 +178,20 @@ describe("ContactPage — Contacteer ons (merged grid)", () => {
 
 describe("ContactPage — Kom naar ons section", () => {
   it("renders the section heading", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     expect(
       screen.getByRole("heading", { name: /kom naar ons/i }),
     ).toBeInTheDocument();
   });
 
   it("shows parking information", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     expect(screen.getByText(/parkeren/i)).toBeInTheDocument();
     expect(screen.getByText(/Van Innis sportpark/i)).toBeInTheDocument();
   });
 
   it("states the bestuur's parking facts and promises no Zemst parking plan", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     expect(
       screen.getByText(
         /hondenschool, het jeugdhuis, de curling en de judozaal/i,
@@ -205,7 +207,7 @@ describe("ContactPage — Kom naar ons section", () => {
   });
 
   it("prints the payment line inside the Kantine card, without Payconiq", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     const kantineCard =
       screen.getByText("Kantine").parentElement!.parentElement!;
     expect(
@@ -217,7 +219,7 @@ describe("ContactPage — Kom naar ons section", () => {
   });
 
   it("shows entry prices table with all tiers", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     expect(screen.getByText("Jeugd")).toBeInTheDocument();
     expect(screen.getByText("€3")).toBeInTheDocument();
     expect(screen.getByText("B-ploeg")).toBeInTheDocument();
@@ -227,7 +229,7 @@ describe("ContactPage — Kom naar ons section", () => {
   });
 
   it("shows the canteen hours and no invented match-day hours", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     expect(
       screen.getByText("Woensdag & vrijdag: 17u45 – 21u00"),
     ).toBeInTheDocument();
@@ -238,7 +240,7 @@ describe("ContactPage — Kom naar ons section", () => {
   });
 
   it("shows accessibility note", () => {
-    render(<ContactPage />);
+    render(<ContactPage upLink={UP_LINK} />);
     expect(screen.getByText(/rolstoelgebruikers/i)).toBeInTheDocument();
     expect(
       screen.getByText(/2 voorbehouden parkeerplaatsen/i),

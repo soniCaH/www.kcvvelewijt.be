@@ -50,6 +50,11 @@ import { CONTACT_HEADLINE, CONTACT_LEAD } from "./contact-copy";
 
 interface ContactPageProps {
   keyContacts?: KeyContactVM[];
+  /**
+   * The hero's up-link. The route's view names it, next to the breadcrumb
+   * trail it has to match (rule 9 of `cross-page-consistency.test.ts`).
+   */
+  upLink: { href: string; label: string };
 }
 
 interface ContactCategory {
@@ -165,7 +170,7 @@ const CrossLink = ({
 
 // ---------------------------------------------------------------------------
 
-export const ContactPage = ({ keyContacts }: ContactPageProps = {}) => {
+export const ContactPage = ({ keyContacts, upLink }: ContactPageProps) => {
   const keyContactCards: ContactGridCard[] = (keyContacts ?? []).map(
     (contact, index) => ({
       key: `kc-${contact.email}-${index}`,
@@ -201,7 +206,7 @@ export const ContactPage = ({ keyContacts }: ContactPageProps = {}) => {
         <PageHero
           headline={CONTACT_HEADLINE}
           lead={CONTACT_LEAD}
-          upLink={{ href: "/club", label: "De club" }}
+          upLink={upLink}
         />
       </PageContainer>
 

@@ -55,6 +55,7 @@ const meta = {
   // from being generated. Page-level visual coverage moves to Playwright e2e
   // per docs/prd/archive/2026/page-level-testing-rework.md.
   tags: ["autodocs", "vr-skip"],
+  args: { upLink: { href: "/club", label: "De club" } },
 } satisfies Meta<typeof ContactPage>;
 
 export default meta;

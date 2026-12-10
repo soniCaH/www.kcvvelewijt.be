@@ -72,6 +72,7 @@ const meta = {
     },
     body,
     staff: mockStaff,
+    upLink: { href: "/club", label: "De club" },
   },
 } satisfies Meta<typeof BestuurPage>;
 

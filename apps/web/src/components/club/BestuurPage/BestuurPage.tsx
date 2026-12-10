@@ -59,9 +59,19 @@ export interface BestuurPageProps {
   body?: PortableTextBlock[] | null;
   /** Board members (staff-by-role). Players are not rendered on boards. */
   staff?: readonly TeamStaffMemberData[];
+  /**
+   * The hero's up-link. The route's view names it, next to the breadcrumb
+   * trail it has to match (rule 9 of `cross-page-consistency.test.ts`).
+   */
+  upLink: { href: string; label: string };
 }
 
-export const BestuurPage = ({ header, body, staff = [] }: BestuurPageProps) => {
+export const BestuurPage = ({
+  header,
+  body,
+  staff = [],
+  upLink,
+}: BestuurPageProps) => {
   const showDescription =
     Array.isArray(body) && body.length > 0 && hasRenderableBioContent(body);
   const hasMembers = staff.length > 0;
@@ -78,7 +88,7 @@ export const BestuurPage = ({ header, body, staff = [] }: BestuurPageProps) => {
         headline={header.name}
         lead={header.tagline?.trim() || BOARD_LEAD_FALLBACK}
         image={header.imageUrl}
-        upLink={{ href: "/club", label: "De club" }}
+        upLink={upLink}
       />
 
       <StripedSeam colorPair="ink-cream" height="md" />

@@ -891,9 +891,10 @@ describe("rule 8 catches what it claims to (#2645)", () => {
  *   equal the trail's second-to-last `url`, `SITE_CONFIG.siteUrl` stripped.
  *
  * **Two hops, not a full import graph.** A route's `page.tsx` reaches its
- * up-link through at most two local imports today — `createBoardPage.tsx`
- * (hop 1) → `BestuurPage.tsx` (hop 2) is the deepest of the three splits —
- * so `routeBundleSources` follows same-package specifiers (`@/…` and
+ * up-link through at most two local imports today — a loader + view route
+ * (#3994, #4116) finds its trail and its up-link in `view.tsx` (hop 1), which
+ * names the up-link it hands to a component reached only through a barrel
+ * (`BestuurPage`, `ContactPage`) — so `routeBundleSources` follows same-package specifiers (`@/…` and
  * relative) two hops from the route file and stops. Barrel re-exports
  * (`@/components/design-system`, `@/components/layout` — anything resolving
  * to an `index.ts`) are dropped rather than followed: nearly every route
@@ -1072,9 +1073,9 @@ describe("rule 9 catches what it claims to (#2570)", () => {
     expect(breadcrumbRouteFiles).toContain(relPath);
   });
 
-  it("reaches BestuurPage.tsx from a board route two hops away", () => {
+  it("reaches the shared board view from a board route one hop away", () => {
     const bundle = routeBundleSources("app/(main)/club/bestuur/page.tsx");
-    expect(bundle).toContain("components/club/BestuurPage/BestuurPage.tsx");
+    expect(bundle).toContain("app/(main)/club/board-page/view.tsx");
   });
 
   it("does not walk into a barrel it imports", () => {
