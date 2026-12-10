@@ -195,9 +195,3 @@ export const readUpcomingMatchesOrNull = (note: string) =>
     null as readonly Match[] | null,
     note,
   );
-
-/** `readUpcomingMatchesOrNull`, run through the runtime, for a page that awaits it. */
-export const fetchUpcomingMatchesOrNull = (
-  note: string,
-): Promise<readonly Match[] | null> =>
-  runPromise(readUpcomingMatchesOrNull(note));

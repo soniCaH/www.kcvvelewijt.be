@@ -56,10 +56,24 @@ test.describe("static routes", () => {
 
   test("/kalender", async ({ page }) => {
     await smokeTest(page, { path: "/kalender" });
+    // The loader's teams reach the view (#3992): the subscribe panel starts with
+    // every team as a removable chip, which an empty teams list renders none of.
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Wedstrijdkalender",
+    );
+    await page.getByRole("button", { name: /Abonneer/ }).click();
+    await expect(
+      page.getByRole("button", { name: /^Verwijder / }).first(),
+    ).toBeVisible();
   });
 
   test("/evenementen", async ({ page }) => {
     await smokeTest(page, { path: "/evenementen" });
+    // The loader's feed reaches the view (#3992): the pinned event's ticket,
+    // not the empty state.
+    await expect(
+      page.locator(`main a[href="/evenementen/${FIXTURES.eventSlug}"]`),
+    ).toBeAttached();
   });
 
   test("/sponsors", async ({ page }) => {
@@ -211,6 +225,12 @@ test.describe("dynamic routes", () => {
     // The legacy `/events/[slug]` → `/evenementen/[slug]` redirect is
     // covered by next.config.test.ts.
     await smokeTest(page, { path: `/evenementen/${FIXTURES.eventSlug}` });
+    // The loader's event reaches the view (#3992): its own title and the
+    // agenda CTA, not the not-found page.
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Zet in agenda" }),
+    ).toBeVisible();
   });
 
   test("/galerij/[slug]", async ({ page }) => {
@@ -265,6 +285,19 @@ test.describe("route handlers", () => {
         results: expect.any(Array),
       }),
     );
+  });
+
+  test("/api/calendar.ics serves the matches and the club activities as one feed", async ({
+    request,
+  }) => {
+    const response = await request.get("/api/calendar.ics?events=1");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("text/calendar");
+    const body = await response.text();
+    expect(body).toContain("BEGIN:VCALENDAR");
+    // The pinned staging event is upcoming (see `evenementen.spec.ts`), so the
+    // club-activities half of the feed holds at least it.
+    expect(body).toContain("BEGIN:VEVENT");
   });
 
   test("/api/matches/upcoming serves the BFF list to any origin", async ({

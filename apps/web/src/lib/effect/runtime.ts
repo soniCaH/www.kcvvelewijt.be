@@ -12,10 +12,6 @@ import {
   StaffRepository,
   StaffRepositoryLive,
 } from "../repositories/staff.repository";
-import {
-  EventRepository,
-  EventRepositoryLive,
-} from "../repositories/event.repository";
 import { readOptionalServerEnv } from "@/lib/env/server";
 
 const AppLayer = Layer.mergeAll(
@@ -23,7 +19,6 @@ const AppLayer = Layer.mergeAll(
   BffService.layer,
   PlayerRepositoryLive,
   StaffRepositoryLive,
-  EventRepositoryLive,
 );
 const runtime = ManagedRuntime.make(AppLayer);
 
@@ -96,11 +91,7 @@ export const runPromise = <A>(
   effect: Effect.Effect<
     A,
     never,
-    | BffService
-    | PlayerRepository
-    | SanityService
-    | StaffRepository
-    | EventRepository
+    BffService | PlayerRepository | SanityService | StaffRepository
   >,
 ) =>
   runtime.runPromise(effect).catch(async (error: unknown) => {
@@ -116,9 +107,4 @@ export const runPromise = <A>(
     throw error;
   });
 
-export {
-  BffService,
-  PlayerRepository,
-  StaffRepository,
-  EventRepository,
-};
+export { BffService, PlayerRepository, StaffRepository };

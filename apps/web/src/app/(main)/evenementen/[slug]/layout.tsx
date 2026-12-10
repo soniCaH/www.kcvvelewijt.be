@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { fetchEventOrNull, isEventNotFound } from "./page";
+import { isEventNotFound, readEvent } from "./read";
 
 interface EventLayoutProps {
   children: React.ReactNode;
@@ -13,14 +13,14 @@ interface EventLayoutProps {
  * sibling route group, not an ancestor of this `[slug]` segment
  * (#2791/#3037), so there is no boundary above this layout.
  *
- * Calls `page.tsx`'s own `isEventNotFound` rather than repeating its
+ * Calls `read.ts`'s own `isEventNotFound` rather than repeating its
  * compound condition here — the two used to be two independent
  * `!event || !event.dateStart` copies, which is exactly the kind of
  * duplicate that can drift when one side is tightened later (#2968 review).
  */
 const EventLayout = async ({ children, params }: EventLayoutProps) => {
   const { slug } = await params;
-  const event = await fetchEventOrNull(slug);
+  const event = await readEvent(slug);
   if (isEventNotFound(event)) notFound();
   return children;
 };

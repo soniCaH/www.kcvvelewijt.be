@@ -25,7 +25,7 @@ vi.mock("@sanity/client", () => ({
   }),
 }));
 
-import { EventRepository, EventRepositoryLive } from "../event.repository";
+import { findEventBySlug } from "../event.repository";
 import { findPageBySlug } from "../page.repository";
 import { findGalleryBySlug } from "../photoGallery.repository";
 import { SanityService } from "../../sanity/sanity-service";
@@ -38,9 +38,7 @@ const CASES: ReadonlyArray<{ type: string; run: () => Promise<unknown> }> = [
     type: "event",
     run: () =>
       Effect.runPromise(
-        Effect.flatMap(EventRepository, (repo) => repo.findBySlug("kamp")).pipe(
-          Effect.provide(EventRepositoryLive),
-        ),
+        findEventBySlug("kamp").pipe(Effect.provide(SanityService.layer)),
       ),
   },
   {

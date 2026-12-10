@@ -1222,8 +1222,8 @@ describe("rule 9 catches what it claims to (#2570)", () => {
  * cover their own bug class site-wide rather than one ticket's routes.
  *
  * **Two independent signals, not one.** `findAll` and `findBySlug` are not
- * unique to one repository — `ArticleRepository`, `EventRepository` and
- * others all declare a `findAll`. A file counts as a caller of
+ * unique to one repository — `ArticleRepository` and
+ * others declare a `findAll`. A file counts as a caller of
  * `Repo.method` only when it contains BOTH the repository's own Context.Service
  * identifier (`ArticleRepository`, say) AND a `.method(` call —
  * `referencesCaller` below — the same two-part shape every real call site
@@ -2656,7 +2656,7 @@ const SECTION_SPACING_SITES: Record<string, number> = {
   // Already compliant — untouched by this ticket.
   "app/(landing)/jeugd/(index)/view.tsx": 1,
   "app/(main)/club/ultras/page.tsx": 1,
-  "app/(main)/evenementen/(index)/page.tsx": 1,
+  "app/(main)/evenementen/(index)/view.tsx": 1,
   "app/(main)/galerij/(index)/view.tsx": 1,
   "app/(main)/inhoud/view.tsx": 1,
   "app/(main)/ploegen/(index)/view.tsx": 1,
@@ -2669,7 +2669,7 @@ const SECTION_SPACING_SITES: Record<string, number> = {
   // plain pair.)
   // Merged from two containers by #2571, split again around the agenda band
   // by #3430: hero container + calendar container.
-  "app/(main)/kalender/page.tsx": 2,
+  "app/(main)/kalender/view.tsx": 2,
   "components/match/MatchStandingsSection/MatchStandingsSection.tsx": 1,
   "components/match/MatchEventsSection/MatchEventsSection.tsx": 1,
   "components/match/MatchLineupSection/MatchLineupSection.tsx": 1,

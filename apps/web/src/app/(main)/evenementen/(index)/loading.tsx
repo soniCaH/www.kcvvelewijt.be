@@ -17,8 +17,8 @@
  */
 
 import { PageContainer, LoadingAnnouncement } from "@/components/design-system";
-import { PageHero } from "@/components/layout/PageHero";
-import { EventsBrowserSkeleton } from "@/components/event/EventsBrowser";
+import { PageHero } from "@/components/layout";
+import { EventsBrowserSkeleton } from "@/components/event/events-browser";
 import { EVENEMENTEN_KICKER, EVENEMENTEN_HEADLINE } from "./copy";
 
 const EvenementenLoading = () => {

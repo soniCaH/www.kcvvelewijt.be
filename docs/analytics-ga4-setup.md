@@ -390,7 +390,7 @@ This is a **Free form** exploration, not a funnel.
 | `kalender_subscribe_webcal` | tap on "Zet in je agenda (iPhone)" (only with a team selected)                                                                                                          | `CalendarSubscribePanel.tsx:335`                                                |
 | `kalender_subscribe_copy`   | the link reached the clipboard (a failed copy fires nothing)                                                                                                            | `CalendarSubscribePanel.tsx:163`                                                |
 | `kalender_subscribe_open`   | the panel is opened (`source`: `kalender` on `/kalender`, `team` on a Team page, #3786; `team_link` when `/kalender` opens it on load from a valid `?abonneer=`, #3788) | `CalendarWidget.tsx:260`, `CalendarWidget.tsx:206`, `TeamMatchesSection.tsx:67` |
-| `kalender_view`             | page view of `/kalender` (denominator for "subscribes per visit")                                                                                                       | `apps/web/src/app/(main)/kalender/page.tsx:203`                                 |
+| `kalender_view`             | page view of `/kalender` (denominator for "subscribes per visit")                                                                                                       | `apps/web/src/app/(main)/kalender/view.tsx:36`                                  |
 
 Both subscribe events carry `teams_count`, `side`, `events` and `source` (`kalender` on `/kalender`, `team` on a Team page panel) — see `subscribeParams()` in `CalendarSubscribePanel.tsx`. No team ids or names are sent.
 

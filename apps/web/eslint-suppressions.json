@@ -42,16 +42,6 @@
       "count": 1
     }
   },
-  "src/app/(main)/evenementen/(index)/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 2
-    }
-  },
-  "src/app/(main)/evenementen/(index)/page.tsx": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
   "src/app/(main)/evenementen/[slug]/EventDetailCtas.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 1
@@ -60,37 +50,11 @@
       "count": 1
     }
   },
-  "src/app/(main)/evenementen/[slug]/page.tsx": {
-    "kcvv/or-die-needs-reason": {
-      "count": 2
-    }
-  },
-  "src/app/(main)/kalender/__tests__/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 4
-    }
-  },
-  "src/app/(main)/kalender/page.tsx": {
-    "kcvv/no-bare-catch-to-empty": {
-      "count": 1
-    },
-    "kcvv/or-die-needs-reason": {
-      "count": 1
-    }
-  },
   "src/app/(main)/ploegen/[slug]/(detail)/loading.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 1
     },
     "kcvv/no-off-ramp-tracking": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/scheurkalender/page.tsx": {
-    "kcvv/no-bare-catch-to-empty": {
-      "count": 1
-    },
-    "kcvv/or-die-needs-reason": {
       "count": 1
     }
   },
@@ -132,17 +96,7 @@
   },
   "src/app/__tests__/notfound-layout-boundaries.test.ts": {
     "kcvv/no-mock-own-module": {
-      "count": 10
-    }
-  },
-  "src/app/api/calendar.ics/route.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 2
-    }
-  },
-  "src/app/api/calendar.ics/route.ts": {
-    "kcvv/or-die-needs-reason": {
-      "count": 1
+      "count": 9
     }
   },
   "src/app/api/preview/enable/route.test.ts": {
@@ -1340,19 +1294,6 @@
   },
   "src/hooks/useTeamGuess.test.ts": {
     "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/event.repository.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/lib/repositories/event.repository.ts": {
-    "kcvv/effect-service-shape": {
-      "count": 3
-    },
-    "kcvv/no-live-layer-name": {
       "count": 1
     }
   },
