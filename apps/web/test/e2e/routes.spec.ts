@@ -91,10 +91,15 @@ test.describe("static routes", () => {
 
   test("/club/contact", async ({ page }) => {
     await smokeTest(page, { path: "/club/contact" });
-    // No assertion on a key-contact card: the staging dataset holds none (its
-    // organigram role codes are upper case, the read asks for lower case), so
-    // such a check could not pass there. The read is pinned by
-    // `staff.repository.test.ts`.
+    // A key-contact card (#4110): the pinned staging `JVZ` node. The
+    // fixed cards already render jeugd@, sponsoring@ and kevin@, so the card is
+    // found by its role title, not by a `mailto:`.
+    await expect(
+      page
+        .getByRole("main")
+        .getByText(FIXTURES.keyContactRoleTitle, { exact: true })
+        .first(),
+    ).toBeVisible();
   });
 
   test("/club/word-lid", async ({ page }) => {

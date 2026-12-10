@@ -24,7 +24,7 @@ const KEY_CONTACTS: KeyContactVM[] = [
   },
   // Covers jeugd@ → the static "Jeugdwerking" category is deduped away.
   {
-    role: "Jeugdcoördinator",
+    role: "Jeugdvoorzitter",
     name: "Marie Maes",
     email: "jeugd@kcvvelewijt.be",
   },
