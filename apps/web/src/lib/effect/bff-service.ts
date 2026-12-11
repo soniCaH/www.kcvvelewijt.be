@@ -15,7 +15,6 @@ import {
   type HttpBadGateway,
   type HttpNotFound,
   type OpponentHistory,
-  type PlayerSeasonStats,
   type RelatedItem,
 } from "@kcvv/api-contract";
 import { guardDeclaredErrorBody } from "@/lib/effect/guard-declared-error-body";
@@ -93,9 +92,6 @@ export interface BffServiceInterface {
     teamId: number,
     clubId: number,
   ) => Effect.Effect<OpponentHistory, BffFailure>;
-  readonly getPlayerStats: (
-    memberId: number,
-  ) => Effect.Effect<PlayerSeasonStats, BffFailure>;
 }
 
 const DEFAULT_TIMEOUT = "30 seconds";
@@ -224,10 +220,6 @@ export class BffService extends Context.Service<
               }),
             ),
         ),
-        getPlayerStats: Effect.fn("BffService.getPlayerStats")(
-          (memberId: number) =>
-            read(client.matches.getPlayerStats({ params: { memberId } })),
-        ),
       });
     }),
   );
@@ -253,7 +245,6 @@ export class BffService extends Context.Service<
         getRanking: noAnswer("getRanking"),
         getRelated: noAnswer("getRelated"),
         getOpponentHistory: noAnswer("getOpponentHistory"),
-        getPlayerStats: noAnswer("getPlayerStats"),
         ...answers,
       }),
     );

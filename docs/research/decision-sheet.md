@@ -449,7 +449,7 @@ clause, visible "last updated" stamp. Prices can be added later.
       state in A15 is buildable.
 - [x] **T3 — Per-competition stats availability: PARTIAL.** `competitionType` exists
       (`OFFICIAL`/`LEAGUE` → `"league"`, `CUP` → `"cup"`) and there is a
-      `getPlayerStats` endpoint at `/statistics/player/:memberId` — but **no flag saying "this competition
+      `player-stats` endpoint at `/statistics/player/:memberId` — but **no flag saying "this competition
       publishes no individual statistics."** So A15's dignity copy needs either an emptiness-derived
       heuristic (stats endpoint returns nothing for every player in the series) or a small authored field
       in Sanity. Recommend the authored field: a heuristic cannot distinguish "not published" from "not

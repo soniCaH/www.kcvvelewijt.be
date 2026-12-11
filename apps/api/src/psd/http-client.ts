@@ -117,7 +117,7 @@ const readBodyOrCancel = (response: HttpClientResponse.HttpClientResponse) =>
         )?.body?.cancel();
       }).pipe(Effect.ignore);
 
-// PSD's not-found signal on some endpoints (match detail, player stats) is an
+// PSD's not-found signal on some endpoints (match detail) is an
 // HTTP 200 with an empty body, not a 404 (#2911). Opt-in per call: a list
 // endpoint could use an empty body for "no rows", and a global rule would turn
 // that into a false 404.

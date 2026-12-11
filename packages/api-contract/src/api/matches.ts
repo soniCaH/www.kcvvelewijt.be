@@ -1,7 +1,6 @@
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { PathId } from "../schemas/common";
 import { MatchDetail, MatchesArray } from "../schemas/match";
-import { PlayerSeasonStats } from "../schemas/player-stats";
 import {
   HttpServiceUnavailable,
   HttpBadGateway,
@@ -44,13 +43,6 @@ export class MatchesApi extends HttpApiGroup.make("matches")
     HttpApiEndpoint.get("getMatchDetail", "/match/:matchId/detail", {
       params: { matchId: PathId },
       success: MatchDetail,
-      error: [HttpServiceUnavailable, HttpBadGateway, HttpNotFound],
-    }),
-  )
-  .add(
-    HttpApiEndpoint.get("getPlayerStats", "/statistics/player/:memberId", {
-      params: { memberId: PathId },
-      success: PlayerSeasonStats,
       error: [HttpServiceUnavailable, HttpBadGateway, HttpNotFound],
     }),
   ) {}

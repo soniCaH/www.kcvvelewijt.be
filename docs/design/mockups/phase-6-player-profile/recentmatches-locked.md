@@ -68,7 +68,7 @@ honors the "voice + identity" direction.
 | Drill | Locked                | Scope deltas                                                                    |
 | ----- | --------------------- | ------------------------------------------------------------------------------- |
 | 6.d3  | NIEUW dropped         | Cancelled `firstTeamSince` schema field                                         |
-| 6.d4  | StatsStrip dropped    | Removed band; `getPlayerStats` BFF call deferred                                |
+| 6.d4  | StatsStrip dropped    | Removed band; `player-stats` BFF call deferred                                  |
 | 6.d6  | CareerLog dropped     | Cancelled `careerLog[]` schema field + ~12h editorial + 10-15 crest assets      |
 | 6.d7  | RecentMatches dropped | Cancelled new BFF endpoint + per-player attribution + multi-team disambiguation |
 

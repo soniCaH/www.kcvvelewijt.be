@@ -19,7 +19,5 @@ export const fakePsd = (
   getMatchDetail: notNeeded("getMatchDetail"),
   getRanking: notNeeded("getRanking"),
   getOpponentHistory: notNeeded("getOpponentHistory"),
-  getPlayerStats: notNeeded("getPlayerStats"),
-  getCurrentSeasonId: notNeeded("getCurrentSeasonId"),
   ...answers,
 });

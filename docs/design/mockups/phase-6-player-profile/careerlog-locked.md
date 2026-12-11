@@ -38,7 +38,7 @@ Tracking the running impact of drop-section decisions:
 | Drill | Locked             | Scope deltas                                                                                      |
 | ----- | ------------------ | ------------------------------------------------------------------------------------------------- |
 | 6.d3  | NIEUW dropped      | Cancelled `player.firstTeamSince` schema migration                                                |
-| 6.d4  | StatsStrip dropped | Removed Strip from page composition; `getPlayerStats` BFF call deferred to PRD                    |
+| 6.d4  | StatsStrip dropped | Removed Strip from page composition; `player-stats` BFF call deferred to PRD                      |
 | 6.d6  | CareerLog dropped  | Cancelled `player.careerLog[]` schema migration; cancelled ~12h editorial; cancelled crest assets |
 
 **Phase 6.A schema migrations: ZERO.** The only schema additive remaining

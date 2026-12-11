@@ -56,7 +56,6 @@ const psdAnswer = (url: URL): Response => {
   if (/^\/games\/\d+\/info$/.test(path)) return new Response(""); // 200, empty body
   if (/^\/teams\/\d+\/ranking$/.test(path))
     return new Response("", { status: 404 });
-  if (path.startsWith("/statistics/player/")) return new Response(""); // 200, empty body
   throw new Error(`unexpected PSD call: ${path}`);
 };
 
@@ -142,13 +141,6 @@ export const unknownIdCeilingsScenarios = (world: KvWorld) => {
         client.matches.getMatchDetail({ params: { matchId } }),
       ),
     );
-  const readPlayerStats = (memberId: number) =>
-    readGroup(
-      MatchesHandlers,
-      Effect.flatMap(matchesClient, (client) =>
-        client.matches.getPlayerStats({ params: { memberId } }),
-      ),
-    );
   const readOpponent = (teamId: number, clubId: number) =>
     readGroup(
       OpponentHandlers,
@@ -180,14 +172,6 @@ export const unknownIdCeilingsScenarios = (world: KvWorld) => {
       expect(
         await current.kv.get(`ranking:none:team:${UNKNOWN}`),
       ).not.toBeNull();
-    });
-
-    it("/statistics/player/:memberId", async () => {
-      const first = await readPlayerStats(UNKNOWN);
-      const second = await readPlayerStats(UNKNOWN);
-      expect(callsTo(`/statistics/player/${UNKNOWN}/`)).toBe(1);
-      expect(first).toMatchObject({ failure: { _tag: "HttpNotFound" } });
-      expect(second).toMatchObject({ failure: { _tag: "HttpNotFound" } });
     });
 
     it("/matches/opponent/:teamId/:clubId", async () => {

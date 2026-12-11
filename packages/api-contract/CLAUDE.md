@@ -13,7 +13,6 @@ src/
 │   ├── opponent.ts     ← OpponentHistory, OpponentInfo, OpponentSummary
 │   ├── ranking.ts      ← RankingEntry, RankingArray, RankingTable, RankingTableArray
 │   ├── related.ts      ← RelatedItem
-│   ├── player-stats.ts ← PlayerSeasonStats, PlayerTeamStats
 │   ├── search.ts       ← SearchRequest, SearchResponse, TeamGuessRequest, TeamGuessResponse (#3559)
 │   ├── forms.ts        ← MembershipRequest, MembershipResponse, EmailAddress
 │   ├── darts.ts        ← DartsSignupRequest, DartsSignupResponse, DartsSpotsResponse, DARTS_TEAM_LIMIT (#3812)

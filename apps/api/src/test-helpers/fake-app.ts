@@ -97,25 +97,6 @@ const psd: PsdServiceInterface = {
       summary: { wins: 1, draws: 0, losses: 0, goalsFor: 2, goalsAgainst: 0 },
       matches: [match(6)],
     }),
-  getPlayerStats: () =>
-    Effect.succeed({
-      memberId: 7,
-      teams: [
-        {
-          team: "A",
-          gamesPlayed: 1,
-          gamesWon: 1,
-          gamesEqual: 0,
-          gamesLost: 0,
-          goals: 1,
-          assists: 0,
-          yellowCards: 0,
-          redCards: 0,
-          minutes: 90,
-        },
-      ],
-    }),
-  getCurrentSeasonId: () => Effect.succeed(1),
 };
 
 const sanityMutation = {

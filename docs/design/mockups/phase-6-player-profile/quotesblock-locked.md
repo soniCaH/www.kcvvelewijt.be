@@ -70,7 +70,7 @@ SiteFooter
 **Schema migrations:** ZERO new top-level fields. One additive: `pullquote`
 PT decorator on `player.bio` block marks (6.d5 lock).
 
-**BFF endpoints:** ZERO new. `getPlayerStats` call removed from the page
+**BFF endpoints:** ZERO new. `player-stats` call removed from the page
 (StatsStrip dropped at 6.d4).
 
 **Editorial backlog:** ZERO net-new tasks. Editor marks 1-2 pullquote

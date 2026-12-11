@@ -57,7 +57,7 @@ chrome) all map cleanly to existing data.
 | `PlayerHero` core      | ✓           | ✓           | ✓           | `player.{firstName, lastName, position, jerseyNumber, psdImage, birthDate, height, nationality}` |
 | `PlayerHero` team chip | ✓           | ✓           | ✓           | `team.players[].ref` reverse lookup                                                              |
 | Hero `NIEUW` badge     | ✗ (omitted) | ✓           | ✓           | New schema field: `player.firstTeamSince: date`                                                  |
-| `StatsStrip` 5 numbers | ✓           | ✓           | ✓           | BFF `getPlayerStats()` — already wired on `/spelers/[slug]`                                      |
+| `StatsStrip` 5 numbers | ✓           | ✓           | ✓           | BFF `player-stats()` — already wired on `/spelers/[slug]`                                        |
 | `BioBlock` paragraph   | ✓           | ✓           | ✓           | `player.bio` (Portable Text)                                                                     |
 | `BioBlock` PullQuote   | ✓ (derived) | ✓ (derived) | ✓ (derived) | Derived: PullQuote-marked block in related interview article                                     |
 | `CareerLogTable`       | ✗ (omitted) | ✓           | ✓           | New schema: `player.careerLog: array<{yearRange, clubName, clubCrest?, role, badge?}>`           |

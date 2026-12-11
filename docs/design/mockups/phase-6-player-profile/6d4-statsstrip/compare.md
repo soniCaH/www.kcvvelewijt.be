@@ -105,6 +105,6 @@ wins:
 - The page-level layout becomes Hero → StripedSeam → BioBlock (skipping
   the stats band entirely)
 - Cross-age symmetry improves dramatically
-- BFF `getPlayerStats` stays consumed by team-detail standings + match-recap
+- BFF `player-stats` stays consumed by team-detail standings + match-recap
   primitives, not orphaned
 - Fidelity vs canonical mockup drops to ~50%

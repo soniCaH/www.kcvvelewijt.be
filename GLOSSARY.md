@@ -188,9 +188,6 @@ The story in progress, which survives a trip to Instagram and back.
 
 ### Statistics & Ranking
 
-**Player Stats**:
-A player's season numbers for one team. [Fields](docs/domain-reference.md#player-stats).
-
 **Team Stats**:
 A team's season numbers. [Fields](docs/domain-reference.md#team-stats).
 

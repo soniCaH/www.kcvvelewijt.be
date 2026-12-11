@@ -95,25 +95,6 @@ const makePsd = (
     getMatchesWindow: () => Effect.succeed([baseMatch]),
     getUpcomingMatches: () => Effect.succeed([baseMatch]),
     getMatchDetail: () => Effect.succeed(baseDetail),
-    getCurrentSeasonId: () => Effect.succeed(123),
-    getPlayerStats: () =>
-      Effect.succeed({
-        memberId: 42,
-        teams: [
-          {
-            team: "KCVV Elewijt A",
-            gamesPlayed: 10,
-            gamesWon: 7,
-            gamesEqual: 2,
-            gamesLost: 1,
-            goals: 5,
-            assists: 3,
-            yellowCards: 1,
-            redCards: 0,
-            minutes: 850,
-          },
-        ],
-      }),
     ...overrides,
   });
 
@@ -258,8 +239,6 @@ const readUpcoming = (client: Client) =>
   Effect.result(client.matches.getUpcomingMatches());
 const readDetail = (client: Client, matchId = 99) =>
   Effect.result(client.matches.getMatchDetail({ params: { matchId } }));
-const readStats = (client: Client, memberId = 42) =>
-  Effect.result(client.matches.getPlayerStats({ params: { memberId } }));
 
 export const matchesScenarios = (world: KvWorld) => {
   const run = runIn(world);
@@ -740,61 +719,6 @@ export const matchesScenarios = (world: KvWorld) => {
           readDetail,
         );
         expect(answer._tag === "Success" && answer.success.time).toBe("15:00");
-      });
-    });
-
-    describe("a player's statistics", () => {
-      it("answers the season stats PSD gives", async () => {
-        const { answer } = await run({}, readStats);
-        expect(answer._tag === "Success" && answer.success.memberId).toBe(42);
-        expect(
-          answer._tag === "Success" && answer.success.teams[0]?.goals,
-        ).toBe(5);
-      });
-
-      it("answers no teams for a player without stats", async () => {
-        const { answer } = await run(
-          {
-            psd: {
-              getPlayerStats: () =>
-                Effect.succeed({ memberId: 999, teams: [] }),
-            },
-          },
-          (client) => readStats(client, 999),
-        );
-        expect(answer._tag === "Success" && answer.success.teams).toEqual([]);
-      });
-
-      it("keys the cache by season", async () => {
-        const { writes } = await run({}, readStats);
-        expect(writes.some((w) => w.key === "stats:player:42:123")).toBe(true);
-      });
-
-      it("answers 503 when PSD is down and nothing is cached", async () => {
-        const { answer } = await run(
-          { psd: { getPlayerStats: psdDown } },
-          readStats,
-        );
-        expect(failureTag(answer)).toBe("HttpServiceUnavailable");
-      });
-
-      it("answers 404 for an unknown player", async () => {
-        const { answer } = await run(
-          {
-            psd: {
-              getPlayerStats: () =>
-                Effect.fail(
-                  new ResourceNotFoundError({
-                    message: "Player not found",
-                    resourceType: "player",
-                    resourceId: 999,
-                  }),
-                ),
-            },
-          },
-          (client) => readStats(client, 999),
-        );
-        expect(failureTag(answer)).toBe("HttpNotFound");
       });
     });
 

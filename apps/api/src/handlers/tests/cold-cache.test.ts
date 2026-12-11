@@ -13,7 +13,6 @@ import {
   MatchesArray,
   MembershipResponse,
   OpponentHistory,
-  PlayerSeasonStats,
   PsdApi,
   RankingTableArray,
   RelatedItem,
@@ -60,11 +59,6 @@ const endpoints: ReadonlyArray<{
   },
   { name: "getMatchDetail", path: "/match/5/detail", success: MatchDetail },
   {
-    name: "getPlayerStats",
-    path: "/statistics/player/7",
-    success: PlayerSeasonStats,
-  },
-  {
     name: "getOpponentHistory",
     path: "/matches/opponent/1/2",
     success: OpponentHistory,
@@ -107,14 +101,14 @@ const endpoints: ReadonlyArray<{
 ];
 
 describe("every endpoint of the contract answers on a cold cache", () => {
-  it("covers all 14 endpoints the contract declares", () => {
+  it("covers all 13 endpoints the contract declares", () => {
     const declared: string[] = [];
     HttpApi.reflect(PsdApi, {
       onGroup() {},
       onEndpoint: ({ endpoint }) => declared.push(endpoint.identifier),
     });
     expect(endpoints.map(({ name }) => name).sort()).toEqual(declared.sort());
-    expect(declared).toHaveLength(14);
+    expect(declared).toHaveLength(13);
   });
 
   it.each(endpoints)("$name", async ({ path, init, success }) => {

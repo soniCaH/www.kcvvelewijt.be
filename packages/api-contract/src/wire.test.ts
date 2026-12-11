@@ -142,7 +142,6 @@ describe("the BFF wire round-trips every api-contract schema", () => {
 const pathIds: Array<[string, Array<string>]> = [
   ["getMatchesByTeam", ["teamId"]],
   ["getMatchDetail", ["matchId"]],
-  ["getPlayerStats", ["memberId"]],
   ["getOpponentHistory", ["teamId", "clubId"]],
   ["getRanking", ["teamId"]],
 ];
