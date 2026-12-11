@@ -53,11 +53,17 @@ export class SanityReadError extends Schema.TaggedError<SanityReadError>()(
 
 /**
  * Preview mode for the current request (#3619): the editor's draft-mode
- * cookie. Read per call, because it belongs to the request, not to the layer.
+ * cookie. The one place `draftMode()` is read for a read of data (R127): a
+ * route that must keep a preview answer out of a shared cache calls this, not
+ * `draftMode()`. Read per call, because it belongs to the request.
  */
+export const isPreviewMode = async (): Promise<boolean> =>
+  (await draftMode()).isEnabled;
+
+/** `isPreviewMode` inside the typed failure: outside a Next request scope it is a `SanityReadError`. */
 export const readPreviewMode: Effect.Effect<boolean, SanityReadError> =
   Effect.tryPromise({
-    try: async () => (await draftMode()).isEnabled,
+    try: isPreviewMode,
     catch: (cause) => new SanityReadError({ cause }),
   });
 

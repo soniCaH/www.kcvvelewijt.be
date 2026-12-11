@@ -290,6 +290,7 @@ const kcvvPlugin = {
     "no-story-unknown-cast": builtinRules.get("no-restricted-syntax"),
     "no-remote-placeholder-image": builtinRules.get("no-restricted-syntax"),
     "no-unstable-cache": builtinRules.get("no-restricted-imports"),
+    "no-draft-mode-import": builtinRules.get("no-restricted-imports"),
     "link-new-tab-rel": builtinRules.get("no-restricted-syntax"),
     "no-parse-int": builtinRules.get("no-restricted-syntax"),
     "no-match-row-kind-import": builtinRules.get("no-restricted-syntax"),
@@ -896,6 +897,35 @@ const eslintConfig = [
               importNames: ["unstable_cache"],
               message:
                 "No web-side data cache in front of a BFF read: the BFF owns caching (apps/web/CLAUDE.md). Rule: #3970.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // R127 (#4006): preview mode is decided in one place. `draftMode()` is read by the root layout, the two
+    // preview routes (they toggle it) and `lib/sanity/sanity-service.ts`, whose `isPreviewMode` every other
+    // file calls.
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "src/app/layout.tsx",
+      "src/app/api/preview/enable/route.ts",
+      "src/app/api/preview/disable/route.ts",
+      "src/lib/sanity/sanity-service.ts",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-draft-mode-import": [
+        "error",
+        {
+          paths: [
+            {
+              name: "next/headers",
+              importNames: ["draftMode"],
+              message:
+                "Preview mode is decided in one place: call `isPreviewMode()` from `lib/sanity/sanity-service.ts` (apps/web/CLAUDE.md). Rule: #4006, ledger row R127.",
             },
           ],
         },

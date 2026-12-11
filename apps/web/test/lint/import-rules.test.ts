@@ -37,6 +37,28 @@ const cases: RuleCase[] = [
     outOfScope: [TEST_FILE],
   },
   {
+    rule: "kcvv/no-draft-mode-import",
+    file: FILE,
+    violations: [
+      'import { draftMode } from "next/headers";',
+      'import { cookies, draftMode } from "next/headers";',
+      'import { draftMode as preview } from "next/headers";',
+      'import * as headers from "next/headers";',
+      'export { draftMode } from "next/headers";',
+    ],
+    allowed: [
+      'import { cookies, headers } from "next/headers";',
+      'import { isPreviewMode } from "@/lib/sanity/sanity-service";',
+    ],
+    exempt: [
+      "src/app/layout.tsx",
+      "src/app/api/preview/enable/route.ts",
+      "src/app/api/preview/disable/route.ts",
+      "src/lib/sanity/sanity-service.ts",
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
     rule: "kcvv/no-match-row-kind-import",
     file: FILE,
     violations: [

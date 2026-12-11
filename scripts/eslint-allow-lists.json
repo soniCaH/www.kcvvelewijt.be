@@ -95,6 +95,12 @@
     "**/src/lib/og/**"
   ],
   "apps/web: kcvv/no-default-function": [],
+  "apps/web: kcvv/no-draft-mode-import": [
+    "src/app/api/preview/disable/route.ts",
+    "src/app/api/preview/enable/route.ts",
+    "src/app/layout.tsx",
+    "src/lib/sanity/sanity-service.ts"
+  ],
   "apps/web: kcvv/no-e2e-data-skip": [],
   "apps/web: kcvv/no-e2e-geometry": [],
   "apps/web: kcvv/no-effect-in-client-env": [],

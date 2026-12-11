@@ -154,7 +154,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R124 | A schema file imports Effect Schema as `import { Schema as S } from "effect"` (no other schema library, no other alias). | `packages/api-contract/CLAUDE.md:37` | check: kcvv/schema-import-alias |
 | R125 | `max-w-[1440px]` is chrome-only: `SiteHeader` and `SiteFooter`. | `apps/web/CLAUDE.md:92` | check: kcvv/no-chrome-width |
 | R126 | A `try/catch` around a read calls `unstable_rethrow` first and never tests for a `NEXT_` digest. | `apps/web/CLAUDE.md:122` | check: kcvv/unstable-rethrow-first |
-| R127 | Preview mode is decided in one place: `draftMode()` is read only in `apps/web/src/lib/sanity/sanity-service.ts` and the root layout (the two preview endpoints toggle it). | `apps/web/CLAUDE.md:123` | ticket: #4006 |
+| R127 | Preview mode is decided in one place: `draftMode()` is read only in `apps/web/src/lib/sanity/sanity-service.ts` and the root layout (the two preview endpoints toggle it). | `apps/web/CLAUDE.md:128` | check: kcvv/no-draft-mode-import |
 | R128 | A function expression exists only where the function reads `this` or `arguments`. No list of names. | `apps/web/CLAUDE.md:140` | ticket: #4006 |
 | R129 | A test sets env with `vi.stubEnv` + `vi.unstubAllEnvs`, never by writing `process.env`. | `apps/web/CLAUDE.md:141` | check: kcvv/no-process-env-write |
 | R130 | The search decoders are loaded with `import()`, never statically. | `apps/web/CLAUDE.md:142` | check: kcvv/no-static-search-decoders |
