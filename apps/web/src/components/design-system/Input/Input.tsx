@@ -10,10 +10,10 @@
  */
 
 import {
-  forwardRef,
   useId,
   type InputHTMLAttributes,
   type ReactNode,
+  type Ref,
 } from "react";
 import { AlertBadge } from "@/components/design-system/Alert";
 import { cn } from "@/lib/utils/cn";
@@ -56,6 +56,8 @@ export interface InputProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
   "size"
 > {
+  /** React 19: `ref` is a prop; no `forwardRef`. */
+  ref?: Ref<HTMLInputElement>;
   /** @default 'md' */
   size?: InputSize;
   /** Error message — flips chrome to alert and renders an `<AlertBadge>` below. */
@@ -69,20 +71,18 @@ export interface InputProps extends Omit<
   className?: string;
 }
 
-export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  {
-    size = "md",
-    error,
-    hint,
-    leadingIcon,
-    trailingIcon,
-    className,
-    disabled,
-    placeholder,
-    ...props
-  },
+export const Input = ({
+  size = "md",
+  error,
+  hint,
+  leadingIcon,
+  trailingIcon,
+  className,
+  disabled,
+  placeholder,
   ref,
-) {
+  ...props
+}: InputProps) => {
   const helperId = useId();
   const hasHelper = !!(error || hint);
 
@@ -142,4 +142,4 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       {!error && hint && <FieldHint id={helperId}>{hint}</FieldHint>}
     </div>
   );
-});
+};

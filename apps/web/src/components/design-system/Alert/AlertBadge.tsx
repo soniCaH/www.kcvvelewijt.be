@@ -34,7 +34,7 @@
  *   field instead of a whole form summary.
  */
 
-import { forwardRef, type ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { CheckCircle, Warning, WarningCircle } from "@/lib/icons.redesign";
 import { cn } from "@/lib/utils/cn";
 
@@ -42,6 +42,8 @@ export type AlertBadgeVariant = "success" | "warning" | "error";
 export type AlertBadgeSize = "sm" | "md";
 
 export interface AlertBadgeProps {
+  /** React 19: `ref` is a prop; no `forwardRef`. */
+  ref?: Ref<HTMLDivElement>;
   /**
    * Visual variant — controls badge colour, icon, and message accent.
    * Required (no default) so callers think about which one applies.
@@ -161,48 +163,53 @@ const sizeConfig: Record<
  * </AlertBadge>
  * ```
  */
-export const AlertBadge = forwardRef<HTMLDivElement, AlertBadgeProps>(
-  function AlertBadge({ variant, size = "md", id, children, className }, ref) {
-    const config = variantConfig[variant];
-    const sz = sizeConfig[size];
-    const { Icon } = config;
+export const AlertBadge = ({
+  variant,
+  size = "md",
+  id,
+  children,
+  className,
+  ref,
+}: AlertBadgeProps) => {
+  const config = variantConfig[variant];
+  const sz = sizeConfig[size];
+  const { Icon } = config;
 
-    return (
-      <div
-        ref={ref}
-        id={id}
-        role={config.role}
-        aria-live={config.ariaLive}
-        data-size={size}
+  return (
+    <div
+      ref={ref}
+      id={id}
+      role={config.role}
+      aria-live={config.ariaLive}
+      data-size={size}
+      className={cn(
+        "inline-flex max-w-[640px] items-start",
+        sz.container,
+        className,
+      )}
+    >
+      <span
         className={cn(
-          "inline-flex max-w-[640px] items-start",
-          sz.container,
-          className,
+          "mt-[2px] inline-flex flex-shrink-0 items-center gap-2",
+          "border-ink rounded-none",
+          "font-mono font-bold uppercase",
+          "leading-none whitespace-nowrap",
+          sz.badge,
+          config.badge,
         )}
       >
-        <span
-          className={cn(
-            "mt-[2px] inline-flex flex-shrink-0 items-center gap-2",
-            "border-ink rounded-none",
-            "font-mono font-bold uppercase",
-            "leading-none whitespace-nowrap",
-            sz.badge,
-            config.badge,
-          )}
-        >
-          <Icon size={sz.iconPx} aria-hidden="true" />
-          <span>{config.label}</span>
-        </span>
-        <span
-          className={cn(
-            "font-display font-normal italic",
-            sz.message,
-            config.message,
-          )}
-        >
-          {children}
-        </span>
-      </div>
-    );
-  },
-);
+        <Icon size={sz.iconPx} aria-hidden="true" />
+        <span>{config.label}</span>
+      </span>
+      <span
+        className={cn(
+          "font-display font-normal italic",
+          sz.message,
+          config.message,
+        )}
+      >
+        {children}
+      </span>
+    </div>
+  );
+};

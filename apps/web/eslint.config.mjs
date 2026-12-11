@@ -291,6 +291,7 @@ const kcvvPlugin = {
     "no-remote-placeholder-image": builtinRules.get("no-restricted-syntax"),
     "no-unstable-cache": builtinRules.get("no-restricted-imports"),
     "no-draft-mode-import": builtinRules.get("no-restricted-imports"),
+    "no-function-expression": builtinRules.get("no-restricted-syntax"),
     "link-new-tab-rel": builtinRules.get("no-restricted-syntax"),
     "no-parse-int": builtinRules.get("no-restricted-syntax"),
     "no-match-row-kind-import": builtinRules.get("no-restricted-syntax"),
@@ -688,6 +689,8 @@ const eslintConfig = [
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "func-style": ["error", "expression"],
+      // R128 (#4006): a function expression only where the function reads `this` or `arguments`.
+      "kcvv/no-function-expression": ["error", ...prose.NO_FUNCTION_EXPRESSION],
       "kcvv/no-default-function": [
         "error",
         {

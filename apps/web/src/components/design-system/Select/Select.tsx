@@ -13,12 +13,12 @@
  */
 
 import {
-  forwardRef,
   useEffect,
   useId,
   useRef,
   useState,
   type ChangeEvent,
+  type Ref,
   type SelectHTMLAttributes,
 } from "react";
 import { AlertBadge } from "@/components/design-system/Alert";
@@ -47,6 +47,8 @@ export interface SelectProps extends Omit<
   SelectHTMLAttributes<HTMLSelectElement>,
   "size"
 > {
+  /** React 19: `ref` is a prop; no `forwardRef`. */
+  ref?: Ref<HTMLSelectElement>;
   /** @default 'md' */
   size?: SelectSize;
   /** Error message — flips chrome to alert and renders an `<AlertBadge>` below. */
@@ -63,103 +65,99 @@ export interface SelectProps extends Omit<
   className?: string;
 }
 
-export const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  function Select(
-    {
-      size = "md",
-      error,
-      hint,
-      placeholder,
-      clearable,
-      className,
-      disabled,
-      children,
-      value,
-      defaultValue,
-      onChange,
-      ...props
-    },
-    ref,
-  ) {
-    const helperId = useId();
-    const hasHelper = !!(error || hint);
+export const Select = ({
+  size = "md",
+  error,
+  hint,
+  placeholder,
+  clearable,
+  className,
+  disabled,
+  children,
+  value,
+  defaultValue,
+  onChange,
+  ref,
+  ...props
+}: SelectProps) => {
+  const helperId = useId();
+  const hasHelper = !!(error || hint);
 
-    // An uncontrolled select follows its real selection (a pick, a form reset), so the placeholder look
-    // does not stay on the `defaultValue` it started with.
-    const node = useRef<HTMLSelectElement | null>(null);
-    const [uncontrolledEmpty, setUncontrolledEmpty] = useState(
-      String(defaultValue ?? "") === "",
-    );
-    const setRefs = (element: HTMLSelectElement | null) => {
-      node.current = element;
-      if (typeof ref === "function") ref(element);
-      else if (ref) ref.current = element;
-    };
-    useEffect(() => {
-      const form = node.current?.form;
-      if (!form) return;
-      // `reset` fires before the controls are reset: read the select once it has been.
-      const afterReset = () =>
-        setTimeout(() => setUncontrolledEmpty(node.current?.value === ""), 0);
-      form.addEventListener("reset", afterReset);
-      return () => form.removeEventListener("reset", afterReset);
-    }, []);
-    const isPlaceholder =
-      !!placeholder && (value === undefined ? uncontrolledEmpty : value === "");
+  // An uncontrolled select follows its real selection (a pick, a form reset), so the placeholder look
+  // does not stay on the `defaultValue` it started with.
+  const node = useRef<HTMLSelectElement | null>(null);
+  const [uncontrolledEmpty, setUncontrolledEmpty] = useState(
+    String(defaultValue ?? "") === "",
+  );
+  const setRefs = (element: HTMLSelectElement | null) => {
+    node.current = element;
+    if (typeof ref === "function") ref(element);
+    else if (ref) ref.current = element;
+  };
+  useEffect(() => {
+    const form = node.current?.form;
+    if (!form) return;
+    // `reset` fires before the controls are reset: read the select once it has been.
+    const afterReset = () =>
+      setTimeout(() => setUncontrolledEmpty(node.current?.value === ""), 0);
+    form.addEventListener("reset", afterReset);
+    return () => form.removeEventListener("reset", afterReset);
+  }, []);
+  const isPlaceholder =
+    !!placeholder && (value === undefined ? uncontrolledEmpty : value === "");
 
-    return (
-      <div className="w-full">
-        <div className="relative">
-          <select
-            ref={setRefs}
-            disabled={disabled}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={hasHelper ? helperId : undefined}
-            value={value}
-            defaultValue={
-              defaultValue ??
-              (value === undefined && placeholder ? "" : undefined)
-            }
-            data-placeholder={isPlaceholder ? "true" : undefined}
-            onChange={(event: ChangeEvent<HTMLSelectElement>) => {
-              setUncontrolledEmpty(event.target.value === "");
-              onChange?.(event);
-            }}
-            className={cn(
-              fieldChrome(!!error),
-              "cursor-pointer appearance-none pr-10",
-              // Placeholder text dim; the options of the open list stay full ink
-              "[&[data-placeholder=true]]:text-ink/40 [&[data-placeholder=true]>option]:text-ink",
-              sizeClasses[size],
-              className,
-            )}
-            {...props}
-          >
-            {placeholder && (
-              <option value="" disabled={!clearable}>
-                {placeholder}
-              </option>
-            )}
-            {children}
-          </select>
+  return (
+    <div className="w-full">
+      <div className="relative">
+        <select
+          ref={setRefs}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={hasHelper ? helperId : undefined}
+          value={value}
+          defaultValue={
+            defaultValue ??
+            (value === undefined && placeholder ? "" : undefined)
+          }
+          data-placeholder={isPlaceholder ? "true" : undefined}
+          onChange={(event: ChangeEvent<HTMLSelectElement>) => {
+            setUncontrolledEmpty(event.target.value === "");
+            onChange?.(event);
+          }}
+          className={cn(
+            fieldChrome(!!error),
+            "cursor-pointer appearance-none pr-10",
+            // Placeholder text dim; the options of the open list stay full ink
+            "[&[data-placeholder=true]]:text-ink/40 [&[data-placeholder=true]>option]:text-ink",
+            sizeClasses[size],
+            className,
+          )}
+          {...props}
+        >
+          {placeholder && (
+            <option value="" disabled={!clearable}>
+              {placeholder}
+            </option>
+          )}
+          {children}
+        </select>
 
-          <div
-            className={cn(
-              "text-ink pointer-events-none absolute top-1/2 -translate-y-1/2",
-              iconPosition[size],
-            )}
-          >
-            <CaretDown size={iconPx[size]} aria-hidden="true" />
-          </div>
+        <div
+          className={cn(
+            "text-ink pointer-events-none absolute top-1/2 -translate-y-1/2",
+            iconPosition[size],
+          )}
+        >
+          <CaretDown size={iconPx[size]} aria-hidden="true" />
         </div>
-
-        {error && (
-          <AlertBadge variant="error" size="sm" id={helperId} className="mt-2">
-            {error}
-          </AlertBadge>
-        )}
-        {!error && hint && <FieldHint id={helperId}>{hint}</FieldHint>}
       </div>
-    );
-  },
-);
+
+      {error && (
+        <AlertBadge variant="error" size="sm" id={helperId} className="mt-2">
+          {error}
+        </AlertBadge>
+      )}
+      {!error && hint && <FieldHint id={helperId}>{hint}</FieldHint>}
+    </div>
+  );
+};

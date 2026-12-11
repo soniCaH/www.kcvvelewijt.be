@@ -16,23 +16,16 @@ import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 
 // next/link's click navigates via the App Router, which has no provider in the
 // unit-test env. Swap it for a plain anchor so we can assert the click handler
-// (analytics) without mounting a router. forwardRef avoids the "function
-// components cannot be given refs" warning from LinkButton's forwarded ref.
-vi.mock("next/link", async () => {
-  const { forwardRef } = await import("react");
-  return {
-    useLinkStatus: () => ({ pending: false }),
-    default: forwardRef<HTMLAnchorElement, ComponentProps<"a">>(
-      function MockNextLink({ children, ...props }, ref) {
-        return (
-          <a ref={ref} {...props}>
-            {children}
-          </a>
-        );
-      },
-    ),
-  };
-});
+// (analytics) without mounting a router. `ref` is a prop (React 19), so the
+// mock hands LinkButton's ref to the anchor.
+vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
+  default: ({ children, ref, ...props }: ComponentProps<"a">) => (
+    <a ref={ref} {...props}>
+      {children}
+    </a>
+  ),
+}));
 
 describe("TeamEnrolmentCta", () => {
   it("renders the youth CTA linking to the static /club/word-lid route", () => {

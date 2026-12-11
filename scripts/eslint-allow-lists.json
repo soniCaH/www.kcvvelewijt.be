@@ -109,6 +109,7 @@
   "apps/web: kcvv/no-free-jersey-seed": [
     "**/src/components/design-system/JerseyIllustration/JerseyIllustration.vocabulary.stories.tsx"
   ],
+  "apps/web: kcvv/no-function-expression": [],
   "apps/web: kcvv/no-gradient-fill": [
     "**/src/components/design-system/ScrollHint/ScrollOverlay.tsx",
     "**/src/components/design-system/ScrollHint/ScrollRail.tsx",

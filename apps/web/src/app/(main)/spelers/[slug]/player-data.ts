@@ -11,13 +11,11 @@ import { findPlayerByPsdId } from "@/lib/repositories/player.repository";
  * out of Next's own `fetch` memoization (same pattern as `/wedstrijd/[matchId]`'s
  * `readMatch`, #2441).
  */
-export const fetchPlayerOrNull = cache(async function fetchPlayerOrNull(
-  slug: string,
-) {
-  return runPromise(
+export const fetchPlayerOrNull = cache(async (slug: string) =>
+  runPromise(
     // Subject read: the player is this page's entire content, so a failed read
     // takes it down with it; `null` (no such player) is the only value that
     // gives a 404 (#2864).
     findPlayerByPsdId(slug).pipe(Effect.orDie),
-  );
-});
+  ),
+);

@@ -10,10 +10,12 @@
  * `required` wins if both are passed.
  */
 
-import { forwardRef, type LabelHTMLAttributes } from "react";
+import type { LabelHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/utils/cn";
 
 export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
+  /** React 19: `ref` is a prop; no `forwardRef`. */
+  ref?: Ref<HTMLLabelElement>;
   /** Append a red `*` to mark the associated field as required. */
   required?: boolean;
   /** Append an "OPTIONEEL" mono-caps pill — ignored when `required`. */
@@ -21,10 +23,14 @@ export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
   className?: string;
 }
 
-export const Label = forwardRef<HTMLLabelElement, LabelProps>(function Label(
-  { required = false, optional = false, className, children, ...props },
+export const Label = ({
+  required = false,
+  optional = false,
+  className,
+  children,
   ref,
-) {
+  ...props
+}: LabelProps) => {
   return (
     <label
       ref={ref}
@@ -50,4 +56,4 @@ export const Label = forwardRef<HTMLLabelElement, LabelProps>(function Label(
       )}
     </label>
   );
-});
+};

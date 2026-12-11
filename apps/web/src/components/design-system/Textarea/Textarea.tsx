@@ -13,10 +13,10 @@
  */
 
 import {
-  forwardRef,
   useId,
   type TextareaHTMLAttributes,
   type ReactNode,
+  type Ref,
 } from "react";
 import { AlertBadge } from "@/components/design-system/Alert";
 import { TextareaCounter } from "@/components/design-system/TextareaCounter";
@@ -27,6 +27,8 @@ import { fieldChrome } from "../_internal/fieldChrome";
 export type TextareaResize = "none" | "vertical" | "both";
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  /** React 19: `ref` is a prop; no `forwardRef`. */
+  ref?: Ref<HTMLTextAreaElement>;
   /** Error message — flips chrome to alert and renders an `<AlertBadge>` below. */
   error?: string;
   /** Hint text rendered below when no error. */
@@ -45,69 +47,65 @@ const resizeClass: Record<TextareaResize, string> = {
   both: "resize",
 };
 
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
-  function Textarea(
-    {
-      error,
-      hint,
-      resize = "vertical",
-      className,
-      disabled,
-      placeholder,
-      maxLength,
-      value,
-      defaultValue,
-      ...props
-    },
-    ref,
-  ) {
-    const helperId = useId();
-    const hasHelper = !!(error || hint);
+export const Textarea = ({
+  error,
+  hint,
+  resize = "vertical",
+  className,
+  disabled,
+  placeholder,
+  maxLength,
+  value,
+  defaultValue,
+  ref,
+  ...props
+}: TextareaProps) => {
+  const helperId = useId();
+  const hasHelper = !!(error || hint);
 
-    // Only render the live counter when the parent controls the value
-    // (`value` defined) AND a `maxLength` is set. Uncontrolled textareas
-    // would need a ref-based subscription to keep the counter in sync;
-    // that's out of scope for the atom — the parent form keeps state.
-    const showCounter =
-      typeof maxLength === "number" && typeof value === "string";
+  // Only render the live counter when the parent controls the value
+  // (`value` defined) AND a `maxLength` is set. Uncontrolled textareas
+  // would need a ref-based subscription to keep the counter in sync;
+  // that's out of scope for the atom — the parent form keeps state.
+  const showCounter =
+    typeof maxLength === "number" && typeof value === "string";
 
-    const effectivePlaceholder = placeholder ?? " ";
+  const effectivePlaceholder = placeholder ?? " ";
 
-    const counter: ReactNode = showCounter ? (
-      <TextareaCounter current={(value as string).length} max={maxLength} />
-    ) : null;
+  const counter: ReactNode = showCounter ? (
+    <TextareaCounter current={(value as string).length} max={maxLength} />
+  ) : null;
 
-    return (
-      <div className="w-full">
-        <div className="relative">
-          <textarea
-            ref={ref}
-            disabled={disabled}
-            placeholder={effectivePlaceholder}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={hasHelper ? helperId : undefined}
-            maxLength={maxLength}
-            value={value}
-            defaultValue={defaultValue}
-            className={cn(
-              fieldChrome(!!error),
-              "px-4 py-2.5 text-base",
-              showCounter && "pb-7",
-              resizeClass[resize],
-              className,
-            )}
-            {...props}
-          />
-          {counter}
-        </div>
-
-        {error && (
-          <AlertBadge variant="error" size="sm" id={helperId} className="mt-2">
-            {error}
-          </AlertBadge>
-        )}
-        {!error && hint && <FieldHint id={helperId}>{hint}</FieldHint>}
+  return (
+    <div className="w-full">
+      <div className="relative">
+        <textarea
+          ref={ref}
+          disabled={disabled}
+          placeholder={effectivePlaceholder}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={hasHelper ? helperId : undefined}
+          maxLength={maxLength}
+          value={value}
+          defaultValue={defaultValue}
+          className={cn(
+            fieldChrome(!!error),
+            "px-4 py-2.5 text-base",
+            showCounter && "pb-7",
+            resizeClass[resize],
+            className,
+          )}
+          {...props}
+        />
+        {counter}
       </div>
-    );
-  },
-);
+
+      {error && (
+        <AlertBadge variant="error" size="sm" id={helperId} className="mt-2">
+          {error}
+        </AlertBadge>
+      )}
+      {!error && hint && <FieldHint id={helperId}>{hint}</FieldHint>}
+    </div>
+  );
+};

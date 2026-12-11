@@ -42,7 +42,7 @@ globalThis.__KCVV_MODULE_REGISTER_CALLS__ = 0;
 // same function as the bare `require` (Jest wires both to one resolver), so it loads the same shim.
 const nodeModule = module.require("node:module");
 
-nodeModule.register = function noopRegister() {
+nodeModule.register = () => {
   globalThis.__KCVV_MODULE_REGISTER_CALLS__ += 1;
   return undefined;
 };
