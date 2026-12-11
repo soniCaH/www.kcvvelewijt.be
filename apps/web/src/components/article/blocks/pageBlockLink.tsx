@@ -50,7 +50,8 @@ const PageBlockLink = ({
     return (
       <Link href={target} className={className}>
         {children}
-        <LinkPendingDots />
+        {/* The dark box is `jersey-deep-dark`: the default dots all but vanish there. */}
+        <LinkPendingDots tone={tone === "dark" ? "light" : "default"} />
       </Link>
     );
   }
