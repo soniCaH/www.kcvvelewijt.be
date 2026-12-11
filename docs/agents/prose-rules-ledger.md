@@ -133,7 +133,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R103 | `font-display-big` is always set with `font-black`. | `apps/web/src/stories/foundation/Typography.mdx:83` | check: kcvv/display-big-with-font-black |
 | R104 | Story and mock imagery is local (`fixtureImage(...)` or `/images/*`), never a remote placeholder service. | `apps/web/test/fixtures/images/README.md:3`, `apps/web/test/fixtures/images/README.md:9`, `apps/web/CLAUDE.md:45` | check: kcvv/no-remote-placeholder-image |
 | R105 | A raw `Psd*` shape is a BFF implementation detail and never appears outside `apps/api`. | `docs/domain-reference.md:22`, `docs/domain-reference.md:744` | check: kcvv/no-raw-psd-shape |
-| R106 | The domain word is Match: no `game` in an identifier outside the raw PSD layer. | `docs/domain-reference.md:13`, `GLOSSARY.md:13` | ticket: #4006 |
+| R106 | The domain word is Match: no `game` in an identifier outside the raw PSD layer. | `docs/domain-reference.md:13`, `GLOSSARY.md:13` | check: kcvv/no-game-identifier |
 | R107 | API contract fields are `camelCase`. | `docs/domain-reference.md:736` | check: kcvv/no-snake-case-key |
 | R108 | A Sanity field name is `camelCase`. | `docs/domain-reference.md:732`, `docs/domain-reference.md:738`, `packages/sanity-schemas/CLAUDE.md:31` | check: kcvv/field-name-camel-case |
 | R109 | No "Footbalisto" in new code: say PSD or BFF. | `docs/domain-reference.md:677`, `GLOSSARY.md:206`, `GLOSSARY.md:210` | check: kcvv/no-footbalisto-identifier |

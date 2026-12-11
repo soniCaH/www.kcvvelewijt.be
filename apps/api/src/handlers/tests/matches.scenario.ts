@@ -428,11 +428,11 @@ export const matchesScenarios = (world: KvWorld) => {
       });
     });
 
-    // #4085: PSD reads a game's date as plain text. A garbage date used to pass
+    // #4085: PSD reads a match's date as plain text. A garbage date used to pass
     // the per-row decode and then throw inside the list loop: a defect, so one
-    // bad game turned the whole list into a 500.
-    describe("PSD answers one game with a bad date", () => {
-      const game = (id: number, date: string, time = "15:00") => ({
+    // bad match turned the whole list into a 500.
+    describe("PSD answers one match with a bad date", () => {
+      const psdRow = (id: number, date: string, time = "15:00") => ({
         id,
         status: 0,
         date,
@@ -451,16 +451,17 @@ export const matchesScenarios = (world: KvWorld) => {
           awayClub: { id: 456, name: "Opponent FC" },
           goalsHomeTeam: 2,
           goalsAwayTeam: 0,
-          viewGameReport: true,
+          // PSD's own field name, kept as the wire spells it (R106 reads identifiers, not strings).
+          ["viewGameReport"]: true,
           status: 0,
         },
       });
       const psdAnswers =
-        (games: readonly unknown[], info?: unknown, teamAge = "A") =>
+        (rows: readonly unknown[], info?: unknown, teamAge = "A") =>
         (url: URL) => {
           const path = url.pathname;
           if (path.startsWith("/games/team/")) {
-            return Response.json({ content: games });
+            return Response.json({ content: rows });
           }
           if (path.endsWith("/info")) return Response.json(info);
           if (path === "/seasons") {
@@ -495,14 +496,14 @@ export const matchesScenarios = (world: KvWorld) => {
       ] as const;
 
       it.each(bad)(
-        "the team list drops the game (%s) and serves the rest",
+        "the team list drops the match (%s) and serves the rest",
         async (_label, date, time) => {
           const { answer } = await run(
             {
               psdHttp: psdAnswers([
-                game(1, "2026-03-20 00:00"),
-                game(2, date, time),
-                game(3, "2026-03-27 00:00"),
+                psdRow(1, "2026-03-20 00:00"),
+                psdRow(2, date, time),
+                psdRow(3, "2026-03-27 00:00"),
               ]),
             },
             readTeam,
@@ -511,12 +512,12 @@ export const matchesScenarios = (world: KvWorld) => {
         },
       );
 
-      it("the next matches drop the game and serve the rest", async () => {
+      it("the next matches drop the match and serve the rest", async () => {
         const { answer } = await run(
           {
             psdHttp: psdAnswers([
-              game(1, "2026-03-20 00:00"),
-              game(2, "garbage"),
+              psdRow(1, "2026-03-20 00:00"),
+              psdRow(2, "garbage"),
             ]),
           },
           readNext,
@@ -524,12 +525,12 @@ export const matchesScenarios = (world: KvWorld) => {
         expect(ids(answer)).toEqual([1]);
       });
 
-      it("the matches window drops the game and serves the rest", async () => {
+      it("the matches window drops the match and serves the rest", async () => {
         const { answer } = await run(
           {
             psdHttp: psdAnswers([
-              game(1, "2026-03-10 00:00"),
-              game(2, "garbage"),
+              psdRow(1, "2026-03-10 00:00"),
+              psdRow(2, "garbage"),
             ]),
           },
           readWindow,
@@ -537,12 +538,12 @@ export const matchesScenarios = (world: KvWorld) => {
         expect(ids(answer)).toEqual([1]);
       });
 
-      it("the upcoming matches drop the game and serve the rest", async () => {
+      it("the upcoming matches drop the match and serve the rest", async () => {
         const { answer } = await run(
           {
             psdHttp: psdAnswers([
-              game(1, "2026-03-20 00:00"),
-              game(2, "garbage"),
+              psdRow(1, "2026-03-20 00:00"),
+              psdRow(2, "garbage"),
             ]),
           },
           readUpcoming,
@@ -551,10 +552,10 @@ export const matchesScenarios = (world: KvWorld) => {
       });
 
       // The match-team index decides which scores a detail may show (#3428):
-      // a game of a U6-U13 team stays in it whatever its date text says.
-      it("a youth game whose list row has a bad time still hides its score", async () => {
+      // a match of a U6-U13 team stays in it whatever its date text says.
+      it("a youth match whose list row has a bad time still hides its score", async () => {
         const played = {
-          ...game(99, "2026-03-01 00:00"),
+          ...psdRow(99, "2026-03-01 00:00"),
           status: 1,
           goalsHomeTeam: 2,
           goalsAwayTeam: 0,

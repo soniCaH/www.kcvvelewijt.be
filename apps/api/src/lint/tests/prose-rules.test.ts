@@ -5,6 +5,7 @@
  * and each allow-list or out-of-scope file must pass the same bad sample.
  */
 import { noEmojiCases } from "../../../../../scripts/no-emoji-cases.mjs";
+import { noDomainWordCases } from "../../../../../scripts/no-game-identifier-rule.mjs";
 import { noLegacyNameCases } from "../../../../../scripts/no-legacy-name-rule.mjs";
 import { proveRuleCases, type RuleCase } from "../eslint-rule-harness";
 
@@ -13,6 +14,11 @@ const NOT_SOURCE = ["src/psd/transforms.test.ts", "src/index.test.ts"];
 const cases: RuleCase[] = [
   // R109 (#4005): no identifier holds "footbalisto"; a test is read too.
   ...noLegacyNameCases({ file: "src/psd/fixture.ts" }),
+  // R106 (#4006): the domain word is Match; the raw PSD layer, `src/psd/**`, is the one place for `game`.
+  ...noDomainWordCases({
+    file: "src/handlers/fixture.ts",
+    exempt: ["src/psd/fixture.ts", "src/psd/tests/fixture.scenario.ts"],
+  }),
   ...noEmojiCases({
     file: "src/fixture.ts",
     outOfScope: ["src/fixture.test.ts", "src/__tests__/fixture.ts"],

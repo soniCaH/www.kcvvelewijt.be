@@ -344,7 +344,7 @@ export const MATCH_KIND_WORD = {
  * hand-spelled at each render site: it had already drifted to a second,
  * lowercase copy inside a single component (the mobile row's `aria-label`)
  * before this constant existed, and a fifth copy already lives in
- * `apps/web/src/components/share/SquarePreGameTemplate/SquarePreGameTemplate.tsx`
+ * `apps/web/src/components/share/SquarePreMatchTemplate/SquarePreMatchTemplate.tsx`
  * (not touched here — out of scope for #2616, but reachable from this
  * constant going forward). Lowercase forms (e.g. an `aria-label`'s sentence
  * position) derive from this via `.toLowerCase()` rather than a second

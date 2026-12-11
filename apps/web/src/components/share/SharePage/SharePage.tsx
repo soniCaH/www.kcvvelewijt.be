@@ -16,7 +16,7 @@ import { KickoffTemplate } from "../KickoffTemplate/KickoffTemplate";
 import { HalftimeTemplate } from "../HalftimeTemplate/HalftimeTemplate";
 import { FullTimeTemplate } from "../FullTimeTemplate/FullTimeTemplate";
 import { DisciplinaryCard } from "../shared/DisciplinaryCard";
-import { SquarePreGameTemplate } from "../SquarePreGameTemplate/SquarePreGameTemplate";
+import { SquarePreMatchTemplate } from "../SquarePreMatchTemplate/SquarePreMatchTemplate";
 import { SquareResultTemplate } from "../SquareResultTemplate/SquareResultTemplate";
 import {
   CAPTURE_WIDTH,
@@ -404,7 +404,7 @@ const renderTemplate = (id: TemplateId, o: RenderOpts): React.ReactNode => {
     case "kickoff":
       if (o.aspect === "square")
         return (
-          <SquarePreGameTemplate
+          <SquarePreMatchTemplate
             matchName={o.matchName}
             competition={o.competition}
             dateTime={o.dateTime}

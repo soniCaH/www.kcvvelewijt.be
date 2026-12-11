@@ -2080,15 +2080,6 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/components/share/SquarePreGameTemplate/SquarePreGameTemplate.test.tsx",
-    "to": "apps/web/src/components/share/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-components-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/components/share/SquareResultTemplate/SquareResultTemplate.test.tsx",
     "to": "apps/web/src/components/share/tests/",
     "rule": {

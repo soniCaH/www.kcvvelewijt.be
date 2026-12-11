@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { SquarePreGameTemplate } from "./SquarePreGameTemplate";
+import { SquarePreMatchTemplate } from "@/components/share";
 
 const defaultProps = {
   matchName: "KCVV Elewijt — Eppegem",
@@ -8,25 +8,25 @@ const defaultProps = {
   dateTime: "Zaterdag · 20:00",
 };
 
-describe("SquarePreGameTemplate", () => {
+describe("SquarePreMatchTemplate", () => {
   it("renders both clubs", () => {
-    render(<SquarePreGameTemplate {...defaultProps} />);
+    render(<SquarePreMatchTemplate {...defaultProps} />);
     expect(screen.getByText("KCVV Elewijt")).toBeInTheDocument();
     expect(screen.getByText("Eppegem")).toBeInTheDocument();
   });
 
   it("renders the Vandaag · competition kicker", () => {
-    render(<SquarePreGameTemplate {...defaultProps} />);
+    render(<SquarePreMatchTemplate {...defaultProps} />);
     expect(screen.getByText("Vandaag · 2e Provinciale")).toBeInTheDocument();
   });
 
   it("renders the kickoff time", () => {
-    render(<SquarePreGameTemplate {...defaultProps} />);
+    render(<SquarePreMatchTemplate {...defaultProps} />);
     expect(screen.getByText("Zaterdag · 20:00")).toBeInTheDocument();
   });
 
   it("renders as a 1080x1080 square", () => {
-    const { container } = render(<SquarePreGameTemplate {...defaultProps} />);
+    const { container } = render(<SquarePreMatchTemplate {...defaultProps} />);
     expect(container.firstChild).toHaveStyle({
       width: "1080px",
       height: "1080px",
@@ -34,7 +34,7 @@ describe("SquarePreGameTemplate", () => {
   });
 
   it("renders a fullscreen newsprint photo when supplied", () => {
-    render(<SquarePreGameTemplate {...defaultProps} imageUrl="blob:sq" />);
+    render(<SquarePreMatchTemplate {...defaultProps} imageUrl="blob:sq" />);
     const img = document.querySelector('img[src="blob:sq"]');
     expect(img).toHaveAttribute("crossorigin", "anonymous");
   });

@@ -6,6 +6,7 @@
  */
 import { join } from "node:path";
 
+import { noDomainWordCases } from "../../../../scripts/no-game-identifier-rule.mjs";
 import { noLegacyNameCases } from "../../../../scripts/no-legacy-name-rule.mjs";
 import { proveRuleCases, webDir, type RuleCase } from "./eslint-rule-harness";
 
@@ -259,4 +260,10 @@ const cases: RuleCase[] = [
 proveRuleCases([
   ...cases,
   ...noLegacyNameCases({ cwd: webDir, file: "src/lib/fixture.ts", jsx: true }),
+  // R106 (#4006): the domain word is Match; a test is read too.
+  ...noDomainWordCases({
+    cwd: webDir,
+    file: "src/lib/fixture.ts",
+    jsx: true,
+  }),
 ]);

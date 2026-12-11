@@ -12,6 +12,8 @@
 
 A single football game between two sides. The canonical term throughout the codebase — never "game" or "fixture."
 
+Lint rule `kcvv/no-game-identifier` (R106, #4006; `scripts/no-game-identifier-rule.mjs`, read in `apps/api`, `apps/web` and `packages/api-contract`, tests included) fails an identifier that holds `game`, in any case, outside the raw PSD layer `apps/api/src/psd/**`, which names PSD's own fields and types as the upstream spells them (`PsdGame`, `viewGameReport`). A string, a template and a comment are not read: the stored value `"square-pre-game"` of an old saved story stays. A raw PSD name past that edge gets a domain name at the edge.
+
 | Code          | Dutch           | Notes                                         |
 | ------------- | --------------- | --------------------------------------------- |
 | `Match`       | Wedstrijd       | Basic match data (date, teams, score, status) |

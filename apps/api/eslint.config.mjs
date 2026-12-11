@@ -4,6 +4,10 @@ import {
   noEmojiConfig,
 } from "../../scripts/no-emoji-rule.mjs";
 import {
+  NO_DOMAIN_WORD_PLUGIN_RULES,
+  noDomainWordConfig,
+} from "../../scripts/no-game-identifier-rule.mjs";
+import {
   NO_LEGACY_NAME_PLUGIN_RULES,
   noLegacyNameConfig,
 } from "../../scripts/no-legacy-name-rule.mjs";
@@ -33,6 +37,8 @@ const kcvvPlugin = {
     ...NO_EMOJI_PLUGIN_RULES,
     // R109: no identifier holds "footbalisto" (#4005); the rule is in `scripts/no-legacy-name-rule.mjs`.
     ...NO_LEGACY_NAME_PLUGIN_RULES,
+    // R106: no `game` in an identifier outside the raw PSD layer (#4006); the rule is in `scripts/no-game-identifier-rule.mjs`.
+    ...NO_DOMAIN_WORD_PLUGIN_RULES,
     "no-mock-own-module": noMockOwnModule,
     // R129 and R16 (#4008): how a test sets env and its timeout; the rules are in `scripts/test-rules.mjs`.
     ...TEST_PLUGIN_RULES,
@@ -193,6 +199,8 @@ export default tseslint.config(
   noEmojiConfig({ kcvv: kcvvPlugin }),
   // R109: no identifier holds "footbalisto", tests included; the list is empty (#4005).
   noLegacyNameConfig({ kcvv: kcvvPlugin }),
+  // R106: the domain word is Match, tests included; the raw PSD layer (`src/psd/**`) is the one allow list (#4006).
+  noDomainWordConfig({ kcvv: kcvvPlugin, ignores: ["src/psd/**"] }),
   ...testRulesConfig({
     kcvv: kcvvPlugin,
     // R16 (#4008): a timeout on purpose, one reason per file. A new one is red, and this list only shrinks
