@@ -1,0 +1,12 @@
+{
+  "typescript: tracked file in no type-check program": [
+    ".design-sync/entry.ts",
+    ".design-sync/previews/Crest.tsx",
+    ".design-sync/previews/SubjectAvatar.tsx",
+    ".design-sync/previews/_compose.ts",
+    ".design-sync/shims/next-image.tsx",
+    ".design-sync/shims/next-link.tsx",
+    ".design-sync/shims/next-navigation.tsx",
+    ".design-sync/shims/next-script.tsx"
+  ]
+}

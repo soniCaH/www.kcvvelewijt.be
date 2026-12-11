@@ -828,11 +828,13 @@ describe("route rules, on the real route tree", () => {
     expect(unresolved).toEqual([]);
     expect(unsmokedRoutes(routes, specs)).toEqual([]);
     // The exceptions are the ratchet's list, so one cannot be added here alone.
-    const held = Object.values(
-      JSON.parse(
-        readFileSync(resolve(repoRoot, "scripts/no-smoke-routes.json"), "utf8"),
-      ),
-    ).flat();
+    const pin = JSON.parse(
+      readFileSync(resolve(repoRoot, "scripts/no-smoke-routes.json"), "utf8"),
+    );
+    // The ratchet compares only the groups the merge-base file has, so a second or renamed key would
+    // let a route in without a red check.
+    expect(Object.keys(pin)).toEqual(["apps/web: no-smoke-route"]);
+    const held = Object.values(pin).flat();
     expect(Object.keys(NO_SMOKE_ROUTES).toSorted()).toEqual(held.toSorted());
     // Each exception is needed: without it the route is a break.
     for (const entry of Object.keys(NO_SMOKE_ROUTES)) {
