@@ -383,6 +383,28 @@ const JSON_CAST_SELECTORS = [
 ].map((selector) => ({ selector, message: JSON_CAST_MESSAGE }));
 
 // The files the zero-break prose rules (#3970) cover: product code and stories, never a test.
+// R140 (#4006): the import patterns of `kcvv/no-sanity-client-import`; `extraRegex` adds a relative spelling.
+const sanityClientImports = (extraRegex) => ({
+  patterns: [
+    {
+      group: ["@sanity/client", "@/lib/sanity/client", "**/sanity/client"],
+      allowTypeImports: true,
+      message:
+        "A Sanity read goes through `SanityService` (`lib/sanity/sanity-service.ts`): a repository requires it, a page reads through a loader. Never build or import a Sanity client (apps/web/CLAUDE.md). Rule: #4006, ledger row R140.",
+    },
+    ...(extraRegex
+      ? [
+          {
+            regex: extraRegex,
+            allowTypeImports: true,
+            message:
+              "A Sanity read goes through `SanityService` (`lib/sanity/sanity-service.ts`): never import the client module from inside `lib/sanity`. Rule: #4006, ledger row R140.",
+          },
+        ]
+      : []),
+  ],
+});
+
 const SRC_FILES = ["**/src/**/*.{ts,tsx}"];
 // Stories, the mock and fixture files of `scripts/test-code.json` (`fixtureFile`) and the test support folders.
 const STORY_SUPPORT_FILES = [
@@ -957,24 +979,23 @@ const eslintConfig = [
       "src/app/api/preview/enable/route.ts",
     ],
     plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-sanity-client-import": ["error", sanityClientImports()] },
+  },
+  {
+    // The same rule inside `lib/sanity`, where the module is reached by a bare relative path from any
+    // depth (`./client`, `../client`). Outside that folder a sibling called `client` is another module.
+    // This block comes later, so its options replace the first block's: they hold the same patterns.
+    files: ["**/src/lib/sanity/**/*.{ts,tsx}"],
+    ignores: [
+      ...TEST_FILES,
+      "src/lib/sanity/client.ts",
+      "src/lib/sanity/sanity-service.ts",
+    ],
+    plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/no-sanity-client-import": [
         "error",
-        {
-          patterns: [
-            {
-              group: [
-                "@sanity/client",
-                "@/lib/sanity/client",
-                "**/sanity/client",
-                "./client",
-              ],
-              allowTypeImports: true,
-              message:
-                "A Sanity read goes through `SanityService` (`lib/sanity/sanity-service.ts`): a repository requires it, a page reads through a loader. Never build or import a Sanity client (apps/web/CLAUDE.md). Rule: #4006, ledger row R140.",
-            },
-          ],
-        },
+        sanityClientImports(String.raw`^(?:\.{1,2}/)+client$`),
       ],
     },
   },

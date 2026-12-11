@@ -64,7 +64,6 @@ const cases: RuleCase[] = [
     violations: [
       'import { makeSanityClients } from "@/lib/sanity/client";',
       'import { makeSanityClients } from "../sanity/client";',
-      'import { makeSanityClients } from "./client";',
       'import { createClient } from "@sanity/client";',
       'import { createClient as make } from "@sanity/client";',
       'export { makeSanityClients } from "@/lib/sanity/client";',
@@ -73,6 +72,8 @@ const cases: RuleCase[] = [
       'import type { SanityClient } from "@sanity/client";',
       'import { SanityService } from "@/lib/sanity/sanity-service";',
       'import { readClientEnv } from "@/lib/env/client";',
+      // A sibling called `client` in another folder is not the Sanity module.
+      'import { readPublicEnv } from "./client";',
     ],
     exempt: [
       "src/lib/sanity/client.ts",
@@ -80,6 +81,25 @@ const cases: RuleCase[] = [
       "src/app/api/preview/enable/route.ts",
     ],
     outOfScope: [TEST_FILE],
+  },
+  {
+    // Inside `lib/sanity` the module is reached by a relative path, from any depth.
+    rule: "kcvv/no-sanity-client-import",
+    file: "src/lib/sanity/helpers/fixture.ts",
+    violations: [
+      'import { makeSanityClients } from "../client";',
+      'import { makeSanityClients } from "../../sanity/client";',
+      'import { createClient } from "@sanity/client";',
+    ],
+    allowed: ['import type { SanityClient } from "@sanity/client";'],
+    exempt: ["src/lib/sanity/client.ts", "src/lib/sanity/sanity-service.ts"],
+  },
+  {
+    rule: "kcvv/no-sanity-client-import",
+    file: "src/lib/sanity/fixture.ts",
+    violations: ['import { makeSanityClients } from "./client";'],
+    allowed: ['import { cacheTags } from "./cache-tags";'],
+    exempt: ["src/lib/sanity/client.ts", "src/lib/sanity/sanity-service.ts"],
   },
   {
     rule: "kcvv/no-match-row-kind-import",

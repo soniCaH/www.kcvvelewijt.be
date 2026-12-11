@@ -208,12 +208,18 @@ const cases: RuleCase[] = [
       "const o = { a: function () { return 1; } };",
       "class A { b = function () { return 1; }; }",
       "const f = function () { return () => 1; };",
+      // A property or a key named `arguments` is not the `arguments` object.
+      "const f = function () { return call.arguments.length; };",
+      "const f = function () { return { arguments: 1 }; };",
+      "const f = function () { return call?.arguments; };",
     ],
     allowed: [
       "const a = cache(async () => 1);",
       "const f = function () { return this.x; };",
       "const f = function () { return () => this.x; };",
       "const f = function () { return arguments.length; };",
+      "const f = function () { return [...arguments]; };",
+      "const f = function () { return call(arguments); };",
       "const f = function* () { yield 1; };",
       "const o = { a() { return 1; } };",
       "const o = { get a() { return 1; }, set a(v) {} };",
