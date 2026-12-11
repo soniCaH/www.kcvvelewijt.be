@@ -715,13 +715,13 @@ Each content type has its own visibility logic. There is no universal "published
 
 ### Casing
 
-| Context                  | Convention          | Example                          |
-| ------------------------ | ------------------- | -------------------------------- |
-| API contract fields      | `camelCase`         | `gamesPlayed`, `competitionType` |
-| TypeScript types/classes | `PascalCase`        | `MatchDetail`, `RankingEntry`    |
-| Sanity document fields   | `camelCase`         | `firstName`, `showInNavigation`  |
-| URL slugs                | `kebab-case`, Dutch | `/wedstrijd/`, `/nieuws/`        |
-| Effect Schema structs    | `PascalCase`        | `Match`, `RankingEntry`          |
+| Context                  | Convention          | Example                         |
+| ------------------------ | ------------------- | ------------------------------- |
+| API contract fields      | `camelCase`         | `teamName`, `competitionType`   |
+| TypeScript types/classes | `PascalCase`        | `MatchDetail`, `RankingEntry`   |
+| Sanity document fields   | `camelCase`         | `firstName`, `showInNavigation` |
+| URL slugs                | `kebab-case`, Dutch | `/wedstrijd/`, `/nieuws/`       |
+| Effect Schema structs    | `PascalCase`        | `Match`, `RankingEntry`         |
 
 A contract key with an `_` inside a schema (`S.Struct`, the fields of an `S.TaggedError`, a `const <Name>Fields` bag) is held by lint rule `kcvv/no-snake-case-key` (`packages/api-contract/eslint.config.mjs`, R107, #4004). The 16 snake_case keys that exist (7 in `schemas/match.ts`: `team_label`, `home_team`, `away_team`, `kcvv_team_id`, `kcvv_team_label`, `is_placeholder`, `is_home`; 9 in `schemas/ranking.ts`: `team_id`, `club_id`, `team_name`, `team_logo`, `goals_for`, `goals_against`, `goal_difference`, `competition_id`, `competition_name`) are a guarded list in `packages/api-contract/eslint-suppressions.json`. Renaming one is a wire change with a cache-version bump, so it is a ticket of its own: the Ranking Entry table above names the keys as they are on the wire.
 

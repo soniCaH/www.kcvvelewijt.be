@@ -64,6 +64,8 @@ chrome) all map cleanly to existing data.
 | `RecentMatchesGrid`    | ✗ (omitted) | ✗ (omitted) | ✓           | New BFF endpoint: `/matches/player/{id}/recent` with per-player attribution                      |
 | `QuotesBlock`          | ✓ (derived) | ✓ (derived) | ✓ (derived) | `ArticleRepository.findRelated(player.id)` → `subject.playerRef` → qaBlock decorators            |
 
+> 2026-12-11: no page used `getPlayerStats`; the endpoint was removed in #4006.
+
 ## Scope deltas (per variant)
 
 | Variant | Δ count | Severity | Cost summary                                                                                                                                         |

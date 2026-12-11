@@ -106,5 +106,5 @@ wins:
   the stats band entirely)
 - Cross-age symmetry improves dramatically
 - BFF `getPlayerStats` stays consumed by team-detail standings + match-recap
-  primitives, not orphaned
+  primitives, not orphaned (2026-12-11: nothing consumed it; the endpoint was removed in #4006)
 - Fidelity vs canonical mockup drops to ~50%
