@@ -7,7 +7,11 @@ import Link from "next/link";
 import { SITE_CONFIG } from "@/lib/constants";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { buildBreadcrumbJsonLd } from "@/lib/seo/jsonld";
-import { EditorialLink, PageContainer } from "@/components/design-system";
+import {
+  EditorialLink,
+  LinkPendingDots,
+  PageContainer,
+} from "@/components/design-system";
 import { PageHero } from "@/components/layout";
 import { MembershipForm } from "@/components/club";
 import type { WordLidPageData } from "./loader";
@@ -38,6 +42,7 @@ export const WordLidPageView = ({ contacts }: WordLidPageData) => (
         <p className="text-body-md mt-2">
           <Link href="/club/reglementen" className="prose-link">
             Reglementen en beleid
+            <LinkPendingDots />
           </Link>
         </p>
       </PageHero>

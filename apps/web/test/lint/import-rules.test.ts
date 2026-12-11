@@ -37,6 +37,71 @@ const cases: RuleCase[] = [
     outOfScope: [TEST_FILE],
   },
   {
+    rule: "kcvv/no-draft-mode-import",
+    file: FILE,
+    violations: [
+      'import { draftMode } from "next/headers";',
+      'import { cookies, draftMode } from "next/headers";',
+      'import { draftMode as preview } from "next/headers";',
+      'import * as headers from "next/headers";',
+      'export { draftMode } from "next/headers";',
+    ],
+    allowed: [
+      'import { cookies, headers } from "next/headers";',
+      'import { isPreviewMode } from "@/lib/sanity/sanity-service";',
+    ],
+    exempt: [
+      "src/app/layout.tsx",
+      "src/app/api/preview/enable/route.ts",
+      "src/app/api/preview/disable/route.ts",
+      "src/lib/sanity/sanity-service.ts",
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
+    rule: "kcvv/no-sanity-client-import",
+    file: FILE,
+    violations: [
+      'import { makeSanityClients } from "@/lib/sanity/client";',
+      'import { makeSanityClients } from "../sanity/client";',
+      'import { createClient } from "@sanity/client";',
+      'import { createClient as make } from "@sanity/client";',
+      'export { makeSanityClients } from "@/lib/sanity/client";',
+    ],
+    allowed: [
+      'import type { SanityClient } from "@sanity/client";',
+      'import { SanityService } from "@/lib/sanity/sanity-service";',
+      'import { readClientEnv } from "@/lib/env/client";',
+      // A sibling called `client` in another folder is not the Sanity module.
+      'import { readPublicEnv } from "./client";',
+    ],
+    exempt: [
+      "src/lib/sanity/client.ts",
+      "src/lib/sanity/sanity-service.ts",
+      "src/app/api/preview/enable/route.ts",
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
+    // Inside `lib/sanity` the module is reached by a relative path, from any depth.
+    rule: "kcvv/no-sanity-client-import",
+    file: "src/lib/sanity/helpers/fixture.ts",
+    violations: [
+      'import { makeSanityClients } from "../client";',
+      'import { makeSanityClients } from "../../sanity/client";',
+      'import { createClient } from "@sanity/client";',
+    ],
+    allowed: ['import type { SanityClient } from "@sanity/client";'],
+    exempt: ["src/lib/sanity/client.ts", "src/lib/sanity/sanity-service.ts"],
+  },
+  {
+    rule: "kcvv/no-sanity-client-import",
+    file: "src/lib/sanity/fixture.ts",
+    violations: ['import { makeSanityClients } from "./client";'],
+    allowed: ['import { cacheTags } from "./cache-tags";'],
+    exempt: ["src/lib/sanity/client.ts", "src/lib/sanity/sanity-service.ts"],
+  },
+  {
     rule: "kcvv/no-match-row-kind-import",
     file: FILE,
     violations: [

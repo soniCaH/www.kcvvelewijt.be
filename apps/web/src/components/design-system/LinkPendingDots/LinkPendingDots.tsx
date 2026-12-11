@@ -7,8 +7,9 @@
  * a tap waiting on a navigation waits as the compact dots on the tapped
  * link (#3386, decided at #2499). Placed by hand as a child of every
  * internal `<Link>` — `useLinkStatus` reads the nearest ancestor `<Link>`,
- * so it must be rendered inside one. No lint rule or test enforces the
- * placement; the convention lives in DESIGN.md.
+ * so it must be rendered inside one. A file that imports `next/link` and names
+ * no `LinkPendingDots` fails `app/__tests__/cross-page-consistency.test.ts`
+ * (R208); the convention lives in DESIGN.md.
  *
  * Nothing renders while the navigation is not pending, so a link's resting
  * layout and every Visual Regression baseline are unchanged.

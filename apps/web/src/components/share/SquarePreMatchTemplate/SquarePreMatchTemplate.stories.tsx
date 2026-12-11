@@ -1,14 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { SquarePreGameTemplate } from "./SquarePreGameTemplate";
+import { SquarePreMatchTemplate } from "./SquarePreMatchTemplate";
 
 const meta = {
-  title: "Features/Share/SquarePreGameTemplate",
-  component: SquarePreGameTemplate,
+  title: "Features/Share/SquarePreMatchTemplate",
+  component: SquarePreMatchTemplate,
   parameters: {
     layout: "fullscreen",
   },
   tags: ["autodocs", "vr"],
-} satisfies Meta<typeof SquarePreGameTemplate>;
+} satisfies Meta<typeof SquarePreMatchTemplate>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -198,7 +198,7 @@ Phase 6.A introduces **no new BFF endpoints** and **no new `@kcvv/api-contract` 
 
 `apps/api/src/psd/schemas-player-team.ts` (PSD response schema) **is not touched** — that schema describes what PSD sends; we just stop forwarding `nationality` downstream.
 
-`getPlayerStats` BFF call is **removed from the page** but the endpoint stays alive — other surfaces (team detail standings, future match recaps) consume it.
+`getPlayerStats` BFF call is **removed from the page** but the endpoint stays alive — other surfaces (team detail standings, future match recaps) consume it. (2026-12-11: no surface consumed it; the endpoint was removed in #4006.)
 
 ---
 

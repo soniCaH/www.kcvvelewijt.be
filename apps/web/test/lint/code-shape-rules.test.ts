@@ -6,6 +6,7 @@
  */
 import { join } from "node:path";
 
+import { noDomainWordCases } from "../../../../scripts/no-game-identifier-rule.mjs";
 import { noLegacyNameCases } from "../../../../scripts/no-legacy-name-rule.mjs";
 import { proveRuleCases, webDir, type RuleCase } from "./eslint-rule-harness";
 
@@ -197,6 +198,53 @@ const cases: RuleCase[] = [
     ],
   },
   {
+    rule: "kcvv/no-function-expression",
+    file: "src/lib/fixture.ts",
+    violations: [
+      "const a = cache(async function () { return 1; });",
+      "const a = cache(async function load(slug) { return slug; });",
+      "const A = forwardRef(function A(props, ref) { return props; });",
+      "const f = function () { return 1; };",
+      "const o = { a: function () { return 1; } };",
+      "class A { b = function () { return 1; }; }",
+      "const f = function () { return () => 1; };",
+      // A property or a key named `arguments` is not the `arguments` object.
+      "const f = function () { return call.arguments.length; };",
+      "const f = function () { return { arguments: 1 }; };",
+      "const f = function () { return call?.arguments; };",
+    ],
+    allowed: [
+      "const a = cache(async () => 1);",
+      "const f = function () { return this.x; };",
+      "const f = function () { return () => this.x; };",
+      "const f = function () { return arguments.length; };",
+      "const f = function () { return [...arguments]; };",
+      "const f = function () { return call(arguments); };",
+      "const f = function* () { yield 1; };",
+      "const o = { a() { return 1; } };",
+      "const o = { get a() { return 1; }, set a(v) {} };",
+      "class A { b() { return 1; } static c() { return 2; } get d() { return 3; } }",
+      "const f = () => 1;",
+    ],
+    counts: [
+      [
+        "const f = function () { return 1; };\nconst g = function () { return arguments.length; };\nconst h = function () { return 2; };",
+        2,
+      ],
+    ],
+  },
+  // Tests, stories and the Storybook config are read too.
+  ...[
+    "src/lib/fixture.test.ts",
+    "src/components/fixture.stories.tsx",
+    ".storybook/fixture.ts",
+  ].map((file) => ({
+    rule: "kcvv/no-function-expression",
+    file,
+    violations: ["const f = function () { return 1; };"],
+    allowed: ["const f = function () { return this.x; };"],
+  })),
+  {
     // The rule lives in `packages/sanity-schemas`: the staff schemas are there, and no other
     // workspace lints them. The fixture is run here, with that workspace's own config.
     rule: "kcvv/no-staff-position-field",
@@ -218,4 +266,10 @@ const cases: RuleCase[] = [
 proveRuleCases([
   ...cases,
   ...noLegacyNameCases({ cwd: webDir, file: "src/lib/fixture.ts", jsx: true }),
+  // R106 (#4006): the domain word is Match; a test is read too.
+  ...noDomainWordCases({
+    cwd: webDir,
+    file: "src/lib/fixture.ts",
+    jsx: true,
+  }),
 ]);

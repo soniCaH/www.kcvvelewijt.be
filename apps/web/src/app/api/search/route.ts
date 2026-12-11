@@ -6,9 +6,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Effect, Schema as S } from "effect";
 import { unstable_cache } from "next/cache";
-import { draftMode } from "next/headers";
 import { proxyPostToBff } from "@/lib/server/bff-proxy";
 import { runPromise } from "@/lib/effect/runtime";
+import { isPreviewMode } from "@/lib/sanity/sanity-service";
 import { findPlayers } from "@/lib/repositories/player.repository";
 import { LexicalSearchResponse } from "@/types/search";
 import {
@@ -101,7 +101,7 @@ export const GET = async (request: NextRequest) => {
 
     // In preview mode the Sanity reads above returned unpublished changes, so
     // the answer must never reach a shared cache (#3619). Errors stay uncached.
-    const preview = (await draftMode()).isEnabled;
+    const preview = await isPreviewMode();
     return NextResponse.json(
       encodeSearchResponse({
         query,

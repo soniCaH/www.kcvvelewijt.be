@@ -182,9 +182,8 @@ export const loadFirstTeamStripOrNull = Effect.fn("loadFirstTeamStripOrNull")(
  * calling this in the same render share a single fetch.
  */
 export const getFirstTeamStripData = cache(
-  async function getFirstTeamStripData(): Promise<MatchStripData | null> {
-    return runPromise(loadFirstTeamStripOrNull());
-  },
+  async (): Promise<MatchStripData | null> =>
+    runPromise(loadFirstTeamStripOrNull()),
 );
 
 /**

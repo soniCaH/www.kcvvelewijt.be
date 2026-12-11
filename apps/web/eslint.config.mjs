@@ -6,6 +6,10 @@ import {
   noEmojiConfig,
 } from "../../scripts/no-emoji-rule.mjs";
 import {
+  NO_DOMAIN_WORD_PLUGIN_RULES,
+  noDomainWordConfig,
+} from "../../scripts/no-game-identifier-rule.mjs";
+import {
   NO_LEGACY_NAME_PLUGIN_RULES,
   noLegacyNameConfig,
 } from "../../scripts/no-legacy-name-rule.mjs";
@@ -268,6 +272,8 @@ const kcvvPlugin = {
     ...NO_EMOJI_PLUGIN_RULES,
     // R109: no identifier holds "footbalisto" (#4005); the rule is in `scripts/no-legacy-name-rule.mjs`.
     ...NO_LEGACY_NAME_PLUGIN_RULES,
+    // R106: no `game` in an identifier outside the raw PSD layer (#4006); the rule is in `scripts/no-game-identifier-rule.mjs`.
+    ...NO_DOMAIN_WORD_PLUGIN_RULES,
     // `func-style` skips `export default function`, so that shape gets its own selector.
     "no-default-function": builtinRules.get("no-restricted-syntax"),
     // `process.env` is read in the two env modules only (#3879).
@@ -290,6 +296,9 @@ const kcvvPlugin = {
     "no-story-unknown-cast": builtinRules.get("no-restricted-syntax"),
     "no-remote-placeholder-image": builtinRules.get("no-restricted-syntax"),
     "no-unstable-cache": builtinRules.get("no-restricted-imports"),
+    "no-draft-mode-import": builtinRules.get("no-restricted-imports"),
+    "no-sanity-client-import": builtinRules.get("no-restricted-imports"),
+    "no-function-expression": builtinRules.get("no-restricted-syntax"),
     "link-new-tab-rel": builtinRules.get("no-restricted-syntax"),
     "no-parse-int": builtinRules.get("no-restricted-syntax"),
     "no-match-row-kind-import": builtinRules.get("no-restricted-syntax"),
@@ -374,6 +383,28 @@ const JSON_CAST_SELECTORS = [
 ].map((selector) => ({ selector, message: JSON_CAST_MESSAGE }));
 
 // The files the zero-break prose rules (#3970) cover: product code and stories, never a test.
+// R140 (#4006): the import patterns of `kcvv/no-sanity-client-import`; `extraRegex` adds a relative spelling.
+const sanityClientImports = (extraRegex) => ({
+  patterns: [
+    {
+      group: ["@sanity/client", "@/lib/sanity/client", "**/sanity/client"],
+      allowTypeImports: true,
+      message:
+        "A Sanity read goes through `SanityService` (`lib/sanity/sanity-service.ts`): a repository requires it, a page reads through a loader. Never build or import a Sanity client (apps/web/CLAUDE.md). Rule: #4006, ledger row R140.",
+    },
+    ...(extraRegex
+      ? [
+          {
+            regex: extraRegex,
+            allowTypeImports: true,
+            message:
+              "A Sanity read goes through `SanityService` (`lib/sanity/sanity-service.ts`): never import the client module from inside `lib/sanity`. Rule: #4006, ledger row R140.",
+          },
+        ]
+      : []),
+  ],
+});
+
 const SRC_FILES = ["**/src/**/*.{ts,tsx}"];
 // Stories, the mock and fixture files of `scripts/test-code.json` (`fixtureFile`) and the test support folders.
 const STORY_SUPPORT_FILES = [
@@ -395,6 +426,8 @@ const eslintConfig = [
   noEmojiConfig({ kcvv: kcvvPlugin }),
   // R109: no identifier holds "footbalisto", tests included; the list is empty (#4005).
   noLegacyNameConfig({ kcvv: kcvvPlugin }),
+  // R106: the domain word is Match, tests included; the list is empty (#4006).
+  noDomainWordConfig({ kcvv: kcvvPlugin }),
   ...testRulesConfig({
     kcvv: kcvvPlugin,
     // R16 (#4008): a timeout on purpose, one reason per file. A new one is red, and this list only shrinks
@@ -687,6 +720,8 @@ const eslintConfig = [
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "func-style": ["error", "expression"],
+      // R128 (#4006): a function expression only where the function reads `this` or `arguments`.
+      "kcvv/no-function-expression": ["error", ...prose.NO_FUNCTION_EXPRESSION],
       "kcvv/no-default-function": [
         "error",
         {
@@ -899,6 +934,68 @@ const eslintConfig = [
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    // R127 (#4006): preview mode is decided in one place. `draftMode()` is read by the root layout, the two
+    // preview routes (they toggle it) and `lib/sanity/sanity-service.ts`, whose `isPreviewMode` every other
+    // file calls.
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "src/app/layout.tsx",
+      "src/app/api/preview/enable/route.ts",
+      "src/app/api/preview/disable/route.ts",
+      "src/lib/sanity/sanity-service.ts",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-draft-mode-import": [
+        "error",
+        {
+          paths: [
+            {
+              name: "next/headers",
+              importNames: ["draftMode"],
+              message:
+                "Preview mode is decided in one place: call `isPreviewMode()` from `lib/sanity/sanity-service.ts` (apps/web/CLAUDE.md). Rule: #4006, ledger row R127.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // R140 (#4006): a Sanity read goes through `SanityService`. The module that builds the clients
+    // (`lib/sanity/client.ts`) and `@sanity/client` itself are imported by the service and by nothing
+    // else, a type import aside. The allow list: the module itself, the service, and the preview
+    // endpoint that hands the published client to `validatePreviewUrl` to check the Studio's secret.
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "src/lib/sanity/client.ts",
+      "src/lib/sanity/sanity-service.ts",
+      "src/app/api/preview/enable/route.ts",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: { "kcvv/no-sanity-client-import": ["error", sanityClientImports()] },
+  },
+  {
+    // The same rule inside `lib/sanity`, where the module is reached by a bare relative path from any
+    // depth (`./client`, `../client`). Outside that folder a sibling called `client` is another module.
+    // This block comes later, so its options replace the first block's: they hold the same patterns.
+    files: ["**/src/lib/sanity/**/*.{ts,tsx}"],
+    ignores: [
+      ...TEST_FILES,
+      "src/lib/sanity/client.ts",
+      "src/lib/sanity/sanity-service.ts",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-sanity-client-import": [
+        "error",
+        sanityClientImports(String.raw`^(?:\.{1,2}/)+client$`),
       ],
     },
   },

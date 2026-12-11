@@ -7287,17 +7287,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/web/src/components/share/SquarePreGameTemplate/SquarePreGameTemplate.test.tsx",
-    "to": "apps/web/src/components/share/SquarePreGameTemplate/SquarePreGameTemplate.tsx",
-    "unresolvedTo": "./SquarePreGameTemplate",
-    "dependencyTypes": ["local", "import"],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-test-through-entry"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/web/src/components/share/SquareResultTemplate/SquareResultTemplate.test.tsx",
     "to": "apps/web/src/components/share/SquareResultTemplate/SquareResultTemplate.tsx",
     "unresolvedTo": "./SquareResultTemplate",

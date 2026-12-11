@@ -22,7 +22,6 @@ import {
   type MatchDetail,
   type RankingTable,
   type OpponentHistory,
-  type PlayerSeasonStats,
 } from "@kcvv/api-contract";
 import {
   PsdSeason,
@@ -34,7 +33,6 @@ import {
   PsdRankingEntry,
   PsdGame,
   PsdGameRow,
-  PsdPlayerGameStatisticsResponse,
 } from "./schemas";
 import { PsdTeamsSchema } from "./schemas-player-team";
 import {
@@ -132,10 +130,6 @@ export interface PsdServiceInterface {
     teamId: number,
     clubId: number,
   ) => Effect.Effect<OpponentHistory, BffError>;
-  readonly getPlayerStats: (
-    memberId: number,
-  ) => Effect.Effect<PlayerSeasonStats, BffError>;
-  readonly getCurrentSeasonId: () => Effect.Effect<number, BffError>;
 }
 
 // The match-detail team label is optional: past this, the detail ships without it.
@@ -1153,50 +1147,6 @@ const make = Effect.gen(function* () {
         hasFailed,
       );
     }),
-
-    getPlayerStats: Effect.fn("PsdService.getPlayerStats")(function* (
-      memberId: number,
-    ) {
-      const season = yield* getCurrentSeason();
-      const formatDate = (iso: string): string => {
-        const d = new Date(iso);
-        const dd = String(d.getUTCDate()).padStart(2, "0");
-        const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-        const yyyy = String(d.getUTCFullYear());
-        return `${dd}${mm}${yyyy}`;
-      };
-      const dateFrom = formatDate(season.start);
-      const dateTo = formatDate(season.end);
-
-      const response = yield* countedFetch(
-        `/statistics/player/${memberId}/from/${dateFrom}/to/${dateTo}`,
-        PsdPlayerGameStatisticsResponse,
-        // An unknown member id must end cached, not refetched (#3468).
-        { resourceType: "player-stats", resourceId: memberId },
-      );
-
-      return {
-        memberId,
-        teams: response.playerStatistics.map((ps) => ({
-          team: ps.team ?? "Unknown",
-          gamesPlayed: ps.gamesPlayed,
-          gamesWon: ps.gamesWon,
-          gamesEqual: ps.gamesEqual,
-          gamesLost: ps.gamesLost,
-          goals: ps.goals,
-          assists: ps.assists,
-          yellowCards: ps.yellowCards,
-          redCards: ps.redCards,
-          minutes: ps.minutes,
-        })),
-      };
-    }),
-
-    getCurrentSeasonId: Effect.fn("PsdService.getCurrentSeasonId")(
-      function* () {
-        return (yield* getCurrentSeason()).id;
-      },
-    ),
   });
 });
 

@@ -50,6 +50,7 @@
         "$TURBO_ROOT$/scripts/test-rules.mjs",
         "$TURBO_ROOT$/scripts/effect-rules.mjs",
         "$TURBO_ROOT$/scripts/no-emoji-rule.mjs",
+        "$TURBO_ROOT$/scripts/no-game-identifier-rule.mjs",
         "$TURBO_ROOT$/scripts/no-legacy-name-rule.mjs",
         "$TURBO_ROOT$/scripts/sanity-schema-rules.mjs",
         "$TURBO_ROOT$/scripts/studio-actions-spread-prev.mjs",
@@ -175,7 +176,7 @@
     // The lint fixture tests of this workspace load its `eslint.config.mjs`, which imports the shared
     // rules from the repo-root `scripts/`: an edit there must not serve a cached green (#3977).
     // A root "pkg#task" entry replaces the generic task, so `outputs` is repeated.
-    // `effect-rule*` is the shared rules, their fixture cases and the cases' typings; `no-emoji*` is the same for R73, `no-legacy-name*` for R109.
+    // `effect-rule*` is the shared rules, their fixture cases and the cases' typings; `no-emoji*` is the same for R73, `no-game-identifier*` for R106, `no-legacy-name*` for R109.
     // `@kcvv/api#test` lives in `apps/api/turbo.json`: a package entry replaces a root one.
     "@kcvv/api-contract#test": {
       "outputs": [],
@@ -183,6 +184,7 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/scripts/effect-rule*",
         "$TURBO_ROOT$/scripts/no-emoji*",
+        "$TURBO_ROOT$/scripts/no-game-identifier*",
         "$TURBO_ROOT$/scripts/no-legacy-name*",
         "$TURBO_ROOT$/scripts/no-mock-own-module.mjs",
         "$TURBO_ROOT$/scripts/test-rules.mjs"

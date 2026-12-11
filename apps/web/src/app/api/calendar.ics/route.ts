@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Effect } from "effect";
 import { unstable_cache } from "next/cache";
-import { draftMode } from "next/headers";
 import { runPromise } from "@/lib/effect/runtime";
+import { isPreviewMode } from "@/lib/sanity/sanity-service";
 import type { EventListItemVM } from "@/lib/repositories/event.repository";
 import type { Match } from "@kcvv/api-contract";
 import {
@@ -130,7 +130,7 @@ export const GET = async (request: NextRequest) => {
     );
     // The events read returned unpublished changes in preview mode, so the
     // feed must never reach a shared cache then (#3619).
-    const preview = (await draftMode()).isEnabled;
+    const preview = await isPreviewMode();
 
     return new NextResponse(body, {
       status: 200,

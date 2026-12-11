@@ -14,7 +14,7 @@ import {
 } from "../shared/ShareElements";
 import { resolveCrests, splitMatchName } from "../shared/theme";
 
-export interface SquarePreGameTemplateProps {
+export interface SquarePreMatchTemplateProps {
   matchName: string;
   competition?: string;
   /** Kickoff line, e.g. "Zaterdag · 20:00". */
@@ -27,17 +27,17 @@ export interface SquarePreGameTemplateProps {
 }
 
 /**
- * Pre-game template — 1:1 (1080×1080) Instagram feed post. Club-crest matchup
+ * Pre-match template — 1:1 (1080×1080) Instagram feed post. Club-crest matchup
  * over a cream sheet, or a fullscreen newsprint photo when an image is given.
  */
-export const SquarePreGameTemplate = ({
+export const SquarePreMatchTemplate = ({
   matchName,
   competition,
   dateTime,
   homeLogo,
   awayLogo,
   imageUrl,
-}: SquarePreGameTemplateProps) => {
+}: SquarePreMatchTemplateProps) => {
   const { home, away } = splitMatchName(matchName);
   const hasImage = Boolean(imageUrl);
   const crests = resolveCrests(matchName, homeLogo, awayLogo);

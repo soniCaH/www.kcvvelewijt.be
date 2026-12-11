@@ -299,7 +299,7 @@ const MockPreferencesModal = () => {
   );
 };
 
-const withBanner: Decorator = function CookieBannerDecorator(Story) {
+const withBanner: Decorator = (Story) => {
   stubCookieConsent();
   return (
     <div>
@@ -309,7 +309,7 @@ const withBanner: Decorator = function CookieBannerDecorator(Story) {
   );
 };
 
-const withPreferences: Decorator = function CookiePreferencesDecorator(Story) {
+const withPreferences: Decorator = (Story) => {
   stubCookieConsent();
   return (
     <div>
@@ -319,7 +319,7 @@ const withPreferences: Decorator = function CookiePreferencesDecorator(Story) {
   );
 };
 
-const withNothing: Decorator = function CookieHiddenDecorator(Story) {
+const withNothing: Decorator = (Story) => {
   stubCookieConsent();
   return <Story />;
 };

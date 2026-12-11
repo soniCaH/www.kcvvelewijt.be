@@ -10,7 +10,6 @@ import {
   PsdApi,
   MatchesArray,
   MatchDetail,
-  PlayerSeasonStats,
   type Match,
 } from "@kcvv/api-contract";
 import { PsdService, isPartialFanout } from "../psd/service";
@@ -300,7 +299,6 @@ export const MatchesHandlers = HttpApiBuilder.group(
     const cache = yield* TypedKvCacheService;
     const matchesCache = cache.typed(MatchesArray);
     const matchDetailCache = cache.typed(MatchDetail);
-    const playerStatsCache = cache.typed(PlayerSeasonStats);
 
     const getMatchesByTeam = (teamId: number) =>
       matchesCache.getOrFetch(
@@ -370,18 +368,6 @@ export const MatchesHandlers = HttpApiBuilder.group(
         },
       );
 
-    const getPlayerStats = (memberId: number) =>
-      Effect.gen(function* () {
-        const seasonId = yield* psd.getCurrentSeasonId();
-        return yield* playerStatsCache.getOrFetch(
-          `stats:player:${memberId}:${seasonId}`,
-          psd.getPlayerStats(memberId),
-          TTL.PLAYER_STATS,
-          undefined,
-          { shouldServeStale },
-        );
-      });
-
     return handlers
       .handle("getMatchesByTeam", ({ params: { teamId } }) =>
         withErrorMapping(getMatchesByTeam(teamId)),
@@ -393,9 +379,6 @@ export const MatchesHandlers = HttpApiBuilder.group(
       )
       .handle("getMatchDetail", ({ params: { matchId } }) =>
         withErrorMapping(getMatchDetail(matchId)),
-      )
-      .handle("getPlayerStats", ({ params: { memberId } }) =>
-        withErrorMapping(getPlayerStats(memberId)),
       );
   }),
 );

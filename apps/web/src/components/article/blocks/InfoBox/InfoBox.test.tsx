@@ -1,7 +1,15 @@
-import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
 import type { PortableTextBlock } from "@portabletext/react";
 import { InfoBox } from "./InfoBox";
+
+// `useLinkStatus` is Next.js's own seam (the nearest `<Link>`'s pending state): the one thing faked, so a tap
+// can be pending. The real `<Link>` stays.
+const useLinkStatus = vi.fn(() => ({ pending: false }));
+vi.mock("next/link", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/link")>()),
+  useLinkStatus: () => useLinkStatus(),
+}));
 
 const body = [
   {
@@ -50,6 +58,25 @@ describe("<InfoBox>", () => {
     expect(
       screen.getByRole("link", { name: "Hier vind je ze" }),
     ).toHaveAttribute("href", "/hulp?categorie=gedrag#hulp");
+  });
+
+  it("shows the light pending dots on an internal link: the default ones vanish on the dark surface", () => {
+    vi.useFakeTimers();
+    useLinkStatus.mockReturnValue({ pending: true });
+    try {
+      render(<InfoBox value={{ headline: "Kop", body }} />);
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      const dots = screen.getByRole("status", { hidden: true });
+      expect(dots.className).toContain("[--spinner-dot:var(--color-cream)]");
+      expect(
+        screen.getByRole("link", { name: /Hier vind je ze/ }),
+      ).toContainElement(dots);
+    } finally {
+      useLinkStatus.mockReturnValue({ pending: false });
+      vi.useRealTimers();
+    }
   });
 
   it("announces an external link that opens a new tab, in the dark tone too", () => {

@@ -348,6 +348,19 @@ export const NO_PARSE_INT = [
   ),
 ];
 
+// R128 (#4006, ruled in #3959): a function expression exists only where the function reads `this` or
+// `arguments`. A method, a getter, a setter and a generator are not "function expressions" for this rule.
+// A property or a key named `arguments` (`call.arguments`, `{ arguments: 1 }`) is not the object. A parameter
+// named `arguments` cannot exist: a module is strict code, where it is a syntax error.
+// shortcut: a `this` or `arguments` inside a nested `function` also passes the outer one, when an
+// outer-scope-exact check would fail it; upgrade when one slips through in review.
+export const NO_FUNCTION_EXPRESSION = [
+  rule(
+    'FunctionExpression[generator=false]:not(MethodDefinition > FunctionExpression, Property[method=true] > FunctionExpression, Property[kind="get"] > FunctionExpression, Property[kind="set"] > FunctionExpression, :has(ThisExpression), :has(Identifier[name="arguments"]:not(MemberExpression[computed=false] > Identifier.property, Property[computed=false] > Identifier.key)))',
+    "A function expression exists only where the function reads `this` or `arguments`: write an arrow (`cache(async () => …)`, `const Name = ({ ref }) => …` for a ref, a PascalCase `const` for a hook). Rule: #4006, ledger row R128.",
+  ),
+];
+
 // R14: an E2E spec that skips on data hides a regression behind a green run. A skip on the
 // viewport or the browser is not data: `viewport.width < 1024`, `viewport!.width < 1024`,
 // `isMobile`, `!isMobile`, `browserName === "webkit"`.

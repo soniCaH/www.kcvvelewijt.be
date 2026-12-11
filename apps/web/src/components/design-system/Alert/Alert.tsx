@@ -40,7 +40,7 @@
  * barrel-exported, and stays in active use at three form-field sites.
  */
 
-import { forwardRef, type ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { BracketAffordance } from "../BracketAffordance/BracketAffordance";
 import { MonoStar } from "../MonoStar/MonoStar";
 import { CheckCircle, Warning, WarningCircle, X } from "@/lib/icons.redesign";
@@ -49,6 +49,8 @@ import { cn } from "@/lib/utils/cn";
 export type AlertVariant = "success" | "warning" | "error";
 
 export interface AlertProps {
+  /** React 19: `ref` is a prop; no `forwardRef`. */
+  ref?: Ref<HTMLDivElement>;
   /**
    * Visual variant — controls icon block colour, body tint, and kicker.
    * @default 'success'
@@ -138,17 +140,15 @@ const variantConfig: Record<
  * </Alert>
  * ```
  */
-export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
-  {
-    variant = "success",
-    title,
-    children,
-    dismissible = false,
-    onDismiss,
-    className,
-  },
+export const Alert = ({
+  variant = "success",
+  title,
+  children,
+  dismissible = false,
+  onDismiss,
+  className,
   ref,
-) {
+}: AlertProps) => {
   const config = variantConfig[variant];
   const { Icon } = config;
 
@@ -230,4 +230,4 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       </div>
     </div>
   );
-});
+};

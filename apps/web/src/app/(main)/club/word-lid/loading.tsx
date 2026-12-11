@@ -18,6 +18,7 @@
 import Link from "next/link";
 import {
   EditorialLink,
+  LinkPendingDots,
   PageContainer,
   LoadingAnnouncement,
 } from "@/components/design-system";
@@ -46,6 +47,7 @@ const WordLidLoading = () => {
           <p className="text-body-md mt-2">
             <Link href="/club/reglementen" className="prose-link">
               Reglementen en beleid
+              <LinkPendingDots />
             </Link>
           </p>
         </PageHero>

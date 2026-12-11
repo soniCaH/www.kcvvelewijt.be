@@ -8,6 +8,7 @@
   "apps/api: kcvv/no-direct-time": ["src/psd/gate-do.ts"],
   "apps/api: kcvv/no-emoji": [],
   "apps/api: kcvv/no-footbalisto-identifier": [],
+  "apps/api: kcvv/no-game-identifier": ["src/psd/**"],
   "apps/api: kcvv/no-global-fetch": [],
   "apps/api: kcvv/no-job-outcome-in-sync-try": [],
   "apps/api: kcvv/no-json-cast": [],
@@ -95,6 +96,12 @@
     "**/src/lib/og/**"
   ],
   "apps/web: kcvv/no-default-function": [],
+  "apps/web: kcvv/no-draft-mode-import": [
+    "src/app/api/preview/disable/route.ts",
+    "src/app/api/preview/enable/route.ts",
+    "src/app/layout.tsx",
+    "src/lib/sanity/sanity-service.ts"
+  ],
   "apps/web: kcvv/no-e2e-data-skip": [],
   "apps/web: kcvv/no-e2e-geometry": [],
   "apps/web: kcvv/no-effect-in-client-env": [],
@@ -103,6 +110,8 @@
   "apps/web: kcvv/no-free-jersey-seed": [
     "**/src/components/design-system/JerseyIllustration/JerseyIllustration.vocabulary.stories.tsx"
   ],
+  "apps/web: kcvv/no-function-expression": [],
+  "apps/web: kcvv/no-game-identifier": [],
   "apps/web: kcvv/no-gradient-fill": [
     "**/src/components/design-system/ScrollHint/ScrollOverlay.tsx",
     "**/src/components/design-system/ScrollHint/ScrollRail.tsx",
@@ -159,6 +168,11 @@
   "apps/web: kcvv/no-retired-motto": [],
   "apps/web: kcvv/no-retired-youth-name": [],
   "apps/web: kcvv/no-rounded": [],
+  "apps/web: kcvv/no-sanity-client-import": [
+    "src/app/api/preview/enable/route.ts",
+    "src/lib/sanity/client.ts",
+    "src/lib/sanity/sanity-service.ts"
+  ],
   "apps/web: kcvv/no-scroll-margin-target": [],
   "apps/web: kcvv/no-soft-tint": ["**/src/components/design-system/Alert/**"],
   "apps/web: kcvv/no-static-search-decoders": [],
@@ -230,6 +244,7 @@
   "packages/api-contract: kcvv/no-default-function": [],
   "packages/api-contract: kcvv/no-emoji": [],
   "packages/api-contract: kcvv/no-footbalisto-identifier": [],
+  "packages/api-contract: kcvv/no-game-identifier": [],
   "packages/api-contract: kcvv/no-js-extension-import": [],
   "packages/api-contract: kcvv/no-let": [],
   "packages/api-contract: kcvv/no-live-layer-name": [],

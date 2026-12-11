@@ -12,6 +12,8 @@
 
 A single football game between two sides. The canonical term throughout the codebase — never "game" or "fixture."
 
+Lint rule `kcvv/no-game-identifier` (R106, #4006; `scripts/no-game-identifier-rule.mjs`, read in `apps/api`, `apps/web` and `packages/api-contract`, tests included) fails an identifier that holds `game`, in any case, outside the raw PSD layer `apps/api/src/psd/**`, which names PSD's own fields and types as the upstream spells them (`PsdGame`, `viewGameReport`). A string, a template and a comment are not read: the stored value `"square-pre-game"` of an old saved story stays. A raw PSD name past that edge gets a domain name at the edge.
+
 | Code          | Dutch           | Notes                                         |
 | ------------- | --------------- | --------------------------------------------- |
 | `Match`       | Wedstrijd       | Basic match data (date, teams, score, status) |
@@ -593,24 +595,6 @@ The one browser-storage record (`localStorage`, key `kcvv-share-session`) that l
 
 ## Statistics & Ranking
 
-### Player Stats
-
-Season-level statistics for a player within a team.
-
-| Field                                   | Meaning                                   |
-| --------------------------------------- | ----------------------------------------- |
-| `memberId`                              | The player's PSD member id (season level) |
-| `teams`                                 | One row per team the player played for    |
-| `team`                                  | The team of a row                         |
-| `gamesPlayed`                           | Total appearances                         |
-| `gamesWon` / `gamesEqual` / `gamesLost` | Result of the team in those appearances   |
-| `goals`                                 | Goals scored                              |
-| `assists`                               | Assists (if available)                    |
-| `yellowCards` / `redCards`              | Disciplinary record                       |
-| `minutes`                               | Total minutes on pitch                    |
-
-The names are `PlayerSeasonStats` and `PlayerTeamStats` in `packages/api-contract/src/schemas/player-stats.ts`.
-
 ### Team Stats
 
 Aggregated season statistics for a team.
@@ -731,13 +715,13 @@ Each content type has its own visibility logic. There is no universal "published
 
 ### Casing
 
-| Context                  | Convention          | Example                          |
-| ------------------------ | ------------------- | -------------------------------- |
-| API contract fields      | `camelCase`         | `gamesPlayed`, `competitionType` |
-| TypeScript types/classes | `PascalCase`        | `MatchDetail`, `RankingEntry`    |
-| Sanity document fields   | `camelCase`         | `firstName`, `showInNavigation`  |
-| URL slugs                | `kebab-case`, Dutch | `/wedstrijd/`, `/nieuws/`        |
-| Effect Schema structs    | `PascalCase`        | `Match`, `PlayerSeasonStats`     |
+| Context                  | Convention          | Example                         |
+| ------------------------ | ------------------- | ------------------------------- |
+| API contract fields      | `camelCase`         | `teamName`, `competitionType`   |
+| TypeScript types/classes | `PascalCase`        | `MatchDetail`, `RankingEntry`   |
+| Sanity document fields   | `camelCase`         | `firstName`, `showInNavigation` |
+| URL slugs                | `kebab-case`, Dutch | `/wedstrijd/`, `/nieuws/`       |
+| Effect Schema structs    | `PascalCase`        | `Match`, `RankingEntry`         |
 
 A contract key with an `_` inside a schema (`S.Struct`, the fields of an `S.TaggedError`, a `const <Name>Fields` bag) is held by lint rule `kcvv/no-snake-case-key` (`packages/api-contract/eslint.config.mjs`, R107, #4004). The 16 snake_case keys that exist (7 in `schemas/match.ts`: `team_label`, `home_team`, `away_team`, `kcvv_team_id`, `kcvv_team_label`, `is_placeholder`, `is_home`; 9 in `schemas/ranking.ts`: `team_id`, `club_id`, `team_name`, `team_logo`, `goals_for`, `goals_against`, `goal_difference`, `competition_id`, `competition_name`) are a guarded list in `packages/api-contract/eslint-suppressions.json`. Renaming one is a wire change with a cache-version bump, so it is a ticket of its own: the Ranking Entry table above names the keys as they are on the wire.
 
