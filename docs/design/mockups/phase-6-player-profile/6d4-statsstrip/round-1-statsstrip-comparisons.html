@@ -400,7 +400,7 @@
         <div class="callouts">
           <h4>Data sourcing</h4>
           <ul>
-            <li>Matches/Goals/Assists/Minutes → BFF <code>player-stats</code> (already wired)</li>
+            <li>Matches/Goals/Assists/Minutes → BFF <code>getPlayerStats</code> (already wired)</li>
             <li>Last-result → <span class="delta">Δ</span> new BFF logic: last PSD game where player appears, return scoreline + opponent</li>
             <li>Youth fallback → strip drops when <code>stats === null</code> or <code>matches === 0</code></li>
           </ul>
@@ -447,7 +447,7 @@
         <div class="callouts">
           <h4>Data sourcing</h4>
           <ul>
-            <li>Matches/Goals/Assists/Minutes → BFF <code>player-stats</code> (already wired)</li>
+            <li>Matches/Goals/Assists/Minutes → BFF <code>getPlayerStats</code> (already wired)</li>
             <li>Cards → <span class="delta">Δ</span> add <code>yellowCards</code> + <code>redCards</code> to the BFF outfield-stats contract; PSD <code>squadPlayerStatistics</code> already has these fields</li>
             <li>Youth fallback → strip drops when stats absent</li>
           </ul>
@@ -495,7 +495,7 @@
         <div class="callouts">
           <h4>Data sourcing</h4>
           <ul>
-            <li>All 4 numbers → BFF <code>player-stats</code> (already wired)</li>
+            <li>All 4 numbers → BFF <code>getPlayerStats</code> (already wired)</li>
             <li>Zero new BFF surface area</li>
             <li>Youth fallback → strip drops when stats absent</li>
           </ul>
@@ -536,7 +536,7 @@
           <h4>Data sourcing</h4>
           <ul>
             <li>Not rendered anywhere on the profile</li>
-            <li>BFF <code>player-stats</code> can stay unwired from this page; team-detail page consumes it via its own composition</li>
+            <li>BFF <code>getPlayerStats</code> can stay unwired from this page; team-detail page consumes it via its own composition</li>
           </ul>
           <h4>Tradeoff</h4>
           <ul>

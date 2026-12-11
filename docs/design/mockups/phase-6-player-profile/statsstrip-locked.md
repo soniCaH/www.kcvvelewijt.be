@@ -15,13 +15,13 @@ References:
 
 ## What this locks
 
-| Decision                             | Locked value                                                                                                                                                                                                  |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| StatsStrip on player profile         | Removed entirely. No 5-number scoreboard band between Hero and BioBlock.                                                                                                                                      |
-| Stats data flow on `/spelers/[slug]` | `player-stats` BFF call may stay or be removed; the page no longer consumes the result. Decision deferred to implementation PRD — if no other section uses it (likely), the fetch is removed for performance. |
-| Bordering layout                     | Hero → StripedSeam → BioBlock (skipping the second seam too, since there's no longer a section between them)                                                                                                  |
-| Cross-age symmetry                   | Strongest improvement of any 6.dN lock so far — A-team and U6 profiles render identical section shapes.                                                                                                       |
-| Dark-band aesthetic                  | **Parked as open repurpose.** The ink/cream/jersey-deep band visual is not retired — it's available as a register for any surviving section that wants it. Decision deferred to per-section drills.           |
+| Decision                             | Locked value                                                                                                                                                                                                    |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| StatsStrip on player profile         | Removed entirely. No 5-number scoreboard band between Hero and BioBlock.                                                                                                                                        |
+| Stats data flow on `/spelers/[slug]` | `getPlayerStats` BFF call may stay or be removed; the page no longer consumes the result. Decision deferred to implementation PRD — if no other section uses it (likely), the fetch is removed for performance. |
+| Bordering layout                     | Hero → StripedSeam → BioBlock (skipping the second seam too, since there's no longer a section between them)                                                                                                    |
+| Cross-age symmetry                   | Strongest improvement of any 6.dN lock so far — A-team and U6 profiles render identical section shapes.                                                                                                         |
+| Dark-band aesthetic                  | **Parked as open repurpose.** The ink/cream/jersey-deep band visual is not retired — it's available as a register for any surviving section that wants it. Decision deferred to per-section drills.             |
 
 ## The parked dark band — open candidates
 
@@ -66,7 +66,7 @@ its own drill — but only then, not speculatively now.
 ## What this does NOT lock
 
 - Which surviving section receives the dark-band register (see candidates above)
-- Whether `player-stats` is removed from the page fetch path
+- Whether `getPlayerStats` is removed from the page fetch path
   (implementation PRD decision)
 - `<StatsStrip>` component fate site-wide — only its consumption by
   `/spelers/[slug]` is dropped

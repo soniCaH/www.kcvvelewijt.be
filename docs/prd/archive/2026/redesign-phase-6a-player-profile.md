@@ -148,7 +148,7 @@ Phase 3: Legacy cleanup + doc audit closeout.
 - [ ] `apps/web/src/app/(main)/spelers/[slug]/page.tsx` rewired to compose: `<MatchStrip>` → `<PlayerHero>` → `<StripedSeam>` → `<BioBlock>` → `<QuotesBlock>` → `<MatchStrip>` → `<PlayerShare>` → `<RelatedArticlesSection>` → `<FooterSafeArea>`
 - [ ] Legacy `<PlayerProfile>` consumption removed (retired in Phase 3)
 - [ ] `<PlayerShare>` + `<RelatedArticlesSection>` rendered unchanged below the new content
-- [ ] `player-stats` BFF call removed from page (was only feeding the dropped `<StatsStrip>`)
+- [ ] `getPlayerStats` BFF call removed from page (was only feeding the dropped `<StatsStrip>`)
 - [ ] `generateMetadata` preserved; OG image still uses `player.imageUrl`
 - [ ] `<JsonLd>` preserved (open question #3 on minor emission may revisit)
 
@@ -198,7 +198,7 @@ Phase 6.A introduces **no new BFF endpoints** and **no new `@kcvv/api-contract` 
 
 `apps/api/src/psd/schemas-player-team.ts` (PSD response schema) **is not touched** — that schema describes what PSD sends; we just stop forwarding `nationality` downstream.
 
-`player-stats` BFF call is **removed from the page** but the endpoint stays alive — other surfaces (team detail standings, future match recaps) consume it.
+`getPlayerStats` BFF call is **removed from the page** but the endpoint stays alive — other surfaces (team detail standings, future match recaps) consume it.
 
 ---
 
