@@ -291,6 +291,7 @@ const kcvvPlugin = {
     "no-remote-placeholder-image": builtinRules.get("no-restricted-syntax"),
     "no-unstable-cache": builtinRules.get("no-restricted-imports"),
     "no-draft-mode-import": builtinRules.get("no-restricted-imports"),
+    "no-sanity-client-import": builtinRules.get("no-restricted-imports"),
     "no-function-expression": builtinRules.get("no-restricted-syntax"),
     "link-new-tab-rel": builtinRules.get("no-restricted-syntax"),
     "no-parse-int": builtinRules.get("no-restricted-syntax"),
@@ -929,6 +930,40 @@ const eslintConfig = [
               importNames: ["draftMode"],
               message:
                 "Preview mode is decided in one place: call `isPreviewMode()` from `lib/sanity/sanity-service.ts` (apps/web/CLAUDE.md). Rule: #4006, ledger row R127.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // R140 (#4006): a Sanity read goes through `SanityService`. The module that builds the clients
+    // (`lib/sanity/client.ts`) and `@sanity/client` itself are imported by the service and by nothing
+    // else, a type import aside. The allow list: the module itself, the service, and the preview
+    // endpoint that hands the published client to `validatePreviewUrl` to check the Studio's secret.
+    files: SRC_FILES,
+    ignores: [
+      ...TEST_FILES,
+      "src/lib/sanity/client.ts",
+      "src/lib/sanity/sanity-service.ts",
+      "src/app/api/preview/enable/route.ts",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-sanity-client-import": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@sanity/client",
+                "@/lib/sanity/client",
+                "**/sanity/client",
+                "./client",
+              ],
+              allowTypeImports: true,
+              message:
+                "A Sanity read goes through `SanityService` (`lib/sanity/sanity-service.ts`): a repository requires it, a page reads through a loader. Never build or import a Sanity client (apps/web/CLAUDE.md). Rule: #4006, ledger row R140.",
             },
           ],
         },

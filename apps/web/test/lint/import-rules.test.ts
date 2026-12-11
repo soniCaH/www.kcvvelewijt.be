@@ -59,6 +59,29 @@ const cases: RuleCase[] = [
     outOfScope: [TEST_FILE],
   },
   {
+    rule: "kcvv/no-sanity-client-import",
+    file: FILE,
+    violations: [
+      'import { makeSanityClients } from "@/lib/sanity/client";',
+      'import { makeSanityClients } from "../sanity/client";',
+      'import { makeSanityClients } from "./client";',
+      'import { createClient } from "@sanity/client";',
+      'import { createClient as make } from "@sanity/client";',
+      'export { makeSanityClients } from "@/lib/sanity/client";',
+    ],
+    allowed: [
+      'import type { SanityClient } from "@sanity/client";',
+      'import { SanityService } from "@/lib/sanity/sanity-service";',
+      'import { readClientEnv } from "@/lib/env/client";',
+    ],
+    exempt: [
+      "src/lib/sanity/client.ts",
+      "src/lib/sanity/sanity-service.ts",
+      "src/app/api/preview/enable/route.ts",
+    ],
+    outOfScope: [TEST_FILE],
+  },
+  {
     rule: "kcvv/no-match-row-kind-import",
     file: FILE,
     violations: [

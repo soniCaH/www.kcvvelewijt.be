@@ -166,6 +166,11 @@
   "apps/web: kcvv/no-retired-motto": [],
   "apps/web: kcvv/no-retired-youth-name": [],
   "apps/web: kcvv/no-rounded": [],
+  "apps/web: kcvv/no-sanity-client-import": [
+    "src/app/api/preview/enable/route.ts",
+    "src/lib/sanity/client.ts",
+    "src/lib/sanity/sanity-service.ts"
+  ],
   "apps/web: kcvv/no-scroll-margin-target": [],
   "apps/web: kcvv/no-soft-tint": ["**/src/components/design-system/Alert/**"],
   "apps/web: kcvv/no-static-search-decoders": [],
