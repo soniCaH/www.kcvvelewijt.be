@@ -20,7 +20,8 @@ overrides:
   # break the Studio type-check at createPreviewSecret(useClient()). Client v7 users stay untouched.
   # A client MAJOR bump must change "^8" here in the same PR, or sanity gets pushed onto the new major.
   "@sanity/client@^8": "catalog:"
-  # Peers auto-installed by Sanity packages float to the newest React on a lockfile rebuild; the Studio refuses two versions (#4137).
+  # Peers auto-installed by Sanity packages float to the newest React on a lockfile rebuild (@portabletext/editor asks ^19.3.1) and the Studio refuses two versions (#4137).
+  # This holds every package at the catalog version, the editor below its floor included, as main does; Renovate's react group moves the catalog.
   react: "catalog:"
   react-dom: "catalog:"
   # Advisory sweep (#3885): each pin targets the latest patch of the fixed line. Drop an entry once no parent resolves the vulnerable range.
