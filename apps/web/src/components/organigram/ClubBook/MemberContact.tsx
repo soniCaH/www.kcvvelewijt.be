@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import Link from "next/link";
+import { LinkPendingDots } from "@/components/design-system";
 import { CONTACT_HREF } from "./Vacant";
 import type { OrgChartMember } from "@/types/organigram";
 
@@ -25,6 +26,7 @@ export const MemberContact = ({ member }: { member: OrgChartMember }) => {
         Contact via{" "}
         <Link href={CONTACT_HREF} className="prose-link">
           het secretariaat
+          <LinkPendingDots />
         </Link>
       </p>
     );
@@ -63,6 +65,7 @@ export const MemberName = ({
       className={`${classes} prose-link prose-link-quiet self-start`}
     >
       {member.name}
+      <LinkPendingDots />
     </Link>
   ) : (
     <span className={classes}>{member.name}</span>

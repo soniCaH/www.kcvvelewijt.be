@@ -3498,3 +3498,101 @@ describe("rule 19 catches what it claims to (#3330)", () => {
     expect(declaresTilt(snippet)).toBe(false);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Rule 11 (R208, #4006) — a product file that imports `next/link` names `<LinkPendingDots />`
+// ---------------------------------------------------------------------------
+
+/**
+ * A tap on an internal link waits as the compact dots on the tapped link
+ * (`apps/web/DESIGN.md` → Motion, the fourth waiting job): `<LinkPendingDots />`
+ * is a child of every internal `<Link>`, because `useLinkStatus` reads the
+ * nearest ancestor `<Link>`. The placement was a convention until 9 files had
+ * dropped it (#3959 ruled it a check). This reads the file, not the element: a
+ * product file that imports `next/link` (a value import, `import type` is not
+ * one) must name `LinkPendingDots` in its code, a comment does not count, or be
+ * on the allow list below with its reason. It cannot see which `<Link>` of a
+ * file with two is missing the dots; the file is the unit, as in R13's list.
+ * A test and a story are not product files (`productionSources`).
+ */
+const LINK_IMPORT = /^\s*import\s+(?!type\b)[^;]*?\sfrom\s*["']next\/link["']/m;
+const importsNextLink = (source: string): boolean => LINK_IMPORT.test(source);
+const namesLinkPendingDots = (source: string): boolean =>
+  /\bLinkPendingDots\b/.test(source);
+
+/**
+ * Files that import `next/link` and name no dots, each with its reason. Only a
+ * file whose `<Link>`s are all external or `#hash`, or a wrapper that hands the
+ * link its children, belongs here; an internal `<Link>` gets the dots instead.
+ * A new entry is a deliberate edit in review.
+ */
+const LINK_PENDING_DOTS_EXEMPT: Readonly<Record<string, string>> = {
+  "components/travel/Travel.tsx":
+    "`TravelLink` is a wrapper that forwards its children: every `MatchTravelLink` caller puts the dots in them",
+  "components/sponsors/SponsorTile/SponsorTile.tsx":
+    "the only link is the sponsor's own website, an external https URL",
+  "components/sponsors/HoofdSponsorTile/HoofdSponsorTile.tsx":
+    "the only link is the sponsor's own website, an external https URL",
+  "components/sponsors/FeaturedSponsorCard/FeaturedSponsorCard.tsx":
+    "the only link is the sponsor's own website, an external https URL",
+};
+
+const linkFiles = productionSources.filter((relPath) =>
+  importsNextLink(code.get(relPath)!),
+);
+
+describe("an internal link shows its pending dots (R208, #4006)", () => {
+  it("reads the files that import `next/link`", () => {
+    expect(linkFiles.length).toBeGreaterThan(30);
+  });
+
+  it.each(linkFiles.filter((f) => !(f in LINK_PENDING_DOTS_EXEMPT)))(
+    "%s names <LinkPendingDots />",
+    (relPath) => {
+      expect(namesLinkPendingDots(code.get(relPath)!)).toBe(true);
+    },
+  );
+
+  it.each(Object.keys(LINK_PENDING_DOTS_EXEMPT))(
+    "%s is on the allow list and still needs to be",
+    (relPath) => {
+      const source = code.get(relPath);
+      expect(source, "the allow list names a file that is gone").toBeDefined();
+      expect(importsNextLink(source!)).toBe(true);
+      expect(namesLinkPendingDots(source!)).toBe(false);
+    },
+  );
+});
+
+describe("rule 11 catches what it claims to (R208, #4006)", () => {
+  it.each([
+    ['import Link from "next/link";'],
+    ['import Link, { type LinkProps } from "next/link";'],
+    ['import {\n  useLinkStatus,\n} from "next/link";'],
+    ["const a = 1;\nimport Link from 'next/link';"],
+  ])("reads the import in %s", (snippet) => {
+    expect(importsNextLink(snippet)).toBe(true);
+  });
+
+  it.each([
+    ['import type Link from "next/link";'],
+    ['import type { LinkProps } from "next/link";'],
+    ['import { Spinner } from "@/components/design-system/Spinner";'],
+    ['const a = "import Link from next/link";'],
+  ])("does not read an import in %s", (snippet) => {
+    expect(importsNextLink(snippet)).toBe(false);
+  });
+
+  it("counts the name in code, not in a comment", () => {
+    const strip = (source: string) =>
+      source.replace(COMMENT_OR_STRING, (token) =>
+        token.startsWith("/") ? "" : token,
+      );
+    expect(
+      namesLinkPendingDots(strip("<Link href={h}><LinkPendingDots /></Link>")),
+    ).toBe(true);
+    expect(
+      namesLinkPendingDots(strip("// put <LinkPendingDots /> here\n<Link />")),
+    ).toBe(false);
+  });
+});

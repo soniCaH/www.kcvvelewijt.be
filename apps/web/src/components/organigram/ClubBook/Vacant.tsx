@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPendingDots } from "@/components/design-system";
 
 export const CONTACT_HREF = "/club/contact";
 
@@ -13,6 +14,7 @@ export const VacantLink = ({ className }: { className?: string }) => {
       className={`text-jersey-deep text-body-sm font-semibold underline ${className ?? ""}`}
     >
       {VACANT_LABEL}
+      <LinkPendingDots />
     </Link>
   );
 };

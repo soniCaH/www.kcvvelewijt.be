@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ExternalMark } from "@/components/design-system/ExternalMark";
+import { LinkPendingDots } from "@/components/design-system";
 import { cn } from "@/lib/utils/cn";
 import { isSafeHref } from "@/lib/utils/is-safe-href";
 
@@ -49,6 +50,7 @@ const PageBlockLink = ({
     return (
       <Link href={target} className={className}>
         {children}
+        <LinkPendingDots />
       </Link>
     );
   }
