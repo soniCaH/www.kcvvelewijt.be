@@ -39,7 +39,7 @@ const NOT_BUILT_HERE =
 
 // Files no program reads on purpose, one reason each. `scripts/type-check-allow-list.json` pins the keys
 // and the ratchet holds that file: an entry added there is red, and a file that gets checked leaves it here.
-export const UNCHECKED = {
+const UNCHECKED = {
   ".design-sync/entry.ts": NOT_BUILT_HERE,
   ".design-sync/previews/Crest.tsx": NOT_BUILT_HERE,
   ".design-sync/previews/SubjectAvatar.tsx": NOT_BUILT_HERE,
@@ -80,6 +80,20 @@ describe("programsOf", () => {
       }),
       ["tsconfig.json", "tsconfig.workerd-test.json", "tsconfig.vitest.json"],
     );
+  });
+
+  it("reads the tsconfig that follows --build or -b", () => {
+    assert.deepEqual(programsOf({ build: "tsgo --build" }), ["tsconfig.json"]);
+    assert.deepEqual(programsOf({ build: "tsgo -b tsconfig.build.json" }), [
+      "tsconfig.build.json",
+    ]);
+    assert.deepEqual(
+      programsOf({ build: "tsgo --build tsconfig.build.json --verbose" }),
+      ["tsconfig.build.json"],
+    );
+    assert.deepEqual(programsOf({ build: "tsgo --build --verbose" }), [
+      "tsconfig.json",
+    ]);
   });
 
   it("reads nothing from a script that is not a tsgo call", () => {
@@ -215,9 +229,15 @@ describe("the real tree", () => {
   });
 
   it("holds its exceptions in the file the ratchet reads", () => {
-    const listed = Object.values(
-      JSON.parse(read("scripts/type-check-allow-list.json")),
-    ).flat();
-    assert.deepEqual(listed.sort(), Object.keys(UNCHECKED).sort());
+    const pin = JSON.parse(read("scripts/type-check-allow-list.json"));
+    // The ratchet compares only the groups the merge-base file has, so a second or renamed key would
+    // let a file in without a red check.
+    assert.deepEqual(Object.keys(pin), [
+      "typescript: tracked file in no type-check program",
+    ]);
+    assert.deepEqual(
+      Object.values(pin).flat().sort(),
+      Object.keys(UNCHECKED).sort(),
+    );
   });
 });

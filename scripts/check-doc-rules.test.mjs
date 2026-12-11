@@ -189,10 +189,16 @@ describe("R52 turbo.json has a task for every workspace script", () => {
   });
 
   it("the allow list of scripts never run through Turbo is the file the ratchet holds", () => {
-    const listed = Object.values(
-      JSON.parse(read("scripts/turbo-task-allow-list.json")),
-    ).flat();
-    assert.deepEqual(listed.sort(), Object.keys(NEVER_THROUGH_TURBO).sort());
+    const pin = JSON.parse(read("scripts/turbo-task-allow-list.json"));
+    // The ratchet compares only the groups the merge-base file has, so a second or renamed key would
+    // let a script in without a red check.
+    assert.deepEqual(Object.keys(pin), [
+      "turbo: script never run through Turbo",
+    ]);
+    assert.deepEqual(
+      Object.values(pin).flat().sort(),
+      Object.keys(NEVER_THROUGH_TURBO).sort(),
+    );
   });
 
   it("every workspace script that is a task somewhere has a task, and a source-only build has no outputs", () => {
