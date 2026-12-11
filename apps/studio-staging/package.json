@@ -22,8 +22,8 @@
     "@kcvv/sanity-studio": "workspace:*",
     "@sanity/icons": "5.2.3",
     "@sanity/vision": "6.20.0",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "sanity": "6.20.0",
     "styled-components": "6.7.0"
   },
