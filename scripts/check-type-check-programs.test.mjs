@@ -91,6 +91,12 @@ describe("programsOf", () => {
       programsOf({ build: "tsgo --build tsconfig.build.json --verbose" }),
       ["tsconfig.build.json"],
     );
+    assert.deepEqual(
+      programsOf({
+        build: "tsgo --build tsconfig.a.json tsconfig.b.json --verbose",
+      }),
+      ["tsconfig.a.json", "tsconfig.b.json"],
+    );
     assert.deepEqual(programsOf({ build: "tsgo --build --verbose" }), [
       "tsconfig.json",
     ]);

@@ -15,19 +15,23 @@ export const typeScriptFiles = (tracked) =>
 
 // The tsconfig of every `tsgo` call in the `type-check` and `build` scripts of a workspace, read from
 // the scripts so that a new program is picked up by itself. `-p`/`--project` names one; so does the
-// first word after `--build`/`-b` that is not a flag; a call with none reads `tsconfig.json`.
+// every path after `--build`/`-b` up to the next flag; a call with none reads `tsconfig.json`.
 // shortcut: a call is read between `&&`, `||`, `;` and `|`, and a tsconfig path with a space or a quote is
 // not read; upgrade to a shell parser if a script ever needs either.
-const configOf = (words) => {
-  const named = (pattern) => {
+const configsOf = (words) => {
+  const after = (pattern) => {
     const flag = words.findIndex((word) => pattern.test(word));
-    return flag < 0
-      ? undefined
-      : words.slice(flag + 1).find((word) => !word.startsWith("-"));
+    return flag < 0 ? [] : words.slice(flag + 1);
   };
-  return (
-    named(/^(-p|--project)$/u) ?? named(/^(-b|--build)$/u) ?? "tsconfig.json"
+  const project = after(/^(-p|--project)$/u).find(
+    (word) => !word.startsWith("-"),
   );
+  // `--build` takes every path up to the next flag: `tsgo --build a.json b.json` builds both.
+  const built = after(/^(-b|--build)$/u);
+  const stop = built.findIndex((word) => word.startsWith("-"));
+  const buildConfigs = stop < 0 ? built : built.slice(0, stop);
+  if (project) return [project];
+  return buildConfigs.length > 0 ? buildConfigs : ["tsconfig.json"];
 };
 
 export const programsOf = (scripts) => {
@@ -35,7 +39,7 @@ export const programsOf = (scripts) => {
     .flatMap((name) => (scripts[name] ?? "").split(/&&|\|\||;|\|/u))
     .map((call) => call.trim().split(/\s+/u))
     .filter(([command]) => command === "tsgo");
-  return [...new Set(calls.map(configOf))];
+  return [...new Set(calls.flatMap(configsOf))];
 };
 
 // The workspace that owns a file: the deepest folder of `dirs` above it, or undefined.
