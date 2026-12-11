@@ -279,6 +279,8 @@ export const loadSearchResults = Effect.fn("loadSearchResults")(function* (
     ...(!type || type === "staff" ? [read("staff", searchStaff(query))] : []),
     ...(!type || type === "team" ? [read("teams", searchTeams(query))] : []),
   ];
+  // If two reads fail, the first failure in time fails the search (the others
+  // are interrupted); the route answers the same 500 either way.
   const results = (yield* Effect.all(reads, {
     concurrency: "unbounded",
   })).flat();

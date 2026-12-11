@@ -4,7 +4,7 @@
  * The route's HTTP shape is `route.test.ts`.
  */
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Latch, Ref } from "effect";
+import { Duration, Effect, Latch, Ref } from "effect";
 import { vi } from "vitest";
 import { ARTICLES_QUERY } from "@/lib/repositories/article.repository";
 import {
@@ -267,12 +267,15 @@ describe("loadSearchResults", () => {
       Effect.gen(function* () {
         const started = yield* Ref.make(0);
         const allStarted = yield* Latch.make();
+        // `finishAfter` holds a read back once all four have started, so the
+        // reads finish in a different order than the types are listed in.
         const meet =
-          <A>(rows: A) =>
+          <A>(rows: A, finishAfter: Duration.Input = 0) =>
           () =>
             Ref.updateAndGet(started, (n) => n + 1).pipe(
               Effect.flatMap((n) => (n === 4 ? allStarted.open : Effect.void)),
               Effect.andThen(allStarted.await),
+              Effect.andThen(Effect.sleep(finishAfter)),
               Effect.as(rows),
             );
 
@@ -281,7 +284,7 @@ describe("loadSearchResults", () => {
           undefined,
           {},
           {
-            [ARTICLES_QUERY]: meet([article("a", "Mix")]),
+            [ARTICLES_QUERY]: meet([article("a", "Mix")], "50 millis"),
             [PLAYERS_QUERY]: meet([player("p", "Mix", "", "1")]),
             [ORGANIGRAM_NODES_QUERY]: meet([
               node("n", null, [member("s", "Mix", "2")]),
@@ -290,7 +293,8 @@ describe("loadSearchResults", () => {
           },
         ).pipe(Effect.timeout("500 millis"));
 
-        // Equal titles keep the order they were combined in, before ranking.
+        // Equal titles keep the order they were combined in, before ranking:
+        // by type, not by which read finished first (the article read is last).
         expect(results.map((r) => r.type)).toEqual([
           "article",
           "player",
