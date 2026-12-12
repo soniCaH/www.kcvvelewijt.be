@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { Schema as S } from "effect";
-import { DartsSignupRequest, dartsFacts as darts } from "@kcvv/api-contract";
+import {
+  DARTS_VIDEO_ANCHOR,
+  DartsSignupRequest,
+  dartsFacts as darts,
+} from "@kcvv/api-contract";
 import {
   DARTS_CLUB_EMAIL,
   buildDartsPaidEmail,
@@ -172,6 +176,22 @@ describe("buildDartsPaidEmail", () => {
   it("names the event day", () => {
     expect(mail.text).toContain(
       "De Pijlenjagers is er zeker bij op zaterdag 19 december.",
+    );
+  });
+
+  it("links to the format video on /darts, whole anchor inside the link", () => {
+    const videoLink = `kcvvelewijt.be/darts#${DARTS_VIDEO_ANCHOR}`;
+    expect(mail.text).toContain(
+      `Liever kijken? In één minuut zie je hoe de dag verloopt: ${videoLink}`,
+    );
+    expect(mail.html).toContain(
+      `<a href="https://www.${videoLink}">${videoLink}</a>`,
+    );
+  });
+
+  it("still links the bare info line", () => {
+    expect(mail.html).toContain(
+      'Alle info en het reglement: <a href="https://www.kcvvelewijt.be/darts">kcvvelewijt.be/darts</a>',
     );
   });
 });

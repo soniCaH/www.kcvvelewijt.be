@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { dartsFacts as darts } from "@kcvv/api-contract";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { DARTS_VIDEO_ANCHOR, dartsFacts as darts } from "@kcvv/api-contract";
 import DartsPage from "./page";
 
 vi.mock("@/components/club/MembershipForm/TurnstileWidget", () => ({
@@ -93,5 +93,22 @@ describe("/darts", () => {
     expect(
       screen.queryByRole("button", { name: /Schrijf onze ploeg in/ }),
     ).toBeNull();
+  });
+
+  it("shows the format video in the section mail 2 links to", () => {
+    const { container } = render(<DartsPage />);
+
+    const section = container.querySelector(`#${DARTS_VIDEO_ANCHOR}`);
+    expect(
+      section?.querySelector('[data-testid="video-block-poster"]'),
+    ).toHaveProperty(
+      "src",
+      expect.stringContaining("/darts/formatvideo-poster.jpg"),
+    );
+
+    fireEvent.click(screen.getByTestId("video-block-play-pill"));
+    expect(section?.querySelector("video source")?.getAttribute("src")).toBe(
+      "/darts/formatvideo.mp4",
+    );
   });
 });
