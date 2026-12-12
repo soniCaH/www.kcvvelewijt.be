@@ -12,17 +12,23 @@ import io
 import json
 import runpy
 import sys
+import traceback
 
 
 def run_one(script, payload):
-    sys.stdin, sys.stderr = io.StringIO(json.dumps(payload)), io.StringIO()
+    real = sys.stdin, sys.stdout, sys.stderr
+    sys.stdin, sys.stdout, sys.stderr = io.StringIO(json.dumps(payload)), io.StringIO(), io.StringIO()
     status = 0
     try:
         runpy.run_path(script, run_name="__main__")
     except SystemExit as stop:
         status = stop.code or 0
-    stderr = sys.stderr.getvalue()
-    sys.stdin, sys.stderr = sys.__stdin__, sys.__stderr__
+    except BaseException:  # a script that cannot load: this payload fails with the reason, not the whole batch
+        status = 1
+        traceback.print_exc()
+    finally:
+        stderr = sys.stderr.getvalue()
+        sys.stdin, sys.stdout, sys.stderr = real
     return {"status": status, "stderr": stderr}
 
 
