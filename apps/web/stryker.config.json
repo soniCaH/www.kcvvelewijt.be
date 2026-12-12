@@ -7,9 +7,13 @@
   },
   "mutate": [
     "src/lib/utils/**/*.{ts,tsx}",
-    "!src/lib/utils/**/*.test.{ts,tsx}"
+    "!src/lib/utils/**/*.test.{ts,tsx}",
+    "!src/lib/utils/**/*.fixtures.*",
+    "!src/lib/utils/test-narrowing.ts",
+    "!src/lib/utils/tests/**"
   ],
   "ignoreStatic": true,
+  "cleanTempDir": "always",
   "reporters": ["json", "progress-append-only"],
   "jsonReporter": {
     "fileName": "reports/mutation/mutation.json"

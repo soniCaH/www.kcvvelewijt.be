@@ -10,6 +10,7 @@
     "src/sync/{birthday-post,cleanup-outcome,image-upload-utils,staff-gaps-check}.ts"
   ],
   "ignoreStatic": true,
+  "cleanTempDir": "always",
   "reporters": ["json", "progress-append-only"],
   "jsonReporter": {
     "fileName": "reports/mutation/mutation.json"

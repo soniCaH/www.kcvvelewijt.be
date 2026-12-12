@@ -4,6 +4,7 @@
   "plugins": ["@stryker-mutator/vitest-runner"],
   "mutate": ["src/**/*.ts", "!src/**/*.test.ts", "!src/lint/**"],
   "ignoreStatic": true,
+  "cleanTempDir": "always",
   "reporters": ["json", "progress-append-only"],
   "jsonReporter": {
     "fileName": "reports/mutation/mutation.json"

@@ -158,6 +158,73 @@ describe("buildReport", () => {
     assert.ok(line.includes("{ return `x`; }"), line);
   });
 
+  it("a report that was never written is named, and the other scopes still count", () => {
+    const { body, survivors, missing } = buildReport({
+      ...context,
+      reports: [
+        {
+          prefix: "apps/api",
+          file: "apps/api/reports/mutation/workers.json",
+          report: null,
+        },
+        {
+          prefix: "apps/web",
+          report: report({ "src/a.ts": [mutant(3, "X", "y")] }),
+        },
+      ],
+    });
+    assert.equal(survivors, 1);
+    assert.equal(missing, 1);
+    assert.ok(
+      body.includes(
+        "No report (the step failed): `apps/api/reports/mutation/workers.json`.",
+      ),
+      body,
+    );
+    assert.ok(body.includes("apps/web/src/a.ts"));
+  });
+
+  it("a partial run with no survivor does not claim the whole run was clean", () => {
+    const { body, survivors, missing } = buildReport({
+      ...context,
+      reports: [
+        { prefix: "apps/api", file: "x.json", report: null },
+        { prefix: "apps/web", report: report({ "src/a.ts": [] }) },
+      ],
+    });
+    assert.equal(survivors, 0);
+    assert.equal(missing, 1);
+    assert.match(body, /no surviving mutants in the scopes that finished/iu);
+  });
+
+  it("a replacement of only whitespace reads as removed code", () => {
+    const { body } = buildReport({
+      ...context,
+      reports: [
+        {
+          prefix: "apps/api",
+          report: report({ "src/a.ts": [mutant(2, "BlockStatement", " \n ")] }),
+        },
+      ],
+    });
+    assert.match(body, /- line 2: `BlockStatement`, code removed/u);
+    assert.ok(!body.includes("``"), body);
+  });
+
+  it("uses the singular for one survivor in one file", () => {
+    const { body } = buildReport({
+      ...context,
+      reports: [
+        {
+          prefix: "apps/api",
+          report: report({ "src/a.ts": [mutant(2, "X", "y")] }),
+        },
+      ],
+    });
+    assert.match(body, /1 surviving mutant in 1 file\./u);
+    assert.match(body, /\(1 file\)/u);
+  });
+
   it("cuts the body under the limit at a line boundary and says it is cut", () => {
     const many = Array.from({ length: 2000 }, (_, i) =>
       mutant(i + 1, "StringLiteral", "x".repeat(40)),
@@ -194,6 +261,16 @@ describe("codeSpan", () => {
   });
 });
 
+const script = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "mutation-report.mjs",
+);
+const run = (args) =>
+  spawnSync(process.execPath, [script, ...args], {
+    encoding: "utf8",
+    env: { ...process.env, SHA: "deadbee", RUN_URL: "https://x.test/1" },
+  });
+
 describe("the command line", () => {
   it("writes the body file and prints the survivor count", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "mutation-report-"));
@@ -222,7 +299,7 @@ describe("the command line", () => {
         },
       );
       assert.equal(result.status, 0, result.stderr);
-      assert.equal(result.stdout.trim(), "1");
+      assert.equal(result.stdout.trim(), "1 0");
       assert.match(
         readFileSync(out, "utf8"),
         /apps\/api\/src\/psd\/venue\.ts/u,
@@ -232,19 +309,41 @@ describe("the command line", () => {
     }
   });
 
-  it("fails loud on a report it cannot read", () => {
-    const result = spawnSync(
-      process.execPath,
-      [
-        path.join(
-          path.dirname(fileURLToPath(import.meta.url)),
-          "mutation-report.mjs",
-        ),
-        "/dev/null",
-        "apps/api:/nonexistent/mutation.json",
-      ],
-      { encoding: "utf8", env: { ...process.env, SHA: "a", RUN_URL: "b" } },
-    );
-    assert.notEqual(result.status, 0);
+  it("a report file that does not exist is named as a failed step, not an error", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "mutation-report-"));
+    try {
+      const out = path.join(dir, "body.md");
+      const result = run([out, `apps/api:${path.join(dir, "gone.json")}`]);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout.trim(), "0 1");
+      assert.match(
+        readFileSync(out, "utf8"),
+        /No report \(the step failed\): `.*gone\.json`/u,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("fails loud on a report that exists but is not JSON", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "mutation-report-"));
+    try {
+      const file = path.join(dir, "mutation.json");
+      writeFileSync(file, "not json");
+      assert.notEqual(
+        run([path.join(dir, "body.md"), `apps/api:${file}`]).status,
+        0,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("an argument with no prefix prints the usage and exits 2", () => {
+    for (const arg of ["no-colon.json", ":/x/mutation.json"]) {
+      const result = run(["/dev/null", arg]);
+      assert.equal(result.status, 2, arg);
+      assert.match(result.stderr, /expected <prefix>:<report\.json>/u);
+    }
   });
 });

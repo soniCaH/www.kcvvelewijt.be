@@ -1054,12 +1054,14 @@ Config only (`sanity.config.ts`, `structure.ts`, `sanity.cli.ts`) plus migration
 
 Mutation testing sits beside the layers above, not in them. `.github/workflows/mutation-report.yml` runs Stryker (`@stryker-mutator/core` and `@stryker-mutator/vitest-runner`, 10.1.1, dev dependencies of `apps/api`, `packages/api-contract` and `apps/web`) every Monday and by hand (`gh workflow run mutation-report.yml`). A mutant is one small change to the code; one that **survives** is a change no test noticed, which names a line a test does not hold. Four scopes, measured in #3947, each with its own `stryker*.config.json` (the Vitest runner cannot pick one project out of a multi-project config):
 
-| Scope                           | Config                                      | Mutated files                                                                                                                                            |
-| ------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/api`, `node` project      | `apps/api/stryker.config.json`              | `src/psd/{transforms,venue,incident,wall-clock,gate-logic,errors}.ts`, `src/sync/{birthday-post,cleanup-outcome,image-upload-utils,staff-gaps-check}.ts` |
-| `apps/api`, `workers` (workerd) | `apps/api/stryker.workers.config.json`      | `src/auth/bff-key.ts`, `src/psd/gate.ts` (not `psd/gate-do.ts`: no test imports it, so Stryker runs no test)                                             |
-| `packages/api-contract`         | `packages/api-contract/stryker.config.json` | every non-test file under `src` except `src/lint` (test support code)                                                                                    |
-| `apps/web`                      | `apps/web/stryker.config.json`              | `src/lib/utils`, with `"vitest": { "dir": "src/lib/utils" }` (without it the first test run hits Stryker's 5-minute limit)                               |
+| Scope                           | Folder mutated                                                           | Config                                      |
+| ------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------- |
+| `apps/api`, `node` project      | `apps/api/src/psd` and `apps/api/src/sync`, pure-logic files only        | `apps/api/stryker.config.json`              |
+| `apps/api`, `workers` (workerd) | `apps/api/src/auth` and `apps/api/src/psd`, one file each                | `apps/api/stryker.workers.config.json`      |
+| `packages/api-contract`         | `packages/api-contract/src`, without tests and `src/lint` (test support) | `packages/api-contract/stryker.config.json` |
+| `apps/web`                      | `apps/web/src/lib/utils`, without tests, fixtures and test helpers       | `apps/web/stryker.config.json`              |
+
+The config holds the file list (`mutate`). The `workers` config leaves out `psd/gate-do.ts`: no test imports it, so Stryker runs no test for it. The `apps/web` config sets `"vitest": { "dir": "src/lib/utils" }`: without it the first test run hits Stryker's 5-minute limit.
 
 Every config sets `ignoreStatic: true` (mutants in code that runs at module load were 97 % of the time in #3947) and none sets `thresholds.break`: a run with survivors is the normal case and exits 0. `scripts/mutation-report.mjs` (tested in `scripts/mutation-report.test.mjs`, in `pnpm test:doc-paths`) turns the JSON reports into the issue body: survivors per file, with line, mutator and replacement, and no score. A clean run closes the issue. To run one scope by hand: `pnpm --filter @kcvv/api exec stryker run stryker.config.json` (about 4 minutes for `apps/api`). Stryker writes its copy of the workspace to `.stryker-tmp/` and its reports to `reports/mutation/`; both are git-ignored. A survivor is fixed by a test that fails on that change, in its own ticket: the report issue is where they are listed.
 
