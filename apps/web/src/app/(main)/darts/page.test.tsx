@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { DARTS_VIDEO_ANCHOR, dartsFacts as darts } from "@kcvv/api-contract";
 import DartsPage from "./page";
 
@@ -99,11 +99,15 @@ describe("/darts", () => {
     const { container } = render(<DartsPage />);
 
     const section = container.querySelector(`#${DARTS_VIDEO_ANCHOR}`);
-    const video = section?.querySelector("video");
-    expect(video).not.toBeNull();
-    expect(video?.muted).toBe(true);
-    expect(video?.getAttribute("poster")).toBe("/darts/formatvideo-poster.jpg");
-    expect(video?.querySelector("source")?.getAttribute("src")).toBe(
+    expect(
+      section?.querySelector('[data-testid="video-block-poster"]'),
+    ).toHaveProperty(
+      "src",
+      expect.stringContaining("/darts/formatvideo-poster.jpg"),
+    );
+
+    fireEvent.click(screen.getByTestId("video-block-play-pill"));
+    expect(section?.querySelector("video source")?.getAttribute("src")).toBe(
       "/darts/formatvideo.mp4",
     );
   });

@@ -15,12 +15,9 @@ const SIGN_OFF = "KCVV Elewijt — er is maar 1 plezante compagnie";
 const INFO_LINK = "kcvvelewijt.be/darts";
 /** The format video on /darts (#4145). */
 const VIDEO_LINK = `${INFO_LINK}#${DARTS_VIDEO_ANCHOR}`;
-/**
- * The info link, with the `#anchor` behind it when there is one. The lookahead
- * keeps a longer path (`/darts-…`, `/darts/…`) from being half linked.
- */
-const INFO_LINK_PATTERN = new RegExp(
-  `${INFO_LINK.replaceAll(".", "\\.")}(?:#[\\w-]+)?(?![\\w/-])`,
+/** The links a mail may carry; the longer one first, so it wins where both fit. */
+const LINK_PATTERN = new RegExp(
+  [VIDEO_LINK, INFO_LINK].map((l) => l.replaceAll(".", "\\.")).join("|"),
   "g",
 );
 
@@ -47,7 +44,7 @@ const renderText = (blocks: ReadonlyArray<Block>): string =>
 
 const linkify = (escaped: string): string =>
   escaped.replace(
-    INFO_LINK_PATTERN,
+    LINK_PATTERN,
     (link) => `<a href="https://www.${link}">${link}</a>`,
   );
 

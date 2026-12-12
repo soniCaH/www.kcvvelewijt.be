@@ -34,6 +34,7 @@ import {
   SectionHeader,
 } from "@/components/design-system";
 import { PageHero } from "@/components/layout/PageHero";
+import { VideoBlock } from "@/components/article/video-block";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import {
   DartsSignup,
@@ -43,8 +44,7 @@ import {
 const POSTER = "/darts/poster-liggend-v2.jpg";
 
 /* The format video (#4145): 62 s, 1920 × 1080, no sound track. It plays on the
-   canteen screens too, and mail 2 links to its section. Remade for the real
-   number of teams? Keep the file name, so the mail's link keeps working. */
+   canteen screens too. */
 const VIDEO = "/darts/formatvideo.mp4";
 const VIDEO_POSTER = "/darts/formatvideo-poster.jpg";
 
@@ -130,25 +130,23 @@ const DartsPage = () => {
           </dl>
         </section>
 
-        {/* Mail 2 links here (`DARTS_VIDEO_ANCHOR`). Muted with no sound track,
-            so no captions; what it shows is in Verloop above and the Reglement
-            below as text. */}
+        {/* No sound track, so no captions: Verloop above and the Reglement
+            below say the same in text. */}
         <section id={DARTS_VIDEO_ANCHOR} className="mt-14">
           <SectionHeader title="Zo verloopt de dag" as="h2" ruled />
-          <video
-            className="aspect-video w-full"
-            controls
-            muted
-            playsInline
-            preload="metadata"
-            poster={VIDEO_POSTER}
-          >
-            <source src={VIDEO} type="video/mp4" />
-          </video>
-          <p className="text-ink mt-3">
-            In één minuut zie je hoe de dag verloopt. De video heeft geen
-            geluid.
-          </p>
+          {/* `px-0`: the page column already has its padding; the player's own
+              mobile padding is for the article prose column. */}
+          <VideoBlock
+            className="px-0"
+            value={{
+              _type: "videoBlock",
+              videoAsset: { url: VIDEO, mimeType: "video/mp4" },
+              videoPosterUrl: VIDEO_POSTER,
+              caption:
+                "In één minuut zie je hoe de dag verloopt. De video heeft geen geluid.",
+              width: "wide",
+            }}
+          />
         </section>
 
         {/* Featured 1 — the number everybody asks first. */}
