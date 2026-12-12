@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "vitest": {
+    "configFile": "vitest.node.config.ts"
+  },
+  "mutate": [
+    "src/psd/{transforms,venue,incident,wall-clock,gate-logic,errors}.ts",
+    "src/sync/{birthday-post,cleanup-outcome,image-upload-utils,staff-gaps-check}.ts"
+  ],
+  "ignoreStatic": true,
+  "reporters": ["json", "progress-append-only"],
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  }
+}

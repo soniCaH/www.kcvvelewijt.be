@@ -12,6 +12,9 @@ node_modules/
 
 # testing
 coverage/
+# Stryker mutation run (#4013): sandbox copy and JSON reports
+.stryker-tmp/
+**/reports/mutation/
 
 # next.js
 .next/

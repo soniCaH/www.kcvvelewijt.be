@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "vitest": {
+    "configFile": "vitest.workers.config.ts"
+  },
+  "mutate": ["src/auth/bff-key.ts", "src/psd/gate.ts"],
+  "ignoreStatic": true,
+  "reporters": ["json", "progress-append-only"],
+  "jsonReporter": {
+    "fileName": "reports/mutation/workers.json"
+  }
+}
