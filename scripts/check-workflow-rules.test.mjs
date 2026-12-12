@@ -166,6 +166,17 @@ describe("R192 the E2E workflow triggers on pull requests only and pins the stag
   });
 });
 
+describe("the report workflows are never a gate", () => {
+  for (const name of ["knip-report.yml", "mutation-report.yml"]) {
+    it(`${name} runs on a schedule and by hand only`, () => {
+      assert.deepEqual(workflowTriggers(workflow(name)).events, [
+        "schedule",
+        "workflow_dispatch",
+      ]);
+    });
+  }
+});
+
 describe("R193 the E2E path filter equals the web filter of ci.yml", () => {
   const filter = (globs) =>
     `jobs:\n  c:\n    steps:\n      - with:\n          filters: |\n            web:\n${globs
