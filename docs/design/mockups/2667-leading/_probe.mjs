@@ -1,4 +1,4 @@
-import { chromium } from "/Users/kevinvanransbeeck/Sites/KCVV/www.kcvvelewijt.be/apps/web/node_modules/@playwright/test/index.mjs";
+import { chromium } from "playwright";
 const B = "https://kcvv-nextjs.vercel.app";
 const b = await chromium.launch();
 for (const w of [320, 375]) {

@@ -1,7 +1,7 @@
 // Throwaway prototype: iOS focus-zoom fix options for the 3 form fields under 16px.
 // Injects each option as CSS on production, measures, crops screenshots.
 // Run: node docs/design/mockups/ios-input-zoom/_shoot.mjs   (writes shots/ + data.json)
-import { chromium } from "/Users/kevinvanransbeeck/Sites/KCVV/www.kcvvelewijt.be/apps/web/node_modules/@playwright/test/index.mjs";
+import { chromium } from "playwright";
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
 const HERE = new URL("./", import.meta.url).pathname;
 const BASE = "https://kcvv-nextjs.vercel.app";
