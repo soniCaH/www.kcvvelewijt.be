@@ -15,9 +15,12 @@ const SIGN_OFF = "KCVV Elewijt — er is maar 1 plezante compagnie";
 const INFO_LINK = "kcvvelewijt.be/darts";
 /** The format video on /darts (#4145). */
 const VIDEO_LINK = `${INFO_LINK}#${DARTS_VIDEO_ANCHOR}`;
-/** The info link, with the `#anchor` behind it when there is one. */
+/**
+ * The info link, with the `#anchor` behind it when there is one. The lookahead
+ * keeps a longer path (`/darts-…`, `/darts/…`) from being half linked.
+ */
 const INFO_LINK_PATTERN = new RegExp(
-  `${INFO_LINK.replaceAll(".", "\\.")}(?:#[a-z0-9-]+)?`,
+  `${INFO_LINK.replaceAll(".", "\\.")}(?:#[\\w-]+)?(?![\\w/-])`,
   "g",
 );
 
@@ -55,7 +58,7 @@ const renderHtml = (title: string, blocks: ReadonlyArray<Block>): string =>
       .map((b) =>
         typeof b === "string"
           ? `<p>${linkify(esc(b)).replace(/\n/g, "<br>")}</p>`
-          : `<ul>${b.list.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`,
+          : `<ul>${b.list.map((i) => `<li>${linkify(esc(i))}</li>`).join("")}</ul>`,
       )
       .join("\n  "),
   );

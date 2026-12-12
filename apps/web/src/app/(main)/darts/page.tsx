@@ -136,7 +136,7 @@ const DartsPage = () => {
         <section id={DARTS_VIDEO_ANCHOR} className="mt-14">
           <SectionHeader title="Zo verloopt de dag" as="h2" ruled />
           <video
-            className="w-full"
+            className="aspect-video w-full"
             controls
             muted
             playsInline
