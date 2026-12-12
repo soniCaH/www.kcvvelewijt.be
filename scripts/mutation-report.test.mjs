@@ -132,7 +132,7 @@ describe("buildReport", () => {
       ],
     });
     assert.ok(body.includes("`abc1234`"));
-    assert.ok(body.includes("https://example.test/runs/1"));
+    assert.match(body, /\[run\]\(https:\/\/example\.test\/runs\/1\)/u);
     assert.ok(body.includes("`apps/api`") && body.includes("`apps/web`"));
     assert.doesNotMatch(body, /\d\s?%/u);
     assert.match(body, /never a (required check|gate)/iu);
