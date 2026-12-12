@@ -1050,6 +1050,19 @@ Config only (`sanity.config.ts`, `structure.ts`, `sanity.cli.ts`) plus migration
 
 4 195 lines, 0 tests. `lint` (`eslint .` then the module-border check, `@sanity/eslint-config-studio` mirrored from `@kcvv/sanity-studio`) and `type-check` both run in CI's "Lint + type check Studio" step ([#3119](https://github.com/soniCaH/www.kcvvelewijt.be/issues/3119)). Its `build` script (`tsgo --noEmit`, functionally identical to `type-check`) also runs transitively via `turbo.json`'s `^build` whenever `@kcvv/web` or `@kcvv/sanity-studio` type-checks or builds, and the "Sanity types in sync" gate's `sanity schema extract` parses every schema here too. `validation/`, `preview/` and `blocks/` (629 lines of pure logic) are Vitest's named gap ([#3100](https://github.com/soniCaH/www.kcvvelewijt.be/issues/3100) decision D9) — decided, not shipped, no open ticket. Schema declarations stay untested by design.
 
+### Mutation report: a weekly list, never a gate (#4013)
+
+Mutation testing sits beside the layers above, not in them. `.github/workflows/mutation-report.yml` runs Stryker (`@stryker-mutator/core` and `@stryker-mutator/vitest-runner`, 10.1.1, dev dependencies of `apps/api`, `packages/api-contract` and `apps/web`) every Monday and by hand (`gh workflow run mutation-report.yml`). A mutant is one small change to the code; one that **survives** is a change no test noticed, which names a line a test does not hold. Four scopes, measured in #3947, each with its own `stryker*.config.json` (the Vitest runner cannot pick one project out of a multi-project config):
+
+| Scope                           | Config                                      | Mutated files                                                                                                                                            |
+| ------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api`, `node` project      | `apps/api/stryker.config.json`              | `src/psd/{transforms,venue,incident,wall-clock,gate-logic,errors}.ts`, `src/sync/{birthday-post,cleanup-outcome,image-upload-utils,staff-gaps-check}.ts` |
+| `apps/api`, `workers` (workerd) | `apps/api/stryker.workers.config.json`      | `src/auth/bff-key.ts`, `src/psd/gate.ts` (not `psd/gate-do.ts`: no test imports it, so Stryker runs no test)                                             |
+| `packages/api-contract`         | `packages/api-contract/stryker.config.json` | every non-test file under `src` except `src/lint` (test support code)                                                                                    |
+| `apps/web`                      | `apps/web/stryker.config.json`              | `src/lib/utils`, with `"vitest": { "dir": "src/lib/utils" }` (without it the first test run hits Stryker's 5-minute limit)                               |
+
+Every config sets `ignoreStatic: true` (mutants in code that runs at module load were 97 % of the time in #3947) and none sets `thresholds.break`: a run with survivors is the normal case and exits 0. `scripts/mutation-report.mjs` (tested in `scripts/mutation-report.test.mjs`, in `pnpm test:doc-paths`) turns the JSON reports into the issue body: survivors per file, with line, mutator and replacement, and no score. A clean run closes the issue. To run one scope by hand: `pnpm --filter @kcvv/api exec stryker run stryker.config.json` (about 4 minutes for `apps/api`). Stryker writes its copy of the workspace to `.stryker-tmp/` and its reports to `reports/mutation/`; both are git-ignored. A survivor is fixed by a test that fails on that change, in its own ticket: the report issue is where they are listed.
+
 ### Two Vitest majors (#3975)
 
 The monorepo holds two Vitest majors at once, one per workspace group:
