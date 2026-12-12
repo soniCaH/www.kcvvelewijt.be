@@ -6,6 +6,9 @@
  *
  * Like `check-branch.test.ts`, the script lives outside every workspace; this file is its only home
  * and rides the `apps/web` vitest config. A refusal is exit 2 with the rule id on stderr.
+ *
+ * The rule cases run through ONE Python process (`check-agent-commands-batch.py`, which runs the hook's own
+ * script per payload); the cases at the end start the real hook through the shim (#4142).
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -18,7 +21,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const repoRoot = spawnSync("git", ["rev-parse", "--show-toplevel"], {
   encoding: "utf8",
@@ -45,15 +48,56 @@ const run = (command: string, cwd?: string) => {
   return { status: result.status, stderr: result.stderr };
 };
 
+const BATCH = join(
+  repoRoot,
+  "apps",
+  "web",
+  "test",
+  "hooks",
+  "check-agent-commands-batch.py",
+);
+const HOOK_PY = join(repoRoot, ".claude", "hooks", "check-agent-commands.py");
+
+// A bash and a python3 start-up per case cost ~250 ms each, and a busy full gate stretched that past the
+// 5 s test timeout (#4142). The rule cases are read by ONE Python process that runs the hook's own script per
+// payload; the cases around the rules below still start the real hook through the shim.
+const queued: string[] = [];
+const verdicts = new Map<string, { status: number | null; stderr: string }>();
+
+beforeAll(() => {
+  const result = spawnSync("python3", [BATCH, HOOK_PY], {
+    input: JSON.stringify(
+      queued.map((command) => ({
+        tool_input: { command },
+        cwd: repoRoot,
+      })),
+    ),
+    encoding: "utf8",
+    maxBuffer: 1 << 26,
+  });
+  expect(result.status, result.stderr).toBe(0);
+  const parsed: { status: number; stderr: string }[] = JSON.parse(
+    result.stdout,
+  );
+  queued.forEach((command, i) => verdicts.set(command, parsed[i]));
+});
+
+const verdict = (command: string) => {
+  const found = verdicts.get(command);
+  if (!found) throw new Error(`not queued: ${command}`);
+  return found;
+};
+
 /** Every command in `refused` is exit 2 naming `rule`; every command in `allowed` is exit 0 and silent. */
 const holds = (rule: string, refused: string[], allowed: string[]) => {
+  queued.push(...refused, ...allowed);
   it.each(refused)(`refuses: %s`, (command) => {
-    const { status, stderr } = run(command);
+    const { status, stderr } = verdict(command);
     expect(stderr).toContain(`BLOCKED (${rule})`);
     expect(status).toBe(2);
   });
   it.each(allowed)(`lets through: %s`, (command) => {
-    const { status, stderr } = run(command);
+    const { status, stderr } = verdict(command);
     expect(stderr).toBe("");
     expect(status).toBe(0);
   });
@@ -365,6 +409,14 @@ describe("the agent-command guard around the rules", () => {
     expect(run("ls -la")).toEqual({ status: 0, stderr: "" });
   });
 
+  it("refuses through the shim: exit 2 and the rule on stderr", () => {
+    const result = run(
+      "npx sanity@latest migration run backfill-x --dataset staging --no-dry-run",
+    );
+    expect(result.stderr).toContain("BLOCKED (R205)");
+    expect(result.status).toBe(2);
+  });
+
   it("lets a payload it cannot read through", () => {
     const result = spawnSync("bash", [HOOK], {
       input: "not json but it says git add -A",
@@ -401,25 +453,28 @@ describe("the agent-command guard around the rules", () => {
     expect(skipped).toMatchObject({ status: 0, stderr: "" });
   });
 
-  it("never waits on a commit message that is a FIFO or the hook's own stdin", () => {
-    const fifo = join(dir, "msg.fifo");
-    expect(spawnSync("mkfifo", [fifo]).status).toBe(0);
-    const input = (command: string) =>
-      JSON.stringify({ tool_input: { command }, cwd: repoRoot });
-    ["git commit -F " + fifo, "git commit -F /dev/stdin"].forEach((command) => {
+  const fifo = join(dir, "msg.fifo");
+  it.each(["git commit -F " + fifo, "git commit -F /dev/stdin"])(
+    "never waits on a commit message that is a FIFO or the hook's own stdin: %s",
+    (command) => {
+      // `mkfifo` fails harmlessly when the other case made the FIFO first.
+      spawnSync("mkfifo", [fifo]);
       const result = spawnSync("bash", [HOOK], {
-        input: input(command),
+        input: JSON.stringify({ tool_input: { command }, cwd: repoRoot }),
         encoding: "utf8",
         timeout: 4000,
       });
       expect(result.signal, command).toBeNull();
       expect(result.status, command).toBe(0);
-    });
-  });
+    },
+  );
 
   it("reads a commit message file next to the session cwd", () => {
     writeFileSync(join(dir, "rel.txt"), "feat(x): y\n\n#1\n");
     expect(run("git commit -F rel.txt", dir).status).toBe(2);
+  });
+
+  it("does not read that file when the session cwd is elsewhere", () => {
     expect(run("git commit -F rel.txt", repoRoot).status).toBe(0);
   });
 });
