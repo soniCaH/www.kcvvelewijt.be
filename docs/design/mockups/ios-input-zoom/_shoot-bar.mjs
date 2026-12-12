@@ -1,6 +1,6 @@
 // Sticky /hulp bar: can the search field go to 16px without out-growing the chips?
 // Run: node docs/design/mockups/ios-input-zoom/_shoot-bar.mjs   (writes shots/bar-* + bar.json)
-import { chromium } from "/Users/kevinvanransbeeck/Sites/KCVV/www.kcvvelewijt.be/apps/web/node_modules/@playwright/test/index.mjs";
+import { chromium } from "playwright";
 import { writeFileSync } from "node:fs";
 const HERE = new URL("./", import.meta.url).pathname;
 const IN = 'input[class*="text-[13px]"]';

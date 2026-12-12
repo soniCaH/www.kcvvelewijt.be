@@ -141,7 +141,6 @@
     },
     "apps/api": {
       "ignoreBinaries": ["jq"],
-      "ignoreDependencies": ["cloudflare"],
       "entry": [
         // Never imported by application code — only read by
         // vitest.workers.config.ts's wrangler config (`main`), which knip
@@ -175,9 +174,8 @@
         // Storybook via its own config resolution, not imported.
         ".sb-dssync/main.ts",
         ".sb-dssync/preview.ts",
-        // Storybook / test-runner config, loaded by convention.
+        // Jest setupFiles shim, named by path in .storybook/test-runner-jest.config.mjs (not an import, so knip cannot see it).
         ".storybook/allow-module-register.cjs",
-        ".storybook/test-runner-jest.config.mjs",
         // One-off seed/audit scripts, run by hand via `tsx`/`node`.
         "scripts/*.mjs",
         "scripts/seeds/*.mjs",
