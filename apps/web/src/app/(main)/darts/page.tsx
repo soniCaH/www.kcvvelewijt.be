@@ -26,7 +26,7 @@
  * blockquote.
  */
 import type { Metadata } from "next";
-import { dartsFacts as darts } from "@kcvv/api-contract";
+import { DARTS_VIDEO_ANCHOR, dartsFacts as darts } from "@kcvv/api-contract";
 import {
   LeaderDotRow,
   PageContainer,
@@ -41,6 +41,12 @@ import {
 } from "@/components/darts/DartsSignup/DartsSignup";
 
 const POSTER = "/darts/poster-liggend-v2.jpg";
+
+/* The format video (#4145): 62 s, 1920 × 1080, no sound track. It plays on the
+   canteen screens too, and mail 2 links to its section. Remade for the real
+   number of teams? Keep the file name, so the mail's link keeps working. */
+const VIDEO = "/darts/formatvideo.mp4";
+const VIDEO_POSTER = "/darts/formatvideo-poster.jpg";
 
 /* ⚠️ This describes the affiche for the OG image ONLY — it is the `ogImage.alt`
    below, and nothing else. `<PageHero>` renders its image with a hard-coded
@@ -122,6 +128,27 @@ const DartsPage = () => {
               />
             ))}
           </dl>
+        </section>
+
+        {/* Mail 2 links here (`DARTS_VIDEO_ANCHOR`). Muted with no sound track,
+            so no captions; what it shows is in Verloop above and the Reglement
+            below as text. */}
+        <section id={DARTS_VIDEO_ANCHOR} className="mt-14">
+          <SectionHeader title="Zo verloopt de dag" as="h2" ruled />
+          <video
+            className="w-full"
+            controls
+            muted
+            playsInline
+            preload="metadata"
+            poster={VIDEO_POSTER}
+          >
+            <source src={VIDEO} type="video/mp4" />
+          </video>
+          <p className="text-ink mt-3">
+            In één minuut zie je hoe de dag verloopt. De video heeft geen
+            geluid.
+          </p>
         </section>
 
         {/* Featured 1 — the number everybody asks first. */}
