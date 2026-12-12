@@ -141,7 +141,6 @@
     },
     "apps/api": {
       "ignoreBinaries": ["jq"],
-      "ignoreDependencies": ["cloudflare"],
       "entry": [
         // Never imported by application code — only read by
         // vitest.workers.config.ts's wrangler config (`main`), which knip
@@ -177,7 +176,6 @@
         ".sb-dssync/preview.ts",
         // Storybook / test-runner config, loaded by convention.
         ".storybook/allow-module-register.cjs",
-        ".storybook/test-runner-jest.config.mjs",
         // One-off seed/audit scripts, run by hand via `tsx`/`node`.
         "scripts/*.mjs",
         "scripts/seeds/*.mjs",
