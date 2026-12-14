@@ -104,8 +104,9 @@ const PrivacyPage = () => {
           <ul>
             <li>
               <strong>Leden en spelers:</strong> Naam, adres, geboortedatum,
-              contactgegevens, medische informatie (indien relevant voor
-              sportbeoefening)
+              contactgegevens. Een medische aandoening waar de trainer rekening
+              mee moet houden, zoals astma of een allergie, kennen we alleen als
+              jij of je ouders ze zelf aan ons melden
             </li>
             <li>
               <strong>Website bezoekers:</strong> Technische gegevens zoals
@@ -210,6 +211,17 @@ const PrivacyPage = () => {
                 info@kcvvelewijt.be
               </a>
               , maar dan kunnen we je dossier niet verder opvolgen.
+            </li>
+            <li>
+              <strong>Uitdrukkelijke toestemming:</strong> Voor een medische
+              aandoening die je zelf aan ons meldt. Je geeft die toestemming
+              door de aandoening te melden. Voor een kind jonger dan 13 jaar
+              meldt een ouder of voogd ze. Je kan je toestemming altijd
+              intrekken via{" "}
+              <a href="mailto:info@kcvvelewijt.be" className="prose-link">
+                info@kcvvelewijt.be
+              </a>
+              , dan wissen we je melding.
             </li>
           </ul>
 

@@ -2,6 +2,13 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import PrivacyPage from "./page";
 
+// Two Rechtsgrond lines start with "Uitdrukkelijke toestemming"; pick one by its topic.
+const consentLine = (topic: RegExp) =>
+  screen
+    .getAllByText(/uitdrukkelijke toestemming/i)
+    .map((label) => label.closest("li"))
+    .find((line) => topic.test(line?.textContent ?? ""));
+
 describe("PrivacyPage (Phase 8 cream-minimal reskin)", () => {
   it("renders the jersey-deep mono kicker and the serif h1 title", () => {
     render(<PrivacyPage />);
@@ -122,6 +129,27 @@ describe("PrivacyPage (Phase 8 cream-minimal reskin)", () => {
     ).toBeInTheDocument();
   });
 
+  describe("a medical condition a member reports", () => {
+    it("names only a condition the player or a parent reports, not medical data by default", () => {
+      render(<PrivacyPage />);
+      const members = screen.getByText(/leden en spelers:/i).closest("li");
+      expect(members).not.toHaveTextContent(/medische informatie/i);
+      expect(members).toHaveTextContent(/medische aandoening/i);
+      expect(members).toHaveTextContent(
+        /jij of je ouders ze zelf aan ons melden/i,
+      );
+    });
+
+    it("grounds it on explicit consent, given by reporting, by a parent under 13, withdrawable", () => {
+      render(<PrivacyPage />);
+      const consent = consentLine(/medische aandoening/i);
+      expect(consent).toHaveTextContent(/door de aandoening te melden/i);
+      expect(consent).toHaveTextContent(/jonger dan 13 jaar/i);
+      expect(consent).toHaveTextContent(/ouder of voogd/i);
+      expect(consent).toHaveTextContent(/intrekken via info@kcvvelewijt\.be/i);
+    });
+  });
+
   describe("sports-accident claims", () => {
     it("lists the claim papers under the collected data", () => {
       render(<PrivacyPage />);
@@ -137,9 +165,7 @@ describe("PrivacyPage (Phase 8 cream-minimal reskin)", () => {
 
     it("grounds health data on explicit consent, signed by a parent under 13, withdrawable", () => {
       render(<PrivacyPage />);
-      const consent = screen
-        .getByText(/uitdrukkelijke toestemming/i)
-        .closest("li");
+      const consent = consentLine(/sportongeval/i);
       expect(consent).toHaveTextContent(/gezondheid/i);
       expect(consent).toHaveTextContent(/aangifteformulier van de KBVB/i);
       expect(consent).toHaveTextContent(/jonger dan 13 jaar/i);
