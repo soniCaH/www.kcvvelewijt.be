@@ -29,6 +29,7 @@ const kcvvPlugin = {
     "no-react-import": builtinRules.get("no-restricted-imports"),
     "no-tsx-file": builtinRules.get("no-restricted-syntax"),
     "field-name-camel-case": builtinRules.get("no-restricted-syntax"),
+    "no-generic-image-field": builtinRules.get("no-restricted-syntax"),
   },
 };
 
@@ -115,13 +116,32 @@ const REACT_IMPORTS = {
 const NOT_CAMEL_CASE = "/^(?![a-z][a-zA-Z0-9]*$)/";
 // A key is written `name` or `"name"`: both are read.
 const key = (word) => `:matches([key.name="${word}"], [key.value="${word}"])`;
-const FIELD_NAME_SELECTORS = [
-  `CallExpression[callee.name="defineField"] > ObjectExpression > Property${key("name")} > Literal[value=${NOT_CAMEL_CASE}]`,
-  `Property${key("fields")} > ArrayExpression > ObjectExpression > Property${key("name")} > Literal[value=${NOT_CAMEL_CASE}]`,
-].map((selector) => ({
+// The two shapes of a field: `defineField({ ... })` and an inline `fields: [{ ... }]` entry.
+const FIELD_OBJECTS = [
+  'CallExpression[callee.name="defineField"] > ObjectExpression',
+  `Property${key("fields")} > ArrayExpression > ObjectExpression`,
+];
+const FIELD_NAME_SELECTORS = FIELD_OBJECTS.map(
+  (field) =>
+    `${field} > Property${key("name")} > Literal[value=${NOT_CAMEL_CASE}]`,
+).map((selector) => ({
   selector,
   message:
     "A Sanity field name is `camelCase`: a lowercase first letter, then letters and digits, no `_` or `-` (docs/domain-reference.md → Naming Conventions). Rule: #3971.",
+}));
+
+// R33 (#4001): an image field name says what the picture is, never a generic one.
+const GENERIC_IMAGE_NAME = "/^(image|mainImage|picture|img)$/";
+// This esquery has no `:has(> …)`, so the `type` key is matched as a sibling, in either order.
+const IMAGE_TYPE = `Property${key("type")}[value.value="image"]`;
+const GENERIC_NAME = `Property${key("name")}[value.value=${GENERIC_IMAGE_NAME}]`;
+const GENERIC_IMAGE_FIELD_SELECTORS = FIELD_OBJECTS.flatMap((field) => [
+  `${field} > ${IMAGE_TYPE} ~ ${GENERIC_NAME}`,
+  `${field} > ${GENERIC_NAME} ~ ${IMAGE_TYPE}`,
+]).map((selector) => ({
+  selector,
+  message:
+    "An image field name says what the picture is (`coverImage`, `bannerImage`, ...), never `image`, `mainImage`, `picture` or `img` (packages/sanity-schemas/CLAUDE.md → image fields). Rule: #4001.",
 }));
 
 // Twin of the other Sanity package's eslint.config.mjs (sanity-studio ↔ sanity-schemas) — change both.
@@ -228,6 +248,10 @@ export default [
     plugins: { kcvv: kcvvPlugin },
     rules: {
       "kcvv/field-name-camel-case": ["error", ...FIELD_NAME_SELECTORS],
+      "kcvv/no-generic-image-field": [
+        "error",
+        ...GENERIC_IMAGE_FIELD_SELECTORS,
+      ],
     },
   },
   {

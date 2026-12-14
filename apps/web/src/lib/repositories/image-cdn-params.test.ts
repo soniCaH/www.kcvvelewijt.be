@@ -28,8 +28,10 @@ const findImageUrlProjections = (
 ): { field: string; projection: string }[] => {
   const results: { field: string; projection: string }[] = [];
 
-  // Match named image URL projections: "fieldName": something.asset->url...
-  const namedPattern = /"(\w+)":\s*\w[\w.]*\.asset->url(?:\s*\+\s*"[^"]*")?/g;
+  // Match named image URL projections: "fieldName": something.asset->url..., where the
+  // something is a field path or a function call such as `coalesce(a, b)`.
+  const namedPattern =
+    /"(\w+)":\s*(?:\w[\w.]*|\w+\([^)]*\))\.asset->url(?:\s*\+\s*"[^"]*")?/g;
   for (const match of query.matchAll(namedPattern)) {
     const field = match[1];
     // Skip file attachment fields

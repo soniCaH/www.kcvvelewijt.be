@@ -74,11 +74,12 @@ describe("HOMEPAGE_QUERY", () => {
     // and never crops or upscales — so there is exactly ONE url per slot, and
     // it must carry no crop, no focalpoint and no height.
     const fitParams = `"?w=1200&q=80&fm=webp&fit=max"`;
+    // The source field is not this test's business: `[^\n]*` takes any path to the asset.
     const matches = query.match(
-      /image\.asset->url \+ "\?w=1200&q=80&fm=webp&fit=max"/g,
+      /"imageUrl": [^\n]*\.asset->url \+ "\?w=1200&q=80&fm=webp&fit=max"/g,
     );
     expect(matches).toHaveLength(3);
-    expect(query).toContain(`"imageUrl": image.asset->url + ${fitParams}`);
+    expect(matches?.[0]).toContain(`.asset->url + ${fitParams}`);
 
     // The regression guards, scoped to the three banner projections — NOT to
     // the whole query, which still legitimately crops
@@ -117,7 +118,7 @@ describe("HOMEPAGE_QUERY", () => {
     // width/height, which is the only thing reserving the box before the
     // bytes land now that no `aspect-[]` ratio does it.
     const dimensionMatches = query.match(
-      /"imageDimensions": image\.asset->metadata\.dimensions\{width, height\}/g,
+      /"imageDimensions": [^\n]*\.asset->metadata\.dimensions\{width, height\}/g,
     );
     expect(dimensionMatches).toHaveLength(3);
   });

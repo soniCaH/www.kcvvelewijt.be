@@ -12,7 +12,7 @@ export const banner = defineType({
   ],
   fields: [
     defineField({
-      name: 'image',
+      name: 'bannerImage',
       title: 'Banner image',
       type: 'image',
       group: 'inhoud',
@@ -77,6 +77,6 @@ export const banner = defineType({
     }),
   ],
   preview: {
-    select: {title: 'alt', media: 'image'},
+    select: {title: 'alt', media: 'bannerImage'},
   },
 })

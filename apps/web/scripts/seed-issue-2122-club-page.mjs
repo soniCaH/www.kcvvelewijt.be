@@ -68,7 +68,7 @@ function articleImage(key, assetRef, alt, width = "prose") {
   return {
     _key: key,
     _type: "articleImage",
-    image: imageRef(assetRef),
+    bodyImage: imageRef(assetRef),
     alt,
     width,
   };

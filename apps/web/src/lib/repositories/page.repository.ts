@@ -27,6 +27,8 @@ export const PAGES_QUERY =
   "updatedAt": _updatedAt
 }`);
 
+// shortcut: `coalesce(bodyImage, image)` reads the old name too until the #4001 migrations have
+// run on production; then drop the coalesce.
 export const PAGE_BY_SLUG_QUERY =
   defineQuery(`*[_type == "page" && slug.current == $slug][0] {
   "id": _id, "title": coalesce(title, ""), "slug": coalesce(slug.current, ""),
@@ -34,7 +36,7 @@ export const PAGE_BY_SLUG_QUERY =
   metaDescription,
   "ogImageUrl": ogImage.asset->url + "?w=1200&h=630&q=80&fm=webp&fit=crop&crop=focalpoint&fp-x=" + string(coalesce(ogImage.hotspot.x, 0.5)) + "&fp-y=" + string(coalesce(ogImage.hotspot.y, 0.5)),
   closingCta{ heading, emphasis, lead, buttonLabel, href },
-  body[]{ ..., "fileUrl": file.asset->url, "fileSize": file.asset->size, "fileMimeType": file.asset->mimeType, "fileOriginalFilename": file.asset->originalFilename, _type == "documentGroup" => { documents[]{ ..., "fileUrl": file.asset->url, "fileSize": file.asset->size, "fileMimeType": file.asset->mimeType, "fileOriginalFilename": file.asset->originalFilename } }, "asset": select(_type == "image" => asset->{ "url": url + "?w=800&q=80&fm=webp&fit=max", title, description, creditLine, metadata{dimensions, lqip} }, _type == "articleImage" => image.asset->{ "url": url + "?w=800&q=80&fm=webp&fit=max", title, description, creditLine, metadata{dimensions, lqip} }) }
+  body[]{ ..., "fileUrl": file.asset->url, "fileSize": file.asset->size, "fileMimeType": file.asset->mimeType, "fileOriginalFilename": file.asset->originalFilename, _type == "documentGroup" => { documents[]{ ..., "fileUrl": file.asset->url, "fileSize": file.asset->size, "fileMimeType": file.asset->mimeType, "fileOriginalFilename": file.asset->originalFilename } }, "asset": select(_type == "image" => asset->{ "url": url + "?w=800&q=80&fm=webp&fit=max", title, description, creditLine, metadata{dimensions, lqip} }, _type == "articleImage" => coalesce(bodyImage, image).asset->{ "url": url + "?w=800&q=80&fm=webp&fit=max", title, description, creditLine, metadata{dimensions, lqip} }) }
 }`);
 
 // ─── View Models ─────────────────────────────────────────────────────────────

@@ -223,7 +223,7 @@ function buildTracerInterviewMatrix() {
       {
         _key: "tim-img",
         _type: "articleImage",
-        image: imageRef(COVER_IMAGE_ASSET_REF),
+        bodyImage: imageRef(COVER_IMAGE_ASSET_REF),
         alt: "Spelers vieren een doelpunt op het hoofdveld van Sportpark Elewijt.",
         width: "wide",
       },

@@ -6,7 +6,7 @@ export const articleImage = defineType({
   type: 'object',
   fields: [
     defineField({
-      name: 'image',
+      name: 'bodyImage',
       title: 'Image',
       type: 'image',
       options: {hotspot: true},
@@ -32,7 +32,7 @@ export const articleImage = defineType({
     }),
   ],
   preview: {
-    select: {title: 'alt', media: 'image'},
+    select: {title: 'alt', media: 'bodyImage'},
     prepare({title, media}) {
       return {title: title ?? 'Image', media}
     },

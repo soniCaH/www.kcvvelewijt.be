@@ -57,7 +57,7 @@ export const jeugdLandingPage = defineType({
               validation: (Rule) => Rule.uri({allowRelative: true, scheme: ['http', 'https', 'mailto', 'tel']}).custom(validateLink),
             }),
             defineField({
-              name: 'image',
+              name: 'backgroundImage',
               type: 'image',
               title: 'Background image',
               description: 'Achtergrondafbeelding van de kaart, in kleur getoond.',

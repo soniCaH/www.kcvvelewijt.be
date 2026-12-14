@@ -35,7 +35,7 @@ One grep of `defineType` across the peers prevents the most common review flags.
 
 ### Image Field Semantic Prefixes
 
-Image fields use semantic prefixes that reflect the content's role — not a generic name like `image` or `mainImage`. Use the closest match from this canonical list:
+An image field name says what the picture is. Never `image`, `mainImage`, `picture` or `img`: lint rule `kcvv/no-generic-image-field` (#4001) fails those four names on a `type: 'image'` field in `defineField({ ... })` or an inline `fields: [{ ... }]` entry. The table shows examples:
 
 | Prefix             | Role                                                               | Used in                                       |
 | ------------------ | ------------------------------------------------------------------ | --------------------------------------------- |
@@ -48,8 +48,9 @@ Image fields use semantic prefixes that reflect the content's role — not a gen
 | `psdImage`         | Rectangular player photo — synced from PSD, do not edit            | `player`                                      |
 | `transparentImage` | Transparent-background player photo — synced from PSD, do not edit | `player`                                      |
 | `ogImage`          | Open Graph image override (optional, on all document types)        | `article`, `event`, `page`, `team`, `sponsor` |
-
-New schemas must adopt the closest semantic match from this list. Never invent a new generic name.
+| `bannerImage`      | Homepage banner artwork, shown uncropped                           | `banner`                                      |
+| `backgroundImage`  | Background picture of a card                                       | `jeugdLandingPage` editorial cards            |
+| `bodyImage`        | Picture in the body of an article or a page                        | `articleImage`                                |
 
 ## Validation Rules
 

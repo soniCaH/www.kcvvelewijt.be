@@ -46,7 +46,7 @@ const MAX_ACCEPTABLE_RATIO = 8
 const ASSET_REF_DIMENSIONS_RE = /-(\d+)x(\d+)-\w+$/
 
 /**
- * Validation rule for `banner.image`, run at `.warning()` level by its call
+ * Validation rule for `banner.bannerImage`, run at `.warning()` level by its call
  * site in `banner.ts` (never blocking — the field's own `required()` rule is
  * the only thing that can withhold Publish). Warns only when the referenced
  * asset's aspect ratio falls outside the usable band, and says which way it

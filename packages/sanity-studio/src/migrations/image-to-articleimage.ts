@@ -16,7 +16,7 @@ import {at, defineMigration, set, unset} from 'sanity/migrate'
  *
  *   { _type: 'image',                          { _type: 'articleImage',
  *     _key,                                      _key,
- *     asset: { _ref, _type },          →         image: {
+ *     asset: { _ref, _type },          →         bodyImage: {
  *     hotspot?, crop?,                              asset: { _ref, _type },
  *     alt?,                                         hotspot?, crop?,
  *     ...legacy keys                             },
@@ -102,7 +102,7 @@ export const migrateImageToArticleImage = (
     patches.push(at(`${pathRoot}._type`, set('articleImage')))
 
     // Lift the asset ref + (optional) hotspot/crop into the nested
-    // `image` field that the `articleImage` schema declares. We rebuild
+    // `bodyImage` field that the `articleImage` schema declares (#4001). We rebuild
     // the inner object as a single `set` rather than emitting one patch
     // per sub-field — keeps the patch list short and avoids the
     // "set a child of a missing parent" race that staged patches can
@@ -113,7 +113,7 @@ export const migrateImageToArticleImage = (
     if (block.asset) innerImage.asset = block.asset
     if (block.hotspot) innerImage.hotspot = block.hotspot
     if (block.crop) innerImage.crop = block.crop
-    patches.push(at(`${pathRoot}.image`, set(innerImage)))
+    patches.push(at(`${pathRoot}.bodyImage`, set(innerImage)))
 
     // Lift `alt` to a top-level field on the new articleImage shape.
     // Omitted when the legacy block didn't carry one — the schema's

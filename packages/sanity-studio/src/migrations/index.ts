@@ -160,3 +160,10 @@ export {
   migrateRenameKantineVerhuurStep,
 } from './rename-kantine-verhuur-step'
 export type {KantineVerhuurResponsibilityDoc as RenameKantineVerhuurStepDoc} from './rename-kantine-verhuur-step'
+
+export {default as bannerImageMigration, migrateBannerImage} from './rename-banner-image'
+export {
+  default as jeugdBackgroundImageMigration,
+  migrateJeugdBackgroundImage,
+} from './rename-jeugd-background-image'
+export {default as articleBodyImageMigration, migrateArticleBodyImage} from './rename-article-body-image'

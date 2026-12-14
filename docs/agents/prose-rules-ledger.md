@@ -60,7 +60,7 @@ When a ticket builds its check, it flips its rows by editing the last cell of ea
 | R30 | The staging studio never points at the production site. | `apps/studio-staging/CLAUDE.md:25`, `apps/studio/CLAUDE.md:25` | check: kcvv/no-production-site |
 | R31 | A validator never changes anything. It may be async only to read the dataset. | `packages/sanity-schemas/CLAUDE.md:58`, `packages/sanity-studio/CLAUDE.md:91` | check: kcvv/no-mutating-validator |
 | R32 | Every `Rule.required()` carries a teaching `.error(...)`, or a `.warning(...)` when the rule must not block. | `packages/sanity-schemas/CLAUDE.md:93`, `packages/sanity-studio/CLAUDE.md:124` | check: kcvv/required-needs-message |
-| R33 | An image field name says what the picture is. Never `image`, `mainImage`, `picture`, `img`. | `packages/sanity-schemas/CLAUDE.md:52` | ticket: #4001 |
+| R33 | An image field name says what the picture is. Never `image`, `mainImage`, `picture`, `img`. | `packages/sanity-schemas/CLAUDE.md:38` | check: kcvv/no-generic-image-field |
 | R34 | An inline `prepare` has at most 3 statements. A longer one goes to `src/preview/<schema>-preview.ts`. | `packages/sanity-schemas/CLAUDE.md:62` | check: kcvv/prepare-at-most-three-statements |
 | R35 | A barrel has no default export. | `packages/sanity-studio/CLAUDE.md:113` | check: kcvv/no-default-export-in-barrel |
 | R36 | Migrations are never reachable from the Studio package's root barrel. | `packages/sanity-studio/CLAUDE.md:105`, `packages/sanity-studio/CLAUDE.md:114` | check: depcruise/studio-migrations-not-in-root-barrel |
