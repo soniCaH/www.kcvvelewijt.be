@@ -104,8 +104,12 @@ const PrivacyPage = () => {
           <ul>
             <li>
               <strong>Leden en spelers:</strong> Naam, adres, geboortedatum,
-              contactgegevens, medische informatie (indien relevant voor
-              sportbeoefening)
+              contactgegevens. Het medisch attest van geschiktheid bekijken we
+              bij de eerste training, maar we houden er geen kopie van. Een
+              medische aandoening waar de trainer rekening mee moet houden,
+              zoals astma of een allergie, kennen we alleen als je ze zelf per
+              e-mail aan ons meldt. Voor een kind jonger dan 13 jaar doet een
+              ouder of voogd dat
             </li>
             <li>
               <strong>Website bezoekers:</strong> Technische gegevens zoals
@@ -179,6 +183,10 @@ const PrivacyPage = () => {
               Vlaanderen), van de aangifte tot het doorstorten van de
               terugbetaling
             </li>
+            <li>
+              Rekening houden met een medische aandoening die je zelf aan ons
+              meldt, tijdens trainingen en wedstrijden
+            </li>
           </ul>
 
           <DottedDivider color="paper-edge" />
@@ -201,15 +209,28 @@ const PrivacyPage = () => {
               onder meer de betaalgegevens van een sportongeval
             </li>
             <li>
-              <strong>Uitdrukkelijke toestemming:</strong> Voor de gegevens over
-              je gezondheid bij een sportongeval. Je geeft die toestemming
-              wanneer je het aangifteformulier van de KBVB ondertekent. Voor een
-              kind jonger dan 13 jaar tekent een ouder of voogd. Je kan je
-              toestemming altijd intrekken via{" "}
+              <strong>Uitdrukkelijke toestemming (sportongeval):</strong> Voor
+              de gegevens over je gezondheid bij een sportongeval. Je geeft die
+              toestemming wanneer je het aangifteformulier van de KBVB
+              ondertekent. Voor een kind jonger dan 13 jaar tekent een ouder of
+              voogd. Je kan je toestemming altijd intrekken via{" "}
               <a href="mailto:info@kcvvelewijt.be" className="prose-link">
                 info@kcvvelewijt.be
               </a>
               , maar dan kunnen we je dossier niet verder opvolgen.
+            </li>
+            <li>
+              <strong>Uitdrukkelijke toestemming (gemelde aandoening):</strong>{" "}
+              Voor een medische aandoening die je zelf aan ons meldt. Je geeft
+              die toestemming door de aandoening per e-mail te melden aan de
+              trainer, aan de TVJO of aan{" "}
+              <a href="mailto:info@kcvvelewijt.be" className="prose-link">
+                info@kcvvelewijt.be
+              </a>
+              . Die e-mail bewaren we als bewijs van je toestemming. Voor een
+              kind jonger dan 13 jaar doet een ouder of voogd dat. Je kan je
+              toestemming altijd intrekken via hetzelfde adres, dan wissen we je
+              melding.
             </li>
           </ul>
 
@@ -265,6 +286,10 @@ const PrivacyPage = () => {
             <li>
               <strong>Leden:</strong> Tot 7 jaar na beëindiging lidmaatschap
               (wettelijke verplichting)
+            </li>
+            <li>
+              <strong>Gemelde medische aandoening:</strong> Tot het einde van je
+              lidmaatschap, of korter als je je toestemming intrekt
             </li>
             <li>
               <strong>Websitebezoekers:</strong> Maximum 2 jaar (cookies)

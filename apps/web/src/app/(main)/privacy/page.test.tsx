@@ -122,6 +122,54 @@ describe("PrivacyPage (Phase 8 cream-minimal reskin)", () => {
     ).toBeInTheDocument();
   });
 
+  describe("a medical condition a member reports", () => {
+    it("names only a condition the player or a parent reports, not medical data by default", () => {
+      render(<PrivacyPage />);
+      const members = screen.getByText(/leden en spelers:/i).closest("li");
+      expect(members).not.toHaveTextContent(/medische informatie/i);
+      expect(members).toHaveTextContent(/medische aandoening/i);
+      expect(members).toHaveTextContent(/zelf per e-mail aan ons meldt/i);
+      expect(members).toHaveTextContent(/jonger dan 13 jaar/i);
+    });
+
+    it("says the fitness certificate is looked at but not kept", () => {
+      render(<PrivacyPage />);
+      const members = screen.getByText(/leden en spelers:/i).closest("li");
+      expect(members).toHaveTextContent(/medisch attest van geschiktheid/i);
+      expect(members).toHaveTextContent(/geen kopie/i);
+    });
+
+    it("keeps a reported condition until the membership ends or consent is withdrawn", () => {
+      render(<PrivacyPage />);
+      const retention = screen
+        .getByText(/gemelde medische aandoening:/i)
+        .closest("li");
+      expect(retention).toHaveTextContent(/einde van je lidmaatschap/i);
+      expect(retention).toHaveTextContent(/toestemming intrekt/i);
+    });
+
+    it("grounds it on explicit consent, given by reporting, by a parent under 13, withdrawable", () => {
+      render(<PrivacyPage />);
+      const consent = screen
+        .getByText(/uitdrukkelijke toestemming \(gemelde aandoening\)/i)
+        .closest("li");
+      expect(consent).toHaveTextContent(
+        /per e-mail te melden aan de trainer, aan de TVJO of aan info@kcvvelewijt\.be/i,
+      );
+      expect(consent).toHaveTextContent(/bewijs van je toestemming/i);
+      expect(consent).toHaveTextContent(/jonger dan 13 jaar/i);
+      expect(consent).toHaveTextContent(/ouder of voogd/i);
+      expect(consent).toHaveTextContent(/intrekken via hetzelfde adres/i);
+    });
+
+    it("names taking the condition into account as a purpose", () => {
+      render(<PrivacyPage />);
+      expect(
+        screen.getByText(/rekening houden met een medische aandoening/i),
+      ).toBeInTheDocument();
+    });
+  });
+
   describe("sports-accident claims", () => {
     it("lists the claim papers under the collected data", () => {
       render(<PrivacyPage />);
@@ -138,7 +186,7 @@ describe("PrivacyPage (Phase 8 cream-minimal reskin)", () => {
     it("grounds health data on explicit consent, signed by a parent under 13, withdrawable", () => {
       render(<PrivacyPage />);
       const consent = screen
-        .getByText(/uitdrukkelijke toestemming/i)
+        .getByText(/uitdrukkelijke toestemming \(sportongeval\)/i)
         .closest("li");
       expect(consent).toHaveTextContent(/gezondheid/i);
       expect(consent).toHaveTextContent(/aangifteformulier van de KBVB/i);
