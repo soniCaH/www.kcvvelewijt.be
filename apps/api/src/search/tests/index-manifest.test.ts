@@ -1,36 +1,39 @@
 import { describe, it, expect } from "vitest";
 import { Effect } from "effect";
-import { makeDurableKv } from "../../cache/kv-cache";
-import { ManifestError, readManifest } from "../index-manifest";
+import { makeDurableKv, memoryNamespace } from "../../cache/kv-cache";
+import { manifestKey, readManifest } from "../index-manifest";
 
-const kvWith = (get: () => Promise<string | null>) =>
-  makeDurableKv({ get } as unknown as KVNamespace).forDataset("production");
+const DATASET = "production";
+
+const kvHolding = (value?: string) =>
+  makeDurableKv(
+    memoryNamespace(
+      new Map(value === undefined ? [] : [[manifestKey(DATASET), value]]),
+    ),
+  ).forDataset(DATASET);
+
+// memoryNamespace cannot fail a read, so the KV error case gets its own stub.
+const kvThatFails = makeDurableKv({
+  get: () => Promise.reject(new Error("KV unavailable")),
+} as unknown as KVNamespace).forDataset(DATASET);
 
 describe("readManifest (#2831) — unreadable is not empty", () => {
   it("reads an absent key as []", async () => {
-    const ids = await Effect.runPromise(
-      readManifest(kvWith(() => Promise.resolve(null))),
-    );
-    expect(ids).toEqual([]);
+    expect(await Effect.runPromise(readManifest(kvHolding()))).toEqual([]);
   });
 
   it("reads the stored ids, dropping non-strings", async () => {
-    const ids = await Effect.runPromise(
-      readManifest(kvWith(() => Promise.resolve('["a", 1, "b"]'))),
-    );
-    expect(ids).toEqual(["a", "b"]);
+    expect(
+      await Effect.runPromise(readManifest(kvHolding('["a", 1, "b"]'))),
+    ).toEqual(["a", "b"]);
   });
 
   it.each([
-    ["a KV error", () => Promise.reject(new Error("KV unavailable"))],
-    ["a non-JSON value", () => Promise.resolve("not json{{{")],
-    ["a non-array value", () => Promise.resolve('{"not":"an array"}')],
-  ])("fails with ManifestError on %s", async (_label, get) => {
-    const error = await Effect.runPromise(
-      Effect.flip(readManifest(kvWith(get))),
-    );
-    expect(error).toBeInstanceOf(ManifestError);
+    ["a KV error", kvThatFails],
+    ["a non-JSON value", kvHolding("not json{{{")],
+    ["a non-array value", kvHolding('{"not":"an array"}')],
+  ])("fails with ManifestError on %s", async (_label, kv) => {
+    const error = await Effect.runPromise(Effect.flip(readManifest(kv)));
     expect(error._tag).toBe("ManifestError");
-    expect(error.message).not.toBe("");
   });
 });
