@@ -223,7 +223,7 @@ const PrivacyPage = () => {
               <strong>Uitdrukkelijke toestemming (gemelde aandoening):</strong>{" "}
               Voor een medische aandoening die je zelf aan ons meldt. Je geeft
               die toestemming door de aandoening per e-mail te melden aan de
-              trainer of aan{" "}
+              trainer, aan de TVJO of aan{" "}
               <a href="mailto:info@kcvvelewijt.be" className="prose-link">
                 info@kcvvelewijt.be
               </a>

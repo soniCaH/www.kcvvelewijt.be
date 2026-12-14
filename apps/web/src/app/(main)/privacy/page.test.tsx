@@ -153,7 +153,9 @@ describe("PrivacyPage (Phase 8 cream-minimal reskin)", () => {
       const consent = screen
         .getByText(/uitdrukkelijke toestemming \(gemelde aandoening\)/i)
         .closest("li");
-      expect(consent).toHaveTextContent(/per e-mail te melden/i);
+      expect(consent).toHaveTextContent(
+        /per e-mail te melden aan de trainer, aan de TVJO of aan info@kcvvelewijt\.be/i,
+      );
       expect(consent).toHaveTextContent(/bewijs van je toestemming/i);
       expect(consent).toHaveTextContent(/jonger dan 13 jaar/i);
       expect(consent).toHaveTextContent(/ouder of voogd/i);
