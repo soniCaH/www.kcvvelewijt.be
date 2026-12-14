@@ -348,7 +348,7 @@ function buildEventPastRecap() {
       {
         _key: "epr-img",
         _type: "articleImage",
-        image: imageRef(COVER_IMAGE_ASSET_REF),
+        bodyImage: imageRef(COVER_IMAGE_ASSET_REF),
         alt: "Kinderen vieren een doelpunt op het bijveld tijdens het scholentornooi.",
         width: "wide",
       },

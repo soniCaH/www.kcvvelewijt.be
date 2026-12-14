@@ -45,7 +45,7 @@ describe('migrateImageToArticleImage', () => {
     expect(migrateImageToArticleImage(doc)).toEqual([
       at('body[_key=="img-1"]._type', set('articleImage')),
       at(
-        'body[_key=="img-1"].image',
+        'body[_key=="img-1"].bodyImage',
         set({
           _type: 'image',
           asset: {_ref: 'image-abc123', _type: 'reference'},
@@ -72,7 +72,7 @@ describe('migrateImageToArticleImage', () => {
     expect(migrateImageToArticleImage(doc)).toEqual([
       at('body[_key=="img-1"]._type', set('articleImage')),
       at(
-        'body[_key=="img-1"].image',
+        'body[_key=="img-1"].bodyImage',
         set({
           _type: 'image',
           asset: {_ref: 'image-abc123', _type: 'reference'},
@@ -102,7 +102,7 @@ describe('migrateImageToArticleImage', () => {
     expect(migrateImageToArticleImage(doc)).toEqual([
       at('body[_key=="img-1"]._type', set('articleImage')),
       at(
-        'body[_key=="img-1"].image',
+        'body[_key=="img-1"].bodyImage',
         set({
           _type: 'image',
           asset: {_ref: 'image-abc123', _type: 'reference'},
@@ -147,7 +147,7 @@ describe('migrateImageToArticleImage', () => {
         {
           _type: 'articleImage',
           _key: 'img-new',
-          image: {asset: {_ref: 'image-new', _type: 'reference'}},
+          bodyImage: {asset: {_ref: 'image-new', _type: 'reference'}},
           width: 'wide',
         },
         {_type: 'qaBlock', _key: 'qb-1', pairs: []},
@@ -156,7 +156,7 @@ describe('migrateImageToArticleImage', () => {
     expect(migrateImageToArticleImage(doc)).toEqual([
       at('body[_key=="img-legacy"]._type', set('articleImage')),
       at(
-        'body[_key=="img-legacy"].image',
+        'body[_key=="img-legacy"].bodyImage',
         set({
           _type: 'image',
           asset: {_ref: 'image-old', _type: 'reference'},
@@ -175,7 +175,7 @@ describe('migrateImageToArticleImage', () => {
         {
           _type: 'articleImage',
           _key: 'img-1',
-          image: {asset: {_ref: 'image-abc123', _type: 'reference'}},
+          bodyImage: {asset: {_ref: 'image-abc123', _type: 'reference'}},
           alt: 'Already migrated',
           width: 'prose',
         },

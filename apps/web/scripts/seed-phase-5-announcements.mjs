@@ -87,7 +87,7 @@ function buildTracerAnnouncementMatrix(fileAssetRef) {
       {
         _key: "tam-img-prose",
         _type: "articleImage",
-        image: imageRef(COVER_IMAGE_ASSET_REF),
+        bodyImage: imageRef(COVER_IMAGE_ASSET_REF),
         alt: "Voorbeeld op tekstbreedte (prose).",
         width: "prose",
       },
@@ -102,7 +102,7 @@ function buildTracerAnnouncementMatrix(fileAssetRef) {
       {
         _key: "tam-img-wide",
         _type: "articleImage",
-        image: imageRef(COVER_IMAGE_ASSET_REF),
+        bodyImage: imageRef(COVER_IMAGE_ASSET_REF),
         alt: "Voorbeeld op brede uitsnijding (wide).",
         width: "wide",
       },
@@ -111,7 +111,7 @@ function buildTracerAnnouncementMatrix(fileAssetRef) {
       {
         _key: "tam-img-bleed",
         _type: "articleImage",
-        image: imageRef(COVER_IMAGE_ASSET_REF),
+        bodyImage: imageRef(COVER_IMAGE_ASSET_REF),
         alt: "Voorbeeld op volledige bleed-breedte.",
         width: "bleed",
       },
@@ -249,7 +249,7 @@ function buildAnnouncementLongForm() {
       {
         _key: "alf-img-1",
         _type: "articleImage",
-        image: imageRef(COVER_IMAGE_ASSET_REF),
+        bodyImage: imageRef(COVER_IMAGE_ASSET_REF),
         alt: "Het kleedkamergebouw, voor de werken.",
         width: "wide",
       },
@@ -267,7 +267,7 @@ function buildAnnouncementLongForm() {
       {
         _key: "alf-img-2",
         _type: "articleImage",
-        image: imageRef(COVER_IMAGE_ASSET_REF),
+        bodyImage: imageRef(COVER_IMAGE_ASSET_REF),
         alt: "Visualisatie van het vernieuwde kleedkamergebouw.",
         width: "bleed",
       },

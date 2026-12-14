@@ -43,7 +43,7 @@ describe('pageImageToArticleImageMigration', () => {
     expect(pageImageToArticleImageMigration.migrate.document?.(doc)).toEqual([
       at('body[_key=="img-1"]._type', set('articleImage')),
       at(
-        'body[_key=="img-1"].image',
+        'body[_key=="img-1"].bodyImage',
         set({_type: 'image', asset: {_ref: 'image-abc123', _type: 'reference'}}),
       ),
       at('body[_key=="img-1"].alt', set('Sportpark Elewijt')),
@@ -65,7 +65,7 @@ describe('pageImageToArticleImageMigration', () => {
         {
           _type: 'articleImage',
           _key: 'img-1',
-          image: {asset: {_ref: 'image-abc123', _type: 'reference'}},
+          bodyImage: {asset: {_ref: 'image-abc123', _type: 'reference'}},
           width: 'prose',
         },
       ],
