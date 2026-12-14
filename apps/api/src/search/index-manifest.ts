@@ -1,4 +1,4 @@
-import { Effect, Schedule } from "effect";
+import { Effect, Schedule, Schema as S } from "effect";
 import {
   HARD_TTL_LONG,
   type DurableKvScoped,
@@ -71,17 +71,16 @@ const pendingKey = (dataset: string, id: string) =>
 const pendingKeyPrefix = (dataset: string) =>
   `search-index:pending:${dataset}:`;
 
-export class ManifestError extends Error {
-  readonly _tag = "ManifestError" as const;
-  constructor(
-    message: string,
-    readonly cause?: unknown,
-  ) {
-    super(message);
-  }
-}
+export class ManifestError extends S.TaggedError<ManifestError>()(
+  "ManifestError",
+  {
+    message: S.String,
+    cause: S.optional(S.Defect()),
+  },
+) {}
 
-const toManifestError = (e: KvError) => new ManifestError(e.message, e.cause);
+const toManifestError = (e: KvError) =>
+  new ManifestError({ message: e.message, cause: e.cause });
 
 // Reuses PSD_CACHE rather than provisioning a dedicated KV namespace for a
 // ~200-id list plus a handful of pending markers: no new wrangler.toml
@@ -109,10 +108,10 @@ export const readManifest = (
         : Effect.try({
             try: (): unknown => JSON.parse(raw),
             catch: (cause) =>
-              new ManifestError(
-                `manifest value is not valid JSON: ${String(cause)}`,
+              new ManifestError({
+                message: `manifest value is not valid JSON: ${String(cause)}`,
                 cause,
-              ),
+              }),
           }).pipe(
             Effect.flatMap((parsed) =>
               Array.isArray(parsed)
@@ -120,7 +119,9 @@ export const readManifest = (
                     parsed.filter((id): id is string => typeof id === "string"),
                   )
                 : Effect.fail(
-                    new ManifestError("manifest value is not a JSON array"),
+                    new ManifestError({
+                      message: "manifest value is not a JSON array",
+                    }),
                   ),
             ),
           ),
