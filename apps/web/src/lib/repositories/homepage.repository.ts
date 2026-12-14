@@ -38,11 +38,9 @@ import type { HOMEPAGE_QUERY_RESULT } from "../sanity/sanity.types";
 // pattern. `metadata{dimensions}` rides along so the `<img>` can carry
 // intrinsic `width`/`height` and reserve its own box before the bytes land —
 // the layout-shift guard the fixed `aspect-[]` box used to provide for free.
-// shortcut: reads the old `image` name too until the #4001 migrations have run on production;
-// then drop the coalesce.
 const BANNER_PROJECTION = `{
-      "imageUrl": coalesce(bannerImage, image).asset->url + "?w=1200&q=80&fm=webp&fit=max",
-      "imageDimensions": coalesce(bannerImage, image).asset->metadata.dimensions{width, height},
+      "imageUrl": bannerImage.asset->url + "?w=1200&q=80&fm=webp&fit=max",
+      "imageDimensions": bannerImage.asset->metadata.dimensions{width, height},
       alt,
       href
     }`;
