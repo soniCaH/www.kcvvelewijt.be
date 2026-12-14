@@ -9,7 +9,7 @@ export const JEUGD_LANDING_PAGE_QUERY =
   defineQuery(`*[_type == "jeugdLandingPage"][0] {
   editorialCards[] {
     tag, title, description, arrowText, href,
-    "imageUrl": image.asset->url + "?w=900&q=80&fm=webp",
+    "imageUrl": coalesce(backgroundImage, image).asset->url + "?w=900&q=80&fm=webp",
     position, cardType
   }
 }`);

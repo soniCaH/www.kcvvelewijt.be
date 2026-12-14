@@ -264,6 +264,7 @@
   "packages/sanity-schemas: func-style": [],
   "packages/sanity-schemas: kcvv/error-starts-with-verplicht": [],
   "packages/sanity-schemas: kcvv/field-name-camel-case": [],
+  "packages/sanity-schemas: kcvv/no-generic-image-field": [],
   "packages/sanity-schemas: kcvv/no-default-export-in-barrel": [],
   "packages/sanity-schemas: kcvv/no-default-function": [],
   "packages/sanity-schemas: kcvv/no-emoji": [],

@@ -185,7 +185,7 @@ interface ArticleImageValue {
   _key?: string;
   alt?: string;
   width?: "prose" | "wide" | "bleed" | null;
-  /** Flattened from GROQ `image.asset->{...}` projection. */
+  /** Flattened from GROQ `coalesce(bodyImage, image).asset->{...}` projection. */
   asset?: ArticleImageAsset | null;
 }
 

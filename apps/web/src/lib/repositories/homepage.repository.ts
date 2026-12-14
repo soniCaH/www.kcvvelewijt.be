@@ -40,20 +40,20 @@ import type { HOMEPAGE_QUERY_RESULT } from "../sanity/sanity.types";
 // the layout-shift guard the fixed `aspect-[]` box used to provide for free.
 export const HOMEPAGE_QUERY = defineQuery(`*[_type == "homePage"][0] {
     "bannerSlotA": bannerSlotA-> {
-      "imageUrl": image.asset->url + "?w=1200&q=80&fm=webp&fit=max",
-      "imageDimensions": image.asset->metadata.dimensions{width, height},
+      "imageUrl": coalesce(bannerImage, image).asset->url + "?w=1200&q=80&fm=webp&fit=max",
+      "imageDimensions": coalesce(bannerImage, image).asset->metadata.dimensions{width, height},
       alt,
       href
     },
     "bannerSlotB": bannerSlotB-> {
-      "imageUrl": image.asset->url + "?w=1200&q=80&fm=webp&fit=max",
-      "imageDimensions": image.asset->metadata.dimensions{width, height},
+      "imageUrl": coalesce(bannerImage, image).asset->url + "?w=1200&q=80&fm=webp&fit=max",
+      "imageDimensions": coalesce(bannerImage, image).asset->metadata.dimensions{width, height},
       alt,
       href
     },
     "bannerSlotC": bannerSlotC-> {
-      "imageUrl": image.asset->url + "?w=1200&q=80&fm=webp&fit=max",
-      "imageDimensions": image.asset->metadata.dimensions{width, height},
+      "imageUrl": coalesce(bannerImage, image).asset->url + "?w=1200&q=80&fm=webp&fit=max",
+      "imageDimensions": coalesce(bannerImage, image).asset->metadata.dimensions{width, height},
       alt,
       href
     },

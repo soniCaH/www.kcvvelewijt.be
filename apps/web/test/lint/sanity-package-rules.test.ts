@@ -340,6 +340,29 @@ const cases: RuleCase[] = [
       "const t = defineType({ name: 'x', type: 'object', fields: [{ name: 'myField', type: 'string' }] });",
     ],
   },
+  {
+    // R33 (#4001): an image field name says what the picture is.
+    rule: "kcvv/no-generic-image-field",
+    cwd: schemas,
+    file: "src/article.ts",
+    violations: [
+      "const f = defineField({ name: 'image', type: 'image' });",
+      "const f = defineField({ name: 'mainImage', type: 'image' });",
+      "const f = defineField({ name: 'picture', type: 'image' });",
+      "const f = defineField({ type: 'image', name: 'img' });",
+      'const f = defineField({ "name": "image", "type": "image" });',
+      "const t = defineType({ name: 'x', type: 'object', fields: [{ name: 'image', type: 'image' }] });",
+    ],
+    allowed: [
+      "const f = defineField({ name: 'coverImage', type: 'image' });",
+      "const f = defineField({ name: 'bannerImage', type: 'image' });",
+      // The name is free on a field that holds no picture.
+      "const f = defineField({ name: 'image', type: 'string' });",
+      "const t = defineType({ name: 'image', type: 'object', fields: [] });",
+      // An image deeper inside does not make its parent an image field.
+      "const f = defineField({ name: 'image', type: 'object', fields: [{ name: 'photo', type: 'image' }] });",
+    ],
+  },
   ...validatorCases(schemas),
   ...validatorCases(studio),
   ...schemaRuleCases(schemas),
