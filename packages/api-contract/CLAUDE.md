@@ -25,7 +25,7 @@ src/
 │   ├── search.ts       ← SearchApi HttpApiGroup (`/search`, `/search/team-guess`)
 │   ├── forms.ts        ← FormsApi HttpApiGroup
 │   └── index.ts        ← PsdApi root export + BFF_KEY_HEADER (`x-kcvv-bff-key`, #3485) + CLIENT_IP_HEADER (`x-kcvv-client-ip`, #3468)
-├── darts-facts.ts      ← `dartsFacts` (`darts.json`, the EK Darts date, hours, price and account, #3985), isDartsSignupClosed, dartsPriceAmount — plain functions over it, not schemas (#3812)
+├── darts-facts.ts      ← `dartsFacts` (`darts.json`, the EK Darts date, hours, price and account, #3985), isDartsSignupClosed, dartsPriceAmount — plain functions over it, not schemas (#3812); `DARTS_VIDEO_ANCHOR`, the id of the format video's section on /darts that mail 2 links to (#4145)
 ├── organigram.ts       ← YOUTH_COORDINATOR_ROLE_CODES, TVJO_ROLE_CODE (#3420) — plain constants, not schemas
 ├── wire.test.ts        ← the BFF seam: every schema round-trips encode → JSON → decode (`S.toCodecJson`, the codec HttpApi puts on the wire)
 └── index.ts            ← re-exports everything

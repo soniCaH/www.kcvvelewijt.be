@@ -1,5 +1,6 @@
 import {
   DARTS_TEAM_LIMIT,
+  DARTS_VIDEO_ANCHOR,
   dartsFacts as darts,
   dartsPriceAmount,
   type DartsSignupRequest,
@@ -12,6 +13,13 @@ export const DARTS_CLUB_EMAIL = "kevin@kcvvelewijt.be";
 
 const SIGN_OFF = "KCVV Elewijt — er is maar 1 plezante compagnie";
 const INFO_LINK = "kcvvelewijt.be/darts";
+/** The format video on /darts (#4145). */
+const VIDEO_LINK = `${INFO_LINK}#${DARTS_VIDEO_ANCHOR}`;
+/** The links a mail may carry; the longer one first, so it wins where both fit. */
+const LINK_PATTERN = new RegExp(
+  [VIDEO_LINK, INFO_LINK].map((l) => l.replaceAll(".", "\\.")).join("|"),
+  "g",
+);
 
 const EVENT_DAY = new Intl.DateTimeFormat("nl-BE", {
   weekday: "long",
@@ -36,8 +44,8 @@ const renderText = (blocks: ReadonlyArray<Block>): string =>
 
 const linkify = (escaped: string): string =>
   escaped.replace(
-    INFO_LINK,
-    `<a href="https://www.${INFO_LINK}">${INFO_LINK}</a>`,
+    LINK_PATTERN,
+    (link) => `<a href="https://www.${link}">${link}</a>`,
   );
 
 const renderHtml = (title: string, blocks: ReadonlyArray<Block>): string =>
@@ -47,7 +55,7 @@ const renderHtml = (title: string, blocks: ReadonlyArray<Block>): string =>
       .map((b) =>
         typeof b === "string"
           ? `<p>${linkify(esc(b)).replace(/\n/g, "<br>")}</p>`
-          : `<ul>${b.list.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`,
+          : `<ul>${b.list.map((i) => `<li>${linkify(esc(i))}</li>`).join("")}</ul>`,
       )
       .join("\n  "),
   );
@@ -176,6 +184,7 @@ export const buildDartsPaidEmail = (input: {
           `${darts.uren.prijsuitreiking} — prijsuitreiking`,
         ],
       },
+      `Liever kijken? In één minuut zie je hoe de dag verloopt: ${VIDEO_LINK}`,
       "Kom op tijd: na het aanmelden worden de groepen geloot.",
       "Neem je eigen pijlen mee, met stalen punt. Pijlen met weerhaakjes zijn verboden: die trekken de sisal uit het bord. Twijfel je? Toon ze bij het onthaal.",
       "Spelers wisselen kan tot het aanmelden.",

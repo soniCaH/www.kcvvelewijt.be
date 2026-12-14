@@ -9,6 +9,12 @@ import dartsFactsJson from "./darts.json";
 
 export const dartsFacts = dartsFactsJson;
 
+/**
+ * The id of the format video's section on /darts (#4145). The page sets it and
+ * mail 2 links to it, so the link cannot point at an anchor that is gone.
+ */
+export const DARTS_VIDEO_ANCHOR = "verloop-video";
+
 const BRUSSELS_DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Brussels",
 });

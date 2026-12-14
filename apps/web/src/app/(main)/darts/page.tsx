@@ -26,7 +26,7 @@
  * blockquote.
  */
 import type { Metadata } from "next";
-import { dartsFacts as darts } from "@kcvv/api-contract";
+import { DARTS_VIDEO_ANCHOR, dartsFacts as darts } from "@kcvv/api-contract";
 import {
   LeaderDotRow,
   PageContainer,
@@ -34,6 +34,7 @@ import {
   SectionHeader,
 } from "@/components/design-system";
 import { PageHero } from "@/components/layout/PageHero";
+import { VideoBlock } from "@/components/article/video-block";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import {
   DartsSignup,
@@ -41,6 +42,11 @@ import {
 } from "@/components/darts/DartsSignup/DartsSignup";
 
 const POSTER = "/darts/poster-liggend-v2.jpg";
+
+/* The format video (#4145): 62 s, 1920 × 1080, no sound track. It plays on the
+   canteen screens too. */
+const VIDEO = "/darts/formatvideo.mp4";
+const VIDEO_POSTER = "/darts/formatvideo-poster.jpg";
 
 /* ⚠️ This describes the affiche for the OG image ONLY — it is the `ogImage.alt`
    below, and nothing else. `<PageHero>` renders its image with a hard-coded
@@ -122,6 +128,25 @@ const DartsPage = () => {
               />
             ))}
           </dl>
+        </section>
+
+        {/* No sound track, so no captions: Verloop above and the Reglement
+            below say the same in text. */}
+        <section id={DARTS_VIDEO_ANCHOR} className="mt-14">
+          <SectionHeader title="Zo verloopt de dag" as="h2" ruled />
+          {/* `px-0`: the page column already has its padding; the player's own
+              mobile padding is for the article prose column. */}
+          <VideoBlock
+            className="px-0"
+            value={{
+              _type: "videoBlock",
+              videoAsset: { url: VIDEO, mimeType: "video/mp4" },
+              videoPosterUrl: VIDEO_POSTER,
+              caption:
+                "In één minuut zie je hoe de dag verloopt. De video heeft geen geluid.",
+              width: "wide",
+            }}
+          />
         </section>
 
         {/* Featured 1 — the number everybody asks first. */}

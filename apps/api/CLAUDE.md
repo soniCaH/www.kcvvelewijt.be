@@ -51,7 +51,7 @@ src/
 ├── forms/
 │   ├── turnstile.ts          ← verifyTurnstile (fail closed, #3464): an Effect that requires `HttpClient`, not a service (#3985)
 │   ├── membership-emails.ts  ← membership mail builders + the `esc` / `shell` HTML helpers darts reuses
-│   └── darts-emails.ts       ← EK Darts mails 1–4 (#3812); reads `dartsFacts` of `@kcvv/api-contract` (`packages/api-contract/src/darts.json`)
+│   └── darts-emails.ts       ← EK Darts mails 1–4 (#3812); reads `dartsFacts` of `@kcvv/api-contract` (`packages/api-contract/src/darts.json`); mail 2 links the format video at `DARTS_VIDEO_ANCHOR` (#4145)
 ├── webhooks/
 │   ├── index-handler.ts      ← `POST /webhooks/index` — Sanity → Vectorize sync; an Effect that never fails, services from `index.ts`
 │   └── darts-paid-handler.ts ← `POST /webhooks/darts-paid` — mail 2 when a darts signup's `Betaald` turns on, once (#3812); same shape
