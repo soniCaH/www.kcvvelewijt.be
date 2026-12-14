@@ -128,6 +128,8 @@ export const MATCH_ARTICLES_QUERY =
 // `pt::text(title)` flattens to plain string for non-display contexts
 // (cards, OG, JSON-LD, sitemap, search, RSS); `titleRich` keeps the
 // PT shape for the EditorialHero accent rendering.
+// shortcut: `coalesce(bodyImage, image)` reads the old name too until the #4001 migrations have
+// run on production; then drop the coalesce.
 export const ARTICLE_BY_SLUG_QUERY =
   defineQuery(`*[_type == "article" && slug.current == $slug && ($preview || (publishedAt <= now() && (!defined(unpublishAt) || unpublishAt > now())))][0] {
   "id": _id, "updatedAt": _updatedAt,

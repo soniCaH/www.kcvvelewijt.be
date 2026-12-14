@@ -27,6 +27,8 @@ export const PAGES_QUERY =
   "updatedAt": _updatedAt
 }`);
 
+// shortcut: `coalesce(bodyImage, image)` reads the old name too until the #4001 migrations have
+// run on production; then drop the coalesce.
 export const PAGE_BY_SLUG_QUERY =
   defineQuery(`*[_type == "page" && slug.current == $slug][0] {
   "id": _id, "title": coalesce(title, ""), "slug": coalesce(slug.current, ""),

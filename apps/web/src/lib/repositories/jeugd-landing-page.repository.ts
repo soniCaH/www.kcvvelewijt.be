@@ -5,6 +5,8 @@ import type { JEUGD_LANDING_PAGE_QUERY_RESULT } from "../sanity/sanity.types";
 
 // ─── GROQ Query ──────────────────────────────────────────────────────────────
 
+// shortcut: `coalesce(backgroundImage, image)` reads the old name too until the #4001 migrations
+// have run on production; then drop the coalesce.
 export const JEUGD_LANDING_PAGE_QUERY =
   defineQuery(`*[_type == "jeugdLandingPage"][0] {
   editorialCards[] {
