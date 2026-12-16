@@ -47,6 +47,14 @@ describe("/darts", () => {
 
     expect(screen.getByText(darts.uren.deuren)).toBeInTheDocument();
     expect(screen.getByText(darts.uren.eersteWorp)).toBeInTheDocument();
+    expect(screen.getByText("Eerste wedstrijden")).toBeInTheDocument();
+    expect(screen.queryByText("Eerste worp")).toBeNull();
+  });
+
+  it("asks no one to show their darts at the desk", () => {
+    render(<DartsPage />);
+
+    expect(screen.queryByText(/Toon ze bij het onthaal/)).toBeNull();
   });
 
   it("lists every rule, numbered, with its marked words bold", () => {

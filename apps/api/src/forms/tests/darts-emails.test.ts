@@ -158,10 +158,9 @@ describe("buildDartsPaidEmail", () => {
   });
 
   it("reads the hours of the whole day from the facts file", () => {
+    const doors = `${darts.uren.deuren} — deuren open, ingooien mogelijk vanaf aanmelding tot ${darts.uren.aanmeldenTot}`;
     expect(mail.text).toContain("Zo verloopt de dag:");
-    expect(mail.text).toContain(
-      `- ${darts.uren.deuren} — deuren open, ingooien mogelijk vanaf aanmelding tot ${darts.uren.aanmeldenTot}`,
-    );
+    expect(mail.text).toContain(`- ${doors}`);
     expect(mail.text).toContain(
       `- tot ${darts.uren.aanmeldenTot} — aanmelden aan het onthaal, met jullie vier spelers`,
     );
@@ -174,9 +173,7 @@ describe("buildDartsPaidEmail", () => {
     expect(mail.text).toContain(
       `- ${darts.uren.prijsuitreiking} — prijsuitreiking`,
     );
-    expect(mail.html).toContain(
-      `<li>${darts.uren.deuren} — deuren open, ingooien mogelijk vanaf aanmelding tot ${darts.uren.aanmeldenTot}</li>`,
-    );
+    expect(mail.html).toContain(`<li>${doors}</li>`);
   });
 
   it("names the event day", () => {
@@ -205,6 +202,7 @@ describe("buildDartsPaidEmail", () => {
   it("keeps the barbed-dart ban, with no dart check at the desk", () => {
     expect(mail.text).toContain("Pijlen met weerhaakjes zijn verboden");
     expect(mail.text).not.toContain("Twijfel je?");
+    expect(mail.html).not.toContain("Twijfel je?");
   });
 
   it("still links the bare info line", () => {
