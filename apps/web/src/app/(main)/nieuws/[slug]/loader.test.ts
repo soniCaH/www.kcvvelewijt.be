@@ -12,7 +12,7 @@ import type { RelatedItem } from "@kcvv/api-contract";
 import { BffError, BffService } from "@/lib/effect/bff-service";
 import { createMatchDetail } from "@/app/(main)/wedstrijd/[matchId]/match-detail.fixtures";
 import { articleVM, paragraph } from "./article.fixtures";
-import { loadArticlePage } from "./loader";
+import { articleMetadata, loadArticlePage } from "./loader";
 
 type Bff = Parameters<typeof BffService.layerTest>[0];
 
@@ -379,4 +379,33 @@ describe("loadArticlePage", () => {
       expect(data.hasSubject).toBe(true);
     }),
   );
+});
+
+describe("articleMetadata", () => {
+  it("shares the article's own image, the OG image before the cover", () => {
+    const og = articleMetadata(
+      "a",
+      articleVM({
+        ogImageUrl: "https://cdn/og.jpg",
+        coverImageUrl: "https://cdn/cover.jpg",
+      }),
+    );
+    const cover = articleMetadata(
+      "a",
+      articleVM({ coverImageUrl: "https://cdn/cover.jpg" }),
+    );
+
+    expect(og.openGraph?.images).toEqual([
+      { url: "https://cdn/og.jpg", alt: "Zege tegen Perk" },
+    ]);
+    expect(cover.openGraph?.images).toEqual([
+      { url: "https://cdn/cover.jpg", alt: "Zege tegen Perk" },
+    ]);
+  });
+
+  it("leaves the published time out for an article with no publish date", () => {
+    const metadata = articleMetadata("a", articleVM({ publishedAt: null }));
+
+    expect(metadata.openGraph).toHaveProperty("publishedTime", undefined);
+  });
 });

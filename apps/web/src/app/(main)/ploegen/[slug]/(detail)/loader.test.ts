@@ -28,7 +28,7 @@ import { RELATED_ARTICLES_QUERY } from "@/lib/repositories/article.repository";
 import { SanityReadError, SanityService } from "@/lib/sanity/sanity-service";
 import type { RELATED_ARTICLES_QUERY_RESULT } from "@/lib/sanity/sanity.types";
 import { teamVM } from "../team.fixtures";
-import { loadTeamPage } from "./loader";
+import { loadTeamPage, teamMetadata } from "./loader";
 
 const match = (id: number): Match => ({
   id,
@@ -238,4 +238,37 @@ describe("loadTeamPage", () => {
         expect(died.relatedArticles).toEqual([]);
       }),
   );
+});
+
+describe("teamMetadata", () => {
+  it("describes a senior team with no division as a KCVV Ploeg", () => {
+    const metadata = teamMetadata(
+      "a",
+      teamVM({ teamType: "senior", displayName: "A-Ploeg" }),
+    );
+
+    expect(metadata.description).toBe("A-Ploeg - KCVV Elewijt Ploeg");
+  });
+
+  it("describes a team by its tagline, then its division", () => {
+    const tagline = teamMetadata(
+      "a",
+      teamVM({ tagline: "Onze jongste spelers", division: "3B" }),
+    );
+    const division = teamMetadata("a", teamVM({ division: "3B" }));
+
+    expect(tagline.description).toBe("U13 - Onze jongste spelers");
+    expect(division.description).toBe("U13 - 3B");
+  });
+
+  it("shares the team photo when the team has one", () => {
+    const metadata = teamMetadata(
+      "a",
+      teamVM({ teamImageUrl: "https://cdn/team.jpg" }),
+    );
+
+    expect(metadata.openGraph?.images).toEqual([
+      { url: "https://cdn/team.jpg", alt: "U13 teamfoto" },
+    ]);
+  });
 });
