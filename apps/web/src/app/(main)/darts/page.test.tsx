@@ -47,6 +47,22 @@ describe("/darts", () => {
 
     expect(screen.getByText(darts.uren.deuren)).toBeInTheDocument();
     expect(screen.getByText(darts.uren.eersteWorp)).toBeInTheDocument();
+    expect(screen.getByText("Eerste wedstrijden")).toBeInTheDocument();
+    expect(screen.queryByText("Eerste worp")).toBeNull();
+  });
+
+  it("says in rule 1 that teams throw in from check-in until the first matches", () => {
+    const { container } = render(<DartsPage />);
+
+    const rule1 = container.querySelectorAll("ol > li")[0]?.textContent;
+    expect(rule1).toContain("ingooien mogelijk vanaf aanmelding tot 10u40");
+    expect(rule1).toContain("start eerste wedstrijden om 11u00");
+  });
+
+  it("asks no one to show their darts at the desk", () => {
+    render(<DartsPage />);
+
+    expect(screen.queryByText(/Toon ze bij het onthaal/)).toBeNull();
   });
 
   it("lists every rule, numbered, with its marked words bold", () => {

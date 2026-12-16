@@ -158,19 +158,22 @@ describe("buildDartsPaidEmail", () => {
   });
 
   it("reads the hours of the whole day from the facts file", () => {
+    const doors = `${darts.uren.deuren} — deuren open, ingooien mogelijk vanaf aanmelding tot ${darts.uren.aanmeldenTot}`;
+    const firstMatches = `${darts.uren.eersteWorp} — start eerste wedstrijden`;
     expect(mail.text).toContain("Zo verloopt de dag:");
-    expect(mail.text).toContain(`- ${darts.uren.deuren} — deuren open`);
+    expect(mail.text).toContain(`- ${doors}`);
     expect(mail.text).toContain(
       `- tot ${darts.uren.aanmeldenTot} — aanmelden aan het onthaal, met jullie vier spelers`,
     );
-    expect(mail.text).toContain(`- ${darts.uren.eersteWorp} — eerste pijl`);
+    expect(mail.text).toContain(`- ${firstMatches}`);
     expect(mail.text).toContain(
       `- tot ${darts.uren.kwalificatieTot} — kwalificatie: drie ontmoetingen, in één ronde zijn jullie vrij`,
     );
     expect(mail.text).toContain(
       `- ${darts.uren.prijsuitreiking} — prijsuitreiking`,
     );
-    expect(mail.html).toContain(`<li>${darts.uren.deuren} — deuren open</li>`);
+    expect(mail.html).toContain(`<li>${doors}</li>`);
+    expect(mail.html).toContain(`<li>${firstMatches}</li>`);
   });
 
   it("names the event day", () => {
@@ -194,6 +197,12 @@ describe("buildDartsPaidEmail", () => {
       "We spelen de hele dag dubbel uit, ook in de voormiddag: je laatste pijl moet in een dubbel vak of in de dubbele bull.";
     expect(mail.text).toContain(line);
     expect(mail.html).toContain(line);
+  });
+
+  it("keeps the barbed-dart ban, with no dart check at the desk", () => {
+    expect(mail.text).toContain("Pijlen met weerhaakjes zijn verboden");
+    expect(mail.text).not.toContain("Twijfel je?");
+    expect(mail.html).not.toContain("Twijfel je?");
   });
 
   it("still links the bare info line", () => {

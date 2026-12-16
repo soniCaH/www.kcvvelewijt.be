@@ -176,9 +176,9 @@ export const buildDartsPaidEmail = (input: {
       "Zo verloopt de dag:",
       {
         list: [
-          `${darts.uren.deuren} — deuren open`,
+          `${darts.uren.deuren} — deuren open, ingooien mogelijk vanaf aanmelding tot ${darts.uren.aanmeldenTot}`,
           `tot ${darts.uren.aanmeldenTot} — aanmelden aan het onthaal, met jullie vier spelers`,
-          `${darts.uren.eersteWorp} — eerste pijl`,
+          `${darts.uren.eersteWorp} — start eerste wedstrijden`,
           `tot ${darts.uren.kwalificatieTot} — kwalificatie: drie ontmoetingen, in één ronde zijn jullie vrij`,
           "daarna — knock-out in reeksen, tot de finales",
           `${darts.uren.prijsuitreiking} — prijsuitreiking`,
@@ -187,7 +187,7 @@ export const buildDartsPaidEmail = (input: {
       `Liever kijken? In één minuut zie je hoe de dag verloopt: ${VIDEO_LINK}`,
       "We spelen de hele dag dubbel uit, ook in de voormiddag: je laatste pijl moet in een dubbel vak of in de dubbele bull.",
       "Kom op tijd: na het aanmelden worden de groepen geloot.",
-      "Neem je eigen pijlen mee, met stalen punt. Pijlen met weerhaakjes zijn verboden: die trekken de sisal uit het bord. Twijfel je? Toon ze bij het onthaal.",
+      "Neem je eigen pijlen mee, met stalen punt. Pijlen met weerhaakjes zijn verboden: die trekken de sisal uit het bord.",
       "Spelers wisselen kan tot het aanmelden.",
       `Kantine KCVV Elewijt, Driesstraat 32, 1982 Elewijt\nAlle info en het reglement: ${INFO_LINK}`,
       `Game on!\n${SIGN_OFF}`,

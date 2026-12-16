@@ -87,7 +87,7 @@ const ROWS: Array<{ label: string; value: string }> = [
   },
   { label: "Verloop", value: darts.formule.verloop },
   { label: "Deuren", value: darts.uren.deuren },
-  { label: "Eerste worp", value: darts.uren.eersteWorp },
+  { label: "Eerste wedstrijden", value: darts.uren.eersteWorp },
   { label: "Prijsuitreiking", value: darts.uren.prijsuitreiking },
   { label: "Einde", value: darts.uren.einde },
   { label: "Eten en drank", value: darts.eten.tekst },
