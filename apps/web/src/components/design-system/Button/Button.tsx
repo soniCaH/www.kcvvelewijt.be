@@ -3,10 +3,13 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 import { Spinner } from "../Spinner";
-import { getButtonClasses } from "./button-styles";
+import {
+  getButtonClasses,
+  type ButtonSize,
+  type ButtonVariant,
+} from "./button-styles";
 
-export type ButtonVariant = "primary" | "inverted" | "secondary" | "ghost";
-export type ButtonSize = "sm" | "md" | "lg";
+export type { ButtonSize, ButtonVariant };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;

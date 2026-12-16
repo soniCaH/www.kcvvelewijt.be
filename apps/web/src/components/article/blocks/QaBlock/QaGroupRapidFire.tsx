@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { PortableText } from "@portabletext/react";
 import { MonoLabel } from "@/components/design-system/MonoLabel";
 import { SubjectAvatar } from "@/components/design-system/SubjectAvatar";
-import type { QaPairValue } from "./QaBlock";
+import type { QaPairValue } from "./qa-pair";
 
 export interface QaGroupRapidFireRespondent {
   /** First name — drives the row-scale monogram avatar in the speaker strip. */

@@ -1,5 +1,4 @@
 import { Effect } from "effect";
-import type { KvCacheInterface } from "./kv-cache";
 
 // Daily KV counters and ceilings, shared by the PSD on-demand budget
 // (`kv-cache.ts`) and the AI answer cap (`search/ai-answer.ts`) (#3468).
@@ -14,13 +13,24 @@ export const parseCount = (raw: string | null): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
+/** The two KV calls `oncePerDay` needs; `KvCacheInterface` (`kv-cache.ts`) extends it. Declared
+ * here so this file stays a leaf: `kv-cache.ts` imports from it, never the other way (#4163). */
+export interface MarkerKv {
+  readonly get: (key: string) => Effect.Effect<string | null>;
+  readonly set: (
+    key: string,
+    value: string,
+    ttl: number,
+  ) => Effect.Effect<void>;
+}
+
 /** How long a once-per-day marker lives: two days, so it outlives its day. */
 const MARKER_TTL = 60 * 60 * 48;
 
 /** Runs `act` only if `markerKey` (a key carrying the UTC day) is not yet
  * set, writing the marker first. Approximate — KV is not atomic. */
 export const oncePerDay = <E, R>(
-  cache: KvCacheInterface,
+  cache: MarkerKv,
   markerKey: string,
   act: Effect.Effect<void, E, R>,
 ): Effect.Effect<void, E, R> =>

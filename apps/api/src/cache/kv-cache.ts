@@ -28,7 +28,7 @@ import {
   postSlack,
 } from "../psd/slack-alert";
 import { ResourceNotFoundError, UpstreamUnavailableError } from "../psd/errors";
-import { oncePerDay, utcDay } from "./daily-ceiling";
+import { oncePerDay, utcDay, type MarkerKv } from "./daily-ceiling";
 
 /**
  * Per-endpoint soft TTLs in seconds.
@@ -103,13 +103,7 @@ export const MISS_FETCH_TIMEOUT_MS = 12_000;
 /** Dedup window for the slow-drift nudge: at most one Slack ping per day per key. */
 const NUDGE_MARKER_TTL = 60 * 60 * 24; // 24 h
 
-export interface KvCacheInterface {
-  readonly get: (key: string) => Effect.Effect<string | null>;
-  readonly set: (
-    key: string,
-    value: string,
-    ttl: number,
-  ) => Effect.Effect<void>;
+export interface KvCacheInterface extends MarkerKv {
   readonly delete: (key: string) => Effect.Effect<void>;
   /**
    * KV operations for callers outside the SWR read path — see `DurableKv`'s

@@ -6,9 +6,9 @@ import { LinkPendingDots } from "@/components/design-system/LinkPendingDots";
 import { CaretLeft } from "@/lib/icons.redesign";
 import { CHIP_LINK_CLASSES } from "../press-down";
 import { trackEvent } from "@/lib/analytics/track-event";
-import { UP_LINK_TOP_AIR } from "./up-link-air";
+import { UP_LINK_TOP_AIR, type UpLinkTone } from "./up-link-air";
 
-export type UpLinkTone = "ink" | "cream";
+export type { UpLinkTone };
 
 export interface UpLinkProps {
   /** The structural parent's route — a fixed per-route fact, never derived

@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils/cn";
-import type { ButtonVariant, ButtonSize } from "./Button";
+
+export type ButtonVariant = "primary" | "inverted" | "secondary" | "ghost";
+export type ButtonSize = "sm" | "md" | "lg";
 
 export interface ButtonStyleProps {
   variant?: ButtonVariant;
