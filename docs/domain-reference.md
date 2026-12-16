@@ -668,7 +668,7 @@ Nightly cron job that synchronises player, team, and staff data from PSD into Sa
 
 ### Search Index Manifest
 
-A single KV array, `search-index:manifest:{dataset}`, of the ids the search index (Vectorize) is believed to hold. Vectorize cannot list its own ids, so the sweep needs this list to find a vector whose document has left. A **Pending Marker** is a put-only KV key per id (`search-index:pending:{dataset}:{id}`): every successful upsert writes one, and the next nightly sweep absorbs it into the manifest, so a document whose whole life fits between two sweeps is still pruned.
+A single KV array, `search-index:manifest:{dataset}`, of the ids the search index (Vectorize) is believed to hold. The Worker's Vectorize binding has no list method (the pinned `@cloudflare/workers-types` offers `query`, `getByIds`, `upsert`, `deleteByIds` and the like, but nothing that lists ids), so the sweep needs this list to find a vector whose document has left. A **Pending Marker** is a put-only KV key per id (`search-index:pending:{dataset}:{id}`): every successful upsert writes one, and the next nightly sweep absorbs it into the manifest, so a document whose whole life fits between two sweeps is still pruned.
 
 **Rule:** the manifest has one writer, `reconcileManifest` in `apps/api/src/search/index-manifest.ts`, which owns the order (read, absorb markers, prune, write, delete markers); `writeManifest` is private to that file (#4161), and lint rule `kcvv/no-write-manifest-outside-sweep` keeps every other file from calling `reconcileManifest` (R139). Why one writer: `docs/agents/api-ops.md`.
 

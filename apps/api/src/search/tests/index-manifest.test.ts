@@ -144,10 +144,11 @@ describe("reconcileManifest (#4161) — the module owns the order", () => {
       list: () => Promise.reject(new Error("KV list failed")),
     } as unknown as KVNamespace;
     const { calls, prune } = recordingPrune();
-    await Effect.runPromise(reconcileManifest(scoped(ns), [], prune));
+    await Effect.runPromise(reconcileManifest(scoped(ns), ["c"], prune));
     expect(calls).toEqual([["a"]]);
     expect(await storedMarkers(store)).toEqual(["p"]);
-    expect(await storedManifest(store)).toEqual(["a"]);
+    // The write still lands with the current ids; the unabsorbed marker stays out.
+    expect(await storedManifest(store)).toEqual(["a", "c"]);
   });
 
   it("absorbs a marker list that spans more than one page", async () => {
