@@ -175,10 +175,10 @@ export const addToManifest = (
 /**
  * Lists every pending marker for this dataset, absorbed by
  * `reconcileManifest` (below) before the prune diffs — see the module
- * docblock. Paginates
- * via the port's `list`'s `complete`/`cursor` rather than assuming one
- * page; the volume between sweeps is normally tiny, but nothing here should
- * silently drop ids past KV's per-call `list` limit if it ever isn't.
+ * docblock. Paginates via the port's `list`'s `complete`/`cursor` rather
+ * than assuming one page; the volume between sweeps is normally tiny, but
+ * nothing here should silently drop ids past KV's per-call `list` limit if
+ * it ever isn't.
  */
 export const listPendingIds = (
   kv: DurableKvScoped,
