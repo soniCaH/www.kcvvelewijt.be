@@ -1,4 +1,4 @@
-import type { UpLinkTone } from "./UpLink";
+export type UpLinkTone = "ink" | "cream";
 
 // A plain module, not an export of the 'use client' <UpLink>: <PageHeroSkeleton> is a Server
 // Component, and a value it reads from a client file arrives as a client reference (#3839).
