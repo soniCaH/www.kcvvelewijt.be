@@ -91,14 +91,8 @@ vi.mock("next/image", () => ({
 type SemanticBody = SearchResponse;
 
 /** A settled `POST /api/search` reply, in the contract's wire shape. */
-const semanticReply = (
-  body: SemanticBody | { error: string },
-  status = 200,
-) => ({
-  ok: status >= 200 && status < 300,
-  status,
-  json: async () => body,
-});
+const semanticReply = (body: SemanticBody | { error: string }, status = 200) =>
+  Response.json(body, { status });
 
 /** Top score ≥ 0.5 plus an answer: the lane settles to the "Slim antwoord" card. */
 const answerBody = (answer: string): SemanticBody => ({
@@ -2396,9 +2390,9 @@ describe("SearchInterface", () => {
   });
 
   describe("The answer card opens its own room (#3396)", () => {
-    const answer = semanticReply(
-      answerBody("Het eerste elftal speelt zaterdag om 15u."),
-    );
+    // A factory: a `Response` body reads once.
+    const answer = () =>
+      semanticReply(answerBody("Het eerste elftal speelt zaterdag om 15u."));
     const cardRoom = () =>
       screen.getByText("Slim antwoord").closest("[class*='grid-rows-']")!;
 
@@ -2415,7 +2409,7 @@ describe("SearchInterface", () => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
 
-      await act(async () => release(answer));
+      await act(async () => release(answer()));
       await settleSearch();
       await waitFor(() => {
         expect(screen.getByText("Slim antwoord")).toBeInTheDocument();
@@ -2428,7 +2422,7 @@ describe("SearchInterface", () => {
     });
 
     it("appears at once when there is no list on screen yet", async () => {
-      semanticFetch.mockImplementation(async () => answer);
+      semanticFetch.mockImplementation(async () => answer());
       setMockSearchParams({ q: "first" });
       const lexical = Promise.withResolvers<unknown>();
       fetchMock.mockReturnValueOnce(lexical.promise);
@@ -2458,7 +2452,7 @@ describe("SearchInterface", () => {
     it("does not grow for an answer that arrives with no list on screen, while the first fetch never settles", async () => {
       // No list has ever been on screen: the lexical fetch never answers,
       // so every commit before the answer has no list to make room above.
-      semanticFetch.mockImplementation(async () => answer);
+      semanticFetch.mockImplementation(async () => answer());
       setMockSearchParams({ q: "first" });
       fetchMock.mockReturnValueOnce(new Promise(() => {}));
       render(<SearchInterface />);

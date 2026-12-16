@@ -68,7 +68,6 @@ const MatchPage = async ({ params }: MatchPageProps) => {
   const { matchId } = await params;
   const { matchId: numericId, match } = await readMatchOr404(
     parsePsdId(matchId),
-    readMatch,
   );
 
   const data = await runPromise(

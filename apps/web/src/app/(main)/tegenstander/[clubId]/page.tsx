@@ -8,7 +8,7 @@
 
 import type { Metadata } from "next";
 import { parsePsdId } from "@/lib/utils/psd-id";
-import { opponentMetadata, readOpponentOr404, readOpponentPage } from "./read";
+import { opponentMetadata, readOpponentOr404 } from "./read";
 import { OpponentPageView } from "./view";
 
 interface OpponentPageProps {
@@ -20,7 +20,7 @@ export const generateMetadata = async ({
   params,
 }: OpponentPageProps): Promise<Metadata> => {
   const { clubId } = await params;
-  return opponentMetadata(parsePsdId(clubId), readOpponentPage);
+  return opponentMetadata(parsePsdId(clubId));
 };
 
 // 15 min ISR — renders live PSD opponent-match history, aligned to the BFF
@@ -36,10 +36,7 @@ export const generateStaticParams = async () => {
 
 const OpponentPage = async ({ params }: OpponentPageProps) => {
   const { clubId: clubIdStr } = await params;
-  const { clubId, data } = await readOpponentOr404(
-    parsePsdId(clubIdStr),
-    readOpponentPage,
-  );
+  const { clubId, data } = await readOpponentOr404(parsePsdId(clubIdStr));
   return <OpponentPageView clubId={clubId} {...data} />;
 };
 

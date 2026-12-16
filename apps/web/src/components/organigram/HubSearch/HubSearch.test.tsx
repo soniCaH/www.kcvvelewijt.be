@@ -88,13 +88,27 @@ const guessCalls = () =>
     .mock.calls.filter(([url]) => url === "/api/search/team-guess");
 
 beforeEach(() => {
+  // The debounces (200 ms team card, 300 ms semantic lane) are simulated time;
+  // `waitFor` steps Vitest's clock when it sees a `jest` global.
+  vi.useFakeTimers();
+  vi.stubGlobal("jest", { advanceTimersByTime: vi.advanceTimersByTime });
   semanticReplies.clear();
   teamGuess.age = "U9";
   vi.stubGlobal("fetch", vi.fn(fakeFetch));
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+
+/** Step `ms` of simulated time and let the decoder chunk's `import()` land. */
+const elapse = async (ms: number) => {
+  await act(() => vi.advanceTimersByTimeAsync(ms));
+  await act(() => vi.dynamicImportSettled());
+};
+
+const setupUser = () =>
+  userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
 
 /** Build a semantic hit for one of the fixture paths (slug == path id). */
 const hit = (slug: string, score: number): SemanticSearchResult => {
@@ -665,7 +679,7 @@ describe("HubSearch", () => {
   });
 
   it("Escape closes the listbox but keeps focus in the input, and typing reopens it (S2)", async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     answerSemantic("in", [hit("inschrijven", 0.42)]);
     renderSearch();
     const input = screen.getByLabelText(
@@ -895,7 +909,7 @@ describe("HubSearch — the hub handoff (#3043)", () => {
     scrollBehindChrome(heroRoot);
 
     await waitFor(() => expect(searchCalls()).toHaveLength(1));
-    await act(() => new Promise((r) => setTimeout(r, 350)));
+    await elapse(350);
     expect(searchCalls()).toHaveLength(1);
   });
 
@@ -968,7 +982,7 @@ describe("HubSearch — the youth team card (#3558)", () => {
       typeQuery(query);
 
       // Past the 200ms debounce the card and the team guess run on.
-      await act(() => new Promise((r) => setTimeout(r, 250)));
+      await elapse(250);
       expect(screen.getByTestId("hub-search-popup")).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: /^Staf van/ })).toBeNull();
       expect(guessCalls()).toHaveLength(0);
@@ -980,7 +994,7 @@ describe("HubSearch — the youth team card (#3558)", () => {
     typeQuery("A-ploeg");
 
     // Past the 200ms debounce the card's matcher runs on.
-    await act(() => new Promise((r) => setTimeout(r, 250)));
+    await elapse(250);
     expect(screen.getByTestId("hub-search-popup")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Staf van/ })).toBeNull();
     expect(dataLayerEvents()).not.toContainEqual(
@@ -993,7 +1007,7 @@ describe("HubSearch — the youth team card (#3558)", () => {
     typeQuery("miniemen");
     await screen.findByRole("heading", { name: "U12–U13 · Middenbouw" });
     typeQuery("miniemen ");
-    await act(() => new Promise((r) => setTimeout(r, 250)));
+    await elapse(250);
 
     const shown = dataLayerEventsNamed("organigram_team_card_shown");
     expect(shown).toEqual([
@@ -1060,7 +1074,7 @@ describe("HubSearch — the youth team card (#3558)", () => {
     fireEvent.keyDown(input, { key: "Escape" });
     fireEvent.focus(input);
     typeQuery("geboren in 1980 ");
-    await act(() => new Promise((r) => setTimeout(r, 250)));
+    await elapse(250);
 
     expect(notFound()).toHaveLength(1);
   });
@@ -1081,7 +1095,7 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
     );
   };
 
-  const settle = () => act(() => new Promise((r) => setTimeout(r, 250)));
+  const settle = () => elapse(250);
 
   it("makes no BFF call when the rules already found the team", async () => {
     renderWithTeams();
@@ -1148,7 +1162,7 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
   });
 
   it('"Ja" opens the normal team card, found by "ai"', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderWithTeams();
     typeQuery("mijn zoon speelt bij de pupillen");
 
@@ -1175,7 +1189,7 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
   });
 
   it('"Nee" hides the question and fires the event, no card', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderWithTeams();
     typeQuery("mijn zoon speelt bij de pupillen");
 

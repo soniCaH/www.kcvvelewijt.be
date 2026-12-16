@@ -1,5 +1,5 @@
 import { parsePsdId } from "@/lib/utils/psd-id";
-import { readOpponentOr404, readOpponentPage } from "./read";
+import { readOpponentOr404 } from "./read";
 
 interface OpponentLayoutProps {
   children: React.ReactNode;
@@ -27,7 +27,7 @@ interface OpponentLayoutProps {
  */
 const OpponentLayout = async ({ children, params }: OpponentLayoutProps) => {
   const { clubId } = await params;
-  await readOpponentOr404(parsePsdId(clubId), readOpponentPage);
+  await readOpponentOr404(parsePsdId(clubId));
   return children;
 };
 

@@ -19,14 +19,15 @@
  * passes `children` through untouched (known param).
  *
  * Each layout is a one-line call of its route's layout function over the
- * `cache()`d read it shares with the page (`articleLayout`, `readMatchOr404`,
- * …). No test goes through the `ManagedRuntime` behind that read (#4126): the
- * test gives the layout function the same loader Effect the read runs, over
- * `SanityService.layerTest` / `BffService.layerTest`, with `Effect.runPromise`
- * and the same `Effect.orDie` (and, for the match and the opponent, the same
- * `classify*Read`) the production read applies. The match and opponent
- * layouts and pages hand `readMatchOr404` / `readOpponentOr404` the route id
- * through `parsePsdId`, as the cases below do.
+ * `cache()`d read it shares with the page (`layoutOr404`, `readMatchOr404`,
+ * `readOpponentOr404`). `layoutOr404` is tested once; each route's read is the
+ * un-run program its module exports (`articleProgram`, `matchProgram`, …),
+ * which production hands to `runPromise` and this test to `Effect.runPromise`
+ * over `SanityService.layerTest` / `BffService.layerTest`. No test goes
+ * through the `ManagedRuntime` (#4126). The match and the opponent reads add
+ * the module's own `classify*Read` around that run, as production does, and
+ * their layouts and pages hand `readMatchOr404` / `readOpponentOr404` the
+ * route id through `parsePsdId`, as the cases below do.
  *
  * The event route (#3992) and the two person routes (`/spelers`, `/staf`,
  * #3993) are not here (#3996): what their layouts decide is read off the
@@ -53,18 +54,13 @@ import {
 import { SanityService } from "@/lib/sanity/sanity-service";
 import { layoutOr404 } from "@/lib/server/layout-or-404";
 import { parsePsdId } from "@/lib/utils/psd-id";
-import {
-  ARTICLE_BY_SLUG_QUERY,
-  findArticleBySlug,
-} from "@/lib/repositories/article.repository";
+import { ARTICLE_BY_SLUG_QUERY } from "@/lib/repositories/article.repository";
 import {
   TEAM_BY_SLUG_QUERY,
   TEAMS_QUERY,
-  findTeamBySlug,
 } from "@/lib/repositories/team.repository";
 import {
   GALLERY_BY_SLUG_QUERY,
-  findGalleryBySlug,
   type GalleryDetailVM,
 } from "@/lib/repositories/photoGallery.repository";
 import { PAGE_BY_SLUG_QUERY } from "@/lib/repositories/page.repository";
@@ -73,24 +69,24 @@ import type {
   TEAMS_QUERY_RESULT,
 } from "@/lib/sanity/sanity.types";
 import { articleVM } from "@/app/(main)/nieuws/[slug]/article.fixtures";
-import { loadClubPage } from "@/app/(main)/club/[slug]/loader";
+import { articleProgram } from "@/app/(main)/nieuws/[slug]/article-data";
+import { clubPageProgram } from "@/app/(main)/club/[slug]/read";
+import { galleryProgram } from "@/app/(main)/galerij/[slug]/read";
+import { teamProgram } from "@/app/(main)/ploegen/[slug]/team-data";
+import { boardPageProgram } from "@/app/(main)/club/board-page/read";
 import {
   classifyOpponentRead,
   opponentMetadata,
+  opponentPageProgram,
   readOpponentOr404,
 } from "@/app/(main)/tegenstander/[clubId]/read";
-import { loadOpponentPage } from "@/app/(main)/tegenstander/[clubId]/loader";
 import {
   classifyMatchRead,
-  readMatchEffect,
+  matchProgram,
   readMatchOr404,
 } from "@/app/(main)/wedstrijd/[matchId]/read";
 import { createMatchDetail } from "@/app/(main)/wedstrijd/[matchId]/match-detail.fixtures";
-import {
-  teamRow,
-  type TeamRow,
-} from "@/app/(main)/ploegen/[slug]/team.fixtures";
-import { loadBoardPage } from "@/app/(main)/club/board-page/loader";
+import { teamRow } from "@/app/(main)/ploegen/[slug]/team.fixtures";
 
 /** A stable, identity-checkable stand-in for `children` — proves a resolving
  * layout passes it through untouched rather than swallowing or replacing it. */
@@ -100,139 +96,142 @@ const NOT_FOUND = {
   digest: expect.stringMatching(/^NEXT_HTTP_ERROR_FALLBACK;404/),
 };
 
-/** A production read (`runPromise(effect.pipe(Effect.orDie))`) with the
- * `ManagedRuntime` swapped for `Effect.runPromise` over fake layers. */
-const runOver =
-  <R>(layer: Layer.Layer<R>) =>
-  <A, E>(effect: Effect.Effect<A, E, R>) =>
-    Effect.runPromise(effect.pipe(Effect.orDie, Effect.provide(layer)));
-
-describe("(main)/nieuws/[slug]/layout — #2968", () => {
-  const read = (row: ReturnType<typeof articleVM> | null) => (slug: string) =>
-    runOver(SanityService.layerTest({ [ARTICLE_BY_SLUG_QUERY]: row }))(
-      findArticleBySlug(slug),
-    );
-
-  it("throws notFound()'s digest for an unknown slug", async () => {
-    await expect(
-      layoutOr404("unknown", CHILDREN, read(null)),
-    ).rejects.toMatchObject(NOT_FOUND);
-  });
-
-  it("passes children through for a known slug", async () => {
-    await expect(
-      layoutOr404("zege-tegen-perk", CHILDREN, read(articleVM())),
-    ).resolves.toBe(CHILDREN);
-  });
-});
-
-describe("(main)/club/[slug]/layout — #2968", () => {
-  const pageRow: NonNullable<PAGE_BY_SLUG_QUERY_RESULT> = {
-    id: "page-1",
-    title: "Praktische informatie",
-    slug: "praktische-informatie",
-    heroImageUrl: null,
-    metaDescription: null,
-    ogImageUrl: null,
-    closingCta: null,
-    body: null,
-  };
-  const read = (row: PAGE_BY_SLUG_QUERY_RESULT) => (slug: string) =>
-    runOver(SanityService.layerTest({ [PAGE_BY_SLUG_QUERY]: row }))(
-      loadClubPage(slug),
-    );
-
-  it("throws notFound()'s digest for an unknown slug", async () => {
-    await expect(
-      layoutOr404("unknown", CHILDREN, read(null)),
-    ).rejects.toMatchObject(NOT_FOUND);
-  });
-
-  it("passes children through for a known slug", async () => {
-    await expect(
-      layoutOr404("praktische-informatie", CHILDREN, read(pageRow)),
-    ).resolves.toBe(CHILDREN);
-  });
-});
-
-describe.each(["bestuur", "jeugdbestuur", "angels"])(
-  "(main)/club/%s/layout — #3483",
-  (slug) => {
-    const read = (row: TeamRow | null) => (asked: string) =>
-      runOver(SanityService.layerTest({ [TEAM_BY_SLUG_QUERY]: row }))(
-        loadBoardPage(asked),
-      );
-
-    it("throws notFound()'s digest when the board team does not exist", async () => {
+describe("layoutOr404 — #2968, #3483", () => {
+  it.each([null, undefined, false])(
+    "throws notFound()'s digest when the read answers %j",
+    async (answer) => {
       await expect(
-        layoutOr404(slug, CHILDREN, read(null)),
+        layoutOr404("unknown", CHILDREN, async () => answer),
       ).rejects.toMatchObject(NOT_FOUND);
-    });
+    },
+  );
 
-    it("passes children through when the board team exists", async () => {
-      await expect(
-        layoutOr404(slug, CHILDREN, read(teamRow({ slug }))),
-      ).resolves.toBe(CHILDREN);
-    });
-
-    it("reads the slug it is given", async () => {
-      const asked: unknown[] = [];
-      await layoutOr404(slug, CHILDREN, (s) =>
-        runOver(
-          SanityService.layerTest({
-            [TEAM_BY_SLUG_QUERY]: (queryParams) => {
-              asked.push(queryParams.slug);
-              return Effect.succeed(teamRow({ slug }));
-            },
-          }),
-        )(loadBoardPage(s)),
-      );
-      expect(asked).toEqual([slug]);
-    });
-
-    // The slug is written by hand in each layout: a copied layout that kept
-    // another board's slug would check the wrong team (#4116). Read off the
-    // source, because the layout's own read goes through the `ManagedRuntime`.
-    it("its layout checks its own board's slug", () => {
-      const source = readFileSync(
-        resolve(__dirname, `../(main)/club/${slug}/layout.tsx`),
-        "utf8",
-      );
-      expect(source.match(/layoutOr404\("[^"]*"/g)).toEqual([
-        `layoutOr404("${slug}"`,
-      ]);
-    });
-  },
-);
-
-describe("(main)/galerij/[slug]/layout — #2968", () => {
-  const gallery: GalleryDetailVM = {
-    id: "gallery-1",
-    updatedAt: "2026-09-02T10:00:00Z",
-    title: "KCVV - Perk",
-    slug: "kcvv-perk",
-    publishedAt: "2026-09-01",
-    descriptionText: "",
-    descriptionRich: null,
-    images: [],
-    linkedEvent: null,
-  };
-  const read = (row: GalleryDetailVM | null) => (slug: string) =>
-    runOver(SanityService.layerTest({ [GALLERY_BY_SLUG_QUERY]: row }))(
-      findGalleryBySlug(slug),
-    );
-
-  it("throws notFound()'s digest for an unknown slug", async () => {
+  it("passes children through when the read answers a value", async () => {
     await expect(
-      layoutOr404("unknown", CHILDREN, read(null)),
-    ).rejects.toMatchObject(NOT_FOUND);
-  });
-
-  it("passes children through for a known slug", async () => {
-    await expect(
-      layoutOr404("kcvv-perk", CHILDREN, read(gallery)),
+      layoutOr404("known", CHILDREN, async () => ({ id: "x" })),
     ).resolves.toBe(CHILDREN);
   });
+
+  it("reads the slug it is given", async () => {
+    const read = vi.fn(async () => true);
+    await layoutOr404("zege-tegen-perk", CHILDREN, read);
+    expect(read).toHaveBeenCalledWith("zege-tegen-perk");
+  });
+});
+
+const pageRow: NonNullable<PAGE_BY_SLUG_QUERY_RESULT> = {
+  id: "page-1",
+  title: "Praktische informatie",
+  slug: "praktische-informatie",
+  heroImageUrl: null,
+  metaDescription: null,
+  ogImageUrl: null,
+  closingCta: null,
+  body: null,
+};
+
+const gallery: GalleryDetailVM = {
+  id: "gallery-1",
+  updatedAt: "2026-09-02T10:00:00Z",
+  title: "KCVV - Perk",
+  slug: "kcvv-perk",
+  publishedAt: "2026-09-01",
+  descriptionText: "",
+  descriptionRich: null,
+  images: [],
+  linkedEvent: null,
+};
+
+const BOARDS = ["bestuur", "jeugdbestuur", "angels"] as const;
+
+/** Each `layoutOr404` route's read program, run over a Sanity fake that holds
+ *  the subject (`found`) or not. */
+describe.each<{
+  route: string;
+  read: (found: boolean) => Promise<unknown>;
+}>([
+  {
+    route: "nieuws/[slug]",
+    read: (found) =>
+      Effect.runPromise(
+        Effect.provide(
+          articleProgram("zege-tegen-perk"),
+          SanityService.layerTest({
+            [ARTICLE_BY_SLUG_QUERY]: found ? articleVM() : null,
+          }),
+        ),
+      ),
+  },
+  {
+    route: "club/[slug]",
+    read: (found) =>
+      Effect.runPromise(
+        Effect.provide(
+          clubPageProgram("praktische-informatie"),
+          SanityService.layerTest({
+            [PAGE_BY_SLUG_QUERY]: found ? pageRow : null,
+          }),
+        ),
+      ),
+  },
+  ...BOARDS.map((slug) => ({
+    route: `club/${slug}`,
+    read: (found: boolean) =>
+      Effect.runPromise(
+        Effect.provide(
+          boardPageProgram(slug),
+          SanityService.layerTest({
+            [TEAM_BY_SLUG_QUERY]: found ? teamRow({ slug }) : null,
+          }),
+        ),
+      ),
+  })),
+  {
+    route: "galerij/[slug]",
+    read: (found) =>
+      Effect.runPromise(
+        Effect.provide(
+          galleryProgram("kcvv-perk"),
+          SanityService.layerTest({
+            [GALLERY_BY_SLUG_QUERY]: found ? gallery : null,
+          }),
+        ),
+      ),
+  },
+  {
+    // covers both (detail) and wedstrijden children
+    route: "ploegen/[slug]",
+    read: (found) =>
+      Effect.runPromise(
+        Effect.provide(
+          teamProgram("kcvv-elewijt-u13"),
+          SanityService.layerTest({
+            [TEAM_BY_SLUG_QUERY]: found ? teamRow() : null,
+          }),
+        ),
+      ),
+  },
+])("(main)/$route/layout's read — #2968", ({ read }) => {
+  it("answers null for an unknown param, so the layout 404s", async () => {
+    await expect(read(false)).resolves.toBeNull();
+  });
+
+  it("answers a value for a known param, so the layout passes children", async () => {
+    await expect(read(true)).resolves.toBeTruthy();
+  });
+});
+
+// The slug is written by hand in each layout: a copied layout that kept
+// another board's slug would check the wrong team (#4116). Read off the
+// source, because the layout's own read goes through the `ManagedRuntime`.
+it.each(BOARDS)("(main)/club/%s/layout checks its own board's slug", (slug) => {
+  const source = readFileSync(
+    resolve(__dirname, `../(main)/club/${slug}/layout.tsx`),
+    "utf8",
+  );
+  expect(source.match(/layoutOr404\("[^"]*"/g)).toEqual([
+    `layoutOr404("${slug}"`,
+  ]);
 });
 
 describe("(main)/tegenstander/[clubId] — the layout's and the page's check (#2968, #3486)", () => {
@@ -271,12 +270,15 @@ describe("(main)/tegenstander/[clubId] — the layout's and the page's check (#2
   ) =>
     vi.fn((clubId: number) =>
       classifyOpponentRead(
-        runOver(
-          Layer.mergeAll(
-            SanityService.layerTest({ [TEAMS_QUERY]: teams }),
-            BffService.layerTest({ getOpponentHistory }),
+        Effect.runPromise(
+          Effect.provide(
+            opponentPageProgram(clubId),
+            Layer.mergeAll(
+              SanityService.layerTest({ [TEAMS_QUERY]: teams }),
+              BffService.layerTest({ getOpponentHistory }),
+            ),
           ),
-        )(loadOpponentPage(clubId)),
+        ),
       ),
     );
   const found = () => read([seniorTeam], () => Effect.succeed(history));
@@ -333,8 +335,11 @@ describe("(main)/wedstrijd/[matchId] — the layout's and the page's check (#296
   const read = (getMatchDetail: BffServiceInterface["getMatchDetail"]) =>
     vi.fn((matchId: number) =>
       classifyMatchRead(
-        runOver(BffService.layerTest({ getMatchDetail }))(
-          readMatchEffect(matchId),
+        Effect.runPromise(
+          Effect.provide(
+            matchProgram(matchId),
+            BffService.layerTest({ getMatchDetail }),
+          ),
         ),
       ),
     );
@@ -374,24 +379,5 @@ describe("(main)/wedstrijd/[matchId] — the layout's and the page's check (#296
         read(() => Effect.succeed(match)),
       ),
     ).resolves.toEqual({ matchId: 3424, match });
-  });
-});
-
-describe("(main)/ploegen/[slug]/layout — #2968 (covers both (detail) and wedstrijden children)", () => {
-  const read = (row: TeamRow | null) => (slug: string) =>
-    runOver(SanityService.layerTest({ [TEAM_BY_SLUG_QUERY]: row }))(
-      findTeamBySlug(slug),
-    );
-
-  it("throws notFound()'s digest for an unknown team slug", async () => {
-    await expect(
-      layoutOr404("unknown", CHILDREN, read(null)),
-    ).rejects.toMatchObject(NOT_FOUND);
-  });
-
-  it("passes children through for a known team slug", async () => {
-    await expect(
-      layoutOr404("kcvv-elewijt-u13", CHILDREN, read(teamRow())),
-    ).resolves.toBe(CHILDREN);
   });
 });

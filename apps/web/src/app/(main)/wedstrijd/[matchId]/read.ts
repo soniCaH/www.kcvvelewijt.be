@@ -67,21 +67,27 @@ export const classifyMatchRead = (
     return { _tag: "Failed", error };
   });
 
-export const readMatch = cache((matchId: number): Promise<MatchRead> =>
+/** The whole read, un-run: what `readMatch` runs (then classifies) and a test
+ *  runs over `BffService.layerTest`. The classification stays outside Effect:
+ *  it must see the rejection `runPromise` gives, after its build-phase step. */
+export const matchProgram = (matchId: number) =>
   // Every other BFF error is meant to reject unchanged: `Effect.orDie` only
   // makes that decision visible to the narrowed `runPromise` signature (#2864).
-  classifyMatchRead(runPromise(readMatchEffect(matchId).pipe(Effect.orDie))),
+  readMatchEffect(matchId).pipe(Effect.orDie);
+
+export const readMatch = cache((matchId: number): Promise<MatchRead> =>
+  classifyMatchRead(runPromise(matchProgram(matchId))),
 );
 
 /**
- * The page's and the layout's shared not-found condition, over the read it is
- * given: a `matchId` that is not a strict PSD id (`null` from `parsePsdId`,
+ * The page's and the layout's shared not-found condition, over `readMatch`
+ * (a test hands in its own read): a `matchId` that is not a strict PSD id (`null` from `parsePsdId`,
  * #3486) never reaches the read, an unknown match 404s, and a failed read is rethrown so
  * ISR keeps serving the last good render.
  */
 export const readMatchOr404 = async (
   matchId: number | null,
-  read: (matchId: number) => Promise<MatchRead>,
+  read: (matchId: number) => Promise<MatchRead> = readMatch,
 ) => {
   if (matchId === null) notFound();
 

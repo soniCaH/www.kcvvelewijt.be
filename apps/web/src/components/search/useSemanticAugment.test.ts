@@ -38,17 +38,11 @@ const result = (over: Partial<WireResult> & { score: number }): WireResult => ({
   ...over,
 });
 
-const respond = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-
 const fetchMock = vi.fn<typeof fetch>();
 
 /** Answer every `POST /api/search` with this body. */
 const serve = (body: unknown, status = 200) => {
-  fetchMock.mockImplementation(async () => respond(body, status));
+  fetchMock.mockImplementation(async () => Response.json(body, { status }));
 };
 
 /** Step past the 300ms debounce and let the decoder chunk's `import()` land. */

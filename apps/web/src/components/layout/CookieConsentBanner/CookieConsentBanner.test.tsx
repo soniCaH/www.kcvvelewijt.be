@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render } from "@testing-library/react";
-import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
+import {
+  dataLayerEvents,
+  installGtag,
+} from "@/lib/analytics/data-layer-events.mocks";
 
 const mockRun = vi.fn();
 const mockReset = vi.fn();
@@ -28,11 +31,7 @@ describe("CookieConsentBanner", () => {
     mockReset.mockClear();
     mockAcceptedCategory.mockClear();
     mockRun.mockResolvedValue(undefined);
-    // The inline script of `tag-manager-scripts.tsx` defines the real one; this one pushes the same
-    // arguments (as an array, since an ES module may not read `arguments`).
-    window.gtag = (...args) => {
-      window.dataLayer?.push(args as unknown as IArguments);
-    };
+    installGtag();
   });
 
   afterEach(() => {

@@ -50,29 +50,31 @@ export const classifyOpponentRead = (
     },
   );
 
+/** The whole read, un-run: what `readOpponentPage` runs (then classifies) and
+ *  a test runs over fake layers. The classification stays outside Effect: it
+ *  must see the rejection `runPromise` gives, after its build-phase step. */
+export const opponentPageProgram = (clubId: number) =>
+  loadOpponentPage(clubId).pipe(
+    // Subject read: the senior-team list and each squad's opponent history
+    // together are this page's entire content, so an unclassified failure
+    // takes it down with it, and ISR keeps the last good page. The
+    // per-squad 404 is already a value inside the loader (#2864).
+    Effect.orDie,
+  );
+
 export const readOpponentPage = cache((clubId: number): Promise<OpponentRead> =>
-  classifyOpponentRead(
-    runPromise(
-      loadOpponentPage(clubId).pipe(
-        // Subject read: the senior-team list and each squad's opponent history
-        // together are this page's entire content, so an unclassified failure
-        // takes it down with it, and ISR keeps the last good page. The
-        // per-squad 404 is already a value inside the loader (#2864).
-        Effect.orDie,
-      ),
-    ),
-  ),
+  classifyOpponentRead(runPromise(opponentPageProgram(clubId))),
 );
 
 /**
- * The page's and the layout's shared not-found condition, over the read it is
- * given: a `clubId` that is not a strict PSD id (`null` from `parsePsdId`,
+ * The page's and the layout's shared not-found condition, over
+ * `readOpponentPage` (a test hands in its own read): a `clubId` that is not a strict PSD id (`null` from `parsePsdId`,
  * #3486) never reaches the read, a read with no data 404s, and a failed read is rethrown so
  * ISR keeps serving the last good render.
  */
 export const readOpponentOr404 = async (
   clubId: number | null,
-  read: (clubId: number) => Promise<OpponentRead>,
+  read: (clubId: number) => Promise<OpponentRead> = readOpponentPage,
 ) => {
   if (clubId === null) notFound();
 
@@ -92,7 +94,8 @@ const NOT_FOUND_METADATA: Metadata = {
 
 /**
  * SEO metadata for the opponent history page of `clubId` (`null` when the
- * route's id is not a strict PSD id), over the read it is given.
+ * route's id is not a strict PSD id), over `readOpponentPage` (a test hands in
+ * its own read).
  *
  * `robots: { index: false, follow: false }` is set on every branch — this
  * route stays noindex (triage 2026-09-10) regardless of whether the opponent
@@ -108,7 +111,7 @@ const NOT_FOUND_METADATA: Metadata = {
  */
 export const opponentMetadata = async (
   clubId: number | null,
-  read: (clubId: number) => Promise<OpponentRead>,
+  read: (clubId: number) => Promise<OpponentRead> = readOpponentPage,
 ): Promise<Metadata> => {
   if (clubId === null) {
     return NOT_FOUND_METADATA;

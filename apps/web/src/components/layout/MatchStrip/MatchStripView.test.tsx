@@ -737,10 +737,11 @@ describe("MatchStrip (server component)", () => {
     expect(stripViewProps(null)).toBeNull();
   });
 
-  it("renders MatchStripView when the helper returns data", () => {
+  it("renders the view's fixture row from the props it builds", () => {
+    renderStrip({ result: null, fixture: stripFixture });
     expect(
-      stripViewProps({ result: null, fixture: stripFixture }),
-    ).not.toBeNull();
+      screen.getByRole("link", { name: /^Volgende wedstrijd/ }),
+    ).toHaveAttribute("href", "/wedstrijd/1");
   });
 
   // #2616 — the strip's dark match-day ground is a prop MatchStrip computes

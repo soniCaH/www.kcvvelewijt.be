@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { installGtag } from "./data-layer-events.mocks";
 
 // Fresh import per test to avoid module caching issues
 const consent = {} as {
@@ -7,11 +8,7 @@ const consent = {} as {
 
 beforeEach(async () => {
   window.dataLayer = [];
-  // The inline script of `tag-manager-scripts.tsx` defines the real one; this one pushes the same
-  // arguments (as an array, since an ES module may not read `arguments`).
-  window.gtag = (...args) => {
-    window.dataLayer?.push(args as unknown as IArguments);
-  };
+  installGtag();
   vi.resetModules();
   const mod = await import("./gtm-consent");
   consent.updateConsentState = mod.updateConsentState;

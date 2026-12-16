@@ -1,6 +1,6 @@
 import { parsePsdId } from "@/lib/utils/psd-id";
 import { MatchStripSlot } from "@/components/layout/MatchStrip";
-import { readMatch, readMatchOr404 } from "./read";
+import { readMatchOr404 } from "./read";
 
 interface MatchLayoutProps {
   children: React.ReactNode;
@@ -26,7 +26,7 @@ interface MatchLayoutProps {
  */
 const MatchLayout = async ({ children, params }: MatchLayoutProps) => {
   const { matchId } = await params;
-  await readMatchOr404(parsePsdId(matchId), readMatch);
+  await readMatchOr404(parsePsdId(matchId));
   return (
     <>
       <MatchStripSlot />

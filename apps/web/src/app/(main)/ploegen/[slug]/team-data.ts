@@ -16,10 +16,13 @@ import { findTeamBySlug } from "@/lib/repositories/team.repository";
  * request). The read is untagged: a team publish does not rebuild every
  * `/ploegen/<slug>` (#3483, #3915).
  */
+/** The whole read, un-run: what `fetchTeamOrNull` runs and a test runs over
+ *  `SanityService.layerTest`. */
+export const teamProgram = (slug: string) =>
+  // Subject read: the team is the whole page, so a failed read takes it down
+  // with it; `null` (no such team) is the only value that gives a 404.
+  findTeamBySlug(slug).pipe(Effect.orDie);
+
 export const fetchTeamOrNull = cache(async (slug: string) =>
-  runPromise(
-    // Subject read: the team is the whole page, so a failed read takes it down
-    // with it; `null` (no such team) is the only value that gives a 404.
-    findTeamBySlug(slug).pipe(Effect.orDie),
-  ),
+  runPromise(teamProgram(slug)),
 );
