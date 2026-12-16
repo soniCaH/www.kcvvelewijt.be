@@ -185,6 +185,7 @@ export const buildDartsPaidEmail = (input: {
         ],
       },
       `Liever kijken? In één minuut zie je hoe de dag verloopt: ${VIDEO_LINK}`,
+      "We spelen de hele dag dubbel uit, ook in de voormiddag: je laatste pijl moet in een dubbel vak of in de dubbele bull.",
       "Kom op tijd: na het aanmelden worden de groepen geloot.",
       "Neem je eigen pijlen mee, met stalen punt. Pijlen met weerhaakjes zijn verboden: die trekken de sisal uit het bord. Twijfel je? Toon ze bij het onthaal.",
       "Spelers wisselen kan tot het aanmelden.",
