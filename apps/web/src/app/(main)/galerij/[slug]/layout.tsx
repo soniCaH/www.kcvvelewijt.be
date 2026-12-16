@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { layoutOr404 } from "@/lib/server/layout-or-404";
 import { readGallery } from "./read";
 
 interface GalleryLayoutProps {
@@ -21,11 +21,7 @@ interface GalleryLayoutProps {
  * fires on a prefetched client-side navigation. The file is kept, not
  * deleted: same total work, moved earlier, for a real 404.
  */
-const GalleryLayout = async ({ children, params }: GalleryLayoutProps) => {
-  const { slug } = await params;
-  const gallery = await readGallery(slug);
-  if (!gallery) notFound();
-  return children;
-};
+const GalleryLayout = async ({ children, params }: GalleryLayoutProps) =>
+  layoutOr404(await readGallery((await params).slug), children);
 
 export default GalleryLayout;

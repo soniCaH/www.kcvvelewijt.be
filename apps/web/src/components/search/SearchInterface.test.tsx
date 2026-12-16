@@ -3,7 +3,12 @@
  * Most complex component - handles state, URL sync, fetch, and coordination
  */
 
-import { StrictMode, useSyncExternalStore, type ReactNode } from "react";
+import {
+  Profiler,
+  StrictMode,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   describe,
   it,
@@ -15,24 +20,11 @@ import {
 } from "vitest";
 import { render, screen, waitFor, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { SearchResponse } from "@kcvv/api-contract";
 import { SearchInterface } from "./SearchInterface";
-import { SearchResults } from "./SearchResults";
 import { createMockSearchResponse } from "@/../tests/helpers/search.helpers";
 import { dataLayerEventsNamed } from "@/lib/analytics/data-layer-events.mocks";
-import { useSemanticAugment, type SemanticAugment } from "./useSemanticAugment";
-
-// A switch that makes the decoder chunk fail to load: reading an export off
-// `@/lib/search/search-decoders` throws while it is on.
-const decoderChunk = vi.hoisted(() => ({ failing: false }));
-vi.mock("@/lib/search/search-decoders", async (importOriginal) => {
-  const actual = await importOriginal<object>();
-  return new Proxy(actual, {
-    get: (target, key) => {
-      if (decoderChunk.failing) throw new Error("decoder chunk failed to load");
-      return Reflect.get(target, key);
-    },
-  });
-});
+import { failDecoderChunk } from "@/lib/search/search-decoders.mocks";
 
 // Mock Next.js navigation hooks — reactive: `push` feeds back into what
 // `useSearchParams()` returns and notifies every mounted consumer, the way a
@@ -91,24 +83,48 @@ vi.mock("next/image", () => ({
   ),
 }));
 
-// The semantic augment lane has its own fetch (POST /api/search) and tests
-// (useSemanticAugment.test.ts). Stub it to "none" by default here so its
-// request doesn't disturb the lexical fetch-count assertions in this file.
-// A `vi.fn()`, not a fixed arrow, so the #2824 suppression/`search_failed`
-// tests below can override the returned `kind` per test via
-// `mockUseSemanticAugment.mockReturnValue(...)`.
-vi.mock("./useSemanticAugment", () => ({
-  useSemanticAugment: vi.fn(() => ({ kind: "none" })),
-}));
-const mockUseSemanticAugment = vi.mocked(useSemanticAugment);
+// The page runs two lanes through the one global `fetch`: the lexical
+// `GET /api/search?q=` (`fetchMock`, the lane most of this file drives) and
+// the semantic augment `POST /api/search` (`semanticFetch`, through the real
+// `useSemanticAugment` → `useSemanticSearch`). Routing on the method keeps the
+// lexical fetch-count assertions about the lexical lane only.
+type SemanticBody = SearchResponse;
 
-// Passes through to the real list; records the props each render saw, so a
-// test can assert on a commit the DOM never settles in (#3396, count line).
-vi.mock("./SearchResults", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./SearchResults")>();
-  return { SearchResults: vi.fn(actual.SearchResults) };
+/** A settled `POST /api/search` reply, in the contract's wire shape. */
+const semanticReply = (body: SemanticBody | { error: string }, status = 200) =>
+  Response.json(body, { status });
+
+/** Top score ≥ 0.5 plus an answer: the lane settles to the "Slim antwoord" card. */
+const answerBody = (answer: string): SemanticBody => ({
+  answer,
+  results: [
+    {
+      id: "page-speeldag",
+      slug: "speeldag",
+      type: "page",
+      score: 0.9,
+      title: "Speeldag",
+      excerpt: "Wanneer speelt welke ploeg.",
+    },
+  ],
 });
-const mockSearchResults = vi.mocked(SearchResults);
+
+/** 0.35 ≤ score < 0.5: the lane settles to the "Gerelateerd" links. */
+const relatedBody: SemanticBody = {
+  results: [
+    {
+      id: "page-kalender",
+      slug: "kalender",
+      type: "page",
+      score: 0.4,
+      title: "Kalender",
+      excerpt: "Alle wedstrijden.",
+    },
+  ],
+};
+
+/** No result worth showing: the lane settles to nothing. */
+const noneBody: SemanticBody = { results: [] };
 
 const setupUser = () =>
   userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
@@ -125,6 +141,20 @@ const settleSearch = () => act(() => vi.dynamicImportSettled());
 
 describe("SearchInterface", () => {
   const fetchMock = vi.fn();
+  const semanticFetch = vi.fn<(init: RequestInit) => Promise<unknown>>();
+  const routeFetch = (input: RequestInfo | URL, init?: RequestInit) =>
+    init?.method === "POST" ? semanticFetch(init) : fetchMock(input, init);
+
+  /**
+   * Hold every semantic request until the returned function answers them, so
+   * the lane stays `pending` — the real request order on a lexical failure,
+   * where the semantic POST is still debouncing (#2824).
+   */
+  const holdSemantic = () => {
+    const gate = Promise.withResolvers<ReturnType<typeof semanticReply>>();
+    semanticFetch.mockImplementation(() => gate.promise);
+    return gate.resolve;
+  };
 
   beforeEach(() => {
     // Fake timers, so SearchForm's 350ms typeahead debounce is simulated
@@ -140,17 +170,16 @@ describe("SearchInterface", () => {
 
     // Setup fetch mock using vi.stubGlobal for proper cleanup
     fetchMock.mockReset();
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", routeFetch);
 
-    // `vi.clearAllMocks()` below (afterEach) clears calls but not a
-    // `mockReturnValue` implementation set by an earlier test — re-assert
-    // the file-wide default explicitly so #2824's per-test overrides never
-    // leak into an unrelated test.
-    mockUseSemanticAugment.mockReturnValue({ kind: "none" });
+    // The semantic lane settles to nothing unless a test says otherwise.
+    // `mockReset` here, not `vi.clearAllMocks()` (afterEach), drops an
+    // earlier test's implementation.
+    semanticFetch.mockReset();
+    semanticFetch.mockImplementation(async () => semanticReply(noneBody));
   });
 
   afterEach(() => {
-    decoderChunk.failing = false;
     vi.useRealTimers();
     vi.clearAllMocks();
     vi.unstubAllGlobals();
@@ -442,10 +471,35 @@ describe("SearchInterface", () => {
     it("should display error when the decoder chunk fails to load (#3878)", async () => {
       const user = setupUser();
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-      decoderChunk.failing = true;
+      failDecoderChunk();
       fetchMock.mockResolvedValueOnce({
         ok: true,
         json: async () => createMockSearchResponse("test"),
+      });
+
+      render(<SearchInterface />);
+
+      const input = screen.getByRole("textbox");
+      await user.type(input, "test");
+
+      const submitButton = screen.getByRole("button", { name: /^zoeken$/i });
+      await user.click(submitButton);
+
+      await settleSearch();
+      await waitFor(() => {
+        expect(screen.getByText(/er ging iets mis/i)).toBeInTheDocument();
+      });
+      warn.mockRestore();
+    });
+
+    it("should display error when a 200 body does not parse (#3878)", async () => {
+      const user = setupUser();
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        json: async () => {
+          throw new SyntaxError("Unexpected token '<'");
+        },
       });
 
       render(<SearchInterface />);
@@ -467,11 +521,12 @@ describe("SearchInterface", () => {
       const user = setupUser();
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       const gate = Promise.withResolvers<void>();
+      // Not an `AbortError`: the fake fetch ignores the signal, so only the
+      // aborted controller can tell this failure is stale.
       fetchMock.mockReturnValueOnce(
-        gate.promise.then(() => ({
-          ok: true,
-          json: async () => createMockSearchResponse("test"),
-        })),
+        gate.promise.then(() => {
+          throw new TypeError("Failed to fetch");
+        }),
       );
 
       render(<SearchInterface />);
@@ -485,10 +540,9 @@ describe("SearchInterface", () => {
         screen.getByRole("button", { name: /wis zoekopdracht/i }),
       );
       // Let the clear settle (it aborts the request and resets the state), and
-      // only then let the request finish with the decoder chunk failing to load.
+      // only then let the request fail.
       await act(() => vi.advanceTimersByTimeAsync(350));
       window.dataLayer = [];
-      decoderChunk.failing = true;
       gate.resolve();
       await act(() => vi.advanceTimersByTimeAsync(350));
 
@@ -1042,9 +1096,9 @@ describe("SearchInterface", () => {
     // (`useSemanticSearch`), so on a genuine lexical failure `augment` is
     // still "pending" — not yet "answer"/"related"/"none" — when `error`
     // first goes true. Every scenario below drives the mock through that
-    // same sequence: start "pending", let the lexical fetch fail and
-    // settle, assert the notice/event both wait, THEN settle `augment` to
-    // its final kind and assert the outcome. A test that starts `augment`
+    // same sequence: hold the semantic request ("pending"), let the lexical
+    // fetch fail and settle, assert the notice/event both wait, THEN answer
+    // the semantic request and assert the outcome. A test that starts `augment`
     // already settled (the shape the previous version of this file used)
     // would pass against a component that gets the ordering wrong — this is
     // exactly how that regression shipped.
@@ -1083,7 +1137,7 @@ describe("SearchInterface", () => {
         expect(submitButton).toBeEnabled();
       });
 
-      // `error` is now true, but the semantic lane (still mocked "pending")
+      // `error` is now true, but the semantic lane (its request still held)
       // hasn't settled — the spinner must still be up, and neither the
       // notice nor the count may appear yet.
       expect(screen.getByRole("status")).toBeInTheDocument();
@@ -1091,28 +1145,25 @@ describe("SearchInterface", () => {
       expect(failedSearchCalls()).toHaveLength(0);
     };
 
-    /** Settle the mocked semantic lane to its final kind and force the
-     * re-render that picks it up, without touching `error`/`isLoading`/
-     * `query` — re-asserting the same URL query is a legitimate real-world
-     * trigger (e.g. the semantic fetch's own `setState` landing on an
-     * otherwise-idle component). */
-    const settleAugment = (next: SemanticAugment) => {
-      mockUseSemanticAugment.mockReturnValue(next);
-      act(() => {
-        setMockSearchParams({ q: "test" });
-      });
+    /** Answer the held semantic request; the real hook's own `setState`
+     * re-renders the otherwise-idle component, without touching
+     * `error`/`isLoading`/`query`. */
+    const settleAugment = async (
+      release: ReturnType<typeof holdSemantic>,
+      reply: ReturnType<typeof semanticReply>,
+    ) => {
+      await act(async () => release(reply));
     };
 
     it("suppresses the failure notice once the semantic lane settles to a high-confidence answer, and still counts the failure", async () => {
       const user = setupUser();
-      mockUseSemanticAugment.mockReturnValue({ kind: "pending" });
+      const release = holdSemantic();
       await submitFailingSearch(user);
 
-      settleAugment({
-        kind: "answer",
-        answer: "Het eerste elftal speelt zaterdag om 15u.",
-        sources: [],
-      });
+      await settleAugment(
+        release,
+        semanticReply(answerBody("Het eerste elftal speelt zaterdag om 15u.")),
+      );
 
       // The answer card carries the visitor — it and the filters render
       // unchanged (AC bullet 1).
@@ -1147,12 +1198,12 @@ describe("SearchInterface", () => {
 
     it("renders the failure notice, once settled, when the semantic lane has no high-confidence answer", async () => {
       const user = setupUser();
-      mockUseSemanticAugment.mockReturnValue({ kind: "pending" });
+      const release = holdSemantic();
       await submitFailingSearch(user);
 
       // The semantic lane resolved but scored below the "answer" threshold
       // (`useSemanticAugment`'s `related`/`none` split).
-      settleAugment({ kind: "none" });
+      await settleAugment(release, semanticReply(noneBody));
 
       await settleSearch();
       await waitFor(() => {
@@ -1178,16 +1229,18 @@ describe("SearchInterface", () => {
 
     it("renders the failure notice, once settled, when both the lexical and semantic lanes are down", async () => {
       const user = setupUser();
-      mockUseSemanticAugment.mockReturnValue({ kind: "pending" });
+      const release = holdSemantic();
       await submitFailingSearch(user);
 
       // The semantic lane's own fetch failing settles to `{ kind: "none" }`
       // too (`useSemanticAugment`'s documented "POST error / 503 → none"
       // fallback, and `useSemanticSearch`'s `catch` sets `executedQuery`
-      // just like its success path does) — same branch as the no-answer
-      // case above, exercised here under its own name because the AC lists
-      // it as a distinct scenario.
-      settleAugment({ kind: "none" });
+      // just like its success path does) — the real 503 this time.
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      await settleAugment(
+        release,
+        semanticReply({ error: "semantic search unavailable" }, 503),
+      );
 
       await settleSearch();
       await waitFor(() => {
@@ -1212,10 +1265,10 @@ describe("SearchInterface", () => {
 
     it("never suppresses the notice for the low-confidence 'Gerelateerd' lane", async () => {
       const user = setupUser();
-      mockUseSemanticAugment.mockReturnValue({ kind: "pending" });
+      const release = holdSemantic();
       await submitFailingSearch(user);
 
-      settleAugment({ kind: "related", items: [] });
+      await settleAugment(release, semanticReply(relatedBody));
 
       await settleSearch();
       await waitFor(() => {
@@ -1223,6 +1276,7 @@ describe("SearchInterface", () => {
       });
       // The wait is over — the spinner is gone, replaced by the notice
       // (alongside "Gerelateerd", which never suppresses it).
+      expect(screen.getByText("Kalender")).toBeInTheDocument();
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
       await settleSearch();
       await waitFor(() => {
@@ -1238,12 +1292,12 @@ describe("SearchInterface", () => {
       ]);
     });
 
-    it("fires search_failed exactly once per failed search, even once already-settled and later re-settled again", async () => {
-      mockUseSemanticAugment.mockReturnValue({ kind: "pending" });
+    it("fires search_failed exactly once per failed search, across the semantic lane settling", async () => {
+      const release = holdSemantic();
       const user = setupUser();
       await submitFailingSearch(user);
 
-      settleAugment({ kind: "none" });
+      await settleAugment(release, semanticReply(noneBody));
 
       await settleSearch();
       await waitFor(() => {
@@ -1262,17 +1316,8 @@ describe("SearchInterface", () => {
         answer_shown: false,
       });
 
-      // `augment.kind` (an effect dependency) changes again — this is not a
-      // real production sequence (a settled fetch doesn't un-settle), but it
-      // is the most direct way to prove `failureTrackedRef` — not just
-      // "the deps didn't change" — is what's blocking a second fire.
-      settleAugment({ kind: "answer", answer: "Antwoord", sources: [] });
-
-      await settleSearch();
-      await waitFor(() => {
-        expect(screen.getByText("Slim antwoord")).toBeInTheDocument();
-      });
-
+      // Nothing re-fires once the lane has settled and the page is idle.
+      await act(() => vi.advanceTimersByTimeAsync(1000));
       expect(failedSearchCalls()).toHaveLength(1);
     });
   });
@@ -2111,20 +2156,31 @@ describe("SearchInterface", () => {
 
     /**
      * Settle a first search for "first", then start a second that never
-     * resolves. `beforeReSearch` runs once the first list is on screen.
+     * resolves. `beforeReSearch` runs once the first list is on screen;
+     * `onCommit` sees every commit (a `<Profiler>` around the page).
      */
-    const startReSearch = async (beforeReSearch?: () => void) => {
+    const startReSearch = async ({
+      beforeReSearch,
+      onCommit = () => {},
+    }: {
+      beforeReSearch?: () => Promise<void>;
+      onCommit?: () => void;
+    } = {}) => {
       setMockSearchParams({ q: "first" });
       fetchMock.mockResolvedValueOnce({
         ok: true,
         json: async () => createMockSearchResponse("first"),
       });
-      const view = render(<SearchInterface />);
+      const view = render(
+        <Profiler id="search-interface" onRender={onCommit}>
+          <SearchInterface />
+        </Profiler>,
+      );
       await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
-      beforeReSearch?.();
+      await beforeReSearch?.();
 
       const second = Promise.withResolvers<unknown>();
       fetchMock.mockReturnValueOnce(second.promise);
@@ -2244,7 +2300,7 @@ describe("SearchInterface", () => {
     });
 
     it("keeps the centred scarf, not a floating one, while awaiting the semantic lane after a failure", async () => {
-      mockUseSemanticAugment.mockReturnValue({ kind: "pending" });
+      holdSemantic();
       setMockSearchParams({ q: "first" });
       fetchMock.mockRejectedValueOnce(new Error("Network error"));
       render(<SearchInterface />);
@@ -2258,55 +2314,61 @@ describe("SearchInterface", () => {
     });
 
     it("never names the typed-ahead query over the old rows, even on the URL-synced commit before loading starts", async () => {
-      await startReSearch();
+      // The query the count line named at each commit the rows were on
+      // screen, read from the DOM inside the commit (`<Profiler onRender>`
+      // runs after React wrote it), so a commit the DOM never settles in is
+      // seen too.
+      const queriesSeenWithRows: string[] = [];
+      await startReSearch({
+        onCommit: () => {
+          const countLine = screen.queryByText(/resultaten voor/i);
+          const named = countLine?.querySelectorAll("span")[1]?.textContent;
+          if (named) queriesSeenWithRows.push(named);
+        },
+      });
 
-      // Every render with the old rows saw the query they answered. Before
-      // the fix the label went first → second → first → second.
-      const queriesSeenWithRows = mockSearchResults.mock.calls
-        .filter(([props]) => props.results.length > 0)
-        .map(([props]) => props.query);
+      // Before the fix the label went first → second → first → second.
+      expect(queriesSeenWithRows).toContain("first");
       // The re-search began after the first list settled; none of its commits
       // may show the new query over the old rows.
       expect(queriesSeenWithRows).not.toContain("second");
     });
 
     it("keeps the last settled answer card on screen, dimmed, then replaces it in place without growing again", async () => {
-      const answerA: SemanticAugment = {
-        kind: "answer",
-        answer: "Eerste antwoord.",
-        sources: [],
-      };
-      const answerB: SemanticAugment = {
-        kind: "answer",
-        answer: "Tweede antwoord.",
-        sources: [],
-      };
+      const second = Promise.withResolvers<ReturnType<typeof semanticReply>>();
+      semanticFetch.mockImplementation(async (init) =>
+        JSON.parse(String(init.body)).query === "first"
+          ? semanticReply(answerBody("Eerste antwoord."))
+          : second.promise,
+      );
       const room = () =>
         screen.getByText("Slim antwoord").closest("[class*='grid-rows-']")!;
 
-      const { rerender } = await startReSearch(() => {
-        // The card lands after the list: it grows.
-        mockUseSemanticAugment.mockReturnValue(answerA);
+      await startReSearch({
+        beforeReSearch: async () => {
+          // The card lands after the list: it grows.
+          await settleSearch();
+          await waitFor(() => {
+            expect(screen.getByText(/eerste antwoord/i)).toBeInTheDocument();
+          });
+        },
       });
-      // (`startReSearch` re-rendered via the URL change with `answerA`.)
-      expect(screen.getByText(/eerste antwoord/i)).toBeInTheDocument();
       const roomBefore = room();
 
       // The new query's augment is pending: the old card stays, dimmed.
-      mockUseSemanticAugment.mockReturnValue({
-        kind: "pending",
-        previous: answerA,
-      });
-      rerender(<SearchInterface />);
       expect(screen.getByText(/eerste antwoord/i)).toBeInTheDocument();
       expect(
         screen.getByText(/eerste antwoord/i).closest(".opacity-50"),
       ).not.toBeNull();
 
       // The new answer swaps in, undimmed, in the same mounted room.
-      mockUseSemanticAugment.mockReturnValue(answerB);
-      rerender(<SearchInterface />);
-      expect(screen.getByText(/tweede antwoord/i)).toBeInTheDocument();
+      await act(async () =>
+        second.resolve(semanticReply(answerBody("Tweede antwoord."))),
+      );
+      await settleSearch();
+      await waitFor(() => {
+        expect(screen.getByText(/tweede antwoord/i)).toBeInTheDocument();
+      });
       expect(screen.queryByText(/eerste antwoord/i)).not.toBeInTheDocument();
       expect(
         screen.getByText(/tweede antwoord/i).closest(".opacity-50"),
@@ -2315,7 +2377,7 @@ describe("SearchInterface", () => {
     });
 
     it("shows no stale answer on a first search or after a failure", async () => {
-      mockUseSemanticAugment.mockReturnValue({ kind: "pending" });
+      holdSemantic();
       setMockSearchParams({ q: "first" });
       fetchMock.mockReturnValueOnce(new Promise(() => {}));
       render(<SearchInterface />);
@@ -2328,28 +2390,30 @@ describe("SearchInterface", () => {
   });
 
   describe("The answer card opens its own room (#3396)", () => {
-    const answer: SemanticAugment = {
-      kind: "answer",
-      answer: "Het eerste elftal speelt zaterdag om 15u.",
-      sources: [{ title: "Speeldag", href: "/nieuws/speeldag" }],
-    };
+    // A factory: a `Response` body reads once.
+    const answer = () =>
+      semanticReply(answerBody("Het eerste elftal speelt zaterdag om 15u."));
     const cardRoom = () =>
       screen.getByText("Slim antwoord").closest("[class*='grid-rows-']")!;
 
     it("grows from zero height when it lands above a list already on screen", async () => {
+      const release = holdSemantic();
       setMockSearchParams({ q: "first" });
       fetchMock.mockResolvedValueOnce({
         ok: true,
         json: async () => createMockSearchResponse("first"),
       });
-      const { rerender } = render(<SearchInterface />);
+      render(<SearchInterface />);
       await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
       });
 
-      mockUseSemanticAugment.mockReturnValue(answer);
-      rerender(<SearchInterface />);
+      await act(async () => release(answer()));
+      await settleSearch();
+      await waitFor(() => {
+        expect(screen.getByText("Slim antwoord")).toBeInTheDocument();
+      });
 
       const room = cardRoom();
       // Only `enter` is SearchInterface's call; the speed, the property and
@@ -2358,17 +2422,26 @@ describe("SearchInterface", () => {
     });
 
     it("appears at once when there is no list on screen yet", async () => {
-      mockUseSemanticAugment.mockReturnValue(answer);
+      semanticFetch.mockImplementation(async () => answer());
       setMockSearchParams({ q: "first" });
-      fetchMock.mockResolvedValueOnce({
-        ok: true,
-        json: async () => createMockSearchResponse("first"),
-      });
+      const lexical = Promise.withResolvers<unknown>();
+      fetchMock.mockReturnValueOnce(lexical.promise);
       render(<SearchInterface />);
 
       // Card is up while the lexical fetch is still in flight …
+      await settleSearch();
+      await waitFor(() => {
+        expect(screen.getByText("Slim antwoord")).toBeInTheDocument();
+      });
+      expect(screen.queryByText(/resultaten voor/i)).not.toBeInTheDocument();
       expect(cardRoom().className).not.toContain("starting:");
       // … and stays a no-grow card when the list lands under it.
+      await act(async () =>
+        lexical.resolve({
+          ok: true,
+          json: async () => createMockSearchResponse("first"),
+        }),
+      );
       await settleSearch();
       await waitFor(() => {
         expect(screen.getByText(/resultaten voor/i)).toBeInTheDocument();
@@ -2376,17 +2449,18 @@ describe("SearchInterface", () => {
       expect(cardRoom().className).not.toContain("starting:");
     });
 
-    it("does not grow for an answer that arrives with no list on screen, even right after the pre-fetch commit", async () => {
-      // First render: no answer yet. The commit before the fetch starts has
-      // `showResults` true but nothing rendered a list; the answer arrives in
-      // the very next commit.
-      mockUseSemanticAugment
-        .mockReturnValueOnce({ kind: "none" })
-        .mockReturnValue(answer);
+    it("does not grow for an answer that arrives with no list on screen, while the first fetch never settles", async () => {
+      // No list has ever been on screen: the lexical fetch never answers,
+      // so every commit before the answer has no list to make room above.
+      semanticFetch.mockImplementation(async () => answer());
       setMockSearchParams({ q: "first" });
       fetchMock.mockReturnValueOnce(new Promise(() => {}));
       render(<SearchInterface />);
 
+      await settleSearch();
+      await waitFor(() => {
+        expect(screen.getByText("Slim antwoord")).toBeInTheDocument();
+      });
       expect(cardRoom().className).not.toContain("starting:");
     });
 

@@ -1,4 +1,9 @@
-import { formatMatchDayMonth, formatMatchWidgetDate } from "@/lib/utils/dates";
+import {
+  formatMatchDayMonth,
+  formatMatchWidgetDate,
+  isMatchDay,
+} from "@/lib/utils/dates";
+import type { MatchStripData } from "@/lib/server/match-data";
 import type { ScheduleRow } from "@/lib/utils/match-schedule.types";
 
 /**
@@ -28,5 +33,28 @@ export const stripDates = (row: ScheduleRow | null): StripDates => {
   return {
     widget: formatMatchWidgetDate(row.date),
     ...formatMatchDayMonth(row.date),
+  };
+};
+
+/**
+ * `<MatchStrip>`'s view props from the strip data, or `null` (no strip) when
+ * there is none. `matchDay` is gated on a real match (`kind: "match"`) dated
+ * `today` (the club's calendar day, `clubToday()`): see `<MatchStrip>`'s
+ * docblock for why it is computed here, on the server.
+ */
+export const stripViewProps = (data: MatchStripData | null, today: string) => {
+  if (!data) return null;
+  const { fixture } = data;
+  const matchDay =
+    fixture !== null && fixture.kind === "match"
+      ? isMatchDay(fixture.date, today)
+      : false;
+  return {
+    data,
+    matchDay,
+    dates: {
+      result: stripDates(data.result),
+      fixture: stripDates(data.fixture),
+    },
   };
 };

@@ -22,7 +22,7 @@ import type { PortableTextBlock } from "@portabletext/react";
 import { BffService } from "@/lib/effect/bff-service";
 import { degradeSection } from "@/lib/effect/degrade";
 import type { ArticleDetailVM } from "@/lib/repositories/article.repository";
-import { SITE_CONFIG } from "@/lib/constants";
+import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { formatArticleDate } from "@/lib/utils/dates";
 import { computeReadingTime } from "@/lib/utils/reading-time";
 import {
@@ -276,3 +276,44 @@ export const loadArticlePage = Effect.fn("loadArticlePage")(function* (
 export type ArticlePageData = Effect.Success<
   ReturnType<typeof loadArticlePage>
 >;
+
+/**
+ * Page and Open Graph metadata for the article of `slug`. `null` (genuinely no
+ * such article) is the only case that degrades to the "niet gevonden" fallback
+ * (#2864).
+ */
+export const articleMetadata = (
+  slug: string,
+  article: ArticleDetailVM | null,
+) => {
+  if (!article)
+    return {
+      title: "Artikel niet gevonden",
+      // #2963/#2968: belt-and-braces. The same-segment `layout.tsx` now
+      // gets a real 404 here, but this noindex stays in case a future
+      // `loading.tsx`/ancestor boundary ever reintroduces the soft 200.
+      robots: { index: false, follow: false },
+    };
+
+  const description =
+    article.metaDescription?.trim() ||
+    `${article.title} — Nieuws van KCVV Elewijt`;
+  const ogImageUrl = article.ogImageUrl || article.coverImageUrl;
+  const ogImage = ogImageUrl
+    ? { url: ogImageUrl, alt: article.title }
+    : DEFAULT_OG_IMAGE;
+
+  return {
+    title: article.title,
+    description,
+    alternates: { canonical: `${SITE_CONFIG.siteUrl}/nieuws/${slug}` },
+    openGraph: {
+      title: article.title,
+      description,
+      type: "article" as const,
+      publishedTime: article.publishedAt ?? undefined,
+      authors: ["KCVV Elewijt"],
+      images: [ogImage],
+    },
+  };
+};

@@ -1441,15 +1441,6 @@
   },
   {
     "type": "module",
-    "from": "apps/web/src/components/layout/MatchStrip/MatchStrip.test.tsx",
-    "to": "apps/web/src/components/layout/tests/",
-    "rule": {
-      "severity": "error",
-      "name": "web-components-test-location"
-    }
-  },
-  {
-    "type": "module",
     "from": "apps/web/src/components/layout/MatchStrip/MatchStripSkeleton.test.tsx",
     "to": "apps/web/src/components/layout/tests/",
     "rule": {

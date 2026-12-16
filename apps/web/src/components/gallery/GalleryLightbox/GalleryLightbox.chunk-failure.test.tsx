@@ -13,7 +13,9 @@ const chunk = vi.hoisted(() => {
   promise.catch(() => {});
   return { promise, reject };
 });
-vi.mock("./GalleryViewer", async () => chunk.promise);
+// The viewer chunk is the only importer of the lightbox package, so its import hanging, then failing,
+// is the chunk hanging, then failing; the parent never imports it.
+vi.mock("yet-another-react-lightbox", async () => chunk.promise);
 
 const IMAGES = [
   { url: "https://cdn.sanity.io/images/p/d/a.jpg" },

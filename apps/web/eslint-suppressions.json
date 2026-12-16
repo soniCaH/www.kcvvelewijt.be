@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "src/app/(main)/canonical-urls.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/app/(main)/club/(index)/page.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1
@@ -29,11 +24,6 @@
   },
   "src/app/(main)/club/ultras/RaffleCallout.tsx": {
     "kcvv/no-off-ramp-leading": {
-      "count": 1
-    }
-  },
-  "src/app/(main)/darts/page.test.tsx": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
@@ -64,16 +54,6 @@
       "count": 1
     }
   },
-  "src/app/__tests__/notfound-layout-boundaries.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 7
-    }
-  },
-  "src/app/api/preview/enable/route.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/app/layout.tsx": {
     "kcvv/no-off-ramp-tracking": {
       "count": 1
@@ -98,11 +78,6 @@
       "count": 2
     },
     "kcvv/no-off-ramp-tracking": {
-      "count": 1
-    }
-  },
-  "src/components/article/ArticleCtaAnalytics/ArticleCtaAnalytics.test.tsx": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
@@ -262,11 +237,6 @@
       "count": 1
     }
   },
-  "src/components/club/ContactPage/ContactPage.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/club/ContactPage/ContactPage.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 5
@@ -281,11 +251,6 @@
       "count": 2
     }
   },
-  "src/components/club/MembershipForm/MembershipForm.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/club/MembershipForm/MembershipForm.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 5
@@ -295,11 +260,6 @@
     },
     "kcvv/no-off-ramp-tracking": {
       "count": 3
-    }
-  },
-  "src/components/darts/DartsSignup/DartsSignup.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
     }
   },
   "src/components/design-system/Alert/Alert.stories.tsx": {
@@ -705,16 +665,6 @@
       "count": 2
     }
   },
-  "src/components/gallery/GalleryLightbox/GalleryLightbox.chunk-failure.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/components/gallery/GalleryLightbox/GalleryLightbox.lazy.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/home/ClubshopBanner/ClubshopBanner.tsx": {
     "kcvv/no-off-ramp-leading": {
       "count": 1
@@ -732,11 +682,6 @@
     },
     "kcvv/no-stock-text-size": {
       "count": 3
-    }
-  },
-  "src/components/home/MatchbalBand/MatchbalBand.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
     }
   },
   "src/components/home/MatchbalBand/MatchbalBand.tsx": {
@@ -774,11 +719,6 @@
       "count": 2
     }
   },
-  "src/components/hulp/HulpFinder/HulpFinder.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/hulp/HulpFinder/HulpFinder.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 4
@@ -798,16 +738,6 @@
   "src/components/hulp/TeamCard/TeamCard.tsx": {
     "kcvv/no-stock-text-size": {
       "count": 3
-    }
-  },
-  "src/components/layout/CookieConsentBanner/CookieConsentBanner.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/components/layout/MatchStrip/MatchStrip.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
     }
   },
   "src/components/layout/MatchStrip/MatchStripInContext.stories.tsx": {
@@ -857,11 +787,6 @@
       "count": 1
     },
     "kcvv/no-off-ramp-tracking": {
-      "count": 1
-    }
-  },
-  "src/components/layout/SiteFooter/SiteFooter.test.tsx": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
@@ -939,18 +864,8 @@
       "count": 1
     }
   },
-  "src/components/match/MatchdaySponsor/MatchdaySponsor.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/match/MatchdaySponsor/MatchdaySponsor.tsx": {
     "kcvv/no-stock-text-size": {
-      "count": 1
-    }
-  },
-  "src/components/organigram/HubSearch/HubSearch.test.tsx": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
@@ -1075,11 +990,6 @@
       "count": 2
     }
   },
-  "src/components/search/SearchInterface.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 3
-    }
-  },
   "src/components/search/SearchPreSearchCard.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 2
@@ -1115,11 +1025,6 @@
       "count": 1
     },
     "kcvv/no-stock-text-size": {
-      "count": 1
-    }
-  },
-  "src/components/search/useSemanticAugment.test.ts": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },
@@ -1163,16 +1068,6 @@
       "count": 1
     }
   },
-  "src/components/sponsors/SponsorWallTracker/SponsorWallTracker.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/components/sponsors/SponsorsAnalytics/SponsorsAnalytics.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/team/SquadGrid/PlayerCard.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 2
@@ -1211,11 +1106,6 @@
       "count": 1
     }
   },
-  "src/components/team/TeamHero/TeamPhotoLightbox.chunk-failure.test.tsx": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
   "src/components/team/TeamMatchesSection/TeamAgendaRow.tsx": {
     "kcvv/no-off-ramp-font-size": {
       "count": 8
@@ -1249,16 +1139,6 @@
       "count": 2
     },
     "kcvv/no-stock-text-size": {
-      "count": 1
-    }
-  },
-  "src/hooks/useSemanticSearch.test.ts": {
-    "kcvv/no-mock-own-module": {
-      "count": 1
-    }
-  },
-  "src/hooks/useTeamGuess.test.ts": {
-    "kcvv/no-mock-own-module": {
       "count": 1
     }
   },

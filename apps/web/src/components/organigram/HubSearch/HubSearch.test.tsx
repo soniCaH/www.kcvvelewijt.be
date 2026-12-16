@@ -18,6 +18,7 @@ import {
   fireEvent,
   act,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
@@ -40,36 +41,74 @@ import {
   withoutHolder,
 } from "@/components/hulp/TeamCard/team-card.fixture";
 
-// Controllable semantic answer lane.
-const mockSemantic: {
-  results: SemanticSearchResult[];
-  answer: string | undefined;
-  loading: boolean;
-  error: boolean;
-  executedQuery: string;
-  search: ReturnType<typeof vi.fn>;
-  clear: ReturnType<typeof vi.fn>;
-} = {
-  results: [],
-  answer: undefined,
-  loading: false,
-  error: false,
-  executedQuery: "",
-  search: vi.fn(),
-  clear: vi.fn(),
+// The browser's `fetch` is the edge: the real `useSemanticSearch` and
+// `useTeamGuess` run, and the two routes answer in the contract's wire shape
+// (`SearchResponse`, `TeamGuessResponse` in `@kcvv/api-contract`).
+type SemanticReply =
+  | readonly SemanticSearchResult[]
+  | "error"
+  | Promise<readonly SemanticSearchResult[]>;
+/** What `POST /api/search` answers, per query; an unknown query gets no rows. */
+const semanticReplies = new Map<string, SemanticReply>();
+const answerSemantic = (query: string, reply: SemanticReply) => {
+  semanticReplies.set(query, reply);
 };
-vi.mock("@/hooks/useSemanticSearch", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/hooks/useSemanticSearch")>()),
-  useSemanticSearch: () => mockSemantic,
-}));
+/** Keeps `query`'s answer back until the test lands it. */
+const holdSemantic = (query: string) => {
+  const held = Promise.withResolvers<readonly SemanticSearchResult[]>();
+  answerSemantic(query, held.promise);
+  return (results: readonly SemanticSearchResult[]) =>
+    act(async () => {
+      held.resolve(results);
+    });
+};
+/** What `POST /api/search/team-guess` answers. */
+const teamGuess: { age: string | null } = { age: "U9" };
 
-const setSemantic = (
-  patch: Partial<Pick<typeof mockSemantic, "results" | "loading" | "error">> & {
-    executedQuery?: string;
-  },
-) => {
-  Object.assign(mockSemantic, patch);
+const SearchBody = S.fromJsonString(S.Struct({ query: S.String }));
+const fakeFetch = async (
+  url: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> => {
+  if (url === "/api/search/team-guess") return Response.json(teamGuess);
+  if (url !== "/api/search")
+    throw new Error(`unexpected fetch: ${String(url)}`);
+  const { query } = S.decodeUnknownSync(SearchBody)(String(init?.body));
+  const reply = await (semanticReplies.get(query) ?? []);
+  return reply === "error"
+    ? Response.json({ error: "Search service not configured" }, { status: 503 })
+    : Response.json({ results: reply });
 };
+
+const searchCalls = () =>
+  vi.mocked(fetch).mock.calls.filter(([url]) => url === "/api/search");
+const guessCalls = () =>
+  vi
+    .mocked(fetch)
+    .mock.calls.filter(([url]) => url === "/api/search/team-guess");
+
+beforeEach(() => {
+  // The debounces (200 ms team card, 300 ms semantic lane) are simulated time;
+  // `waitFor` steps Vitest's clock when it sees a `jest` global.
+  vi.useFakeTimers();
+  vi.stubGlobal("jest", { advanceTimersByTime: vi.advanceTimersByTime });
+  semanticReplies.clear();
+  teamGuess.age = "U9";
+  vi.stubGlobal("fetch", vi.fn(fakeFetch));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+/** Step `ms` of simulated time and let the decoder chunk's `import()` land. */
+const elapse = async (ms: number) => {
+  await act(() => vi.advanceTimersByTimeAsync(ms));
+  await act(() => vi.dynamicImportSettled());
+};
+
+const setupUser = () =>
+  userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
 
 /** Build a semantic hit for one of the fixture paths (slug == path id). */
 const hit = (slug: string, score: number): SemanticSearchResult => {
@@ -117,12 +156,6 @@ describe("HubSearch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.location.hash = "";
-    setSemantic({
-      results: [],
-      loading: false,
-      error: false,
-      executedQuery: "",
-    });
   });
 
   it("opens the person's clubboek row when a person is chosen and the row exists (F5)", async () => {
@@ -152,7 +185,7 @@ describe("HubSearch", () => {
   });
 
   it("shows the vacancy circle, not a monogram of the title, for a node with no holder", async () => {
-    setSemantic({ results: [], executedQuery: "penning" });
+    answerSemantic("penning", []);
     render(
       <HubSearch
         members={[
@@ -204,18 +237,18 @@ describe("HubSearch", () => {
   });
 
   it("interleaves keyword people with semantic answers", async () => {
-    setSemantic({ results: [hit("inschrijven", 0.42)], executedQuery: "in" });
+    answerSemantic("in", [hit("inschrijven", 0.42)]);
     renderSearch();
     typeQuery("in");
     // Person (keyword, after debounce) + answer (semantic, mapped by slug).
     expect(await screen.findByText("Inge De Wit")).toBeInTheDocument();
     expect(
-      screen.getByText("Hoe schrijf ik mijn kind in?"),
+      await screen.findByText("Hoe schrijf ik mijn kind in?"),
     ).toBeInTheDocument();
   });
 
   it("renders answer-forward (summary + lees meer) when the top score ≥ 0.5", async () => {
-    setSemantic({ results: [hit("blessure", 0.82)], executedQuery: "bezeerd" });
+    answerSemantic("bezeerd", [hit("blessure", 0.82)]);
     renderSearch();
     typeQuery("bezeerd");
     expect(
@@ -228,7 +261,7 @@ describe("HubSearch", () => {
   });
 
   it("shows the forward contact's photo, and a monogram when there is none", async () => {
-    setSemantic({ results: [hit("blessure", 0.82)], executedQuery: "bezeerd" });
+    answerSemantic("bezeerd", [hit("blessure", 0.82)]);
     const { container, unmount } = renderSearch(HUB_SEARCH_PATHS_FORWARD_PHOTO);
     typeQuery("bezeerd");
     await screen.findByText(/Lees volledig antwoord/i);
@@ -246,7 +279,7 @@ describe("HubSearch", () => {
   });
 
   it("stays list-only (no answer-forward) when the top score < 0.5", async () => {
-    setSemantic({ results: [hit("blessure", 0.41)], executedQuery: "x" });
+    answerSemantic("x", [hit("blessure", 0.41)]);
     renderSearch();
     typeQuery("x");
     expect(
@@ -258,16 +291,16 @@ describe("HubSearch", () => {
   });
 
   it("shows a smart-search hint in semantic mode", async () => {
-    setSemantic({ results: [hit("inschrijven", 0.42)], executedQuery: "in" });
+    answerSemantic("in", [hit("inschrijven", 0.42)]);
     renderSearch();
     typeQuery("in");
     expect(await screen.findByText(/Slim gezocht/i)).toBeInTheDocument();
   });
 
   it("shimmers (no empty-state flash) while the answer lane is still resolving", async () => {
-    // executedQuery !== the typed query → not settled yet, nothing stale to
-    // show, and "bezeerd" is literally in no path (#3092 renders those at once).
-    setSemantic({ results: [], executedQuery: "" });
+    // The answer is still out → not settled yet, nothing stale to show, and
+    // "bezeerd" is literally in no path (#3092 renders those at once).
+    holdSemantic("bezeerd");
     renderSearch();
     typeQuery("bezeerd");
     expect(await screen.findByText(/Slim zoeken/i)).toBeInTheDocument();
@@ -293,7 +326,7 @@ describe("HubSearch", () => {
       screen.getByText(/Lees volledig antwoord/i).closest(".grid");
 
     it("waits with the scarf, not a skeleton, in the slot the answer will land", async () => {
-      setSemantic({ results: [], executedQuery: "" });
+      holdSemantic("in");
       renderSearch();
       typeQuery("in");
       await screen.findByText(/Slim zoeken/i);
@@ -309,7 +342,7 @@ describe("HubSearch", () => {
     });
 
     it("keeps the member rows on screen and usable while the scarf waits", async () => {
-      setSemantic({ results: [], executedQuery: "" });
+      holdSemantic("in");
       renderSearch();
       typeQuery("in");
       expect(await screen.findByText("Inge De Wit")).toBeInTheDocument();
@@ -317,7 +350,7 @@ describe("HubSearch", () => {
     });
 
     it("shows no scarf once the lane settles, and none on the empty state", async () => {
-      setSemantic({ results: [], executedQuery: "zzzzz" });
+      answerSemantic("zzzzz", []);
       renderSearch();
       typeQuery("zzzzz");
       await screen.findByText(/Geen resultaten voor/);
@@ -325,18 +358,20 @@ describe("HubSearch", () => {
     });
 
     it("dims only the stale answers, busy, while a re-search is pending — and swaps back at once", async () => {
-      setSemantic({ results: [hit("blessure", 0.44)], executedQuery: "in" });
-      const view = renderSearch();
+      answerSemantic("in", [hit("blessure", 0.44)]);
+      const land = holdSemantic("inge");
+      renderSearch();
       typeQuery("in");
       const listbox = await screen.findByRole("listbox");
       const stale = await screen.findByText(
         "Wat moet ik doen bij een blessure?",
       );
       const answerRow = stale.closest("button")!;
-      expect(listbox).not.toHaveAttribute("aria-busy");
+      await waitFor(() => expect(listbox).not.toHaveAttribute("aria-busy"));
       expect(answerRow).not.toHaveClass("opacity-50");
 
-      // The query moves on; the hook still holds the previous result set.
+      // The query moves on; its answer is still out, so the hook holds the
+      // previous result set.
       typeQuery("inge");
       const busy = screen.getByRole("listbox");
       expect(busy).toHaveAttribute("aria-busy", "true");
@@ -355,14 +390,11 @@ describe("HubSearch", () => {
       expect(memberRow).not.toHaveClass("opacity-50");
       expect(busy).not.toHaveClass("opacity-50");
 
-      setSemantic({ results: [hit("blessure", 0.44)], executedQuery: "inge" });
-      view.rerender(
-        <HubSearch
-          members={HUB_SEARCH_MEMBERS}
-          responsibilityPaths={HUB_SEARCH_PATHS}
-        />,
+      await land([hit("blessure", 0.44)]);
+      await waitFor(() =>
+        expect(screen.getByRole("listbox")).not.toHaveAttribute("aria-busy"),
       );
-      expect(screen.getByRole("listbox")).not.toHaveAttribute("aria-busy");
+      // Undimmed in the same render that drops the busy state.
       expect(
         screen
           .getByText("Wat moet ik doen bij een blessure?")
@@ -371,7 +403,8 @@ describe("HubSearch", () => {
     });
 
     it("floats the scarf over the dimmed rows after the delay, as /zoeken does, adding no height", async () => {
-      setSemantic({ results: [hit("blessure", 0.44)], executedQuery: "in" });
+      answerSemantic("in", [hit("blessure", 0.44)]);
+      holdSemantic("inge");
       renderSearch();
       typeQuery("in");
       await screen.findByText("Wat moet ik doen bij een blessure?");
@@ -389,18 +422,12 @@ describe("HubSearch", () => {
     });
 
     it("opens the answer-forward card's own room when it lands above rows already on screen", async () => {
-      setSemantic({ results: [], executedQuery: "" });
-      const view = renderSearch();
+      const land = holdSemantic("in");
+      renderSearch();
       typeQuery("in");
       await screen.findByText("Inge De Wit");
 
-      setSemantic({ results: [hit("inschrijven", 0.82)], executedQuery: "in" });
-      view.rerender(
-        <HubSearch
-          members={HUB_SEARCH_MEMBERS}
-          responsibilityPaths={HUB_SEARCH_PATHS}
-        />,
-      );
+      await land([hit("inschrijven", 0.82)]);
       const grow = await waitFor(() => {
         const el = forwardGrow();
         if (!el) throw new Error("no forward card yet");
@@ -415,7 +442,7 @@ describe("HubSearch", () => {
     });
 
     it("shows the card at once when it arrives with the rows", async () => {
-      setSemantic({ results: [hit("blessure", 0.82)], executedQuery: "x" });
+      answerSemantic("x", [hit("blessure", 0.82)]);
       renderSearch();
       typeQuery("x");
       await screen.findByText(/Lees volledig antwoord/i);
@@ -423,17 +450,11 @@ describe("HubSearch", () => {
     });
 
     it("shows the card at once when the popup is closed and reopened", async () => {
-      setSemantic({ results: [], executedQuery: "" });
-      const view = renderSearch();
+      const land = holdSemantic("in");
+      renderSearch();
       const input = typeQuery("in");
       await screen.findByText("Inge De Wit");
-      setSemantic({ results: [hit("inschrijven", 0.82)], executedQuery: "in" });
-      view.rerender(
-        <HubSearch
-          members={HUB_SEARCH_MEMBERS}
-          responsibilityPaths={HUB_SEARCH_PATHS}
-        />,
-      );
+      await land([hit("inschrijven", 0.82)]);
       await screen.findByText(/Lees volledig antwoord/i);
       expect(forwardGrow()).toHaveClass("starting:grid-rows-[0fr]");
 
@@ -446,27 +467,17 @@ describe("HubSearch", () => {
     });
 
     it("does not grow the card again when a newer answer replaces it", async () => {
-      setSemantic({ results: [], executedQuery: "" });
-      const view = renderSearch();
+      const land = holdSemantic("in");
+      answerSemantic("ins", [hit("blessure", 0.82)]);
+      renderSearch();
       typeQuery("in");
       await screen.findByText("Inge De Wit");
-      setSemantic({ results: [hit("inschrijven", 0.82)], executedQuery: "in" });
-      view.rerender(
-        <HubSearch
-          members={HUB_SEARCH_MEMBERS}
-          responsibilityPaths={HUB_SEARCH_PATHS}
-        />,
-      );
+      await land([hit("inschrijven", 0.82)]);
       await screen.findByText(/Lees volledig antwoord/i);
       const before = forwardGrow();
 
-      setSemantic({ results: [hit("blessure", 0.82)], executedQuery: "in" });
-      view.rerender(
-        <HubSearch
-          members={HUB_SEARCH_MEMBERS}
-          responsibilityPaths={HUB_SEARCH_PATHS}
-        />,
-      );
+      // The next query's answer promotes another card.
+      typeQuery("ins");
       await screen.findByText("Wat moet ik doen bij een blessure?");
       // Same mounted wrapper: replaced in place, no second entrance.
       expect(forwardGrow()).toBe(before);
@@ -475,22 +486,19 @@ describe("HubSearch", () => {
 
   // #3092 — an editor's keyword must find its path whatever semantic ranks.
   it("shows a literal keyword hit the semantic lane left out", async () => {
-    setSemantic({
-      results: [hit("inschrijven", 0.44)],
-      executedQuery: "ongeval",
-    });
+    answerSemantic("ongeval", [hit("inschrijven", 0.44)]);
     renderSearch();
     typeQuery("ongeval");
     expect(
       await screen.findByText("Wat moet ik doen bij een blessure?"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Hoe schrijf ik mijn kind in?"),
+      await screen.findByText("Hoe schrijf ik mijn kind in?"),
     ).toBeInTheDocument();
   });
 
   it("renders a literal hit at once, and says it is still searching", async () => {
-    setSemantic({ results: [], executedQuery: "" });
+    holdSemantic("verzekering");
     renderSearch();
     typeQuery("verzekering");
     expect(
@@ -501,10 +509,7 @@ describe("HubSearch", () => {
   });
 
   it("keeps a confident semantic answer as the forward card, with the literal hit after it", async () => {
-    setSemantic({
-      results: [hit("inschrijven", 0.82)],
-      executedQuery: "ongeval",
-    });
+    answerSemantic("ongeval", [hit("inschrijven", 0.82)]);
     renderSearch();
     typeQuery("ongeval");
     expect(
@@ -518,7 +523,7 @@ describe("HubSearch", () => {
   });
 
   it("keyboard-selects the answer-forward card (ArrowDown + Enter)", async () => {
-    setSemantic({ results: [hit("blessure", 0.82)], executedQuery: "bezeerd" });
+    answerSemantic("bezeerd", [hit("blessure", 0.82)]);
     renderSearch();
     const input = typeQuery("bezeerd");
     await screen.findByText(/Lees volledig antwoord/i);
@@ -529,21 +534,15 @@ describe("HubSearch", () => {
 
   it("drops a stale keyboard highlight when the result set recomposes (shimmer→answer-forward)", async () => {
     // Shimmer first: a person query is highlighted while the answer lane resolves.
-    setSemantic({ results: [], executedQuery: "" });
-    const view = renderSearch();
+    const land = holdSemantic("in");
+    renderSearch();
     const input = typeQuery("in");
     await screen.findByText(/Slim zoeken/i);
     fireEvent.keyDown(input, { key: "ArrowDown" }); // highlight the first member
 
     // The answer lane settles with a strong answer-forward → navItems recompose
     // (member at index 0 is now the answer card). The highlight must be dropped.
-    setSemantic({ results: [hit("inschrijven", 0.82)], executedQuery: "in" });
-    view.rerender(
-      <HubSearch
-        members={HUB_SEARCH_MEMBERS}
-        responsibilityPaths={HUB_SEARCH_PATHS}
-      />,
-    );
+    await land([hit("inschrijven", 0.82)]);
     await screen.findByText(/Lees volledig antwoord/i);
 
     // Enter now selects nothing (no stale index → no wrong-item navigation).
@@ -553,21 +552,18 @@ describe("HubSearch", () => {
 
   it("drops a stale highlight on a settled→settled recompose (answer-forward changes, no shimmer)", async () => {
     // Already settled with one answer-forward (no shimmer at any point).
-    setSemantic({ results: [hit("blessure", 0.82)], executedQuery: "x" });
-    const view = renderSearch();
+    answerSemantic("x", [hit("blessure", 0.82)]);
+    const land = holdSemantic("xy");
+    renderSearch();
     const input = typeQuery("x");
     await screen.findByText(/Lees volledig antwoord/i);
+    // Refining keeps the settled card on screen while the next answer is out.
+    typeQuery("xy");
     fireEvent.keyDown(input, { key: "ArrowDown" }); // highlight the answer-forward
 
-    // A fresh settle for the SAME query promotes a DIFFERENT answer-forward —
+    // The settle, with no keystroke, promotes a DIFFERENT answer-forward —
     // showShimmer stays false throughout, so only a content-keyed reset catches it.
-    setSemantic({ results: [hit("inschrijven", 0.82)], executedQuery: "x" });
-    view.rerender(
-      <HubSearch
-        members={HUB_SEARCH_MEMBERS}
-        responsibilityPaths={HUB_SEARCH_PATHS}
-      />,
-    );
+    await land([hit("inschrijven", 0.82)]);
     await screen.findByText("Hoe schrijf ik mijn kind in?");
 
     // The highlight was dropped → Enter does not fire the newly-promoted answer.
@@ -576,13 +572,15 @@ describe("HubSearch", () => {
   });
 
   it("falls back to keyword (no smart hint) when the endpoint errors", async () => {
-    setSemantic({ error: true });
+    answerSemantic("blessure", "error");
     renderSearch();
     typeQuery("blessure");
     // Keyword fallback still finds the answer by its keyword.
     expect(
       await screen.findByText("Wat moet ik doen bij een blessure?"),
     ).toBeInTheDocument();
+    // The failed request has settled: the lane no longer says it is searching.
+    await waitFor(() => expect(screen.queryByText(/Slim zoeken/i)).toBeNull());
     expect(
       screen.queryByText(/Slim gezocht|Beste match/i),
     ).not.toBeInTheDocument();
@@ -591,16 +589,17 @@ describe("HubSearch", () => {
   it("keeps a literal keyword hit when the endpoint errors (#3092)", async () => {
     // "ongeval" is a keyword of the blessure path; the keyword fallback alone
     // never matches a keyword inside a longer query.
-    setSemantic({ error: true });
+    answerSemantic("ongeval gehad", "error");
     renderSearch();
     typeQuery("ongeval gehad");
+    await waitFor(() => expect(screen.queryByText(/Slim zoeken/i)).toBeNull());
     expect(
       await screen.findByText("Wat moet ik doen bij een blessure?"),
     ).toBeInTheDocument();
   });
 
   it("scrolls to #structuur and tracks query_length when a person is chosen", async () => {
-    setSemantic({ results: [hit("inschrijven", 0.42)], executedQuery: "in" });
+    answerSemantic("in", [hit("inschrijven", 0.42)]);
     renderSearch();
     typeQuery("in");
     fireEvent.click(await screen.findByText("Inge De Wit"));
@@ -612,10 +611,7 @@ describe("HubSearch", () => {
   });
 
   it("deep-links the finder accordion by slug when an answer is chosen", async () => {
-    setSemantic({
-      results: [hit("blessure", 0.41)],
-      executedQuery: "blessure",
-    });
+    answerSemantic("blessure", [hit("blessure", 0.41)]);
     renderSearch();
     typeQuery("blessure");
     fireEvent.click(
@@ -628,10 +624,7 @@ describe("HubSearch", () => {
     // The finder reopens a card on `hashchange`. Writing the same hash value
     // a second time changes nothing, so the browser fires no event and a card
     // the visitor collapsed in between would stay shut.
-    setSemantic({
-      results: [hit("blessure", 0.41)],
-      executedQuery: "blessure",
-    });
+    answerSemantic("blessure", [hit("blessure", 0.41)]);
     const onHashChange = vi.fn();
     window.addEventListener("hashchange", onHashChange);
     renderSearch();
@@ -659,7 +652,7 @@ describe("HubSearch", () => {
   });
 
   it("shows an empty state with a contact escape when nothing matches", async () => {
-    setSemantic({ results: [], executedQuery: "zzzzz" });
+    answerSemantic("zzzzz", []);
     renderSearch();
     typeQuery("zzzzz");
     expect(await screen.findByText(/Geen resultaten voor/)).toBeInTheDocument();
@@ -677,7 +670,7 @@ describe("HubSearch", () => {
   });
 
   it("clears the query with the clear button", async () => {
-    setSemantic({ results: [hit("inschrijven", 0.42)], executedQuery: "in" });
+    answerSemantic("in", [hit("inschrijven", 0.42)]);
     renderSearch();
     const input = typeQuery("in") as HTMLInputElement;
     await screen.findByText("Inge De Wit");
@@ -686,8 +679,8 @@ describe("HubSearch", () => {
   });
 
   it("Escape closes the listbox but keeps focus in the input, and typing reopens it (S2)", async () => {
-    const user = userEvent.setup();
-    setSemantic({ results: [hit("inschrijven", 0.42)], executedQuery: "in" });
+    const user = setupUser();
+    answerSemantic("in", [hit("inschrijven", 0.42)]);
     renderSearch();
     const input = screen.getByLabelText(
       "Zoek een persoon of hulpvraag",
@@ -708,13 +701,15 @@ describe("HubSearch", () => {
   });
 
   it("announces the result count to screen readers via a polite live region (S1)", async () => {
-    setSemantic({ results: [hit("inschrijven", 0.42)], executedQuery: "in" });
+    answerSemantic("in", [hit("inschrijven", 0.42)]);
     renderSearch();
     typeQuery("in");
     await screen.findByText("Inge De Wit");
     const status = screen.getByRole("status");
     expect(status).toHaveAttribute("aria-live", "polite");
-    expect(status).toHaveTextContent(/\d+ resulta(at|ten)/);
+    await waitFor(() =>
+      expect(status).toHaveTextContent(/\d+ resulta(at|ten)/),
+    );
   });
 });
 
@@ -726,15 +721,6 @@ describe("HubSearch", () => {
  */
 describe("HubSearch — the hub handoff (#3043)", () => {
   beforeEach(() => {
-    // `mockSemantic` is module-level: reset it here too, or a `setSemantic`
-    // from one test leaks into the next (and out of this describe).
-    vi.clearAllMocks();
-    setSemantic({
-      results: [],
-      loading: false,
-      error: false,
-      executedQuery: "",
-    });
     FakeIntersectionObserver.reset();
     vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
   });
@@ -805,7 +791,7 @@ describe("HubSearch — the hub handoff (#3043)", () => {
   });
 
   it("never watches the nav copy — it lives inside the strip that would inset it away", () => {
-    setSemantic({ results: [hit("inschrijven", 0.42)], executedQuery: "in" });
+    answerSemantic("in", [hit("inschrijven", 0.42)]);
     const { hero, navRoot } = renderPair();
 
     // The nav copy sits INSIDE the sticky bar, i.e. above the observer root's
@@ -850,7 +836,7 @@ describe("HubSearch — the hub handoff (#3043)", () => {
   });
 
   it("suppresses no popup when there is no sticky chrome to hide behind", () => {
-    setSemantic({ results: [hit("inschrijven", 0.42)], executedQuery: "in" });
+    answerSemantic("in", [hit("inschrijven", 0.42)]);
     render(
       <HubSearch
         members={HUB_SEARCH_MEMBERS}
@@ -869,7 +855,7 @@ describe("HubSearch — the hub handoff (#3043)", () => {
   });
 
   it("closes the hero popup when the hero box tucks behind the chrome, and keeps the nav copy's", () => {
-    setSemantic({ results: [hit("inschrijven", 0.42)], executedQuery: "in" });
+    answerSemantic("in", [hit("inschrijven", 0.42)]);
     const { hero, heroRoot, navRoot } = renderPair();
     fireEvent.focus(hero);
     fireEvent.change(hero, { target: { value: "in" } });
@@ -881,14 +867,14 @@ describe("HubSearch — the hub handoff (#3043)", () => {
     expect(navRoot.querySelector('[role="listbox"]')).toBeInTheDocument();
   });
 
-  it("keeps a press on a nav result alive — the hero's outside-click must not close the shared popup", () => {
-    setSemantic({ results: [hit("inschrijven", 0.42)], executedQuery: "in" });
+  it("keeps a press on a nav result alive — the hero's outside-click must not close the shared popup", async () => {
+    answerSemantic("in", [hit("inschrijven", 0.42)]);
     const { hero, heroRoot, navRoot } = renderPair();
     fireEvent.focus(hero);
     fireEvent.change(hero, { target: { value: "in" } });
     scrollBehindChrome(heroRoot);
 
-    const option = navRoot.querySelector('[role="option"]') as HTMLElement;
+    const option = (await within(navRoot).findAllByRole("option"))[0]!;
     // Both instances listen on `document` for an outside `mousedown`. Sharing
     // `open` means the hero's listener would close the nav's popup here,
     // unmounting the row before its `click` could ever fire `select()`.
@@ -913,19 +899,22 @@ describe("HubSearch — the hub handoff (#3043)", () => {
     expect(hero).not.toHaveFocus();
   });
 
-  it("stops the off-screen instance embedding the shared query, so one search runs per keystroke", () => {
+  it("stops the off-screen instance embedding the shared query, so one search runs per keystroke", async () => {
     const { hero, heroRoot } = renderPair();
     fireEvent.focus(hero);
     fireEvent.change(hero, { target: { value: "in" } });
-    mockSemantic.search.mockClear();
 
+    // Inside the semantic lane's 300 ms debounce: the hero's pending search
+    // is dropped, the nav copy's goes out.
     scrollBehindChrome(heroRoot);
 
-    expect(mockSemantic.search).toHaveBeenCalledWith("");
+    await waitFor(() => expect(searchCalls()).toHaveLength(1));
+    await elapse(350);
+    expect(searchCalls()).toHaveLength(1);
   });
 
   it("renders the popup below the sticky header's own z-index, never level with it", () => {
-    setSemantic({ results: [hit("inschrijven", 0.42)], executedQuery: "in" });
+    answerSemantic("in", [hit("inschrijven", 0.42)]);
     const { hero, heroRoot } = renderPair();
     fireEvent.focus(hero);
     fireEvent.change(hero, { target: { value: "in" } });
@@ -943,16 +932,6 @@ describe("HubSearch — the hub handoff (#3043)", () => {
 });
 
 describe("HubSearch — the youth team card (#3558)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setSemantic({
-      results: [],
-      loading: false,
-      error: false,
-      executedQuery: "",
-    });
-  });
-
   const renderWithTeams = (nodes = TEAM_CARD_NODES) => {
     return render(
       <HubSearch
@@ -999,18 +978,14 @@ describe("HubSearch — the youth team card (#3558)", () => {
   it.each(["A-ploeg", "B-ploeg", "eerste ploeg", "reserven"])(
     "shows no card for %j, and never asks the AI",
     async (query) => {
-      vi.stubGlobal("fetch", vi.fn());
-      onTestFinished(() => {
-        vi.unstubAllGlobals();
-      });
       renderWithTeams();
       typeQuery(query);
 
       // Past the 200ms debounce the card and the team guess run on.
-      await act(() => new Promise((r) => setTimeout(r, 250)));
+      await elapse(250);
       expect(screen.getByTestId("hub-search-popup")).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: /^Staf van/ })).toBeNull();
-      expect(fetch).not.toHaveBeenCalled();
+      expect(guessCalls()).toHaveLength(0);
     },
   );
 
@@ -1019,7 +994,7 @@ describe("HubSearch — the youth team card (#3558)", () => {
     typeQuery("A-ploeg");
 
     // Past the 200ms debounce the card's matcher runs on.
-    await act(() => new Promise((r) => setTimeout(r, 250)));
+    await elapse(250);
     expect(screen.getByTestId("hub-search-popup")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Staf van/ })).toBeNull();
     expect(dataLayerEvents()).not.toContainEqual(
@@ -1032,7 +1007,7 @@ describe("HubSearch — the youth team card (#3558)", () => {
     typeQuery("miniemen");
     await screen.findByRole("heading", { name: "U12–U13 · Middenbouw" });
     typeQuery("miniemen ");
-    await act(() => new Promise((r) => setTimeout(r, 250)));
+    await elapse(250);
 
     const shown = dataLayerEventsNamed("organigram_team_card_shown");
     expect(shown).toEqual([
@@ -1046,14 +1021,19 @@ describe("HubSearch — the youth team card (#3558)", () => {
 
   it('shows no "Geen resultaten" under a card when no row matches, and the status names the card', async () => {
     // The semantic lane has settled on this query, with no rows.
-    setSemantic({ results: [], executedQuery: "U12" });
+    answerSemantic("U12", []);
     renderWithTeams();
     typeQuery("U12");
 
     await screen.findByRole("heading", { name: "U12 · Middenbouw" });
+    // The status speaks once the lane has settled.
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Ploeg gevonden: U12",
+      ),
+    );
     expect(screen.queryByRole("option")).toBeNull();
     expect(screen.queryByText(/Geen resultaten/)).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent("Ploeg gevonden: U12");
   });
 
   it("fires organigram_team_card_shown once when the popup closes and reopens on the same card", async () => {
@@ -1094,35 +1074,13 @@ describe("HubSearch — the youth team card (#3558)", () => {
     fireEvent.keyDown(input, { key: "Escape" });
     fireEvent.focus(input);
     typeQuery("geboren in 1980 ");
-    await act(() => new Promise((r) => setTimeout(r, 250)));
+    await elapse(250);
 
     expect(notFound()).toHaveLength(1);
   });
 });
 
 describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
-  const guessCalls = () =>
-    vi
-      .mocked(fetch)
-      .mock.calls.filter(([url]) => url === "/api/search/team-guess");
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    setSemantic({
-      results: [],
-      loading: false,
-      error: false,
-      executedQuery: "",
-    });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => Response.json({ age: "U9" })),
-    );
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   const renderWithTeams = () => {
     return render(
       <HubSearch
@@ -1137,7 +1095,7 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
     );
   };
 
-  const settle = () => act(() => new Promise((r) => setTimeout(r, 250)));
+  const settle = () => elapse(250);
 
   it("makes no BFF call when the rules already found the team", async () => {
     renderWithTeams();
@@ -1175,15 +1133,18 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
   });
 
   it('shows no "Geen resultaten" under the question, and the status asks it', async () => {
-    setSemantic({ executedQuery: "mijn zoon speelt bij de pupillen" });
+    answerSemantic("mijn zoon speelt bij de pupillen", []);
     renderWithTeams();
     typeQuery("mijn zoon speelt bij de pupillen");
 
     await screen.findByRole("button", { name: "Nee" });
-    expect(screen.queryByText(/Geen resultaten/)).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Bedoel je deze ploeg?",
+    // The status speaks once the lane has settled.
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Bedoel je deze ploeg?",
+      ),
     );
+    expect(screen.queryByText(/Geen resultaten/)).toBeNull();
   });
 
   it("fires organigram_team_guess_answered once on a double tap", async () => {
@@ -1201,7 +1162,7 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
   });
 
   it('"Ja" opens the normal team card, found by "ai"', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderWithTeams();
     typeQuery("mijn zoon speelt bij de pupillen");
 
@@ -1228,7 +1189,7 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
   });
 
   it('"Nee" hides the question and fires the event, no card', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     renderWithTeams();
     typeQuery("mijn zoon speelt bij de pupillen");
 
@@ -1247,9 +1208,7 @@ describe('HubSearch — the AI "Bedoel je …?" fallback (#3559)', () => {
   });
 
   it("shows nothing when the AI found none", async () => {
-    vi.mocked(fetch).mockImplementation(async () =>
-      Response.json({ age: null }),
-    );
+    teamGuess.age = null;
     renderWithTeams();
     typeQuery("mijn zoon speelt bij de pupillen");
     await waitFor(() => expect(guessCalls()).toHaveLength(1));

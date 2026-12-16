@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { layoutOr404 } from "@/lib/server/layout-or-404";
 import { readClubPage } from "./read";
 
 interface ClubPageLayoutProps {
@@ -22,11 +22,7 @@ interface ClubPageLayoutProps {
  * client-side navigation. The file is kept, not deleted: same total work,
  * moved earlier, for a real 404.
  */
-const ClubPageLayout = async ({ children, params }: ClubPageLayoutProps) => {
-  const { slug } = await params;
-  const data = await readClubPage(slug);
-  if (!data) notFound();
-  return children;
-};
+const ClubPageLayout = async ({ children, params }: ClubPageLayoutProps) =>
+  layoutOr404(await readClubPage((await params).slug), children);
 
 export default ClubPageLayout;

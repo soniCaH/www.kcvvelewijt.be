@@ -1,7 +1,7 @@
 import { getFirstTeamStripData } from "@/lib/server/match-data";
-import { clubToday, isMatchDay } from "@/lib/utils/dates";
 import { MatchStripView } from "./MatchStripView";
-import { stripDates } from "./strip-dates";
+import { clubToday } from "@/lib/utils/dates";
+import { stripViewProps } from "./strip-dates";
 
 /**
  * Server component. Fetches the first team's last result and next fixture via
@@ -18,7 +18,7 @@ import { stripDates } from "./strip-dates";
  * not for where it renders today.
  *
  * Formats every date the strip prints (#3480) — `stripDates` reads each
- * through `toMatchDisplayZone` — and hands them to `<MatchStripView>` as
+ * through `toMatchDisplayZone`, via `stripViewProps` — and hands them to `<MatchStripView>` as
  * strings, so neither the view nor the browser loads Luxon. The view is a
  * server component too; only its result/fixture switch is a client leaf.
  *
@@ -43,21 +43,6 @@ import { stripDates } from "./strip-dates";
  * reduced tournament fixture through, since it isn't a reservation either.
  */
 export const MatchStrip = async () => {
-  const data = await getFirstTeamStripData();
-  if (!data) return null;
-  const { fixture } = data;
-  const matchDay =
-    fixture !== null && fixture.kind === "match"
-      ? isMatchDay(fixture.date, clubToday())
-      : false;
-  return (
-    <MatchStripView
-      data={data}
-      matchDay={matchDay}
-      dates={{
-        result: stripDates(data.result),
-        fixture: stripDates(data.fixture),
-      }}
-    />
-  );
+  const props = stripViewProps(await getFirstTeamStripData(), clubToday());
+  return props ? <MatchStripView {...props} /> : null;
 };

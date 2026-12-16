@@ -1,13 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import type { SanityClient } from "@sanity/client";
 
-const { validatePreviewUrl, enable, config, makeSanityClients } = vi.hoisted(
-  () => ({
-    validatePreviewUrl: vi.fn(),
-    enable: vi.fn(),
-    config: vi.fn(),
-    makeSanityClients: vi.fn(),
-  }),
-);
+const { validatePreviewUrl, enable } = vi.hoisted(() => ({
+  validatePreviewUrl: vi.fn(),
+  enable: vi.fn(),
+}));
 
 vi.mock("@sanity/preview-url-secret", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@sanity/preview-url-secret")>()),
@@ -16,8 +13,6 @@ vi.mock("@sanity/preview-url-secret", async (importOriginal) => ({
 vi.mock("next/headers", () => ({
   draftMode: async () => ({ isEnabled: false, enable }),
 }));
-// The client module builds the clients when it is called (#3981).
-vi.mock("@/lib/sanity/client", () => ({ makeSanityClients }));
 
 import { GET } from "./route";
 
@@ -29,34 +24,48 @@ const enableUrl = (pathname: string | null, secret = "s3cret") => {
   return new Request(url);
 };
 
+// The real client is built from the env (#3981); building it makes no request.
 describe("GET /api/preview/enable", () => {
   beforeEach(() => {
     enable.mockReset();
     validatePreviewUrl.mockReset();
     validatePreviewUrl.mockResolvedValue({ isValid: true });
-    config.mockReset();
-    config.mockReturnValue({ projectId: "p", dataset: "d", token: "t" });
-    makeSanityClients.mockReset();
-    makeSanityClients.mockImplementation(() => {
-      const client = { config: () => config() };
-      return { published: client, preview: client };
-    });
+    vi.stubEnv("NEXT_PUBLIC_SANITY_PROJECT_ID", "p");
+    vi.stubEnv("NEXT_PUBLIC_SANITY_DATASET", "d");
+    vi.stubEnv("SANITY_API_READ_TOKEN", "t");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("returns 503 without the project id (the client cannot be built)", async () => {
-    makeSanityClients.mockImplementation(() => {
-      throw new Error("NEXT_PUBLIC_SANITY_PROJECT_ID is missing");
-    });
+    vi.stubEnv("NEXT_PUBLIC_SANITY_PROJECT_ID", undefined);
     const res = await GET(enableUrl("/nieuws/x"));
     expect(res.status).toBe(503);
     expect(enable).not.toHaveBeenCalled();
   });
 
   it("returns 503 without the read token", async () => {
-    config.mockReturnValue({ projectId: "p", dataset: "d", token: undefined });
+    vi.stubEnv("SANITY_API_READ_TOKEN", undefined);
     const res = await GET(enableUrl("/nieuws/x"));
     expect(res.status).toBe(503);
     expect(enable).not.toHaveBeenCalled();
+  });
+
+  it("checks the secret with the published client and its read token", async () => {
+    await GET(enableUrl("/nieuws/x"));
+    expect(validatePreviewUrl).toHaveBeenCalledOnce();
+    const [client, url] = validatePreviewUrl.mock.calls[0] as [
+      SanityClient,
+      string,
+    ];
+    expect(client.config()).toMatchObject({
+      projectId: "p",
+      dataset: "d",
+      token: "t",
+      perspective: "published",
+    });
+    expect(url).toContain("sanity-preview-secret=s3cret");
   });
 
   it("returns 401 and sets no cookie for a bad or expired secret", async () => {

@@ -13,11 +13,14 @@ import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { findGalleryBySlug } from "@/lib/repositories/photoGallery.repository";
 
+/** The whole read, un-run: what `readGallery` runs and a test runs over
+ *  `SanityService.layerTest`. */
+export const galleryProgram = (slug: string) =>
+  findGalleryBySlug(slug).pipe(
+    // The gallery is this page's whole content: a failure takes the page with it.
+    Effect.orDie,
+  );
+
 export const readGallery = cache((slug: string) =>
-  runPromise(
-    findGalleryBySlug(slug).pipe(
-      // The gallery is this page's whole content: a failure takes the page with it.
-      Effect.orDie,
-    ),
-  ),
+  runPromise(galleryProgram(slug)),
 );

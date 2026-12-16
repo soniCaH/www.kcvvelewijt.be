@@ -12,11 +12,14 @@ import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { loadBoardPage } from "./loader";
 
+/** The whole read, un-run: what `readBoardPage` runs and a test runs over
+ *  `SanityService.layerTest`. */
+export const boardPageProgram = (slug: string) =>
+  loadBoardPage(slug).pipe(
+    // The board team is this route's whole content: a failure takes the page with it.
+    Effect.orDie,
+  );
+
 export const readBoardPage = cache((slug: string) =>
-  runPromise(
-    loadBoardPage(slug).pipe(
-      // The board team is this route's whole content: a failure takes the page with it.
-      Effect.orDie,
-    ),
-  ),
+  runPromise(boardPageProgram(slug)),
 );

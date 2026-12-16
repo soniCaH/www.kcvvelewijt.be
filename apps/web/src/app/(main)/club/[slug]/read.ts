@@ -14,11 +14,14 @@ import { Effect } from "effect";
 import { runPromise } from "@/lib/effect/runtime";
 import { loadClubPage } from "./loader";
 
+/** The whole read, un-run: what `readClubPage` runs and a test runs over
+ *  `SanityService.layerTest`. */
+export const clubPageProgram = (slug: string) =>
+  loadClubPage(slug).pipe(
+    // The page is this route's whole content: a failure takes the page with it.
+    Effect.orDie,
+  );
+
 export const readClubPage = cache((slug: string) =>
-  runPromise(
-    loadClubPage(slug).pipe(
-      // The page is this route's whole content: a failure takes the page with it.
-      Effect.orDie,
-    ),
-  ),
+  runPromise(clubPageProgram(slug)),
 );

@@ -13,7 +13,9 @@ const chunk = vi.hoisted(() => {
   promise.catch(() => {});
   return { promise, reject };
 });
-vi.mock("./TeamPhotoViewer", async () => chunk.promise);
+// The viewer chunk is the only importer of the lightbox package, so its import hanging, then failing,
+// is the chunk hanging, then failing; the parent never imports it.
+vi.mock("yet-another-react-lightbox", async () => chunk.promise);
 
 describe("TeamPhotoLightbox when the viewer chunk is slow, then fails (#3480)", () => {
   it("shows a waiting overlay after the tap, then keeps the photo button clickable", async () => {

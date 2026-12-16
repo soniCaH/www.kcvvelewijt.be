@@ -10,38 +10,9 @@ import {
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
-import { useEffect } from "react";
 import { MembershipForm } from "./MembershipForm";
 import { DRAFT_STORAGE_KEY, EMPTY_DRAFT } from "./membership-draft";
-
-// The widget's latest callbacks, so a test decides when a token arrives or the
-// widget fails. With `autoToken` off, no token comes by itself.
-const widget = vi.hoisted(() => ({
-  onToken: (_token: string) => {},
-  onError: () => {},
-  autoToken: true,
-}));
-
-// Stands in for Cloudflare's widget: a token on mount, and a fresh single-use
-// one each time `resetKey` changes — what `turnstile.reset()` does for real.
-vi.mock("./TurnstileWidget", () => ({
-  TurnstileWidget: ({
-    onToken,
-    onError,
-    resetKey,
-  }: {
-    onToken: (token: string) => void;
-    onError?: () => void;
-    resetKey: number;
-  }) => {
-    useEffect(() => {
-      widget.onToken = onToken;
-      widget.onError = onError ?? (() => {});
-      if (widget.autoToken) onToken(`token-${resetKey}`);
-    }, [onToken, onError, resetKey]);
-    return <span data-testid="turnstile" data-reset-key={resetKey} />;
-  },
-}));
+import { installFakeTurnstile } from "../turnstile.mocks";
 
 const fillRequiredFields = () => {
   fireEvent.change(screen.getByLabelText(/Voornaam/), {
@@ -70,11 +41,15 @@ describe("MembershipForm", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     window.sessionStorage.clear();
-    widget.autoToken = true;
+    // The real widget runs over a fake Cloudflare script: a token on mount and
+    // a fresh single-use one on each reset.
+    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
+    installFakeTurnstile();
   });
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+    delete window.turnstile;
   });
 
   describe("membership_form_start (#3636)", () => {
@@ -876,14 +851,10 @@ describe("MembershipForm", () => {
   });
 
   describe("without a Turnstile token (#3902)", () => {
-    beforeEach(() => {
-      vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
-      widget.autoToken = false;
-    });
-
     it("does not post while the check is still running, and says so with the button still enabled", () => {
       const fetchMock = vi.fn();
       vi.stubGlobal("fetch", fetchMock);
+      installFakeTurnstile({ autoToken: false });
       render(<MembershipForm defaultRole="vrijwilliger" />);
       fillRequiredFields();
 
@@ -902,9 +873,10 @@ describe("MembershipForm", () => {
     it("does not post when the widget failed, says so and re-runs the widget", () => {
       const fetchMock = vi.fn();
       vi.stubGlobal("fetch", fetchMock);
+      const turnstile = installFakeTurnstile({ autoToken: false });
       render(<MembershipForm defaultRole="vrijwilliger" />);
       fillRequiredFields();
-      act(() => widget.onError());
+      act(() => turnstile.fail());
 
       submitForm();
 
@@ -912,20 +884,14 @@ describe("MembershipForm", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         "De verificatie laadt niet. Probeer het later opnieuw.",
       );
-      expect(screen.getByTestId("turnstile")).toHaveAttribute(
-        "data-reset-key",
-        "1",
-      );
+      expect(turnstile.resets()).toBe(1);
 
       // The re-run is under way: a second tap waits, it does not restart it.
       submitForm();
       expect(screen.getByRole("alert")).toHaveTextContent(
         "De verificatie loopt nog. Probeer het zo meteen opnieuw.",
       );
-      expect(screen.getByTestId("turnstile")).toHaveAttribute(
-        "data-reset-key",
-        "1",
-      );
+      expect(turnstile.resets()).toBe(1);
     });
 
     it("posts the token once it arrives, and drops the line", async () => {
@@ -935,12 +901,13 @@ describe("MembershipForm", () => {
         json: () => Promise.resolve({ ok: true }),
       });
       vi.stubGlobal("fetch", fetchMock);
+      const turnstile = installFakeTurnstile({ autoToken: false });
       render(<MembershipForm defaultRole="vrijwilliger" />);
       fillRequiredFields();
-      act(() => widget.onError());
+      act(() => turnstile.fail());
       submitForm();
 
-      act(() => widget.onToken("late-token"));
+      act(() => turnstile.token("late-token"));
       submitForm();
 
       await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { layoutOr404 } from "@/lib/server/layout-or-404";
 import { readBoardPage } from "../board-page/read";
 
 /**
@@ -12,9 +12,6 @@ const JeugdbestuurLayout = async ({
   children,
 }: {
   children: React.ReactNode;
-}) => {
-  if (!(await readBoardPage("jeugdbestuur"))) notFound();
-  return children;
-};
+}) => layoutOr404(await readBoardPage("jeugdbestuur"), children);
 
 export default JeugdbestuurLayout;

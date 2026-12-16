@@ -31,7 +31,7 @@
  */
 import { cache } from "react";
 import { Effect } from "effect";
-import { unstable_rethrow } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import type { MatchDetail } from "@kcvv/api-contract";
 import { runPromise } from "@/lib/effect/runtime";
 import { BffService } from "@/lib/effect/bff-service";
@@ -41,9 +41,23 @@ export type MatchRead =
   | { readonly _tag: "NotFound" }
   | { readonly _tag: "Failed"; readonly error: unknown };
 
-/** The BFF read as a value: the match, or no such match. Any other failure
- *  stays in the error channel (see the narrow-by-design note above). */
-export const readMatchEffect = Effect.fn("readMatchEffect")(function* (
+/**
+ * A match read whose rejection is a value: `Failed` for a genuine failure,
+ * after Next's own control-flow signals are rethrown (#3135).
+ */
+export const classifyMatchRead = (
+  read: Promise<MatchRead>,
+): Promise<MatchRead> =>
+  read.catch((error: unknown): MatchRead => {
+    unstable_rethrow(error);
+    return { _tag: "Failed", error };
+  });
+
+/** The whole read, un-run: the match, or no such match, as a value. What
+ *  `readMatch` runs (then classifies) and a test runs over
+ *  `BffService.layerTest`. The classification stays outside Effect: it must
+ *  see the rejection `runPromise` gives, after its build-phase step. */
+export const matchProgram = Effect.fn("matchProgram")(function* (
   matchId: number,
 ) {
   const bff = yield* BffService;
@@ -52,16 +66,33 @@ export const readMatchEffect = Effect.fn("readMatchEffect")(function* (
     Effect.catchTag("HttpNotFound", (): Effect.Effect<MatchRead> =>
       Effect.succeed({ _tag: "NotFound" }),
     ),
+    // Every other BFF error is meant to reject unchanged (narrow by design,
+    // see above): `Effect.orDie` only makes that decision visible to the
+    // narrowed `runPromise` signature (#2864).
+    Effect.orDie,
   );
 });
 
 export const readMatch = cache((matchId: number): Promise<MatchRead> =>
-  // Every other BFF error is meant to reject unchanged: `Effect.orDie` only
-  // makes that decision visible to the narrowed `runPromise` signature (#2864).
-  runPromise(readMatchEffect(matchId).pipe(Effect.orDie)).catch(
-    (error: unknown): MatchRead => {
-      unstable_rethrow(error);
-      return { _tag: "Failed", error };
-    },
-  ),
+  classifyMatchRead(runPromise(matchProgram(matchId))),
 );
+
+/**
+ * The page's and the layout's shared not-found condition on a match read: an
+ * unknown match 404s, and a failed read is rethrown so ISR keeps serving the
+ * last good render.
+ */
+export const matchOr404 = (read: MatchRead): MatchDetail => {
+  if (read._tag === "NotFound") notFound();
+  if (read._tag === "Failed") throw read.error;
+  return read.match;
+};
+
+/**
+ * `matchOr404` over `readMatch`: a `matchId` that is not a strict PSD id
+ * (`null` from `parsePsdId`, #3486) 404s before any read.
+ */
+export const readMatchOr404 = async (matchId: number | null) => {
+  if (matchId === null) notFound();
+  return { matchId, match: matchOr404(await readMatch(matchId)) };
+};

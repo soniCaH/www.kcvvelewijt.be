@@ -1,23 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-const trackSponsorClick = vi.fn();
-const trackSponsorFeaturedClick = vi.fn();
-const trackSponsorImpression = vi.fn();
-
-vi.mock("@/hooks/useSponsorAnalytics", () => ({
-  useSponsorAnalytics: () => ({
-    trackSponsorClick,
-    trackSponsorFeaturedClick,
-    trackSponsorImpression,
-  }),
-}));
-
+import { dataLayerEventsNamed } from "@/lib/analytics/data-layer-events.mocks";
+import { hashMemberId } from "@/lib/analytics/hash-member-id";
 import { SponsorWallTracker } from "./SponsorWallTracker";
 
 describe("SponsorWallTracker", () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it("tracks a tile click with id + tier (delegated from a child element)", () => {
     render(
       <SponsorWallTracker>
@@ -27,13 +15,14 @@ describe("SponsorWallTracker", () => {
       </SponsorWallTracker>,
     );
     fireEvent.click(screen.getByText("logo"));
-    expect(trackSponsorClick).toHaveBeenCalledTimes(1);
-    expect(trackSponsorClick).toHaveBeenCalledWith({
-      sponsorId: "w1",
-      tier: "sponsor",
-      source: undefined,
-    });
-    expect(trackSponsorFeaturedClick).not.toHaveBeenCalled();
+    expect(dataLayerEventsNamed("sponsor_click")).toEqual([
+      {
+        event: "sponsor_click",
+        sponsor_id: hashMemberId("w1"),
+        tier: "sponsor",
+      },
+    ]);
+    expect(dataLayerEventsNamed("sponsor_featured_click")).toEqual([]);
   });
 
   it("passes the surface through as the click source", () => {
@@ -45,11 +34,13 @@ describe("SponsorWallTracker", () => {
       </SponsorWallTracker>,
     );
     fireEvent.click(screen.getByText("Tile"));
-    expect(trackSponsorClick).toHaveBeenCalledWith({
-      sponsorId: "w1",
-      tier: undefined,
-      source: "homepage",
-    });
+    expect(dataLayerEventsNamed("sponsor_click")).toEqual([
+      {
+        event: "sponsor_click",
+        sponsor_id: hashMemberId("w1"),
+        source: "homepage",
+      },
+    ]);
   });
 
   it("tracks a featured marquee click, and not as a tile click", () => {
@@ -66,12 +57,14 @@ describe("SponsorWallTracker", () => {
       </SponsorWallTracker>,
     );
     fireEvent.click(screen.getByText("Featured"));
-    expect(trackSponsorFeaturedClick).toHaveBeenCalledTimes(1);
-    expect(trackSponsorFeaturedClick).toHaveBeenCalledWith({
-      sponsorId: "f1",
-      tier: "hoofdsponsor",
-    });
-    expect(trackSponsorClick).not.toHaveBeenCalled();
+    expect(dataLayerEventsNamed("sponsor_featured_click")).toEqual([
+      {
+        event: "sponsor_featured_click",
+        sponsor_id: hashMemberId("f1"),
+        tier: "hoofdsponsor",
+      },
+    ]);
+    expect(dataLayerEventsNamed("sponsor_click")).toEqual([]);
   });
 
   it("sends no click for a marked tile that is not a link", () => {
@@ -83,8 +76,8 @@ describe("SponsorWallTracker", () => {
       </SponsorWallTracker>,
     );
     fireEvent.click(screen.getByText("Unlinked"));
-    expect(trackSponsorClick).not.toHaveBeenCalled();
-    expect(trackSponsorFeaturedClick).not.toHaveBeenCalled();
+    expect(dataLayerEventsNamed("sponsor_click")).toEqual([]);
+    expect(dataLayerEventsNamed("sponsor_featured_click")).toEqual([]);
   });
 
   it("ignores clicks outside any sponsor element", () => {
@@ -94,8 +87,8 @@ describe("SponsorWallTracker", () => {
       </SponsorWallTracker>,
     );
     fireEvent.click(screen.getByText("plain"));
-    expect(trackSponsorClick).not.toHaveBeenCalled();
-    expect(trackSponsorFeaturedClick).not.toHaveBeenCalled();
+    expect(dataLayerEventsNamed("sponsor_click")).toEqual([]);
+    expect(dataLayerEventsNamed("sponsor_featured_click")).toEqual([]);
   });
 
   it("adds no layout box (display: contents)", () => {

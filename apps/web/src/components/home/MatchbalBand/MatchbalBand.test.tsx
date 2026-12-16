@@ -1,12 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("@/lib/analytics/hash-member-id", () => ({
-  hashMemberId: (id: string) => `hash:${id}`,
-}));
-
 import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
+import { hashMemberId } from "@/lib/analytics/hash-member-id";
 import { MatchbalBand } from "./MatchbalBand";
 
 const sponsor = {
@@ -22,8 +19,6 @@ const fixture = {
 };
 
 describe("MatchbalBand", () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it("names the team, the day and time, both teams and the Sponsor", () => {
     render(<MatchbalBand sponsor={sponsor} fixture={fixture} />);
     expect(screen.getByText("U21")).toBeInTheDocument();
@@ -54,7 +49,7 @@ describe("MatchbalBand", () => {
     await userEvent.click(screen.getByRole("link"));
     expect(dataLayerEvents()).toContainEqual({
       event: "sponsor_click",
-      sponsor_id: "hash:sponsor-1",
+      sponsor_id: hashMemberId("sponsor-1"),
       source: "matchbal",
     });
   });

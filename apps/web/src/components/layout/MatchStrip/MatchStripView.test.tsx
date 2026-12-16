@@ -4,8 +4,9 @@ import {
   MatchStripView as MatchStripViewBase,
   type MatchStripViewProps,
 } from "./MatchStripView";
-import { stripDates } from "./strip-dates";
+import { stripDates, stripViewProps } from "./strip-dates";
 import { KCVV_CLUB_ID } from "@/lib/constants";
+import type { MatchStripData } from "@/lib/server/match-data";
 import type {
   ScheduleMatch,
   ScheduleReducedMatch,
@@ -693,5 +694,159 @@ describe("matchDay ground (#2616)", () => {
       <MatchStripView data={{ result, fixture: todaysFixture }} matchDay />,
     );
     expect(container.textContent).not.toMatch(/live/i);
+  });
+});
+
+// `<MatchStrip>` (the server component) is `stripViewProps` over the BFF read, then this view.
+const stripFixture: ScheduleMatch = {
+  kind: "match",
+  id: 1,
+  date: new Date("2026-05-10T19:30:00Z"),
+  time: "19:30",
+  status: "scheduled",
+  homeTeam: { id: 1235, name: "KCVV" },
+  awayTeam: { id: 9999, name: "RC Mechelen" },
+};
+
+const stripResult: ScheduleMatch = {
+  ...stripFixture,
+  id: 2,
+  date: new Date("2026-05-03T15:00:00Z"),
+  status: "finished",
+  homeScore: 2,
+  awayScore: 1,
+};
+
+/** The club's calendar day these tests run on: no other day than the fixtures'. */
+const TODAY = "2026-06-14";
+
+/** The `matchDay` prop `<MatchStrip>` hands to `<MatchStripView>`. */
+const matchDayProp = (data: MatchStripData): boolean | undefined =>
+  stripViewProps(data, TODAY)?.matchDay;
+
+/** `<MatchStrip>`'s output for this data: the view with the props it builds. */
+const renderStrip = (data: MatchStripData) => {
+  const props = stripViewProps(data, TODAY);
+  if (!props) throw new Error("expected strip props for this data");
+  return render(<MatchStripViewBase {...props} />);
+};
+
+// `<MatchStrip>` runs the loader (`loadFirstTeamStripOrNull`, tested in
+// `lib/server/tests/match-data.test.ts`) and renders what `stripViewProps`
+// builds from its data.
+describe("MatchStrip (server component)", () => {
+  it("returns null when neither a result nor a fixture is available", () => {
+    expect(stripViewProps(null, TODAY)).toBeNull();
+  });
+
+  it("renders the view's fixture row from the props it builds", () => {
+    renderStrip({ result: null, fixture: stripFixture });
+    expect(
+      screen.getByRole("link", { name: /^Volgende wedstrijd/ }),
+    ).toHaveAttribute("href", "/wedstrijd/1");
+  });
+
+  // #2616 — the strip's dark match-day ground is a prop MatchStrip computes
+  // once, server-side, from clubToday() (here the fixed TODAY) — never recomputed by the client
+  // component on hydration (see MatchStripView's own docblock for why).
+  describe("matchDay (#2616)", () => {
+    it("is true when the fixture is a real match on today's calendar day", () => {
+      const todaysFixture: ScheduleMatch = {
+        ...stripFixture,
+        date: new Date(`${TODAY}T12:00:00Z`),
+      };
+      expect(matchDayProp({ result: null, fixture: todaysFixture })).toBe(true);
+    });
+
+    it("is false when the fixture is on another day", () => {
+      expect(matchDayProp({ result: null, fixture: stripFixture })).toBe(false);
+    });
+
+    it("is false when there is no fixture, even with a recent result", () => {
+      expect(matchDayProp({ result: stripResult, fixture: null })).toBe(false);
+    });
+
+    // A pitch-reservation placeholder is not a Match (GLOSSARY.md)
+    // — it carries no opponent, kickoff certainty, or confirmed venue, so it
+    // never earns the "Vandaag" relabel or the dark ground even when dated today.
+    it("is false when the next fixture is a pitch-reservation placeholder dated today", () => {
+      const todaysReservation: ScheduleReservation = {
+        kind: "reservation",
+        id: 99,
+        date: new Date(`${TODAY}T09:30:00Z`),
+        team: { id: 1235, name: "KCVV Elewijt" },
+        status: "scheduled",
+        competition: "Tornooi",
+      };
+      expect(
+        matchDayProp({
+          result: null,
+          fixture: todaysReservation,
+        }),
+      ).toBe(false);
+    });
+
+    // #2802 review — excluding only the reservation case alone let this one
+    // through: a reduced tournament fixture isn't a reservation either, but
+    // is no more a confirmed "Match" than a reservation is.
+    it("is false when the next fixture is a reduced tournament fixture dated today", () => {
+      const todaysTournament: ScheduleReducedMatch = {
+        kind: "reduced",
+        id: 91,
+        date: new Date(`${TODAY}T09:30:00Z`),
+        team: { id: 1391, name: "FC Zemst Sportief" },
+        status: "scheduled",
+        competition: "Tornooi",
+        competitionType: "tournament",
+      };
+      expect(
+        matchDayProp({
+          result: null,
+          fixture: todaysTournament,
+        }),
+      ).toBe(false);
+    });
+  });
+
+  // #3480 — the strip's dates are formatted here, on the server, and handed to
+  // the view as strings. A BFF match date is Brussels wall-clock stored in UTC
+  // fields (`toMatchDisplayZone`), so a 22:30 kickoff stays on its own day; a
+  // plain instant parse would add 1-2 h and roll it onto the next one.
+  describe("date labels (#3480)", () => {
+    const lateFixture: ScheduleMatch = {
+      ...stripFixture,
+      date: new Date("2026-08-08T22:30:00Z"),
+      time: "22:30",
+      competition: "Beker van Vlaanderen",
+    };
+    const lateResult: ScheduleMatch = {
+      ...stripResult,
+      date: new Date("2026-08-03T21:45:00Z"),
+      competition: "Tweede Provinciale A",
+    };
+
+    it("prints the wall-clock day and kickoff of a late fixture, unshifted", () => {
+      renderStrip({ result: null, fixture: lateFixture });
+
+      const row = screen.getByRole("link", { name: /^Volgende wedstrijd/ });
+      expect(row).toHaveAccessibleName(
+        "Volgende wedstrijd Za 8 augustus om 22:30: KCVV Elewijt tegen RC Mechelen",
+      );
+      // The mobile stub: day + abbreviated month, not "9 AUG".
+      expect(row.textContent).toContain("8 aug");
+      // The desktop slide's meta line.
+      expect(
+        document.querySelector('[aria-live="polite"]')?.textContent,
+      ).toContain("Za 8 augustus · 22:30 · Beker van Vlaanderen");
+    });
+
+    it("prints a late result on its own day too", () => {
+      renderStrip({ result: lateResult, fixture: null });
+
+      const row = screen.getByRole("link", { name: /^Winst/ });
+      expect(row).toHaveAccessibleName(/^Winst Ma 3 augustus: KCVV Elewijt 2/);
+      expect(within(row).getByText("aug")).toBeInTheDocument();
+      expect(row.textContent).toContain("3 aug");
+    });
   });
 });

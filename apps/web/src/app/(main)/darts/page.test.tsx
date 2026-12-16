@@ -3,10 +3,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { DARTS_VIDEO_ANCHOR, dartsFacts as darts } from "@kcvv/api-contract";
 import DartsPage from "./page";
 
-vi.mock("@/components/club/MembershipForm/TurnstileWidget", () => ({
-  TurnstileWidget: () => null,
-}));
-
 describe("/darts", () => {
   // The signup block reads the spots left on mount; keep it off the network.
   beforeEach(() => {

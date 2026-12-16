@@ -1,7 +1,6 @@
-import { notFound } from "next/navigation";
 import { parsePsdId } from "@/lib/utils/psd-id";
 import { MatchStripSlot } from "@/components/layout/MatchStrip";
-import { readMatch } from "./read";
+import { readMatchOr404 } from "./read";
 
 interface MatchLayoutProps {
   children: React.ReactNode;
@@ -27,13 +26,7 @@ interface MatchLayoutProps {
  */
 const MatchLayout = async ({ children, params }: MatchLayoutProps) => {
   const { matchId } = await params;
-  const numericId = parsePsdId(matchId);
-  if (numericId === null) notFound();
-
-  const read = await readMatch(numericId);
-  if (read._tag === "NotFound") notFound();
-  // Rethrown, so ISR keeps serving the last good render.
-  if (read._tag === "Failed") throw read.error;
+  await readMatchOr404(parsePsdId(matchId));
   return (
     <>
       <MatchStripSlot />
