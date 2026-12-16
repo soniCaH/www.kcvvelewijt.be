@@ -109,14 +109,20 @@ const NORMALISE_SELECTORS = ["Identifier[name=/^normali[sz]eClubName$/]"].map(
 
 // R139 (docs/agents/api-ops.md): the search-index manifest array has exactly one writer, the sweep.
 // Workers KV has no read-your-writes, so a second writer (a read-modify-write from `vectorize.ts`)
-// loses updates. `index-manifest.ts` only defines `writeManifest`.
-const WRITE_MANIFEST_SELECTORS = ['Identifier[name="writeManifest"]'].map(
-  (selector) => ({
-    selector,
+// loses updates. `writeManifest` is private to `index-manifest.ts` (#4161); this guards the two
+// exported ways to reach the array: `reconcileManifest`, and `manifestKey` (a raw `kv.set` on it).
+const WRITE_MANIFEST_SELECTORS = [
+  {
+    selector: 'Identifier[name="reconcileManifest"]',
     message:
-      "`writeManifest` is called from `apps/api/src/search/sanity-index-sync.ts` only: the manifest array has one writer (docs/agents/api-ops.md). Rule: #3971.",
-  }),
-);
+      "`reconcileManifest` is called from `apps/api/src/search/sanity-index-sync.ts` only: the manifest array has one writer (docs/agents/api-ops.md). Rule: #3971, #4161.",
+  },
+  {
+    selector: 'Identifier[name="manifestKey"]',
+    message:
+      "`manifestKey` is for `apps/api/src/search/index-manifest.ts` and tests only: a raw write to the manifest key is a second writer (docs/agents/api-ops.md). Rule: #4161.",
+  },
+];
 
 const GATE_DO = "src/psd/gate-do.ts";
 

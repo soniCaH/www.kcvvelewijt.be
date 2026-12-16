@@ -128,7 +128,7 @@ The nightly search-index sweep refuses to prune when its delete set is over the 
 
 ### The search-index manifest and the orphan-reconciliation guard (#2854, #2855)
 
-The nightly sweep (`search/sanity-index-sync.ts`) is the only writer of the manifest array; `VectorizeService.upsert` records pending markers, and a delete never touches the manifest. `reconcileOrphans` (`src/reconciliation.ts`) is the one shared orphan guard behind both sync jobs, and its `releaseLeverHint` is required. Why, and the floor-less ratio latch: `docs/agents/api-ops.md` → The search-index manifest's ADD side and The shared orphan-reconciliation guard.
+`reconcileManifest` (`search/index-manifest.ts`) is the only writer of the manifest array, called once by the nightly sweep (`search/sanity-index-sync.ts`); `VectorizeService.upsert` records pending markers, and a delete never touches the manifest. `reconcileOrphans` (`src/reconciliation.ts`) is the one shared orphan guard behind both sync jobs, and its `releaseLeverHint` is required. Why, and the floor-less ratio latch: `docs/agents/api-ops.md` → The search-index manifest's ADD side and The shared orphan-reconciliation guard.
 
 ### PSD sync rotation, portraits and personal data (#3465, #3469)
 

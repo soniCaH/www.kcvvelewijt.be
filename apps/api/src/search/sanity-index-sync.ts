@@ -1,11 +1,4 @@
-import {
-  Array as Arr,
-  Effect,
-  Result,
-  Ref,
-  Schedule,
-  type Config,
-} from "effect";
+import { Array as Arr, Effect, Ref, Schedule, type Config } from "effect";
 import {
   dieOnConfigError,
   logConfigError,
@@ -17,12 +10,7 @@ import { reconcileOrphans } from "../reconciliation";
 import { SanityClientService, dieOnClientError } from "../sanity/client";
 import { datasetIndexMismatch } from "./dataset-index-guard";
 import { EmbeddingService } from "./embedding";
-import {
-  deletePendingKeys,
-  listPendingIds,
-  readManifest,
-  writeManifest,
-} from "./index-manifest";
+import { reconcileManifest } from "./index-manifest";
 import {
   ARTICLE_INDEX_PROJECTION,
   ARTICLE_PUBLISHED_FILTER,
@@ -158,26 +146,15 @@ const PRUNE_SAFETY_FLOOR = 25;
 //
 // Vectorize exposes exactly upsert / query / getByIds / deleteByIds — no
 // list, no scan, no cursor. A delete must always be addressed by an id this
-// worker already knows, so "what should be pruned" has to come from three
+// worker already knows, so "what should be pruned" has to come from two
 // sources other than the index itself:
 //
 // 1. A KV manifest (index-manifest.ts) of ids the index is believed to
-//    hold — a single array, written only by this sweep.
-//    `effectivePreviousManifest − currentIds` catches anything it named
-//    that no longer matches, including a document deleted from Sanity
-//    outright (nothing else can ever name that id).
-// 2. Pending markers — the webhook's upsert path (webhooks/index-handler.ts)
-//    drops a put-only marker per id instead of read-modify-writing the
-//    manifest array directly (#2856: two concurrent webhooks racing one
-//    shared array is a lost-update bug a retry cannot fix, since a retry
-//    re-reads the same stale value). This sweep lists and absorbs every
-//    pending marker into `effectivePreviousManifest` BEFORE diffing — not
-//    just before writing — so a document whose entire visible life fit
-//    between two sweeps (published and unpublished the same day, with no
-//    sweep ever seeing it as current) is folded in and pruned by this same
-//    sweep's diff, then its marker key is deleted so it isn't absorbed
-//    again.
-// 3. The excluded-ids queries above — stateless and authoritative, so they
+//    hold, plus the pending markers every upsert drops (#2856). Tracked
+//    ids − currentIds catches anything it named that no longer matches,
+//    including a document deleted from Sanity outright. The order that
+//    keeps it safe lives in `reconcileManifest`'s docblock.
+// 2. The excluded-ids queries above — stateless and authoritative, so they
 //    also catch a document excluded before the manifest ever tracked it (a
 //    responsibility deactivated pre-dating this mechanism's first write).
 //
@@ -558,163 +535,115 @@ export const runSanityIndexSync = (options?: SyncOptions) =>
         ...galleryResult.map((d) => d._id),
       ];
 
-      const manifestRead = yield* Effect.result(readManifest(manifestKv));
-
-      if (Result.isFailure(manifestRead)) {
-        yield* Effect.logWarning(
-          `[search-sync] Skipping reconciliation — manifest read failed, leaving it untouched: ${String(manifestRead.failure)}`,
-        );
-      } else {
-        const previousManifest = manifestRead.success;
-
-        // Absorb pending markers (webhook additions, #2856) BEFORE diffing,
-        // not just before writing — see the "Reconciliation" block comment
-        // above. Folding them in here is what lets a document whose entire
-        // life fit between two sweeps get pruned by THIS sweep's diff
-        // rather than waiting one more cycle. A failed list just means
-        // "nothing absorbed this sweep" — the markers themselves are
-        // untouched by a failed list (nothing was deleted), so they're
-        // retried next sweep; not worth failing the whole reconciliation
-        // over, unlike a failed manifest read.
-        const pendingRead = yield* Effect.result(listPendingIds(manifestKv));
-        if (Result.isFailure(pendingRead)) {
-          yield* Effect.logWarning(
-            `[search-sync] Could not list pending markers this sweep, will retry next time: ${String(pendingRead.failure)}`,
-          );
-        }
-        const { ids: pendingIds, keys: pendingKeys } = Result.getOrElse(
-          pendingRead,
-          () => ({ ids: [] as string[], keys: [] as string[] }),
-        );
-        const effectivePreviousManifest = [
-          ...new Set([...previousManifest, ...pendingIds]),
-        ];
-
-        // The manifest-diff portion goes through the shared reconciliation
-        // guard (#2854, `../reconciliation.ts`) — same helper
-        // `sync/psd-sanity-sync.ts` uses. droppedFromManifest is an
-        // INFERENCE from a diff — a truncated or regressed fetch can
-        // inflate it, which is exactly what the safety cap guards against.
-        //
-        // The excluded-ids sets below are handled separately, NOT through
-        // this helper: they're AUTHORITATIVE (Sanity directly confirming
-        // "this document exists and does not match"), so a truncated
-        // excluded-ids fetch can only yield FEWER deletes, never more, and
-        // must never be subject to the cap — folding them into the same
-        // diff/cap call would let a legitimately huge excluded-ids set trip
-        // the manifest-diff cap it has nothing to do with (see the
-        // "scoped independently" test). They also recur in every sweep's
-        // delete set by design: nothing removes an id from Sanity's
-        // exclusion set once excluded, and deleteByIds on an id Vectorize no
-        // longer holds is a documented no-op, so re-sending them costs
-        // nothing worth tracking state to avoid.
-        const manifestReconciliation = yield* reconcileOrphans(
-          "manifest entries",
-          effectivePreviousManifest,
-          new Set(currentIds),
-          (ids) =>
-            dryRun
-              ? Effect.log(
-                  `[search-sync] DRY RUN — would prune ${ids.length} orphaned vector(s): ${ids.join(", ")}`,
-                ).pipe(Effect.as([] as string[]))
-              : deleteBatched(ids).pipe(
-                  Effect.tap((confirmed) =>
-                    Effect.log(
-                      `[search-sync] Pruned ${confirmed.length} orphaned vector(s)`,
+      // The delete step `reconcileManifest` runs between its read and write.
+      const pruneTrackedIds = (trackedIds: readonly string[]) =>
+        Effect.gen(function* () {
+          // The manifest-diff portion goes through the shared reconciliation
+          // guard (#2854, `../reconciliation.ts`) — same helper
+          // `sync/psd-sanity-sync.ts` uses. droppedFromManifest is an
+          // INFERENCE from a diff — a truncated or regressed fetch can
+          // inflate it, which is exactly what the safety cap guards against.
+          //
+          // The excluded-ids sets below are handled separately, NOT through
+          // this helper: they're AUTHORITATIVE (Sanity directly confirming
+          // "this document exists and does not match"), so a truncated
+          // excluded-ids fetch can only yield FEWER deletes, never more, and
+          // must never be subject to the cap — folding them into the same
+          // diff/cap call would let a legitimately huge excluded-ids set trip
+          // the manifest-diff cap it has nothing to do with (see the
+          // "scoped independently" test). They also recur in every sweep's
+          // delete set by design: nothing removes an id from Sanity's
+          // exclusion set once excluded, and deleteByIds on an id Vectorize no
+          // longer holds is a documented no-op, so re-sending them costs
+          // nothing worth tracking state to avoid.
+          const manifestReconciliation = yield* reconcileOrphans(
+            "manifest entries",
+            trackedIds,
+            new Set(currentIds),
+            (ids) =>
+              dryRun
+                ? Effect.log(
+                    `[search-sync] DRY RUN — would prune ${ids.length} orphaned vector(s): ${ids.join(", ")}`,
+                  ).pipe(Effect.as([] as string[]))
+                : deleteBatched(ids).pipe(
+                    Effect.tap((confirmed) =>
+                      Effect.log(
+                        `[search-sync] Pruned ${confirmed.length} orphaned vector(s)`,
+                      ),
                     ),
                   ),
-                ),
-          {
-            ratioThreshold: PRUNE_SAFETY_CAP_FRACTION,
-            floor: PRUNE_SAFETY_FLOOR,
-            logPrefix: "[search-sync] ",
-            releaseLeverHint:
-              'see apps/api/CLAUDE.md ("Releasing a stuck prune safety cap") for the release lever once the cause is understood.',
-          },
-        );
-        if (manifestReconciliation.action === "skipped") {
-          yield* Ref.set(prunePhase, {
-            kind: "refused",
-            orphanCount: manifestReconciliation.orphanCount,
-            activeCount: manifestReconciliation.activeCount,
-            ratio: manifestReconciliation.ratio,
-          });
-        } else if (
-          manifestReconciliation.action === "removed" &&
-          manifestReconciliation.requestedIds.length > 0 &&
-          manifestReconciliation.confirmedIds.length === 0
-        ) {
-          // Ran (not refused), but every delete chunk failed after retries
-          // (deleteBatched degrades that to a log-and-skip) — zero vectors
-          // actually left the index. Not healthy, even though nothing was
-          // "refused".
-          yield* Ref.set(prunePhase, {
-            kind: "zero-confirmed",
-            requestedCount: manifestReconciliation.requestedIds.length,
-          });
-        } else {
-          // action "none" (no orphans) or "removed" with ≥1 confirmed.
-          yield* Ref.set(prunePhase, { kind: "ok" });
-        }
-        const manifestConfirmedIds =
-          manifestReconciliation.action === "removed"
-            ? manifestReconciliation.confirmedIds
-            : [];
-        const manifestConfirmedIdSet = new Set(manifestConfirmedIds);
-
-        // Subtract ids the manifest-diff call above already confirmed
-        // removed — a document deactivated between sweeps is commonly BOTH
-        // a manifest orphan and an excluded id, and without this the same
-        // id goes to deleteByIds twice in one sweep, and the two "Pruned N"
-        // logs double-count it (#2854 review). Requested-but-NOT-confirmed
-        // ids (a capped or failed manifest-diff delete) are deliberately
-        // NOT subtracted — the excluded-ids query is authoritative and
-        // uncapped, so it's still this sweep's only chance to retry them.
-        const excludedIds = [
-          ...new Set([...excludedResponsibilityIds, ...excludedArticleIds]),
-        ].filter((id) => !manifestConfirmedIdSet.has(id));
-        const pruneExcluded = (): Effect.Effect<readonly string[]> => {
-          if (excludedIds.length === 0)
-            return Effect.log(
-              "[search-sync] reconciliation: no orphan excluded ids to prune",
-            ).pipe(Effect.as([]));
-          if (dryRun)
-            return Effect.log(
-              `[search-sync] DRY RUN — would prune ${excludedIds.length} excluded-ids vector(s): ${excludedIds.join(", ")}`,
-            ).pipe(Effect.as([]));
-          return deleteBatched(excludedIds).pipe(
-            Effect.tap((confirmed) =>
-              Effect.log(
-                `[search-sync] Pruned ${confirmed.length} excluded-ids vector(s)`,
-              ),
-            ),
+            {
+              ratioThreshold: PRUNE_SAFETY_CAP_FRACTION,
+              floor: PRUNE_SAFETY_FLOOR,
+              logPrefix: "[search-sync] ",
+              releaseLeverHint:
+                'see apps/api/CLAUDE.md ("Releasing a stuck prune safety cap") for the release lever once the cause is understood.',
+            },
           );
-        };
-        const excludedConfirmedIds = yield* pruneExcluded();
+          if (manifestReconciliation.action === "skipped") {
+            yield* Ref.set(prunePhase, {
+              kind: "refused",
+              orphanCount: manifestReconciliation.orphanCount,
+              activeCount: manifestReconciliation.activeCount,
+              ratio: manifestReconciliation.ratio,
+            });
+          } else if (
+            manifestReconciliation.action === "removed" &&
+            manifestReconciliation.requestedIds.length > 0 &&
+            manifestReconciliation.confirmedIds.length === 0
+          ) {
+            // Ran (not refused), but every delete chunk failed after retries
+            // (deleteBatched degrades that to a log-and-skip) — zero vectors
+            // actually left the index. Not healthy, even though nothing was
+            // "refused".
+            yield* Ref.set(prunePhase, {
+              kind: "zero-confirmed",
+              requestedCount: manifestReconciliation.requestedIds.length,
+            });
+          } else {
+            // action "none" (no orphans) or "removed" with ≥1 confirmed.
+            yield* Ref.set(prunePhase, { kind: "ok" });
+          }
+          const manifestConfirmedIds =
+            manifestReconciliation.action === "removed"
+              ? manifestReconciliation.confirmedIds
+              : [];
+          const manifestConfirmedIdSet = new Set(manifestConfirmedIds);
 
-        const confirmedDeleted = new Set([
-          ...manifestConfirmedIds,
-          ...excludedConfirmedIds,
-        ]);
+          // Subtract ids the manifest-diff call above already confirmed
+          // removed — a document deactivated between sweeps is commonly BOTH
+          // a manifest orphan and an excluded id, and without this the same
+          // id goes to deleteByIds twice in one sweep, and the two "Pruned N"
+          // logs double-count it (#2854 review). Requested-but-NOT-confirmed
+          // ids (a capped or failed manifest-diff delete) are deliberately
+          // NOT subtracted — the excluded-ids query is authoritative and
+          // uncapped, so it's still this sweep's only chance to retry them.
+          const excludedIds = [
+            ...new Set([...excludedResponsibilityIds, ...excludedArticleIds]),
+          ].filter((id) => !manifestConfirmedIdSet.has(id));
+          const pruneExcluded = (): Effect.Effect<readonly string[]> => {
+            if (excludedIds.length === 0)
+              return Effect.log(
+                "[search-sync] reconciliation: no orphan excluded ids to prune",
+              ).pipe(Effect.as([]));
+            if (dryRun)
+              return Effect.log(
+                `[search-sync] DRY RUN — would prune ${excludedIds.length} excluded-ids vector(s): ${excludedIds.join(", ")}`,
+              ).pipe(Effect.as([]));
+            return deleteBatched(excludedIds).pipe(
+              Effect.tap((confirmed) =>
+                Effect.log(
+                  `[search-sync] Pruned ${confirmed.length} excluded-ids vector(s)`,
+                ),
+              ),
+            );
+          };
+          const excludedConfirmedIds = yield* pruneExcluded();
 
-        // (effectivePreviousManifest ∪ currentIds) − confirmedDeleted — see
-        // the block comment above for why union, and why only confirmed.
-        const nextManifest = new Set([
-          ...effectivePreviousManifest,
-          ...currentIds,
-        ]);
-        for (const id of confirmedDeleted) nextManifest.delete(id);
-        yield* writeManifest(manifestKv, [...nextManifest]);
+          return [...manifestConfirmedIds, ...excludedConfirmedIds];
+        });
 
-        // Only delete the markers once the manifest write they were folded
-        // into has actually landed — if writeManifest fails, this line
-        // never runs (the failure propagates and fails the sweep), so the
-        // markers survive to be absorbed again next time instead of being
-        // silently lost.
-        if (pendingKeys.length > 0) {
-          yield* deletePendingKeys(manifestKv, pendingKeys);
-        }
-      }
+      yield* reconcileManifest(manifestKv, currentIds, pruneTrackedIds);
     }
 
     // Report a real outcome (#2870 review). `embedDoc` and `upsertBatched`

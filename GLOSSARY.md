@@ -216,6 +216,12 @@ The content system that owns editorial content and the editorial details of play
 **PSD↔Sanity Sync**:
 The nightly job that copies PSD-owned player, team and staff data into Sanity.
 
+**Search Index Manifest**:
+The list of ids the search index is believed to hold. Only the nightly sweep writes it. [Details](docs/domain-reference.md#search-index-manifest).
+
+**Pending Marker**:
+A note per id that says "add this id to the manifest". The webhook writes it; the next sweep absorbs it. [Details](docs/domain-reference.md#search-index-manifest).
+
 **Permanent Read Failure**:
 A failed read that will fail the same way on every retry. [Details](docs/domain-reference.md#permanent-vs-transient-read-failure).
 
