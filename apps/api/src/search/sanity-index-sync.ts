@@ -150,16 +150,17 @@ const PRUNE_SAFETY_FLOOR = 25;
 // sources other than the index itself:
 //
 // 1. A KV manifest (index-manifest.ts) of ids the index is believed to
-//    hold — a single array, written only by this sweep.
-//    `effectivePreviousManifest − currentIds` catches anything it named
+//    hold — a single array, written only by `reconcileManifest`
+//    (index-manifest.ts), which this sweep calls once with its prune step.
+//    `tracked − currentIds` catches anything it named
 //    that no longer matches, including a document deleted from Sanity
 //    outright (nothing else can ever name that id).
 // 2. Pending markers — the webhook's upsert path (webhooks/index-handler.ts)
 //    drops a put-only marker per id instead of read-modify-writing the
 //    manifest array directly (#2856: two concurrent webhooks racing one
 //    shared array is a lost-update bug a retry cannot fix, since a retry
-//    re-reads the same stale value). This sweep lists and absorbs every
-//    pending marker into `effectivePreviousManifest` BEFORE diffing — not
+//    re-reads the same stale value). `reconcileManifest` lists and absorbs
+//    every pending marker into the tracked ids BEFORE the prune diffs — not
 //    just before writing — so a document whose entire visible life fit
 //    between two sweeps (published and unpublished the same day, with no
 //    sweep ever seeing it as current) is folded in and pruned by this same

@@ -173,8 +173,9 @@ export const addToManifest = (
     );
 
 /**
- * Lists every pending marker for this dataset, absorbed by the sweep before
- * it diffs (`sanity-index-sync.ts`) — see the module docblock. Paginates
+ * Lists every pending marker for this dataset, absorbed by
+ * `reconcileManifest` (below) before the prune diffs — see the module
+ * docblock. Paginates
  * via the port's `list`'s `complete`/`cursor` rather than assuming one
  * page; the volume between sweeps is normally tiny, but nothing here should
  * silently drop ids past KV's per-call `list` limit if it ever isn't.
@@ -257,17 +258,19 @@ export const reconcileManifest = <E, R>(
   ) => Effect.Effect<readonly string[], E, R>,
 ): Effect.Effect<void, ManifestError | E, R> =>
   Effect.gen(function* () {
+    // These two logs keep the sweep's `[search-sync]` prefix: the reconciliation
+    // outcome is found by that log query (docs/agents/api-ops.md).
     const manifestRead = yield* Effect.result(readManifest(kv));
     if (Result.isFailure(manifestRead)) {
       return yield* Effect.logWarning(
-        `[index-manifest] Skipping reconciliation — manifest read failed, leaving it untouched: ${String(manifestRead.failure)}`,
+        `[search-sync] Skipping reconciliation — manifest read failed, leaving it untouched: ${String(manifestRead.failure)}`,
       );
     }
 
     const pendingRead = yield* Effect.result(listPendingIds(kv));
     if (Result.isFailure(pendingRead)) {
       yield* Effect.logWarning(
-        `[index-manifest] Could not list pending markers this sweep, will retry next time: ${String(pendingRead.failure)}`,
+        `[search-sync] Could not list pending markers this sweep, will retry next time: ${String(pendingRead.failure)}`,
       );
     }
     const pending = Result.getOrElse(pendingRead, () => ({
