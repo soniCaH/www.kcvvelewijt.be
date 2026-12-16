@@ -159,14 +159,13 @@ describe("buildDartsPaidEmail", () => {
 
   it("reads the hours of the whole day from the facts file", () => {
     const doors = `${darts.uren.deuren} — deuren open, ingooien mogelijk vanaf aanmelding tot ${darts.uren.aanmeldenTot}`;
+    const firstMatches = `${darts.uren.eersteWorp} — start eerste wedstrijden`;
     expect(mail.text).toContain("Zo verloopt de dag:");
     expect(mail.text).toContain(`- ${doors}`);
     expect(mail.text).toContain(
       `- tot ${darts.uren.aanmeldenTot} — aanmelden aan het onthaal, met jullie vier spelers`,
     );
-    expect(mail.text).toContain(
-      `- ${darts.uren.eersteWorp} — start eerste wedstrijden`,
-    );
+    expect(mail.text).toContain(`- ${firstMatches}`);
     expect(mail.text).toContain(
       `- tot ${darts.uren.kwalificatieTot} — kwalificatie: drie ontmoetingen, in één ronde zijn jullie vrij`,
     );
@@ -174,6 +173,7 @@ describe("buildDartsPaidEmail", () => {
       `- ${darts.uren.prijsuitreiking} — prijsuitreiking`,
     );
     expect(mail.html).toContain(`<li>${doors}</li>`);
+    expect(mail.html).toContain(`<li>${firstMatches}</li>`);
   });
 
   it("names the event day", () => {
