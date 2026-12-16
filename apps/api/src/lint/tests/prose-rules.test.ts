@@ -89,6 +89,24 @@ const cases: RuleCase[] = [
     exempt: ["src/psd/transforms.ts"],
     outOfScope: NOT_SOURCE,
   },
+  {
+    rule: "kcvv/no-write-manifest-outside-sweep",
+    file: "src/search/vectorize.ts",
+    violations: [
+      'import { reconcileManifest } from "./index-manifest";',
+      "const r = reconcileManifest(kv, [id], () => Effect.succeed([]));",
+      'import * as manifest from "./index-manifest";\nconst r = manifest.reconcileManifest(kv, ids, prune);',
+      'export { reconcileManifest } from "./index-manifest";',
+      "const r = Effect.flatMap(reconcileManifest);",
+    ],
+    allowed: [
+      'import { addToManifest } from "./index-manifest";',
+      "const r = readManifest(kv);",
+      "const reconcileManifestDraft = 1;",
+    ],
+    exempt: ["src/search/sanity-index-sync.ts", "src/search/index-manifest.ts"],
+    outOfScope: ["src/search/vectorize.test.ts"],
+  },
 ];
 
 proveRuleCases(cases);

@@ -19,7 +19,9 @@ const MANIFEST_RETRY = Schedule.max([
  * The manifest of ids the search index is believed to hold: a single KV
  * array value, written only by `reconcileManifest` below, which the nightly
  * sweep (`sanity-index-sync.ts`) calls once per run. `writeManifest` is
- * private, so TypeScript refuses any other writer (#4161).
+ * private, so TypeScript refuses any other writer, and lint rule
+ * `kcvv/no-write-manifest-outside-sweep` refuses any other caller of
+ * `reconcileManifest` (#4161).
  *
  * A sweep alone only ever observes "what matched a query during this sweep
  * window," which misses a document whose entire visible life fits between

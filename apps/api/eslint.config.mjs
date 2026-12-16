@@ -51,6 +51,7 @@ const kcvvPlugin = {
     "no-normalise-club-name-outside-transforms": builtinRules.get(
       "no-restricted-syntax",
     ),
+    "no-write-manifest-outside-sweep": builtinRules.get("no-restricted-syntax"),
     // The Effect shape bans (#3977): the shared rules are in `scripts/effect-rules.mjs`, the old sites
     // are on `eslint-suppressions.json`.
     ...EFFECT_PLUGIN_RULES,
@@ -103,6 +104,18 @@ const NORMALISE_SELECTORS = ["Identifier[name=/^normali[sz]eClubName$/]"].map(
     selector,
     message:
       "`normaliseClubName()` runs at the emission site in `apps/api/src/psd/transforms.ts` only: never at decode time, and no other file re-cases a club name (apps/api/CLAUDE.md). Rule: #3971.",
+  }),
+);
+
+// R139 (docs/agents/api-ops.md): the search-index manifest array has exactly one writer, the sweep.
+// Workers KV has no read-your-writes, so a second writer (a read-modify-write from `vectorize.ts`)
+// loses updates. `writeManifest` is private to `index-manifest.ts` (#4161); this guards the one
+// exported way to write it, `reconcileManifest`, which that file only defines.
+const WRITE_MANIFEST_SELECTORS = ['Identifier[name="reconcileManifest"]'].map(
+  (selector) => ({
+    selector,
+    message:
+      "`reconcileManifest` is called from `apps/api/src/search/sanity-index-sync.ts` only: the manifest array has one writer (docs/agents/api-ops.md). Rule: #3971, #4161.",
   }),
 );
 
@@ -263,6 +276,21 @@ export default tseslint.config(
       "kcvv/no-normalise-club-name-outside-transforms": [
         "error",
         ...NORMALISE_SELECTORS,
+      ],
+    },
+  },
+  {
+    files: API_SOURCE,
+    ignores: [
+      ...API_NOT_SOURCE,
+      "src/search/index-manifest.ts",
+      "src/search/sanity-index-sync.ts",
+    ],
+    plugins: { kcvv: kcvvPlugin },
+    rules: {
+      "kcvv/no-write-manifest-outside-sweep": [
+        "error",
+        ...WRITE_MANIFEST_SELECTORS,
       ],
     },
   },

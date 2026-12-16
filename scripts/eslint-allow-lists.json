@@ -31,6 +31,10 @@
   ],
   "apps/api: kcvv/no-throw-in-effect-service": [],
   "apps/api: kcvv/no-timeout-override-in-get-or-fetch": [],
+  "apps/api: kcvv/no-write-manifest-outside-sweep": [
+    "src/search/index-manifest.ts",
+    "src/search/sanity-index-sync.ts"
+  ],
   "apps/api: kcvv/report-outcome-in-kv-cache-only": [
     "src/cache/kv-cache.ts",
     "src/psd/gate.ts"
