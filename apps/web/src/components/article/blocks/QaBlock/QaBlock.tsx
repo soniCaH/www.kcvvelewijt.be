@@ -20,9 +20,9 @@ import {
   type QaGroupRapidFireRespondent,
 } from "./QaGroupRapidFire";
 import { flattenAnswerToString } from "./flattenAnswerToString";
-import type { QaPairRespondentValue, QaPairValue } from "./qa-pair";
+import type { QaPairValue } from "./qa-pair";
 
-export type { QaPairRespondentValue, QaPairValue };
+export type { QaPairRespondentValue, QaPairValue } from "./qa-pair";
 
 export interface QaBlockValue {
   pairs?: QaPairValue[];

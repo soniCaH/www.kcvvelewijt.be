@@ -13,9 +13,9 @@ export const parseCount = (raw: string | null): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
-/** The two KV calls `oncePerDay` needs. `KvCacheInterface` (`kv-cache.ts`) fits it; naming
- * it here keeps this file a leaf, since `kv-cache.ts` imports from it (#4163). */
-interface MarkerKv {
+/** The two KV calls `oncePerDay` needs; `KvCacheInterface` (`kv-cache.ts`) extends it. Declared
+ * here so this file stays a leaf: `kv-cache.ts` imports from it, never the other way (#4163). */
+export interface MarkerKv {
   readonly get: (key: string) => Effect.Effect<string | null>;
   readonly set: (
     key: string,
