@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render } from "@testing-library/react";
+import { dataLayerEvents } from "@/lib/analytics/data-layer-events.mocks";
 
 const mockRun = vi.fn();
 const mockReset = vi.fn();
@@ -11,10 +12,12 @@ vi.mock("vanilla-cookieconsent", () => ({
   acceptedCategory: mockAcceptedCategory,
 }));
 
-const mockUpdateConsentState = vi.fn();
-vi.mock("@/lib/analytics/gtm-consent", () => ({
-  updateConsentState: mockUpdateConsentState,
-}));
+/** The `gtag` consent update the banner made, as the GTM inline script pushes it. */
+const consentUpdate = (analyticsStorage: "granted" | "denied") => [
+  "consent",
+  "update",
+  { analytics_storage: analyticsStorage },
+];
 
 // Import after mock is set up
 const { CookieConsentBanner } = await import("./CookieConsentBanner");
@@ -24,8 +27,16 @@ describe("CookieConsentBanner", () => {
     mockRun.mockClear();
     mockReset.mockClear();
     mockAcceptedCategory.mockClear();
-    mockUpdateConsentState.mockClear();
     mockRun.mockResolvedValue(undefined);
+    // The inline script of `tag-manager-scripts.tsx` defines the real one; this one pushes the same
+    // arguments (as an array, since an ES module may not read `arguments`).
+    window.gtag = (...args) => {
+      window.dataLayer?.push(args as unknown as IArguments);
+    };
+  });
+
+  afterEach(() => {
+    delete window.gtag;
   });
 
   it("calls CookieConsent.run on mount", () => {
@@ -156,7 +167,7 @@ describe("CookieConsentBanner", () => {
     config.onConsent();
 
     expect(mockAcceptedCategory).toHaveBeenCalledWith("analytics");
-    expect(mockUpdateConsentState).toHaveBeenCalledWith(true);
+    expect(dataLayerEvents()).toEqual([consentUpdate("granted")]);
   });
 
   it("onConsent calls updateConsentState with false when analytics not accepted", () => {
@@ -167,7 +178,7 @@ describe("CookieConsentBanner", () => {
     config.onConsent();
 
     expect(mockAcceptedCategory).toHaveBeenCalledWith("analytics");
-    expect(mockUpdateConsentState).toHaveBeenCalledWith(false);
+    expect(dataLayerEvents()).toEqual([consentUpdate("denied")]);
   });
 
   it("onChange calls updateConsentState based on current accepted category", () => {
@@ -181,6 +192,6 @@ describe("CookieConsentBanner", () => {
       cookie: {},
     });
 
-    expect(mockUpdateConsentState).toHaveBeenCalledWith(true);
+    expect(dataLayerEvents()).toEqual([consentUpdate("granted")]);
   });
 });

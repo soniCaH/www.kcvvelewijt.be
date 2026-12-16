@@ -1,12 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ContactPage } from "./ContactPage";
 import type { KeyContactVM } from "@/lib/repositories/staff.repository";
-
-// Stub MapEmbed to avoid consent/iframe complexity in unit tests
-vi.mock("./MapEmbed", () => ({
-  MapEmbed: () => <div data-testid="map-embed" />,
-}));
 
 const UP_LINK = { href: "/club", label: "De club" };
 
@@ -112,7 +107,15 @@ describe("ContactPage — Clubgegevens", () => {
 
   it("renders the paper-framed MapEmbed", () => {
     render(<ContactPage upLink={UP_LINK} />);
-    expect(screen.getByTestId("map-embed")).toBeInTheDocument();
+    // happy-dom does not load the iframe; the map is the OSM embed of the ground.
+    expect(
+      screen.getByTitle("Locatie KCVV Elewijt - Driesstraat 32, 1982 Elewijt"),
+    ).toHaveAttribute(
+      "src",
+      expect.stringContaining(
+        "https://www.openstreetmap.org/export/embed.html",
+      ),
+    );
   });
 });
 

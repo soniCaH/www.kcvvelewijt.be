@@ -1,28 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-const trackSponsorView = vi.fn();
-const trackSponsorCtaClick = vi.fn();
-
-vi.mock("@/hooks/useSponsorAnalytics", () => ({
-  useSponsorAnalytics: () => ({
-    trackSponsorView,
-    trackSponsorCtaClick,
-  }),
-}));
-
+import { dataLayerEventsNamed } from "@/lib/analytics/data-layer-events.mocks";
 import { SponsorsAnalytics } from "./SponsorsAnalytics";
 
 describe("SponsorsAnalytics", () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it("fires sponsor_view once on mount", () => {
     render(
       <SponsorsAnalytics>
         <div>body</div>
       </SponsorsAnalytics>,
     );
-    expect(trackSponsorView).toHaveBeenCalledTimes(1);
+    expect(dataLayerEventsNamed("sponsor_view")).toEqual([
+      { event: "sponsor_view" },
+    ]);
   });
 
   it("tracks the CTA button click", () => {
@@ -34,7 +25,9 @@ describe("SponsorsAnalytics", () => {
       </SponsorsAnalytics>,
     );
     fireEvent.click(screen.getByText("Word sponsor"));
-    expect(trackSponsorCtaClick).toHaveBeenCalledTimes(1);
+    expect(dataLayerEventsNamed("sponsor_cta_click")).toEqual([
+      { event: "sponsor_cta_click" },
+    ]);
   });
 
   it("ignores clicks outside the CTA, tile markers included", () => {
@@ -46,6 +39,6 @@ describe("SponsorsAnalytics", () => {
       </SponsorsAnalytics>,
     );
     fireEvent.click(screen.getByText("tile"));
-    expect(trackSponsorCtaClick).not.toHaveBeenCalled();
+    expect(dataLayerEventsNamed("sponsor_cta_click")).toEqual([]);
   });
 });

@@ -4210,23 +4210,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/web/src/app/__tests__/notfound-layout-boundaries.test.ts",
-    "to": "apps/web/src/components/layout/MatchStrip/index.ts",
-    "unresolvedTo": "@/components/layout/MatchStrip",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-test-through-entry"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "apps/web/src/app/__tests__/reservation-never-links.test.tsx",
     "to": "apps/web/src/components/calendar/CalendarAgenda/CalendarAgenda.tsx",
     "unresolvedTo": "@/components/calendar/CalendarAgenda/CalendarAgenda",
@@ -6326,17 +6309,6 @@
     "from": "apps/web/src/components/layout/HashHistorySync/HashHistorySync.test.tsx",
     "to": "apps/web/src/components/layout/HashHistorySync/HashHistorySync.tsx",
     "unresolvedTo": "./HashHistorySync",
-    "dependencyTypes": ["local", "import"],
-    "rule": {
-      "severity": "error",
-      "name": "web-components-test-through-entry"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "apps/web/src/components/layout/MatchStrip/MatchStrip.test.tsx",
-    "to": "apps/web/src/components/layout/MatchStrip/MatchStrip.tsx",
-    "unresolvedTo": "./MatchStrip",
     "dependencyTypes": ["local", "import"],
     "rule": {
       "severity": "error",

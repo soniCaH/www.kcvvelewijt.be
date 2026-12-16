@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { layoutOr404 } from "@/lib/server/layout-or-404";
 import { fetchArticleOrNull } from "./article-data";
 
 interface ArticleLayoutProps {
@@ -13,11 +13,7 @@ interface ArticleLayoutProps {
  * sits above this segment: the list page lives at `(landing)/nieuws/`, a
  * different route-group branch.
  */
-const ArticleLayout = async ({ children, params }: ArticleLayoutProps) => {
-  const { slug } = await params;
-  const article = await fetchArticleOrNull(slug);
-  if (!article) notFound();
-  return children;
-};
+const ArticleLayout = async ({ children, params }: ArticleLayoutProps) =>
+  layoutOr404((await params).slug, children, fetchArticleOrNull);
 
 export default ArticleLayout;

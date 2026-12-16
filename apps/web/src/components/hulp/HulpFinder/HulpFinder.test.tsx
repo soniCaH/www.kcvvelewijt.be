@@ -8,6 +8,8 @@ import {
   type MockInstance,
 } from "vitest";
 import { act, render, screen, fireEvent, within } from "@testing-library/react";
+import { dataLayerEventsNamed } from "@/lib/analytics/data-layer-events.mocks";
+import { hashMemberId } from "@/lib/analytics/hash-member-id";
 import { HulpFinder } from "./HulpFinder";
 import { FINDER_FIXTURE_PATHS } from "./__fixtures__/paths.fixture";
 
@@ -22,26 +24,6 @@ const setUrl = (url: string) => {
 const lastUrl = (spy: MockInstance<History["pushState"]>) =>
   String(spy.mock.lastCall?.[2]);
 
-const trackView = vi.fn();
-const trackContactClicked = vi.fn();
-const trackOrganigramLink = vi.fn();
-const trackStepLinkClicked = vi.fn();
-vi.mock("@/hooks/useResponsibilityAnalytics", () => ({
-  useResponsibilityAnalytics: () => ({
-    trackRoleSelected: vi.fn(),
-    trackSearch: vi.fn(),
-    trackNoResults: vi.fn(),
-    trackSuggestionClicked: vi.fn(),
-    trackView,
-    trackContactClicked,
-    trackOrganigramLink,
-    trackStepLinkClicked,
-    startDwell: vi.fn(),
-    stopDwell: vi.fn(),
-    resetSession: vi.fn(),
-  }),
-}));
-
 // happy-dom doesn't implement scrollIntoView — stub it so the finder's
 // scroll-into-view effects don't throw, and so we can assert them.
 const scrollIntoView = vi.fn();
@@ -52,10 +34,6 @@ const spies = {} as {
 beforeEach(() => {
   Element.prototype.scrollIntoView = scrollIntoView;
   scrollIntoView.mockClear();
-  trackView.mockClear();
-  trackContactClicked.mockClear();
-  trackOrganigramLink.mockClear();
-  trackStepLinkClicked.mockClear();
   setUrl("/hulp");
   spies.pushState = vi.spyOn(window.history, "pushState");
   spies.replaceState = vi.spyOn(window.history, "replaceState");
@@ -138,7 +116,10 @@ describe("HulpFinder", () => {
   it("fires responsibility_view when a question opens", () => {
     render(<HulpFinder responsibilityPaths={FINDER_FIXTURE_PATHS} />);
     fireEvent.click(q(/hoe schrijf ik mijn kind in/i));
-    expect(trackView).toHaveBeenCalledWith("inschrijven");
+    expect(dataLayerEventsNamed("responsibility_view")).toContainEqual({
+      event: "responsibility_view",
+      path_id: "inschrijven",
+    });
   });
 
   it("fires responsibility_contact_clicked from the answer's contact", () => {
@@ -151,7 +132,13 @@ describe("HulpFinder", () => {
     // later relative `replaceState` in this file would then silently no-op.
     email.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(email);
-    expect(trackContactClicked).toHaveBeenCalledWith("inschrijven", "email");
+    expect(
+      dataLayerEventsNamed("responsibility_contact_clicked"),
+    ).toContainEqual({
+      event: "responsibility_contact_clicked",
+      path_id: "inschrijven",
+      contact_type: "email",
+    });
   });
 
   it("fires responsibility_organigram_link with the node id from 'Toon in structuur'", () => {
@@ -162,7 +149,13 @@ describe("HulpFinder", () => {
         name: /toon in structuur/i,
       }),
     );
-    expect(trackOrganigramLink).toHaveBeenCalledWith("blessure", "node-gc");
+    expect(
+      dataLayerEventsNamed("responsibility_organigram_link"),
+    ).toContainEqual({
+      event: "responsibility_organigram_link",
+      path_id: "blessure",
+      node_id: hashMemberId("node-gc"),
+    });
   });
 
   it("opens the person's clubboek row in-page instead of navigating when the row exists", () => {

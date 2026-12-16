@@ -7,10 +7,9 @@ import { Effect } from "effect";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { runPromise } from "@/lib/effect/runtime";
-import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { SponsorsSection } from "@/components/home";
 import { loadSponsorWall } from "@/components/home/sponsor-wall";
-import { loadTeamPage } from "./loader";
+import { loadTeamPage, teamMetadata } from "./loader";
 import { TeamPageView } from "./view";
 import { fetchTeamOrNull } from "../team-data";
 
@@ -29,46 +28,10 @@ export const generateMetadata = async ({
 }: TeamPageProps): Promise<Metadata> => {
   const { slug } = await params;
   // Subject read: this route's metadata is entirely about this one team, so
-  // a failed read takes it down with it — `null` (genuinely no such team) is
-  // the only case that degrades to the "niet gevonden" fallback (#2864).
-  // `fetchTeamOrNull` (`../team-data.ts`) is shared with `../layout.tsx` (the
-  // existence check) and this page's own subject read via `cache()` (#2968).
-  const team = await fetchTeamOrNull(slug);
-  if (!team)
-    return {
-      title: "Team niet gevonden",
-      // #2963/#2968: belt-and-braces. `../layout.tsx` now gets a real
-      // 404 here, but this noindex stays in case a future
-      // `loading.tsx`/ancestor boundary ever reintroduces the soft 200.
-      robots: { index: false, follow: false },
-    };
-
-  // Tab, share card and heading all read the one resolved name, so a visitor is
-  // never shown three names for one team (#2630).
-  const displayName = team.displayName;
-  const typeLabel = team.teamType === "youth" ? "Jeugdploeg" : "Ploeg";
-  // The division moved here from the tagline. Deleting `computeTagline`'s
-  // fallback was about the *hero*, where the mono pill already showed it — a
-  // search result has no pill, so dropping it there too would degrade three
-  // senior descriptions to a bare page type for no gain (#2630).
-  const subtitle = team.tagline ?? team.divisionFull ?? team.division;
-  const description = subtitle
-    ? `${displayName} - ${subtitle}`
-    : `${displayName} - KCVV Elewijt ${typeLabel}`;
-
-  return {
-    title: displayName,
-    description,
-    alternates: { canonical: `${SITE_CONFIG.siteUrl}/ploegen/${slug}` },
-    openGraph: {
-      title: displayName,
-      description,
-      type: "website",
-      images: team.teamImageUrl
-        ? [{ url: team.teamImageUrl, alt: `${displayName} teamfoto` }]
-        : [DEFAULT_OG_IMAGE],
-    },
-  };
+  // a failed read takes it down with it (#2864). `fetchTeamOrNull`
+  // (`../team-data.ts`) is shared with `../layout.tsx` (the existence check)
+  // and this page's own subject read via `cache()` (#2968).
+  return teamMetadata(slug, await fetchTeamOrNull(slug));
 };
 
 const TeamPage = async ({ params }: TeamPageProps) => {

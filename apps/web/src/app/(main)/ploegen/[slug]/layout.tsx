@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { layoutOr404 } from "@/lib/server/layout-or-404";
 import { fetchTeamOrNull } from "./team-data";
 
 interface TeamSegmentLayoutProps {
@@ -22,11 +22,7 @@ interface TeamSegmentLayoutProps {
 const TeamSegmentLayout = async ({
   children,
   params,
-}: TeamSegmentLayoutProps) => {
-  const { slug } = await params;
-  const team = await fetchTeamOrNull(slug);
-  if (!team) notFound();
-  return children;
-};
+}: TeamSegmentLayoutProps) =>
+  layoutOr404((await params).slug, children, fetchTeamOrNull);
 
 export default TeamSegmentLayout;

@@ -1,19 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-const trackArticleCtaClick = vi.fn();
-
-vi.mock("@/hooks/useArticleAnalytics", () => ({
-  useArticleAnalytics: () => ({
-    trackArticleCtaClick,
-  }),
-}));
-
+import {
+  dataLayerEvents,
+  dataLayerEventsNamed,
+} from "@/lib/analytics/data-layer-events.mocks";
+import { hashMemberId } from "@/lib/analytics/hash-member-id";
 import { ArticleCtaAnalytics } from "./ArticleCtaAnalytics";
 
 describe("ArticleCtaAnalytics", () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it("tracks a click on the data-article-cta marker", () => {
     render(
       <ArticleCtaAnalytics articleId="art-1" articleType="announcement">
@@ -23,10 +18,13 @@ describe("ArticleCtaAnalytics", () => {
       </ArticleCtaAnalytics>,
     );
     fireEvent.click(screen.getByText("Schrijf je in"));
-    expect(trackArticleCtaClick).toHaveBeenCalledWith({
-      articleId: "art-1",
-      articleType: "announcement",
-    });
+    expect(dataLayerEventsNamed("article_cta_click")).toEqual([
+      {
+        event: "article_cta_click",
+        article_type: "announcement",
+        article_id_hashed: hashMemberId("art-1"),
+      },
+    ]);
   });
 
   it("ignores clicks outside the marker", () => {
@@ -36,6 +34,6 @@ describe("ArticleCtaAnalytics", () => {
       </ArticleCtaAnalytics>,
     );
     fireEvent.click(screen.getByText("plain"));
-    expect(trackArticleCtaClick).not.toHaveBeenCalled();
+    expect(dataLayerEvents()).toEqual([]);
   });
 });

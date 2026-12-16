@@ -31,7 +31,7 @@
  */
 import { cache } from "react";
 import { Effect } from "effect";
-import { unstable_rethrow } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import type { MatchDetail } from "@kcvv/api-contract";
 import { runPromise } from "@/lib/effect/runtime";
 import { BffService } from "@/lib/effect/bff-service";
@@ -55,13 +55,38 @@ export const readMatchEffect = Effect.fn("readMatchEffect")(function* (
   );
 });
 
+/**
+ * A match read whose rejection is a value: `Failed` for a genuine failure,
+ * after Next's own control-flow signals are rethrown (#3135).
+ */
+export const classifyMatchRead = (
+  read: Promise<MatchRead>,
+): Promise<MatchRead> =>
+  read.catch((error: unknown): MatchRead => {
+    unstable_rethrow(error);
+    return { _tag: "Failed", error };
+  });
+
 export const readMatch = cache((matchId: number): Promise<MatchRead> =>
   // Every other BFF error is meant to reject unchanged: `Effect.orDie` only
   // makes that decision visible to the narrowed `runPromise` signature (#2864).
-  runPromise(readMatchEffect(matchId).pipe(Effect.orDie)).catch(
-    (error: unknown): MatchRead => {
-      unstable_rethrow(error);
-      return { _tag: "Failed", error };
-    },
-  ),
+  classifyMatchRead(runPromise(readMatchEffect(matchId).pipe(Effect.orDie))),
 );
+
+/**
+ * The page's and the layout's shared not-found condition, over the read it is
+ * given: a `matchId` that is not a strict PSD id (`null` from `parsePsdId`,
+ * #3486) never reaches the read, an unknown match 404s, and a failed read is rethrown so
+ * ISR keeps serving the last good render.
+ */
+export const readMatchOr404 = async (
+  matchId: number | null,
+  read: (matchId: number) => Promise<MatchRead>,
+) => {
+  if (matchId === null) notFound();
+
+  const result = await read(matchId);
+  if (result._tag === "NotFound") notFound();
+  if (result._tag === "Failed") throw result.error;
+  return { matchId, match: result.match };
+};

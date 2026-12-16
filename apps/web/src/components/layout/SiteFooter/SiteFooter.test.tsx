@@ -1,12 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { SiteFooter } from "./SiteFooter";
-
-vi.mock("./CookiePreferencesButton", () => ({
-  CookiePreferencesButton: () => (
-    <button type="button">Cookie-instellingen</button>
-  ),
-}));
 
 describe("SiteFooter", () => {
   it("renders a footer landmark", () => {

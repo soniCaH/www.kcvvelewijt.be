@@ -18,6 +18,8 @@ import type { TeamDetailVM } from "@/lib/repositories/team.repository";
 import { readTeamMatches } from "@/lib/server/match-data";
 import type { CompetitiveFetchResult } from "@/lib/utils/competitive-block-state";
 import { parsePsdId } from "@/lib/utils/psd-id";
+import type { Metadata } from "next";
+import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 
 /**
  * What the two BFF reads resolve to when they resolve — never the rejection.
@@ -188,3 +190,49 @@ export const loadTeamPage = Effect.fn("loadTeamPage")(function* (
     now: new Date(yield* Clock.currentTimeMillis),
   } satisfies TeamPageData;
 });
+
+/**
+ * Page and Open Graph metadata for the team of `slug`. `null` (genuinely no
+ * such team) is the only case that degrades to the "niet gevonden" fallback
+ * (#2864).
+ */
+export const teamMetadata = (
+  slug: string,
+  team: TeamDetailVM | null,
+): Metadata => {
+  if (!team)
+    return {
+      title: "Team niet gevonden",
+      // #2963/#2968: belt-and-braces. `../layout.tsx` now gets a real
+      // 404 here, but this noindex stays in case a future
+      // `loading.tsx`/ancestor boundary ever reintroduces the soft 200.
+      robots: { index: false, follow: false },
+    };
+
+  // Tab, share card and heading all read the one resolved name, so a visitor is
+  // never shown three names for one team (#2630).
+  const displayName = team.displayName;
+  const typeLabel = team.teamType === "youth" ? "Jeugdploeg" : "Ploeg";
+  // The division moved here from the tagline. Deleting `computeTagline`'s
+  // fallback was about the *hero*, where the mono pill already showed it — a
+  // search result has no pill, so dropping it there too would degrade three
+  // senior descriptions to a bare page type for no gain (#2630).
+  const subtitle = team.tagline ?? team.divisionFull ?? team.division;
+  const description = subtitle
+    ? `${displayName} - ${subtitle}`
+    : `${displayName} - KCVV Elewijt ${typeLabel}`;
+
+  return {
+    title: displayName,
+    description,
+    alternates: { canonical: `${SITE_CONFIG.siteUrl}/ploegen/${slug}` },
+    openGraph: {
+      title: displayName,
+      description,
+      type: "website",
+      images: team.teamImageUrl
+        ? [{ url: team.teamImageUrl, alt: `${displayName} teamfoto` }]
+        : [DEFAULT_OG_IMAGE],
+    },
+  };
+};

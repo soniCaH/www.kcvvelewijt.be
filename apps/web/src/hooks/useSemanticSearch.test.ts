@@ -9,19 +9,7 @@ import {
 } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { useSemanticSearch } from "./useSemanticSearch";
-
-// A switch that makes the decoder chunk fail to load: reading an export off
-// `@/lib/search/search-decoders` throws while it is on.
-const decoderChunk = vi.hoisted(() => ({ failing: false }));
-vi.mock("@/lib/search/search-decoders", async (importOriginal) => {
-  const actual = await importOriginal<object>();
-  return new Proxy(actual, {
-    get: (target, key) => {
-      if (decoderChunk.failing) throw new Error("decoder chunk failed to load");
-      return Reflect.get(target, key);
-    },
-  });
-});
+import { failDecoderChunk } from "@/lib/search/search-decoders.mocks";
 
 // The code under test loads its decoder chunk with a dynamic `import()`; the
 // first load of `effect` can outlast a `waitFor`, so load it before any test.
@@ -36,7 +24,6 @@ describe("useSemanticSearch", () => {
   // so a console spy left un-restored on a failed assertion would otherwise
   // leak into every later test in this file, not just this one.
   afterEach(() => {
-    decoderChunk.failing = false;
     vi.restoreAllMocks();
   });
 
@@ -151,7 +138,7 @@ describe("useSemanticSearch", () => {
 
   it("settles a decoder chunk that fails to load into its error state (#3878)", async () => {
     const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    decoderChunk.failing = true;
+    failDecoderChunk();
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({ results: [] }));
 
     const { result } = renderHook(() =>

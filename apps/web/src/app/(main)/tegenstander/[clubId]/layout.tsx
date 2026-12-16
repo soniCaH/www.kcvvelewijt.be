@@ -1,6 +1,5 @@
-import { notFound } from "next/navigation";
 import { parsePsdId } from "@/lib/utils/psd-id";
-import { readOpponentPage } from "./read";
+import { readOpponentOr404, readOpponentPage } from "./read";
 
 interface OpponentLayoutProps {
   children: React.ReactNode;
@@ -27,14 +26,8 @@ interface OpponentLayoutProps {
  * The file is kept, not deleted.
  */
 const OpponentLayout = async ({ children, params }: OpponentLayoutProps) => {
-  const { clubId: clubIdStr } = await params;
-  const clubId = parsePsdId(clubIdStr);
-  if (clubId === null) notFound();
-
-  const read = await readOpponentPage(clubId);
-  if (read._tag === "NotFound") notFound();
-  // Rethrown, so ISR keeps serving the last good render.
-  if (read._tag === "Failed") throw read.error;
+  const { clubId } = await params;
+  await readOpponentOr404(parsePsdId(clubId), readOpponentPage);
   return children;
 };
 

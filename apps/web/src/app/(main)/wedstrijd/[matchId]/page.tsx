@@ -10,7 +10,7 @@ import { runPromise } from "@/lib/effect/runtime";
 import { parsePsdId } from "@/lib/utils/psd-id";
 import { buildMatchMetadata } from "./utils";
 import { loadMatchPage } from "./loader";
-import { readMatch } from "./read";
+import { readMatch, readMatchOr404 } from "./read";
 import { MatchPageView } from "./view";
 
 interface MatchPageProps {
@@ -66,19 +66,13 @@ export const generateMetadata = async ({
 
 const MatchPage = async ({ params }: MatchPageProps) => {
   const { matchId } = await params;
-  const numericId = parsePsdId(matchId);
-
-  if (numericId === null) {
-    notFound();
-  }
-
-  const read = await readMatch(numericId);
-  if (read._tag === "NotFound") notFound();
-  // Rethrown, so ISR keeps serving the last good render.
-  if (read._tag === "Failed") throw read.error;
+  const { matchId: numericId, match } = await readMatchOr404(
+    parsePsdId(matchId),
+    readMatch,
+  );
 
   const data = await runPromise(
-    loadMatchPage(matchId, numericId, read.match).pipe(
+    loadMatchPage(matchId, numericId, match).pipe(
       // What the loader leaves in the channel is a transient BFF failure on
       // the ranking read: it rejects, so ISR keeps the last good page rather
       // than caching a page without its table (#2778). Every Sanity read is a

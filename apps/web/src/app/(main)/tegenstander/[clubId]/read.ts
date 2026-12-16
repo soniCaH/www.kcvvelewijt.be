@@ -19,31 +19,124 @@
  */
 import { cache } from "react";
 import { Effect } from "effect";
-import { unstable_rethrow } from "next/navigation";
+import type { Metadata } from "next";
+import { notFound, unstable_rethrow } from "next/navigation";
+import { DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { runPromise } from "@/lib/effect/runtime";
 import { loadOpponentPage } from "./loader";
-import type { OpponentPageData } from "./opponent-data";
+import {
+  opponentHistoryDescription,
+  type OpponentPageData,
+} from "./opponent-data";
 
 export type OpponentRead =
   | { readonly _tag: "Found"; readonly data: OpponentPageData }
   | { readonly _tag: "NotFound" }
   | { readonly _tag: "Failed"; readonly error: unknown };
 
-export const readOpponentPage = cache((clubId: number): Promise<OpponentRead> =>
-  runPromise(
-    loadOpponentPage(clubId).pipe(
-      // Subject read: the senior-team list and each squad's opponent history
-      // together are this page's entire content, so an unclassified failure
-      // takes it down with it, and ISR keeps the last good page. The
-      // per-squad 404 is already a value inside the loader (#2864).
-      Effect.orDie,
-    ),
-  ).then(
+/**
+ * The loader's answer as an `OpponentRead`: the data, no data, or a failed
+ * read. Next's own control-flow signals are rethrown first (#3135).
+ */
+export const classifyOpponentRead = (
+  read: Promise<OpponentPageData | null>,
+): Promise<OpponentRead> =>
+  read.then(
     (data): OpponentRead =>
       data ? { _tag: "Found", data } : { _tag: "NotFound" },
     (error: unknown): OpponentRead => {
       unstable_rethrow(error);
       return { _tag: "Failed", error };
     },
+  );
+
+export const readOpponentPage = cache((clubId: number): Promise<OpponentRead> =>
+  classifyOpponentRead(
+    runPromise(
+      loadOpponentPage(clubId).pipe(
+        // Subject read: the senior-team list and each squad's opponent history
+        // together are this page's entire content, so an unclassified failure
+        // takes it down with it, and ISR keeps the last good page. The
+        // per-squad 404 is already a value inside the loader (#2864).
+        Effect.orDie,
+      ),
+    ),
   ),
 );
+
+/**
+ * The page's and the layout's shared not-found condition, over the read it is
+ * given: a `clubId` that is not a strict PSD id (`null` from `parsePsdId`,
+ * #3486) never reaches the read, a read with no data 404s, and a failed read is rethrown so
+ * ISR keeps serving the last good render.
+ */
+export const readOpponentOr404 = async (
+  clubId: number | null,
+  read: (clubId: number) => Promise<OpponentRead>,
+) => {
+  if (clubId === null) notFound();
+
+  const result = await read(clubId);
+  if (result._tag === "NotFound") notFound();
+  if (result._tag === "Failed") throw result.error;
+  return { clubId, data: result.data };
+};
+
+/** Not-found metadata for an unparseable or unknown `clubId`. `robots` is
+ *  still carried here — a 404'd opponent page must never become indexable
+ *  just because the not-found branch forgot the tag. */
+const NOT_FOUND_METADATA: Metadata = {
+  title: "Tegenstander niet gevonden",
+  robots: { index: false, follow: false },
+};
+
+/**
+ * SEO metadata for the opponent history page of `clubId` (`null` when the
+ * route's id is not a strict PSD id), over the read it is given.
+ *
+ * `robots: { index: false, follow: false }` is set on every branch — this
+ * route stays noindex (triage 2026-09-10) regardless of whether the opponent
+ * resolves. No `alternates` on any branch either: `buildPageMetadata` is
+ * explicitly "not for noindex routes" (see `src/lib/seo/page-metadata.ts`),
+ * so this Metadata object is hand-rolled the way `/wedstrijd/[matchId]` is,
+ * minus its `alternates`.
+ *
+ * The title deliberately does not reuse `/wedstrijd/[matchId]`'s
+ * `"KCVV Elewijt vs <opponent>"` string — this page is the whole head-to-head
+ * record, not one match, so it borrows the page's own "Onderlinge
+ * geschiedenis" kicker instead.
+ */
+export const opponentMetadata = async (
+  clubId: number | null,
+  read: (clubId: number) => Promise<OpponentRead>,
+): Promise<Metadata> => {
+  if (clubId === null) {
+    return NOT_FOUND_METADATA;
+  }
+
+  const result = await read(clubId);
+  // A failed read degrades metadata generation to the not-found title rather
+  // than 500ing here, as /wedstrijd/[matchId]'s generateMetadata does. The
+  // page component reads the same memoized result separately and surfaces the
+  // real failure through Next's error boundary (or notFound() for a genuinely
+  // unknown club).
+  if (result._tag !== "Found") {
+    return NOT_FOUND_METADATA;
+  }
+
+  const { opponentName } = result.data;
+  const title = `Onderlinge geschiedenis met ${opponentName}`;
+  const description = opponentHistoryDescription(opponentName);
+
+  return {
+    title,
+    description,
+    robots: { index: false, follow: false },
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      images: [DEFAULT_OG_IMAGE],
+    },
+  };
+};

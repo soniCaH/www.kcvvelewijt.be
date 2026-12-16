@@ -10,36 +10,8 @@ import {
   fireEvent,
   waitFor,
 } from "@testing-library/react";
-import { useEffect } from "react";
+import { installFakeTurnstile } from "@/components/club/turnstile.mocks";
 import { DartsSignup, DartsSignupForm } from "./DartsSignup";
-
-// The widget's latest callbacks, so a test decides when a token arrives or the
-// widget fails. `mountToken` is the token on mount; "" = none yet.
-const widget = vi.hoisted(() => ({
-  onToken: (_token: string) => {},
-  onError: () => {},
-  mountToken: "token-0",
-}));
-
-vi.mock("@/components/club/MembershipForm/TurnstileWidget", () => ({
-  // A token on mount. After a reset the test hands over the fresh one itself.
-  TurnstileWidget: ({
-    onToken,
-    onError,
-    resetKey,
-  }: {
-    onToken: (token: string) => void;
-    onError?: () => void;
-    resetKey: number;
-  }) => {
-    useEffect(() => {
-      widget.onToken = onToken;
-      widget.onError = onError ?? (() => {});
-      if (resetKey === 0 && widget.mountToken) onToken(widget.mountToken);
-    }, [onToken, onError, resetKey]);
-    return <span data-testid="turnstile" data-reset-key={resetKey} />;
-  },
-}));
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status });
@@ -82,12 +54,16 @@ const submit = () =>
 
 describe("DartsSignupForm", () => {
   beforeEach(() => {
-    widget.mountToken = "token-0";
+    // The real widget runs over a fake Cloudflare script: a token on mount and
+    // a fresh single-use one on each reset.
+    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
+    installFakeTurnstile();
   });
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     vi.useRealTimers();
+    delete window.turnstile;
   });
 
   describe("intro", () => {
@@ -373,6 +349,7 @@ describe("DartsSignupForm", () => {
       },
     });
     vi.spyOn(console, "error").mockImplementation(() => {});
+    const turnstile = installFakeTurnstile();
     render(<DartsSignupForm />);
     fillRequired();
     submit();
@@ -382,13 +359,7 @@ describe("DartsSignupForm", () => {
     ).toBeInTheDocument();
 
     // The failed attempt used up its token: the widget was asked for a new one.
-    await waitFor(() =>
-      expect(screen.getByTestId("turnstile")).toHaveAttribute(
-        "data-reset-key",
-        "1",
-      ),
-    );
-    act(() => widget.onToken("token-1"));
+    await waitFor(() => expect(turnstile.resets()).toBe(1));
     submit();
     await waitFor(() =>
       expect(
@@ -402,13 +373,9 @@ describe("DartsSignupForm", () => {
     const signupPosts = (fetchMock: ReturnType<typeof stubBackend>) =>
       fetchMock.mock.calls.filter(([url]) => url === "/api/darts");
 
-    beforeEach(() => {
-      vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
-      widget.mountToken = "";
-    });
-
     it("does not post while the check is still running, and says so with the button still enabled", () => {
       const fetchMock = stubBackend({});
+      installFakeTurnstile({ autoToken: false });
       render(<DartsSignupForm />);
       fillRequired();
 
@@ -426,9 +393,10 @@ describe("DartsSignupForm", () => {
 
     it("does not post when the widget failed, says so and re-runs the widget", () => {
       const fetchMock = stubBackend({});
+      const turnstile = installFakeTurnstile({ autoToken: false });
       render(<DartsSignupForm />);
       fillRequired();
-      act(() => widget.onError());
+      act(() => turnstile.fail());
 
       submit();
 
@@ -436,30 +404,25 @@ describe("DartsSignupForm", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         "De verificatie laadt niet. Probeer het later opnieuw.",
       );
-      expect(screen.getByTestId("turnstile")).toHaveAttribute(
-        "data-reset-key",
-        "1",
-      );
+      expect(turnstile.resets()).toBe(1);
 
       // The re-run is under way: a second tap waits, it does not restart it.
       submit();
       expect(screen.getByRole("alert")).toHaveTextContent(
         "De verificatie loopt nog. Probeer het zo meteen opnieuw.",
       );
-      expect(screen.getByTestId("turnstile")).toHaveAttribute(
-        "data-reset-key",
-        "1",
-      );
+      expect(turnstile.resets()).toBe(1);
     });
 
     it("posts the token once it arrives, and drops the line", async () => {
       const fetchMock = stubBackend({});
+      const turnstile = installFakeTurnstile({ autoToken: false });
       render(<DartsSignupForm />);
       fillRequired();
-      act(() => widget.onError());
+      act(() => turnstile.fail());
       submit();
 
-      act(() => widget.onToken("late-token"));
+      act(() => turnstile.token("late-token"));
       submit();
 
       await waitFor(() => expect(signupPosts(fetchMock)).toHaveLength(1));

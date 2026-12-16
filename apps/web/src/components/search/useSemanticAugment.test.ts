@@ -4,79 +4,117 @@
  * Focus: the score gate (answer ≥ 0.5 · related 0.35–0.5 · none < 0.35), the
  * de-dup against lexical URLs, the silent-failure / in-flight guards, and the
  * type → URL derivation.
+ *
+ * Runs the real `useSemanticSearch` and decoder; only the browser's `fetch`
+ * is faked, answering `POST /api/search` with a body in the contract's shape
+ * (`SearchResponse`, `@kcvv/api-contract`).
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeAll,
+  beforeEach,
+  afterEach,
+} from "vitest";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import type { SearchResponse } from "@kcvv/api-contract";
 import {
   useSemanticAugment,
   semanticResultUrl,
   type SemanticAugment,
 } from "./useSemanticAugment";
-import {
-  useSemanticSearch,
-  type SemanticSearchResult,
-  type UseSemanticSearchReturn,
-} from "@/hooks/useSemanticSearch";
 
-vi.mock("@/hooks/useSemanticSearch", () => ({
-  useSemanticSearch: vi.fn(),
-}));
+type WireResult = SearchResponse["results"][number];
 
-const mockHook = vi.mocked(useSemanticSearch);
+const result = (over: Partial<WireResult> & { score: number }): WireResult => ({
+  id: "id-1",
+  slug: "slug-1",
+  type: "article",
+  title: "Titel",
+  excerpt: "Een fragment.",
+  ...over,
+});
 
-const result = (
-  over: Partial<SemanticSearchResult> & { score: number },
-): SemanticSearchResult => {
-  return {
-    id: "id-1",
-    slug: "slug-1",
-    type: "article",
-    title: "Titel",
-    excerpt: "Een fragment.",
-    ...over,
-  };
-};
-
-const setHook = (partial: Partial<UseSemanticSearchReturn>) => {
-  mockHook.mockReturnValue({
-    results: [],
-    answer: undefined,
-    loading: false,
-    error: false,
-    executedQuery: "voetbal",
-    search: vi.fn(),
-    clear: vi.fn(),
-    ...partial,
+const respond = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
   });
+
+const fetchMock = vi.fn<typeof fetch>();
+
+/** Answer every `POST /api/search` with this body. */
+const serve = (body: unknown, status = 200) => {
+  fetchMock.mockImplementation(async () => respond(body, status));
 };
 
-const run = (query = "voetbal", exclude: string[] = []): SemanticAugment => {
-  return renderHook(() => useSemanticAugment(query, new Set(exclude))).result
-    .current;
+/** Step past the 300ms debounce and let the decoder chunk's `import()` land. */
+const settle = async () => {
+  await act(() => vi.advanceTimersByTimeAsync(300));
+  await act(() => vi.dynamicImportSettled());
 };
+
+/** Render the hook and wait until its fetch has settled (no longer `pending`). */
+const run = async (
+  query = "voetbal",
+  exclude: string[] = [],
+): Promise<SemanticAugment> => {
+  const { result: hook } = renderHook(() =>
+    useSemanticAugment(query, new Set(exclude)),
+  );
+  await settle();
+  await waitFor(() => expect(hook.current.kind).not.toBe("pending"));
+  return hook.current;
+};
+
+// The hook loads its decoder chunk with `import()`; take the cold load of
+// `effect` out of the first test's budget.
+beforeAll(() => import("@/lib/search/search-decoders"));
 
 beforeEach(() => {
-  mockHook.mockReset();
+  // The 300ms debounce is simulated time; `waitFor` steps Vitest's clock when
+  // it sees a `jest` global.
+  vi.useFakeTimers();
+  vi.stubGlobal("jest", { advanceTimersByTime: vi.advanceTimersByTime });
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  fetchMock.mockReset();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("useSemanticAugment", () => {
-  it("returns an 'answer' state for top score ≥ 0.5 with an answer", () => {
-    setHook({
+  it("returns an 'answer' state for top score ≥ 0.5 with an answer", async () => {
+    serve({
       answer: "Iedereen is welkom.",
       results: [result({ score: 0.72, type: "page", slug: "jeugd" })],
     });
 
-    const augment = run();
+    const augment = await run();
 
     expect(augment.kind).toBe("answer");
     if (augment.kind !== "answer") throw new Error("expected answer");
     expect(augment.answer).toBe("Iedereen is welkom.");
     expect(augment.sources).toEqual([{ title: "Titel", href: "/club/jeugd" }]);
+    // One POST for the committed query, all content types, limit 5.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/search");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      query: "voetbal",
+      limit: 5,
+    });
   });
 
-  it("returns a 'related' state for a mid-confidence score (no prose)", () => {
-    setHook({
+  it("returns a 'related' state for a mid-confidence score (no prose)", async () => {
+    serve({
       results: [
         result({
           score: 0.42,
@@ -87,7 +125,7 @@ describe("useSemanticAugment", () => {
       ],
     });
 
-    const augment = run();
+    const augment = await run();
 
     expect(augment.kind).toBe("related");
     if (augment.kind !== "related") throw new Error("expected related");
@@ -98,41 +136,64 @@ describe("useSemanticAugment", () => {
     });
   });
 
-  it("falls back to 'related' when the score is high but no answer arrived", () => {
-    setHook({ answer: undefined, results: [result({ score: 0.8 })] });
+  it("falls back to 'related' when the score is high but no answer arrived", async () => {
+    serve({ results: [result({ score: 0.8 })] });
 
-    expect(run().kind).toBe("related");
+    expect((await run()).kind).toBe("related");
   });
 
-  it("returns 'none' below 0.35, and for a missing/NaN score", () => {
-    setHook({ results: [result({ score: 0.2 })] });
-    expect(run().kind).toBe("none");
+  it("returns 'none' below 0.35", async () => {
+    serve({ results: [result({ score: 0.2 })] });
 
-    setHook({ results: [result({ score: Number.NaN })] });
-    expect(run().kind).toBe("none");
+    expect((await run()).kind).toBe("none");
   });
 
-  it("returns 'none' (silent failure) when there are no results", () => {
-    setHook({ results: [], error: true });
-    expect(run().kind).toBe("none");
+  it("returns 'none' for a missing/NaN score (JSON carries NaN as null, which the contract refuses)", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    // `JSON.stringify(NaN)` is `null` on the wire.
+    serve({ results: [result({ score: Number.NaN })] });
+
+    expect((await run()).kind).toBe("none");
   });
 
-  it("returns 'pending' while a fetch is in flight (executedQuery mismatch) — distinct from a settled 'none' (#2824)", () => {
-    setHook({
-      executedQuery: "",
-      answer: "stale",
-      results: [result({ score: 0.9 })],
-    });
-    expect(run().kind).toBe("pending");
+  it("returns 'none' (silent failure) when the search fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    serve({ error: "unavailable" }, 503);
+
+    expect((await run()).kind).toBe("none");
   });
 
-  it("hands the last settled query's augment to a pending one as `previous`, and none before any 2+ char fetch settled", () => {
-    setHook({
-      executedQuery: "oud",
+  it("returns 'pending' while a fetch is in flight — distinct from a settled 'none' (#2824)", async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}));
+
+    const { result: hook } = renderHook(() =>
+      useSemanticAugment("voetbal", new Set()),
+    );
+
+    // Past the 300ms debounce, the request is out and has not answered.
+    await settle();
+    expect(fetchMock).toHaveBeenCalled();
+    expect(hook.current).toEqual({ kind: "pending" });
+  });
+
+  it("hands the last settled query's augment to a pending one as `previous`, and none before any 2+ char fetch settled", async () => {
+    serve({
       answer: "Het oude antwoord.",
       results: [result({ score: 0.9 })],
     });
-    expect(run("nieuw")).toEqual({
+    const { result: hook, rerender } = renderHook(
+      ({ query }) => useSemanticAugment(query, new Set()),
+      { initialProps: { query: "oud" } },
+    );
+    // Before the first fetch settled there is no `previous` to hand on.
+    expect(hook.current).toEqual({ kind: "pending" });
+    await settle();
+    await waitFor(() => expect(hook.current.kind).toBe("answer"));
+
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    rerender({ query: "nieuw" });
+
+    expect(hook.current).toEqual({
       kind: "pending",
       previous: {
         kind: "answer",
@@ -140,18 +201,18 @@ describe("useSemanticAugment", () => {
         sources: [{ title: "Titel", href: "/nieuws/slug-1" }],
       },
     });
-
-    setHook({ executedQuery: "", results: [result({ score: 0.9 })] });
-    expect(run("nieuw")).toEqual({ kind: "pending" });
   });
 
-  it("returns 'none', not 'pending', below the 2-char floor even when executedQuery hasn't caught up", () => {
-    setHook({ executedQuery: "" });
-    expect(run("a").kind).toBe("none");
+  it("returns 'none', not 'pending', below the 2-char floor even though no fetch has settled", () => {
+    const { result: hook } = renderHook(() =>
+      useSemanticAugment("a", new Set()),
+    );
+
+    expect(hook.current.kind).toBe("none");
   });
 
-  it("de-dups results whose URL already appears in the lexical results", () => {
-    setHook({
+  it("de-dups results whose URL already appears in the lexical results", async () => {
+    serve({
       results: [
         result({
           score: 0.4,
@@ -169,7 +230,7 @@ describe("useSemanticAugment", () => {
       ],
     });
 
-    const augment = run("voetbal", ["/nieuws/shared"]);
+    const augment = await run("voetbal", ["/nieuws/shared"]);
 
     expect(augment.kind).toBe("related");
     if (augment.kind !== "related") throw new Error("expected related");
@@ -177,12 +238,12 @@ describe("useSemanticAugment", () => {
     expect(augment.items[0].href).toBe("/nieuws/uniek");
   });
 
-  it("returns 'none' when de-dup empties a related list", () => {
-    setHook({
+  it("returns 'none' when de-dup empties a related list", async () => {
+    serve({
       results: [result({ score: 0.4, type: "article", slug: "shared" })],
     });
 
-    expect(run("voetbal", ["/nieuws/shared"]).kind).toBe("none");
+    expect((await run("voetbal", ["/nieuws/shared"])).kind).toBe("none");
   });
 });
 

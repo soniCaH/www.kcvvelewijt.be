@@ -24,15 +24,8 @@ vi.mock("yet-another-react-lightbox", () => {
     },
   };
 });
-// Plugins, CSS and the shared chrome (its Spinner pulls in the whole design
-// system) are pinned in GalleryLightbox.test.tsx; stubbing them here keeps the
-// cold import of the viewer cheap enough for the test budget.
-vi.mock("../lightbox-chrome", () => ({
-  LIGHTBOX_ANIMATION: {},
-  LIGHTBOX_BACKDROP: {},
-  lightboxLoadingIcon: () => null,
-  LightboxLoading: () => null,
-}));
+// Plugins and CSS are pinned in GalleryLightbox.test.tsx; stubbing them here
+// keeps the cold import of the viewer cheap.
 vi.mock("yet-another-react-lightbox/plugins/thumbnails", () => ({
   default: {},
 }));

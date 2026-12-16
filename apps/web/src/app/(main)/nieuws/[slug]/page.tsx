@@ -6,9 +6,8 @@
 
 import { notFound } from "next/navigation";
 import { runPromise } from "@/lib/effect/runtime";
-import { SITE_CONFIG, DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { fetchArticleOrNull } from "./article-data";
-import { loadArticlePage } from "./loader";
+import { articleMetadata, loadArticlePage } from "./loader";
 import { ArticlePageView } from "./view";
 
 interface ArticlePageProps {
@@ -24,49 +23,12 @@ export const generateStaticParams = async () => {
   return [];
 };
 
-/**
- * Produce page and Open Graph metadata for the article identified by the route params.
- *
- * @param params - Route parameters (resolve to obtain the article slug) used to locate the article
- * @returns A metadata object with `title`, `description`, and an `openGraph` object containing `title`, `description`, `type`, optional `publishedTime`, `authors`, and `images`. If the article cannot be found, returns a title indicating the article was not found.
- */
+/** Page and Open Graph metadata for the article of the route's slug (`articleMetadata`). */
 export const generateMetadata = async ({ params }: ArticlePageProps) => {
   const { slug } = await params;
   // Subject read: this route's metadata is entirely about this one article,
-  // so a failed read takes it down with it — `null` (genuinely no such
-  // article) is the only case that degrades to the "niet gevonden" fallback
-  // (#2864).
-  const article = await fetchArticleOrNull(slug);
-  if (!article)
-    return {
-      title: "Artikel niet gevonden",
-      // #2963/#2968: belt-and-braces. The same-segment `layout.tsx` now
-      // gets a real 404 here, but this noindex stays in case a future
-      // `loading.tsx`/ancestor boundary ever reintroduces the soft 200.
-      robots: { index: false, follow: false },
-    };
-
-  const description =
-    article.metaDescription?.trim() ||
-    `${article.title} — Nieuws van KCVV Elewijt`;
-  const ogImageUrl = article.ogImageUrl || article.coverImageUrl;
-  const ogImage = ogImageUrl
-    ? { url: ogImageUrl, alt: article.title }
-    : DEFAULT_OG_IMAGE;
-
-  return {
-    title: article.title,
-    description,
-    alternates: { canonical: `${SITE_CONFIG.siteUrl}/nieuws/${slug}` },
-    openGraph: {
-      title: article.title,
-      description,
-      type: "article" as const,
-      publishedTime: article.publishedAt ?? undefined,
-      authors: ["KCVV Elewijt"],
-      images: [ogImage],
-    },
-  };
+  // so a failed read takes it down with it (#2864).
+  return articleMetadata(slug, await fetchArticleOrNull(slug));
 };
 
 /**
