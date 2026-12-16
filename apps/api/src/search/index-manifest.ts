@@ -1,4 +1,4 @@
-import { Effect, Schedule, Schema as S } from "effect";
+import { Effect, Result, Schedule, Schema as S } from "effect";
 import {
   HARD_TTL_LONG,
   type DurableKvScoped,
@@ -17,8 +17,9 @@ const MANIFEST_RETRY = Schedule.max([
 
 /**
  * The manifest of ids the search index is believed to hold: a single KV
- * array value, written by the nightly sweep's reconciliation step
- * (`sanity-index-sync.ts`) — the sweep is its only writer.
+ * array value, written only by `reconcileManifest` below, which the nightly
+ * sweep (`sanity-index-sync.ts`) calls once per run. `writeManifest` is
+ * private, so TypeScript refuses any other writer (#4161).
  *
  * A sweep alone only ever observes "what matched a query during this sweep
  * window," which misses a document whose entire visible life fits between
@@ -128,7 +129,7 @@ export const readManifest = (
     ),
   );
 
-export const writeManifest = (
+const writeManifest = (
   kv: DurableKvScoped,
   ids: readonly string[],
 ): Effect.Effect<void, ManifestError> =>
@@ -210,7 +211,7 @@ export const listPendingIds = (
  * marker gets absorbed again next sweep — a no-op union, not a correctness
  * problem — so failures are logged and swallowed rather than propagated.
  */
-export const deletePendingKeys = (
+const deletePendingKeys = (
   kv: DurableKvScoped,
   keys: readonly string[],
 ): Effect.Effect<void> =>
@@ -228,3 +229,59 @@ export const deletePendingKeys = (
         ),
     { concurrency: 5, discard: true },
   );
+
+/**
+ * The nightly sweep's whole manifest step, in the order that protects data
+ * (#4161): read the manifest → absorb the pending markers → `prune` → write
+ * (tracked ∪ current) − confirmed → delete the absorbed markers. The caller
+ * gives only the middle step, like `Effect.acquireUseRelease`.
+ *
+ * - A failed manifest read skips `prune` (no vector is deleted) and leaves
+ *   manifest and markers untouched: "unreadable" is not "empty" (#2831).
+ * - A failed marker list means "nothing absorbed": `prune` gets the
+ *   manifest ids only, and the markers stay for the next sweep.
+ * - A failed manifest write fails the call and keeps the markers, so they
+ *   are absorbed again next time instead of being lost.
+ *
+ * Markers are absorbed BEFORE `prune`, not just before the write, so a
+ * document whose whole life fit between two sweeps is pruned by this sweep.
+ *
+ * @param prune gets the tracked ids (manifest ∪ markers) and returns the ids
+ *   it really deleted; only those leave the manifest.
+ */
+export const reconcileManifest = <E, R>(
+  kv: DurableKvScoped,
+  currentIds: readonly string[],
+  prune: (
+    trackedIds: readonly string[],
+  ) => Effect.Effect<readonly string[], E, R>,
+): Effect.Effect<void, ManifestError | E, R> =>
+  Effect.gen(function* () {
+    const manifestRead = yield* Effect.result(readManifest(kv));
+    if (Result.isFailure(manifestRead)) {
+      return yield* Effect.logWarning(
+        `[index-manifest] Skipping reconciliation — manifest read failed, leaving it untouched: ${String(manifestRead.failure)}`,
+      );
+    }
+
+    const pendingRead = yield* Effect.result(listPendingIds(kv));
+    if (Result.isFailure(pendingRead)) {
+      yield* Effect.logWarning(
+        `[index-manifest] Could not list pending markers this sweep, will retry next time: ${String(pendingRead.failure)}`,
+      );
+    }
+    const pending = Result.getOrElse(pendingRead, () => ({
+      ids: [] as string[],
+      keys: [] as string[],
+    }));
+    const tracked = [...new Set([...manifestRead.success, ...pending.ids])];
+
+    const confirmed = new Set(yield* prune(tracked));
+
+    const next = [...new Set([...tracked, ...currentIds])].filter(
+      (id) => !confirmed.has(id),
+    );
+    yield* writeManifest(kv, next);
+
+    if (pending.keys.length > 0) yield* deletePendingKeys(kv, pending.keys);
+  });
