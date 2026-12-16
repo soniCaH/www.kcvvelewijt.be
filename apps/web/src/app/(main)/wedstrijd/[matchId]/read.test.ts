@@ -1,20 +1,21 @@
 /**
  * The match read over `BffService.layerTest` (#3995): the match, no such match,
- * or a failure that stays in the error channel (narrow by design, #2782).
+ * or any other BFF failure as a defect that rejects the read (narrow by
+ * design, #2782).
  */
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Exit } from "effect";
+import { Cause, Effect } from "effect";
 import { HttpNotFound } from "@kcvv/api-contract";
 import { BffError, BffService } from "@/lib/effect/bff-service";
 import { createMatchDetail } from "./match-detail.fixtures";
-import { readMatchEffect } from "./read";
+import { matchProgram } from "./read";
 
-describe("readMatchEffect", () => {
+describe("matchProgram", () => {
   it.effect("answers the match it read, for the id it was asked", () =>
     Effect.gen(function* () {
       const match = createMatchDetail({ id: 3602 });
       const asked: number[] = [];
-      const read = yield* readMatchEffect(3602).pipe(
+      const read = yield* matchProgram(3602).pipe(
         Effect.provide(
           BffService.layerTest({
             getMatchDetail: (id) => {
@@ -31,7 +32,7 @@ describe("readMatchEffect", () => {
 
   it.effect("answers NotFound for an unknown match (#3034, #3135)", () =>
     Effect.gen(function* () {
-      const read = yield* readMatchEffect(99999999).pipe(
+      const read = yield* matchProgram(99999999).pipe(
         Effect.provide(
           BffService.layerTest({
             getMatchDetail: () =>
@@ -44,19 +45,22 @@ describe("readMatchEffect", () => {
   );
 
   it.effect.each(["permanent", "transient"] as const)(
-    "keeps a %s BffError in the error channel, never a false 404 (#2782)",
+    "rejects with a %s BffError, never a false 404 (#2782)",
     (reason) =>
       Effect.gen(function* () {
-        const exit = yield* Effect.exit(
-          readMatchEffect(3602).pipe(
-            Effect.provide(
-              BffService.layerTest({
-                getMatchDetail: () => Effect.fail(new BffError({ reason })),
-              }),
-            ),
+        const failure = new BffError({ reason });
+        const cause = yield* matchProgram(3602).pipe(
+          Effect.provide(
+            BffService.layerTest({
+              getMatchDetail: () => Effect.fail(failure),
+            }),
           ),
+          Effect.sandbox,
+          Effect.flip,
         );
-        expect(Exit.isFailure(exit)).toBe(true);
+        // A defect: `runPromise` rejects with it, and nothing reads it as NotFound.
+        expect(Cause.hasDies(cause)).toBe(true);
+        expect(Cause.squash(cause)).toBe(failure);
       }),
   );
 });

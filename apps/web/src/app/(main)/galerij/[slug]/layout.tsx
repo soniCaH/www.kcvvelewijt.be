@@ -22,6 +22,6 @@ interface GalleryLayoutProps {
  * deleted: same total work, moved earlier, for a real 404.
  */
 const GalleryLayout = async ({ children, params }: GalleryLayoutProps) =>
-  layoutOr404((await params).slug, children, readGallery);
+  layoutOr404(await readGallery((await params).slug), children);
 
 export default GalleryLayout;

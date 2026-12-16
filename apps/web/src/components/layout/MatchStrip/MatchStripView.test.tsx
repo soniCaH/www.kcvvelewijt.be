@@ -7,7 +7,6 @@ import {
 import { stripDates, stripViewProps } from "./strip-dates";
 import { KCVV_CLUB_ID } from "@/lib/constants";
 import type { MatchStripData } from "@/lib/server/match-data";
-import { clubToday } from "@/lib/utils/dates";
 import type {
   ScheduleMatch,
   ScheduleReducedMatch,
@@ -718,13 +717,16 @@ const stripResult: ScheduleMatch = {
   awayScore: 1,
 };
 
+/** The club's calendar day these tests run on: no other day than the fixtures'. */
+const TODAY = "2026-06-14";
+
 /** The `matchDay` prop `<MatchStrip>` hands to `<MatchStripView>`. */
 const matchDayProp = (data: MatchStripData): boolean | undefined =>
-  stripViewProps(data)?.matchDay;
+  stripViewProps(data, TODAY)?.matchDay;
 
 /** `<MatchStrip>`'s output for this data: the view with the props it builds. */
 const renderStrip = (data: MatchStripData) => {
-  const props = stripViewProps(data);
+  const props = stripViewProps(data, TODAY);
   if (!props) throw new Error("expected strip props for this data");
   return render(<MatchStripViewBase {...props} />);
 };
@@ -734,7 +736,7 @@ const renderStrip = (data: MatchStripData) => {
 // builds from its data.
 describe("MatchStrip (server component)", () => {
   it("returns null when neither a result nor a fixture is available", () => {
-    expect(stripViewProps(null)).toBeNull();
+    expect(stripViewProps(null, TODAY)).toBeNull();
   });
 
   it("renders the view's fixture row from the props it builds", () => {
@@ -745,13 +747,13 @@ describe("MatchStrip (server component)", () => {
   });
 
   // #2616 — the strip's dark match-day ground is a prop MatchStrip computes
-  // once, server-side, from clubToday() — never recomputed by the client
+  // once, server-side, from clubToday() (here the fixed TODAY) — never recomputed by the client
   // component on hydration (see MatchStripView's own docblock for why).
   describe("matchDay (#2616)", () => {
     it("is true when the fixture is a real match on today's calendar day", () => {
       const todaysFixture: ScheduleMatch = {
         ...stripFixture,
-        date: new Date(`${clubToday()}T12:00:00Z`),
+        date: new Date(`${TODAY}T12:00:00Z`),
       };
       expect(matchDayProp({ result: null, fixture: todaysFixture })).toBe(true);
     });
@@ -771,7 +773,7 @@ describe("MatchStrip (server component)", () => {
       const todaysReservation: ScheduleReservation = {
         kind: "reservation",
         id: 99,
-        date: new Date(`${clubToday()}T09:30:00Z`),
+        date: new Date(`${TODAY}T09:30:00Z`),
         team: { id: 1235, name: "KCVV Elewijt" },
         status: "scheduled",
         competition: "Tornooi",
@@ -791,7 +793,7 @@ describe("MatchStrip (server component)", () => {
       const todaysTournament: ScheduleReducedMatch = {
         kind: "reduced",
         id: 91,
-        date: new Date(`${clubToday()}T09:30:00Z`),
+        date: new Date(`${TODAY}T09:30:00Z`),
         team: { id: 1391, name: "FC Zemst Sportief" },
         status: "scheduled",
         competition: "Tornooi",

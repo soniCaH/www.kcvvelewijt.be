@@ -23,6 +23,6 @@ interface ClubPageLayoutProps {
  * moved earlier, for a real 404.
  */
 const ClubPageLayout = async ({ children, params }: ClubPageLayoutProps) =>
-  layoutOr404((await params).slug, children, readClubPage);
+  layoutOr404(await readClubPage((await params).slug), children);
 
 export default ClubPageLayout;

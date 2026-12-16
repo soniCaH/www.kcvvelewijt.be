@@ -18,16 +18,18 @@
  * below asserts a layout either produces that digest (unknown param) or
  * passes `children` through untouched (known param).
  *
- * Each layout is a one-line call of its route's layout function over the
- * `cache()`d read it shares with the page (`layoutOr404`, `readMatchOr404`,
- * `readOpponentOr404`). `layoutOr404` is tested once; each route's read is the
- * un-run program its module exports (`articleProgram`, `matchProgram`, …),
- * which production hands to `runPromise` and this test to `Effect.runPromise`
- * over `SanityService.layerTest` / `BffService.layerTest`. No test goes
- * through the `ManagedRuntime` (#4126). The match and the opponent reads add
- * the module's own `classify*Read` around that run, as production does, and
- * their layouts and pages hand `readMatchOr404` / `readOpponentOr404` the
- * route id through `parsePsdId`, as the cases below do.
+ * Each layout is a one-line call of its route's 404 check on the result of
+ * the `cache()`d read it shares with the page (`layoutOr404`, `matchOr404`,
+ * `opponentOr404`). Each check is a pure function, tested on the values the
+ * route's read answers: the un-run program its module exports
+ * (`articleProgram`, `matchProgram`, …), which production hands to
+ * `runPromise` and this test to `Effect.runPromise` over
+ * `SanityService.layerTest` / `BffService.layerTest`. No test goes through the
+ * `ManagedRuntime` (#4126). The match and the opponent reads add the module's
+ * own `classify*Read` around that run, as production does. Their layouts and
+ * pages hand `readMatchOr404` / `readOpponentOr404` the route id through
+ * `parsePsdId`; an id that is not a strict PSD id 404s there before any read,
+ * so those cases call them directly.
  *
  * The event route (#3992) and the two person routes (`/spelers`, `/staf`,
  * #3993) are not here (#3996): what their layouts decide is read off the
@@ -41,7 +43,7 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { createElement } from "react";
 import { Effect, Layer } from "effect";
 import { HttpNotFound } from "@kcvv/api-contract";
@@ -77,11 +79,14 @@ import { boardPageProgram } from "@/app/(main)/club/board-page/read";
 import {
   classifyOpponentRead,
   opponentMetadata,
+  opponentMetadataOf,
+  opponentOr404,
   opponentPageProgram,
   readOpponentOr404,
 } from "@/app/(main)/tegenstander/[clubId]/read";
 import {
   classifyMatchRead,
+  matchOr404,
   matchProgram,
   readMatchOr404,
 } from "@/app/(main)/wedstrijd/[matchId]/read";
@@ -98,24 +103,16 @@ const NOT_FOUND = {
 
 describe("layoutOr404 — #2968, #3483", () => {
   it.each([null, undefined, false])(
-    "throws notFound()'s digest when the read answers %j",
+    "throws notFound()'s digest when the read answered %j",
     async (answer) => {
-      await expect(
-        layoutOr404("unknown", CHILDREN, async () => answer),
+      await expect(async () =>
+        layoutOr404(answer, CHILDREN),
       ).rejects.toMatchObject(NOT_FOUND);
     },
   );
 
-  it("passes children through when the read answers a value", async () => {
-    await expect(
-      layoutOr404("known", CHILDREN, async () => ({ id: "x" })),
-    ).resolves.toBe(CHILDREN);
-  });
-
-  it("reads the slug it is given", async () => {
-    const read = vi.fn(async () => true);
-    await layoutOr404("zege-tegen-perk", CHILDREN, read);
-    expect(read).toHaveBeenCalledWith("zege-tegen-perk");
+  it("passes children through when the read answered a value", () => {
+    expect(layoutOr404({ id: "x" }, CHILDREN)).toBe(CHILDREN);
   });
 });
 
@@ -229,8 +226,8 @@ it.each(BOARDS)("(main)/club/%s/layout checks its own board's slug", (slug) => {
     resolve(__dirname, `../(main)/club/${slug}/layout.tsx`),
     "utf8",
   );
-  expect(source.match(/layoutOr404\("[^"]*"/g)).toEqual([
-    `layoutOr404("${slug}"`,
+  expect(source.match(/readBoardPage\("[^"]*"/g)).toEqual([
+    `readBoardPage("${slug}"`,
   ]);
 });
 
@@ -267,16 +264,15 @@ describe("(main)/tegenstander/[clubId] — the layout's and the page's check (#2
   const read = (
     teams: TEAMS_QUERY_RESULT,
     getOpponentHistory: BffServiceInterface["getOpponentHistory"],
+    clubId = CLUB_ID,
   ) =>
-    vi.fn((clubId: number) =>
-      classifyOpponentRead(
-        Effect.runPromise(
-          Effect.provide(
-            opponentPageProgram(clubId),
-            Layer.mergeAll(
-              SanityService.layerTest({ [TEAMS_QUERY]: teams }),
-              BffService.layerTest({ getOpponentHistory }),
-            ),
+    classifyOpponentRead(
+      Effect.runPromise(
+        Effect.provide(
+          opponentPageProgram(clubId),
+          Layer.mergeAll(
+            SanityService.layerTest({ [TEAMS_QUERY]: teams }),
+            BffService.layerTest({ getOpponentHistory }),
           ),
         ),
       ),
@@ -285,99 +281,94 @@ describe("(main)/tegenstander/[clubId] — the layout's and the page's check (#2
   const noSquad = () => read([], () => Effect.succeed(history));
 
   it("throws notFound()'s digest when the read resolves no data", async () => {
-    await expect(readOpponentOr404(CLUB_ID, noSquad())).rejects.toMatchObject(
+    const answer = await noSquad();
+    await expect(async () => opponentOr404(answer)).rejects.toMatchObject(
       NOT_FOUND,
     );
   });
 
-  it("resolves the club and its data for a known clubId", async () => {
-    await expect(readOpponentOr404(CLUB_ID, found())).resolves.toMatchObject({
-      clubId: CLUB_ID,
-      data: { opponentName: "Test FC" },
+  it("answers the data for a known clubId", async () => {
+    expect(opponentOr404(await found())).toMatchObject({
+      opponentName: "Test FC",
     });
   });
 
   it.each(["not-a-number", "123abc", "-1", "1234567890"])(
     "404s %j in the layout, the page and the metadata, with no read",
     async (clubId) => {
-      const spy = found();
-      await expect(
-        readOpponentOr404(parsePsdId(clubId), spy),
-      ).rejects.toMatchObject(NOT_FOUND);
-      const metadata = await opponentMetadata(parsePsdId(clubId), spy);
+      // `null` returns before `readOpponentPage`: these never reach the runtime.
+      await expect(readOpponentOr404(parsePsdId(clubId))).rejects.toMatchObject(
+        NOT_FOUND,
+      );
+      const metadata = await opponentMetadata(parsePsdId(clubId));
       expect(metadata.robots).toEqual({ index: false, follow: false });
       expect(metadata.openGraph).toBeUndefined();
-      expect(spy).not.toHaveBeenCalled();
     },
   );
 
   it("still reads a strict id", async () => {
-    const spy = noSquad();
-    await expect(
-      readOpponentOr404(parsePsdId("123"), spy),
-    ).rejects.toMatchObject(NOT_FOUND);
-    expect(spy).toHaveBeenCalledWith(123);
+    const asked: number[] = [];
+    expect(parsePsdId("123")).toBe(123);
+    await read(
+      [seniorTeam],
+      (_teamId, id) => {
+        asked.push(id);
+        return Effect.succeed(history);
+      },
+      123,
+    );
+    expect(asked).toEqual([123]);
   });
 
   it("rethrows a failed read from the page and the layout, and degrades the metadata", async () => {
     const failure = new BffError({ reason: "transient" });
-    const failing = read([seniorTeam], () => Effect.fail(failure));
-    await expect(readOpponentOr404(parsePsdId("123"), failing)).rejects.toBe(
-      failure,
-    );
-    const metadata = await opponentMetadata(parsePsdId("123"), failing);
-    expect(metadata.title).toBe("Tegenstander niet gevonden");
+    const failed = await read([seniorTeam], () => Effect.fail(failure));
+    await expect(async () => opponentOr404(failed)).rejects.toBe(failure);
+    expect(opponentMetadataOf(failed).title).toBe("Tegenstander niet gevonden");
   });
 });
 
 describe("(main)/wedstrijd/[matchId] — the layout's and the page's check (#2968)", () => {
   /** `readMatch`, over the BFF answer it is given. */
-  const read = (getMatchDetail: BffServiceInterface["getMatchDetail"]) =>
-    vi.fn((matchId: number) =>
-      classifyMatchRead(
-        Effect.runPromise(
-          Effect.provide(
-            matchProgram(matchId),
-            BffService.layerTest({ getMatchDetail }),
-          ),
+  const read = (
+    matchId: number,
+    getMatchDetail: BffServiceInterface["getMatchDetail"],
+  ) =>
+    classifyMatchRead(
+      Effect.runPromise(
+        Effect.provide(
+          matchProgram(matchId),
+          BffService.layerTest({ getMatchDetail }),
         ),
       ),
     );
 
   it("throws notFound()'s digest for a non-numeric matchId, without reading the match", async () => {
-    const spy = read(() => Effect.succeed(createMatchDetail()));
+    // `null` returns before `readMatch`: this never reaches the runtime.
     await expect(
-      readMatchOr404(parsePsdId("not-a-number"), spy),
+      readMatchOr404(parsePsdId("not-a-number")),
     ).rejects.toMatchObject(NOT_FOUND);
-    expect(spy).not.toHaveBeenCalled();
   });
 
   it("throws notFound()'s digest when the match read answers NotFound", async () => {
-    const unknown = read(() =>
+    const unknown = await read(99999999, () =>
       Effect.fail(new HttpNotFound({ error: "unknown match id" })),
     );
-    await expect(
-      readMatchOr404(parsePsdId("99999999"), unknown),
-    ).rejects.toMatchObject(NOT_FOUND);
+    await expect(async () => matchOr404(unknown)).rejects.toMatchObject(
+      NOT_FOUND,
+    );
   });
 
   it("rethrows a failed read, so ISR keeps the last good page", async () => {
     const failure = new BffError({ reason: "transient" });
-    await expect(
-      readMatchOr404(
-        parsePsdId("3424"),
-        read(() => Effect.fail(failure)),
-      ),
-    ).rejects.toBe(failure);
+    const failed = await read(3424, () => Effect.fail(failure));
+    await expect(async () => matchOr404(failed)).rejects.toBe(failure);
   });
 
-  it("resolves the match for a known matchId", async () => {
+  it("answers the match for a known matchId", async () => {
     const match = createMatchDetail({ id: 3424 });
-    await expect(
-      readMatchOr404(
-        parsePsdId("3424"),
-        read(() => Effect.succeed(match)),
-      ),
-    ).resolves.toEqual({ matchId: 3424, match });
+    expect(matchOr404(await read(3424, () => Effect.succeed(match)))).toEqual(
+      match,
+    );
   });
 });

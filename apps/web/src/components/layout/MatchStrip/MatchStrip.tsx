@@ -1,5 +1,6 @@
 import { getFirstTeamStripData } from "@/lib/server/match-data";
 import { MatchStripView } from "./MatchStripView";
+import { clubToday } from "@/lib/utils/dates";
 import { stripViewProps } from "./strip-dates";
 
 /**
@@ -42,6 +43,6 @@ import { stripViewProps } from "./strip-dates";
  * reduced tournament fixture through, since it isn't a reservation either.
  */
 export const MatchStrip = async () => {
-  const props = stripViewProps(await getFirstTeamStripData());
+  const props = stripViewProps(await getFirstTeamStripData(), clubToday());
   return props ? <MatchStripView {...props} /> : null;
 };

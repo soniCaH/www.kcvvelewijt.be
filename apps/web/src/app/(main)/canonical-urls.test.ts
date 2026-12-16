@@ -36,7 +36,10 @@ import { createMatchDetail } from "./wedstrijd/[matchId]/match-detail.fixtures";
 import { clubPageMetadata, loadClubPage } from "./club/[slug]/loader";
 import { boardMetadata } from "./club/board-page/metadata";
 import { loadBoardPage } from "./club/board-page/loader";
-import { opponentMetadata } from "./tegenstander/[clubId]/read";
+import {
+  opponentMetadata,
+  opponentMetadataOf,
+} from "./tegenstander/[clubId]/read";
 
 // Module scope is deliberate: Vitest charges an import inside an `it()` body
 // against `testTimeout`, while these are paid during the untimed collect
@@ -62,9 +65,8 @@ const opponentData: OpponentPageData = {
   squadOrder: [],
 };
 
-/** `readOpponentPage`, answering the read it is given. */
-const opponentRead = (answer: OpponentRead) =>
-  vi.fn((_clubId: number) => Promise.resolve(answer));
+/** What `readOpponentPage` answers for a known opponent. */
+const opponentFound: OpponentRead = { _tag: "Found", data: opponentData };
 
 const BESTUUR = {
   slug: "bestuur",
@@ -197,10 +199,7 @@ describe("Static listing canonicals (#2228)", () => {
 
 describe("Noindex routes do NOT have canonical URLs", () => {
   it("/tegenstander/[clubId] has robots noindex and no canonical", async () => {
-    const metadata = await opponentMetadata(
-      parsePsdId("11001"),
-      opponentRead({ _tag: "Found", data: opponentData }),
-    );
+    const metadata = opponentMetadataOf(opponentFound);
     expect(metadata.robots).toEqual({ index: false, follow: false });
     expect(metadata).not.toHaveProperty("alternates");
   });
@@ -224,18 +223,16 @@ describe("Noindex routes do NOT have canonical URLs", () => {
 });
 
 describe("/tegenstander/[clubId] names the opponent (#2464)", () => {
-  const found = () => opponentRead({ _tag: "Found", data: opponentData });
-
-  it("title names the opponent and is distinct from the /wedstrijd 'vs' title", async () => {
-    const metadata = await opponentMetadata(parsePsdId("11001"), found());
+  it("title names the opponent and is distinct from the /wedstrijd 'vs' title", () => {
+    const metadata = opponentMetadataOf(opponentFound);
     expect(metadata.title).toContain(opponentData.opponentName);
     expect(metadata.title).not.toBe(
       `KCVV Elewijt vs ${opponentData.opponentName}`,
     );
   });
 
-  it("description and openGraph name the opponent, and og:image is the site default", async () => {
-    const metadata = await opponentMetadata(parsePsdId("11001"), found());
+  it("description and openGraph name the opponent, and og:image is the site default", () => {
+    const metadata = opponentMetadataOf(opponentFound);
     expect(metadata.description).toContain(opponentData.opponentName);
     expect(metadata.openGraph?.title).toContain(opponentData.opponentName);
     expect(metadata.openGraph?.description).toContain(
@@ -247,21 +244,18 @@ describe("/tegenstander/[clubId] names the opponent (#2464)", () => {
   });
 
   it("a non-numeric clubId returns a not-found title that still carries robots", async () => {
-    const read = found();
-    const metadata = await opponentMetadata(parsePsdId("not-a-number"), read);
+    // `null` returns before `readOpponentPage`: this never reaches the runtime.
+    const metadata = await opponentMetadata(parsePsdId("not-a-number"));
     expect(metadata.title).toBeTruthy();
     expect(metadata.robots).toEqual({ index: false, follow: false });
     expect(metadata).not.toHaveProperty("alternates");
-    expect(read).not.toHaveBeenCalled();
   });
 
-  it("an unknown clubId returns a not-found title that still carries robots", async () => {
-    const read = opponentRead({ _tag: "NotFound" });
-    const metadata = await opponentMetadata(parsePsdId("99999"), read);
+  it("an unknown clubId returns a not-found title that still carries robots", () => {
+    const metadata = opponentMetadataOf({ _tag: "NotFound" });
     expect(metadata.title).toBeTruthy();
     expect(metadata.robots).toEqual({ index: false, follow: false });
     expect(metadata).not.toHaveProperty("alternates");
-    expect(read).toHaveBeenCalledWith(99999);
   });
 });
 

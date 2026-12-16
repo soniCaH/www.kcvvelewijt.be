@@ -14,6 +14,6 @@ interface ArticleLayoutProps {
  * different route-group branch.
  */
 const ArticleLayout = async ({ children, params }: ArticleLayoutProps) =>
-  layoutOr404((await params).slug, children, fetchArticleOrNull);
+  layoutOr404(await fetchArticleOrNull((await params).slug), children);
 
 export default ArticleLayout;

@@ -23,6 +23,6 @@ const TeamSegmentLayout = async ({
   children,
   params,
 }: TeamSegmentLayoutProps) =>
-  layoutOr404((await params).slug, children, fetchTeamOrNull);
+  layoutOr404(await fetchTeamOrNull((await params).slug), children);
 
 export default TeamSegmentLayout;

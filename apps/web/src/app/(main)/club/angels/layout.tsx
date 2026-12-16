@@ -8,7 +8,7 @@ import { readBoardPage } from "../board-page/read";
  * pattern of `club/[slug]/layout.tsx`, #2968). The read is the `cache()`d one
  * the page and `generateMetadata` share, so Sanity is still read once.
  */
-const AngelsLayout = ({ children }: { children: React.ReactNode }) =>
-  layoutOr404("angels", children, readBoardPage);
+const AngelsLayout = async ({ children }: { children: React.ReactNode }) =>
+  layoutOr404(await readBoardPage("angels"), children);
 
 export default AngelsLayout;
