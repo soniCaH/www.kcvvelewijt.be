@@ -189,6 +189,13 @@ describe("buildDartsPaidEmail", () => {
     );
   });
 
+  it("says the whole day is double out, the morning too", () => {
+    const line =
+      "We spelen de hele dag dubbel uit, ook in de voormiddag: je laatste pijl moet in een dubbel vak of in de dubbele bull.";
+    expect(mail.text).toContain(line);
+    expect(mail.html).toContain(line);
+  });
+
   it("still links the bare info line", () => {
     expect(mail.html).toContain(
       'Alle info en het reglement: <a href="https://www.kcvvelewijt.be/darts">kcvvelewijt.be/darts</a>',
