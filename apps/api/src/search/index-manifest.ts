@@ -245,6 +245,8 @@ const deletePendingKeys = (
  *   manifest ids only, and the markers stay for the next sweep.
  * - A failed manifest write fails the call and keeps the markers, so they
  *   are absorbed again next time instead of being lost.
+ * - A failed `prune` fails the call before the write: manifest and markers
+ *   stay as they were.
  *
  * Markers are absorbed BEFORE `prune`, not just before the write, so a
  * document whose whole life fit between two sweeps is pruned by this sweep.

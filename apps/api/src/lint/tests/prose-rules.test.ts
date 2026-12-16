@@ -98,6 +98,7 @@ const cases: RuleCase[] = [
       'import * as manifest from "./index-manifest";\nconst r = manifest.reconcileManifest(kv, ids, prune);',
       'export { reconcileManifest } from "./index-manifest";',
       "const r = Effect.flatMap(reconcileManifest);",
+      'import { manifestKey } from "./index-manifest";\nconst r = kv.set(manifestKey(kv.dataset), "[]");',
     ],
     allowed: [
       'import { addToManifest } from "./index-manifest";',

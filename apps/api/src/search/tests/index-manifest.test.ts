@@ -123,6 +123,20 @@ describe("reconcileManifest (#4161) — the module owns the order", () => {
     expect(await storedMarkers(store)).toEqual(["p"]);
   });
 
+  it("fails before the write and keeps manifest and markers when prune fails", async () => {
+    const store = await seed(["a"], ["p"]);
+    const error = await Effect.runPromise(
+      Effect.flip(
+        reconcileManifest(scoped(memoryNamespace(store)), ["c"], () =>
+          Effect.fail("prune failed" as const),
+        ),
+      ),
+    );
+    expect(error).toBe("prune failed");
+    expect(await storedManifest(store)).toEqual(["a"]);
+    expect(await storedMarkers(store)).toEqual(["p"]);
+  });
+
   it("gives prune the manifest ids only and keeps the markers when the marker list fails", async () => {
     const store = await seed(["a"], ["p"]);
     const ns = {
