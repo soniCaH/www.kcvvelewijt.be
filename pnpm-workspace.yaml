@@ -116,18 +116,25 @@ minimumReleaseAgeExclude:
   # devDependencies of apps/web: storybook, eslint-plugin-storybook, @storybook/addon-a11y,
   # addon-docs, addon-mcp, addon-onboarding, addon-vitest, nextjs-vite. The rest are packages
   # they pull in. Delete this whole block once 11.0.2 is older than minimumReleaseAge. It
-  # replaces the old exclusions for Storybook 10.6.x, which no workspace resolves any more.
-  - "@storybook/addon-a11y@11.0.2"
-  - "@storybook/addon-docs@11.0.2"
-  - "@storybook/addon-mcp@11.0.2"
-  - "@storybook/addon-onboarding@11.0.2"
-  - "@storybook/addon-vitest@11.0.2"
-  - "@storybook/nextjs-vite@11.0.2"
+  # replaces the old exclusions for Storybook 10.6.x, which no workspace resolves any more. || 11.0.5
+  - "@storybook/addon-a11y@11.0.2 || 11.0.5"
+  # Renovate security update: @storybook/addon-docs@11.0.5
+  - "@storybook/addon-docs@11.0.2 || 11.0.5"
+  # Renovate security update: @storybook/addon-mcp@11.0.5
+  - "@storybook/addon-mcp@11.0.2 || 11.0.5"
+  # Renovate security update: @storybook/addon-onboarding@11.0.5
+  - "@storybook/addon-onboarding@11.0.2 || 11.0.5"
+  # Renovate security update: @storybook/addon-vitest@11.0.5
+  - "@storybook/addon-vitest@11.0.2 || 11.0.5"
+  # Renovate security update: @storybook/nextjs-vite@11.0.5
+  - "@storybook/nextjs-vite@11.0.2 || 11.0.5"
   - "@storybook/builder-vite@11.0.2"
   - "@storybook/react-vite@11.0.2"
   - "@storybook/react@11.0.2"
-  - "eslint-plugin-storybook@11.0.2"
-  - "storybook@11.0.2"
+  # Renovate security update: eslint-plugin-storybook@11.0.5
+  - "eslint-plugin-storybook@11.0.2 || 11.0.5"
+  # Renovate security update: storybook@11.0.5
+  - "storybook@11.0.2 || 11.0.5"
   - "vite-plugin-storybook-nextjs@11.0.2"
   # Renovate security update: minimatch@11.0.10 || 11.0.12
   - minimatch@11.0.10 || 11.0.12
