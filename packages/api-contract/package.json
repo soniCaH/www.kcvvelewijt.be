@@ -20,7 +20,7 @@
     "lint": "eslint . && node ../../scripts/check-borders.mjs"
   },
   "dependencies": {
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.0",
