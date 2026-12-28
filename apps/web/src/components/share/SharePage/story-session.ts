@@ -28,7 +28,7 @@ import { clubToday } from "@/lib/utils/dates";
  * corrupt store is a fresh start, never a crash.
  */
 
-export const STORY_SESSION_KEY = "kcvv-share-session";
+const STORY_SESSION_KEY = "kcvv-share-session";
 
 /** A share look, including today's match templates (W Wedstrijd). */
 export type AnyLook = LookId | "wedstrijd";
@@ -76,7 +76,7 @@ export interface StorySession {
   story: StoryInProgress | null;
 }
 
-export const FRESH_SESSION: StorySession = {
+const FRESH_SESSION: StorySession = {
   look: "kaart",
   fallbackNext: {},
   story: null,

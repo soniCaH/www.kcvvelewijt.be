@@ -67,8 +67,6 @@ export const makeTestEnv = (overrides: Partial<TestEnv> = {}): TestEnv => ({
   ...overrides,
 });
 
-export const testEnvLayer = WorkerEnvService.layer(defaultTestEnv);
-
 export const makeTestEnvLayer = (
   overrides: Partial<TestEnv> = {},
 ): Layer.Layer<WorkerEnvService> =>

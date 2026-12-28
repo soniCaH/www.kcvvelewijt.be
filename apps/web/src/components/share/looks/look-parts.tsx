@@ -53,7 +53,7 @@ const FALLBACK_SET: Record<LookId, { letter: string; picks: number[] }> = {
 /** How many pictures a look's fallback set holds (the rotation wraps there). */
 export const fallbackCount = (look: LookId) => FALLBACK_SET[look].picks.length;
 
-export const fallbackPicture = (look: LookId, index: number): string => {
+const fallbackPicture = (look: LookId, index: number): string => {
   const { letter, picks } = FALLBACK_SET[look];
   return `/images/share-fallback/${letter}-${picks[index % picks.length]}.webp`;
 };
@@ -616,18 +616,6 @@ export const Detail = ({
     case "none":
       return null;
   }
-};
-
-/**
- * True when the slot shows the look's own AI fallback set — the same branch
- * `LookPhoto` takes. This, not `usesFallback`, drives the fallback rotation:
- * the event fallback picture is not part of any set.
- */
-export const usesAiFallback = (content: ShareContent, coverMode: CoverMode) => {
-  return (
-    !content.photo ||
-    (coverMode === "reservefoto" && content.photo.source === "cover")
-  );
 };
 
 /**

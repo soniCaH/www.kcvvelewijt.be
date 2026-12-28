@@ -28,7 +28,7 @@ import { toCategoryChips } from "./categories";
  * as much as the server action's argument is, so both decode it with this
  * schema before it reaches GROQ (#3875).
  */
-export const ArticlesParams = S.Struct({
+const ArticlesParams = S.Struct({
   offset: S.Number,
   limit: S.Number,
   // Tags carry no length limit in the Studio schema; 100 is a generous bound.

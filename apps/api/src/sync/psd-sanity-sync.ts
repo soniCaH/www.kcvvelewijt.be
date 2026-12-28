@@ -371,7 +371,7 @@ const emptyRosterKey = (teamId: number) => `sync:empty-roster:${teamId}`;
  * alert fires (`reportScheduledJobOutcome` only sees ok/fail) without the
  * failing member or team fetch blocking the rotation forever (#3465).
  */
-export class SyncIncompleteError extends S.TaggedError<SyncIncompleteError>()(
+class SyncIncompleteError extends S.TaggedError<SyncIncompleteError>()(
   "SyncIncompleteError",
   { message: S.String, failures: S.Array(S.String) },
 ) {}

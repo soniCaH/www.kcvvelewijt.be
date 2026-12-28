@@ -62,7 +62,7 @@ export const opponentPageProgram = (clubId: number) =>
     Effect.orDie,
   );
 
-export const readOpponentPage = cache((clubId: number): Promise<OpponentRead> =>
+const readOpponentPage = cache((clubId: number): Promise<OpponentRead> =>
   classifyOpponentRead(runPromise(opponentPageProgram(clubId))),
 );
 

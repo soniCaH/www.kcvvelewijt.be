@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 /** The Chrome speed (DESIGN.md → Motion Vocabulary): no new number. */
-export const PENDING_DELAY_MS = 150;
+const PENDING_DELAY_MS = 150;
 
 /**
  * `true` once `pending` has held for `PENDING_DELAY_MS` — the one delay behind

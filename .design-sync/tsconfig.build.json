@@ -10,17 +10,8 @@
       "@/components/article/ArticleBody": [
         "../apps/web/src/components/article/ArticleBody/index.ts"
       ],
-      "@/components/article/ArticleBodyMotion": [
-        "../apps/web/src/components/article/ArticleBodyMotion/index.ts"
-      ],
-      "@/components/article/ArticleCredits": [
-        "../apps/web/src/components/article/ArticleCredits/index.ts"
-      ],
-      "@/components/article/ArticleMetadata": [
-        "../apps/web/src/components/article/ArticleMetadata/index.ts"
-      ],
-      "@/components/article/ArticleViewTracker": [
-        "../apps/web/src/components/article/ArticleViewTracker/index.ts"
+      "@/components/article/ArticleCtaAnalytics": [
+        "../apps/web/src/components/article/ArticleCtaAnalytics/index.ts"
       ],
       "@/components/article/EditorialHero": [
         "../apps/web/src/components/article/EditorialHero/index.ts"
@@ -34,11 +25,11 @@
       "@/components/article/SubjectAttribution": [
         "../apps/web/src/components/article/SubjectAttribution/index.ts"
       ],
-      "@/components/article/VerderLezenRow": [
-        "../apps/web/src/components/article/VerderLezenRow/index.ts"
-      ],
       "@/components/article/VideoBlock": [
         "../apps/web/src/components/article/VideoBlock/index.ts"
+      ],
+      "@/components/article/blocks/DocumentGroup": [
+        "../apps/web/src/components/article/blocks/DocumentGroup/index.ts"
       ],
       "@/components/article/blocks/EventDetailBlock": [
         "../apps/web/src/components/article/blocks/EventDetailBlock/index.ts"
@@ -52,21 +43,19 @@
       "@/components/article/blocks/HtmlTableBlock": [
         "../apps/web/src/components/article/blocks/HtmlTableBlock/index.ts"
       ],
-      "@/components/article/blocks/MatchGoalsBlock": [
-        "../apps/web/src/components/article/blocks/MatchGoalsBlock/index.ts"
+      "@/components/article/blocks/InfoBox": [
+        "../apps/web/src/components/article/blocks/InfoBox/index.ts"
       ],
       "@/components/article/blocks/QaBlock": [
         "../apps/web/src/components/article/blocks/QaBlock/index.ts"
       ],
-      "@/components/article/blocks/TransferFact": [
-        "../apps/web/src/components/article/blocks/TransferFact/index.ts"
-      ],
       "@/components/article/blocks/TransferFactCard": [
         "../apps/web/src/components/article/blocks/TransferFactCard/index.ts"
       ],
-      "@/components/calendar/CalendarWidget": [
-        "../apps/web/src/components/calendar/CalendarWidget/index.ts"
+      "@/components/calendar/CalendarSubscribePanel": [
+        "../apps/web/src/components/calendar/CalendarSubscribePanel/index.ts"
       ],
+      "@/components/club": ["../apps/web/src/components/club/index.ts"],
       "@/components/club/BoardCtaBand": [
         "../apps/web/src/components/club/BoardCtaBand/index.ts"
       ],
@@ -94,14 +83,23 @@
       "@/components/design-system/EditorialHeading": [
         "../apps/web/src/components/design-system/EditorialHeading/index.ts"
       ],
+      "@/components/design-system/EditorialLink": [
+        "../apps/web/src/components/design-system/EditorialLink/index.ts"
+      ],
       "@/components/design-system/EmptyState": [
         "../apps/web/src/components/design-system/EmptyState/index.ts"
       ],
       "@/components/design-system/EndMark": [
         "../apps/web/src/components/design-system/EndMark/index.ts"
       ],
+      "@/components/design-system/ExternalMark": [
+        "../apps/web/src/components/design-system/ExternalMark/index.ts"
+      ],
       "@/components/design-system/FilterTabs": [
         "../apps/web/src/components/design-system/FilterTabs/index.ts"
+      ],
+      "@/components/design-system/HeightGrow": [
+        "../apps/web/src/components/design-system/HeightGrow/index.ts"
       ],
       "@/components/design-system/HighlighterStroke": [
         "../apps/web/src/components/design-system/HighlighterStroke/index.ts"
@@ -121,6 +119,9 @@
       "@/components/design-system/LinkButton": [
         "../apps/web/src/components/design-system/LinkButton/index.ts"
       ],
+      "@/components/design-system/LinkPendingDots": [
+        "../apps/web/src/components/design-system/LinkPendingDots/index.ts"
+      ],
       "@/components/design-system/MonoLabel": [
         "../apps/web/src/components/design-system/MonoLabel/index.ts"
       ],
@@ -136,14 +137,26 @@
       "@/components/design-system/QASectionDivider": [
         "../apps/web/src/components/design-system/QASectionDivider/index.ts"
       ],
-      "@/components/design-system/SectionKicker": [
-        "../apps/web/src/components/design-system/SectionKicker/index.ts"
+      "@/components/design-system/RoundAvatar": [
+        "../apps/web/src/components/design-system/RoundAvatar/index.ts"
+      ],
+      "@/components/design-system/SectionHeader": [
+        "../apps/web/src/components/design-system/SectionHeader/index.ts"
+      ],
+      "@/components/design-system/Skeleton": [
+        "../apps/web/src/components/design-system/Skeleton/index.ts"
+      ],
+      "@/components/design-system/Spinner": [
+        "../apps/web/src/components/design-system/Spinner/index.ts"
       ],
       "@/components/design-system/StripedSeam": [
         "../apps/web/src/components/design-system/StripedSeam/index.ts"
       ],
       "@/components/design-system/SubjectAvatar": [
         "../apps/web/src/components/design-system/SubjectAvatar/index.ts"
+      ],
+      "@/components/design-system/TapeStrip": [
+        "../apps/web/src/components/design-system/TapeStrip/index.ts"
       ],
       "@/components/design-system/TapedCard": [
         "../apps/web/src/components/design-system/TapedCard/index.ts"
@@ -157,20 +170,11 @@
       "@/components/design-system/TextareaCounter": [
         "../apps/web/src/components/design-system/TextareaCounter/index.ts"
       ],
-      "@/components/event/AndereEvents": [
-        "../apps/web/src/components/event/AndereEvents/index.ts"
+      "@/components/design-system/UpLink": [
+        "../apps/web/src/components/design-system/UpLink/index.ts"
       ],
-      "@/components/event/EventFilterBar": [
-        "../apps/web/src/components/event/EventFilterBar/index.ts"
-      ],
-      "@/components/event/EventHero": [
-        "../apps/web/src/components/event/EventHero/index.ts"
-      ],
-      "@/components/event/EventViewTracker": [
-        "../apps/web/src/components/event/EventViewTracker/index.ts"
-      ],
-      "@/components/event/EventsBrowser": [
-        "../apps/web/src/components/event/EventsBrowser/index.ts"
+      "@/components/editorial": [
+        "../apps/web/src/components/editorial/index.ts"
       ],
       "@/components/home": ["../apps/web/src/components/home/index.ts"],
       "@/components/home/FeaturedUitgelichtRow": [
@@ -179,12 +183,17 @@
       "@/components/home/FirstTeamsBlock": [
         "../apps/web/src/components/home/FirstTeamsBlock/index.ts"
       ],
-      "@/components/home/SponsorsSection": [
-        "../apps/web/src/components/home/SponsorsSection/index.ts"
+      "@/components/home/HomepageAnalytics": [
+        "../apps/web/src/components/home/HomepageAnalytics/index.ts"
       ],
-      "@/components/hulp/HulpFinder": [
-        "../apps/web/src/components/hulp/HulpFinder/index.ts"
+      "@/components/home/UpcomingMatches": [
+        "../apps/web/src/components/home/UpcomingMatches/index.ts"
       ],
+      "@/components/hulp": ["../apps/web/src/components/hulp/index.ts"],
+      "@/components/hulp/TeamCard": [
+        "../apps/web/src/components/hulp/TeamCard/index.ts"
+      ],
+      "@/components/jeugd": ["../apps/web/src/components/jeugd/index.ts"],
       "@/components/layout": ["../apps/web/src/components/layout/index.ts"],
       "@/components/layout/AccentStrip": [
         "../apps/web/src/components/layout/AccentStrip/index.ts"
@@ -195,11 +204,17 @@
       "@/components/layout/GoogleTagManagerLoader": [
         "../apps/web/src/components/layout/GoogleTagManagerLoader/index.ts"
       ],
+      "@/components/layout/HashHistorySync": [
+        "../apps/web/src/components/layout/HashHistorySync/index.ts"
+      ],
       "@/components/layout/MatchStrip": [
         "../apps/web/src/components/layout/MatchStrip/index.ts"
       ],
       "@/components/layout/PageHero": [
         "../apps/web/src/components/layout/PageHero/index.ts"
+      ],
+      "@/components/layout/PreviewBanner": [
+        "../apps/web/src/components/layout/PreviewBanner/index.ts"
       ],
       "@/components/layout/ScrollToTop": [
         "../apps/web/src/components/layout/ScrollToTop/index.ts"
@@ -211,9 +226,6 @@
         "../apps/web/src/components/layout/SiteHeader/index.ts"
       ],
       "@/components/match": ["../apps/web/src/components/match/index.ts"],
-      "@/components/match/MatchArticleLinkCard": [
-        "../apps/web/src/components/match/MatchArticleLinkCard/index.ts"
-      ],
       "@/components/match/MatchEvents": [
         "../apps/web/src/components/match/MatchEvents/index.ts"
       ],
@@ -229,69 +241,53 @@
       "@/components/match/MatchLineupSection": [
         "../apps/web/src/components/match/MatchLineupSection/index.ts"
       ],
+      "@/components/match/MatchPracticalAnalytics": [
+        "../apps/web/src/components/match/MatchPracticalAnalytics/index.ts"
+      ],
       "@/components/match/MatchStandingsSection": [
         "../apps/web/src/components/match/MatchStandingsSection/index.ts"
       ],
       "@/components/match/MatchStatusBadge": [
         "../apps/web/src/components/match/MatchStatusBadge/index.ts"
       ],
-      "@/components/organigram/OrganigramExplorer": [
-        "../apps/web/src/components/organigram/OrganigramExplorer/index.ts"
+      "@/components/match/MatchTravelLink": [
+        "../apps/web/src/components/match/MatchTravelLink/index.ts"
       ],
-      "@/components/organigram/OrganigramHero": [
-        "../apps/web/src/components/organigram/OrganigramHero/index.ts"
+      "@/components/organigram": [
+        "../apps/web/src/components/organigram/index.ts"
       ],
-      "@/components/organigram/OrganigramSectionNav": [
-        "../apps/web/src/components/organigram/OrganigramSectionNav/index.ts"
+      "@/components/organigram/ClubBook": [
+        "../apps/web/src/components/organigram/ClubBook/index.ts"
       ],
       "@/components/player": ["../apps/web/src/components/player/index.ts"],
       "@/components/player/PlayerHero": [
         "../apps/web/src/components/player/PlayerHero/index.ts"
       ],
+      "@/components/related": ["../apps/web/src/components/related/index.ts"],
+      "@/components/related/RelatedRow": [
+        "../apps/web/src/components/related/RelatedRow/index.ts"
+      ],
       "@/components/search": ["../apps/web/src/components/search/index.ts"],
+      "@/components/share": ["../apps/web/src/components/share/index.ts"],
       "@/components/sponsors": ["../apps/web/src/components/sponsors/index.ts"],
       "@/components/sponsors/SponsorTile": [
         "../apps/web/src/components/sponsors/SponsorTile/index.ts"
       ],
-      "@/components/sponsors/SponsorsBlock": [
-        "../apps/web/src/components/sponsors/SponsorsBlock/index.ts"
+      "@/components/sponsors/SponsorWallTracker": [
+        "../apps/web/src/components/sponsors/SponsorWallTracker/index.ts"
       ],
-      "@/components/staff/StaffHero": [
-        "../apps/web/src/components/staff/StaffHero/index.ts"
-      ],
-      "@/components/staff/StaffRoles": [
-        "../apps/web/src/components/staff/StaffRoles/index.ts"
-      ],
+      "@/components/staff": ["../apps/web/src/components/staff/index.ts"],
+      "@/components/team": ["../apps/web/src/components/team/index.ts"],
       "@/components/team/SquadGrid": [
         "../apps/web/src/components/team/SquadGrid/index.ts"
-      ],
-      "@/components/team/StandingsSection": [
-        "../apps/web/src/components/team/StandingsSection/index.ts"
       ],
       "@/components/team/StandingsTable": [
         "../apps/web/src/components/team/StandingsTable/index.ts"
       ],
-      "@/components/team/TeamEditorial": [
-        "../apps/web/src/components/team/TeamEditorial/index.ts"
-      ],
-      "@/components/team/TeamEnrolmentCta": [
-        "../apps/web/src/components/team/TeamEnrolmentCta/index.ts"
-      ],
-      "@/components/team/TeamFlagship": [
-        "../apps/web/src/components/team/TeamFlagship/index.ts"
-      ],
-      "@/components/team/TeamHero": [
-        "../apps/web/src/components/team/TeamHero/index.ts"
-      ],
-      "@/components/team/TeamMatchesSection": [
-        "../apps/web/src/components/team/TeamMatchesSection/index.ts"
-      ],
       "@/components/team/TeamStaff": [
         "../apps/web/src/components/team/TeamStaff/index.ts"
       ],
-      "@/components/team/YouthDirectory": [
-        "../apps/web/src/components/team/YouthDirectory/index.ts"
-      ],
+      "@/components/travel": ["../apps/web/src/components/travel/index.ts"],
       "@/lib/mappers": ["../apps/web/src/lib/mappers/index.ts"],
       "@/*": ["../apps/web/src/*"],
       "next/image": ["./shims/next-image.tsx"],

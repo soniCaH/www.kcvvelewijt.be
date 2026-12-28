@@ -15,7 +15,7 @@ export const STAFF_GAPS_JOB = "staff-gaps-check";
 /** Cloudflare numbers weekdays 1 = Sunday, so name the day. Must match wrangler.toml. */
 export const STAFF_GAPS_CRON = "0 6 * * MON";
 
-export class StaffGapsSlackError extends S.TaggedError<StaffGapsSlackError>()(
+class StaffGapsSlackError extends S.TaggedError<StaffGapsSlackError>()(
   "StaffGapsSlackError",
   { message: S.String },
 ) {}

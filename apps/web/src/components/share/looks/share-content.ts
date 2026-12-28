@@ -38,7 +38,7 @@ export const TEMPLATE_IDS = [
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
 /** The moments look W also draws on a square canvas: its two square cards (#3930). */
-export const SQUARE_W_MOMENTS = ["kickoff", "full-time"] as const;
+const SQUARE_W_MOMENTS = ["kickoff", "full-time"] as const;
 export type SquareWMoment = (typeof SQUARE_W_MOMENTS)[number];
 export const isSquareWMoment = (id: TemplateId): id is SquareWMoment =>
   SQUARE_W_MOMENTS.some((m) => m === id);
@@ -256,7 +256,7 @@ export const unclash = <T extends { fill: string; onFill: string }>(
     : style;
 };
 
-export const EVENT_FALLBACK_IMAGE = "/images/event-fallback.jpg";
+const EVENT_FALLBACK_IMAGE = "/images/event-fallback.jpg";
 
 const build = (
   item: ShareItem,

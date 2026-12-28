@@ -20,7 +20,7 @@ import { sendShortLinkClick } from "./short-link-click";
  * typo, so a Sanity failure is a 500 (and uncached: `unstable_cache` stores no
  * throw). Answering 404 would tell a flyer's QR code the link is gone.
  */
-export const getShortLinks = unstable_cache(
+const getShortLinks = unstable_cache(
   async () => runPromise(findShortLinks().pipe(Effect.orDie)), // subject read, see above
   ["short-links"],
   { revalidate: SANITY_LIST_REVALIDATE, tags: [SANITY_TAGS.shortLinks] },

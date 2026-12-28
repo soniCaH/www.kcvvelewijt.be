@@ -36,7 +36,7 @@ const stripes = Array.from(
   },
 );
 
-export const PrintBand = () => {
+const PrintBand = () => {
   return (
     <svg
       aria-hidden="true"
