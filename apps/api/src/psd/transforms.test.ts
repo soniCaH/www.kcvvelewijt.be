@@ -19,6 +19,7 @@ import {
   psdGameToMs,
   hidesScores,
   withoutScores,
+  withoutDetailScores,
 } from "./transforms";
 import type { Match } from "@kcvv/api-contract";
 import type { PsdGame, PsdCompetition } from "./schemas";
@@ -69,6 +70,11 @@ describe("mapGameStatus", () => {
 
   it("returns 'scheduled' for status 0 with no goals", () => {
     expect(mapGameStatus(0, null, null)).toBe("scheduled");
+  });
+
+  it("returns 'scheduled' for status 0 while one of the two scores is missing", () => {
+    expect(mapGameStatus(0, 3, null)).toBe("scheduled");
+    expect(mapGameStatus(0, null, 1)).toBe("scheduled");
   });
 
   it("returns 'forfeited' for status 1", () => {
@@ -279,6 +285,96 @@ describe("transformPsdMatchDetail — lineup shirt number (#2532/#2585)", () => 
       },
     } as never);
     expect(detail.lineup?.home[0]?.number).toBe(1);
+  });
+});
+
+/** A played match against club 2, with the match sheet a test hands in. */
+const detailWith = (sheet: {
+  readonly homePlayers?: readonly Record<string, unknown>[];
+  readonly events?: readonly Record<string, unknown>[];
+}) =>
+  transformPsdMatchDetail({
+    general: {
+      id: 400,
+      date: "2026-03-15 15:00",
+      homeClub: club,
+      awayClub: { id: 2, name: "FC Other" },
+      goalsHomeTeam: 1,
+      goalsAwayTeam: 0,
+      status: 0,
+      viewGameReport: true,
+    },
+    lineup: sheet.homePlayers && { home: sheet.homePlayers, away: [] },
+    events: sheet.events,
+  } as never);
+
+const cardFor = (playerId: number, subtype: string) => ({
+  action: { type: "CARD", subtype },
+  minute: 10,
+  playerId,
+  clubId: club.id,
+});
+
+const goalAt = (minute: number | null) => ({
+  action: { type: "GOAL" },
+  minute,
+  clubId: club.id,
+});
+
+describe("transformPsdMatchDetail — lineup and events", () => {
+  it("puts a player's card on their lineup line, and none on a player without one", () => {
+    const detail = detailWith({
+      homePlayers: [
+        { playerName: "Yellow", playerId: 11 },
+        { playerName: "Red", playerId: 12 },
+        { playerName: "Two yellows", playerId: 13 },
+        { playerName: "No card", playerId: 14 },
+      ],
+      events: [
+        cardFor(11, "yellow"),
+        cardFor(12, "red"),
+        cardFor(13, "yellow"),
+        cardFor(13, "yellow"),
+      ],
+    });
+    expect(detail.lineup?.home.map((p) => p.card)).toEqual([
+      "yellow",
+      "red",
+      "double_yellow",
+      undefined,
+    ]);
+  });
+
+  it.each([
+    ["basis", false, "starter"],
+    ["basis", true, "substituted"],
+    ["invaller", false, "substitute"],
+    ["invaller", true, "subbed_in"],
+    ["bank", false, "substitute"],
+    ["bank", true, "subbed_in"],
+    ["wissel", false, "substituted"],
+    ["wissel", true, "substituted"],
+    ["iets anders", false, "unknown"],
+  ])("reads PSD status %s (changed: %s) as %s", (status, changed, expected) => {
+    const detail = detailWith({
+      homePlayers: [{ playerName: "De Smet", status, changed }],
+    });
+    expect(detail.lineup?.home[0]?.status).toBe(expected);
+  });
+
+  it("names a captain only when PSD does", () => {
+    const detail = detailWith({
+      homePlayers: [
+        { playerName: "Captain", captain: true },
+        { playerName: "Not said" },
+      ],
+    });
+    expect(detail.lineup?.home.map((p) => p.isCaptain)).toEqual([true, false]);
+  });
+
+  it("leaves out an event with no minute", () => {
+    const detail = detailWith({ events: [goalAt(null), goalAt(55)] });
+    expect(detail.events?.map((e) => e.minute)).toEqual([55]);
   });
 });
 
@@ -975,6 +1071,25 @@ describe("withoutScores (#3428)", () => {
   });
 });
 
+describe("withoutDetailScores (#3428)", () => {
+  it("claims no report when the report was only goals", () => {
+    const hidden = withoutDetailScores(detailWith({ events: [goalAt(10)] }));
+    expect(hidden.events).toBeUndefined();
+    expect(hidden.hasReport).toBe(false);
+  });
+
+  it("keeps the report of a match that still has a lineup to show", () => {
+    const hidden = withoutDetailScores(
+      detailWith({
+        homePlayers: [{ playerName: "De Smet" }],
+        events: [goalAt(10)],
+      }),
+    );
+    expect(hidden.events).toBeUndefined();
+    expect(hidden.hasReport).toBe(true);
+  });
+});
+
 describe("transformPsdGame — hideScores (#3428)", () => {
   it("strips the score and keeps the finished status when asked", () => {
     const match = transformPsdGame(
@@ -1019,6 +1134,21 @@ describe("computeOpponentSummary", () => {
         scored(3, 1, { status: "postponed" }),
         scored(2, 0, { status: "stopped" }),
       ]),
+    ).toEqual({ wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0 });
+  });
+
+  it("skips a finished match with only one of the two scores", () => {
+    expect(
+      computeOpponentSummary([
+        makeMatch({ home_team: { id: 1, name: "KCVV Elewijt" } }),
+        makeMatch({ away_team: { id: 2, name: "FC Other" } }),
+      ]),
+    ).toEqual({ wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0 });
+  });
+
+  it("skips a finished match when it is not known which side is ours", () => {
+    expect(
+      computeOpponentSummary([scored(1, 2, { is_home: undefined })]),
     ).toEqual({ wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0 });
   });
 
