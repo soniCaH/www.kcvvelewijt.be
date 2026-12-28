@@ -231,6 +231,20 @@ describe("matchYouthTeams", () => {
     });
   });
 
+  it.each(["U3", "U99"])(
+    '"%s" is no youth category, so it finds no team and is reported',
+    (query) => {
+      expect(run(query)).toEqual({ bands: [], unmatchedNumber: true });
+    },
+  );
+
+  it("lists the teams of one band youngest first, whatever the order asked", () => {
+    expect(summary(run("U13 of U12"))).toEqual([
+      "U12: kcvve-u12",
+      "U13: kcvve-u13",
+    ]);
+  });
+
   it('"A-ploeg" → no team, and no number to report', () => {
     expect(run("A-ploeg")).toEqual({ bands: [], unmatchedNumber: false });
   });
@@ -285,7 +299,7 @@ describe("matchYouthTeams", () => {
 
 describe("the AI fallback's inputs (#3559)", () => {
   it("lists every live U-code once, youngest first — the AI's only allowed answers", () => {
-    expect(youthTeamAges(TEAMS)).toEqual([
+    expect(youthTeamAges([...TEAMS].reverse())).toEqual([
       "U5",
       "U6",
       "U7",
