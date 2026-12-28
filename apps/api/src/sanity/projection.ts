@@ -20,7 +20,7 @@ export class SanityQueryError extends S.TaggedError<SanityQueryError>()(
 ) {}
 
 /** A role's contact box; `holder` is null for a vacant or inactive box. */
-export const FormRoutingContactBox = S.Struct({
+const FormRoutingContactBox = S.Struct({
   functionTitle: S.NullOr(S.String),
   holder: S.NullOr(
     S.Struct({
@@ -92,7 +92,7 @@ export interface BirthdayPerson {
 }
 
 /** Organigram role codes the weekly nudge expects to be filled (#3420 Q9). */
-export const COORDINATOR_ROLE_CODES = [
+const COORDINATOR_ROLE_CODES = [
   TVJO_ROLE_CODE,
   ...Object.values(YOUTH_COORDINATOR_ROLE_CODES),
 ];

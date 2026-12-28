@@ -52,10 +52,7 @@ const TEAM_GUESS_PROMPT = (ages: readonly string[]) =>
  * `"Ik denk U9"` or `"U9 of U10"` is not a pick, and neither is a code that
  * is not on the list.
  */
-export const allowedAge = (
-  reply: string,
-  ages: readonly string[],
-): string | null => {
+const allowedAge = (reply: string, ages: readonly string[]): string | null => {
   const code = reply
     .trim()
     .replace(/^["'`]+|["'`.!]+$/g, "")

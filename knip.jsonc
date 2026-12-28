@@ -69,6 +69,9 @@
     // export has no import site knip can see. See the comment on
     // `GithubSummaryReporter` itself.
     "apps/web/test/reporters/github-summary.ts": ["exports"],
+    // Types for the `.mjs` of the same name, which the lint tests import;
+    // knip resolves that import to the `.mjs` and never sees the `.d.mts`.
+    "scripts/*.d.mts": ["files"],
   },
   "workspaces": {
     ".": {
@@ -176,6 +179,11 @@
         ".sb-dssync/preview.ts",
         // Jest setupFiles shim, named by path in .storybook/test-runner-jest.config.mjs (not an import, so knip cannot see it).
         ".storybook/allow-module-register.cjs",
+        // Alias targets named by path in .storybook/main.ts (the stub also in vitest.config.ts), not imports.
+        ".storybook/next-link.tsx",
+        "tests/server-only-stub.ts",
+        // Linked from .storybook/preview-head.html.
+        ".storybook/fonts/ibm-plex-mono/ibm-plex-mono.css",
         // One-off seed/audit scripts, run by hand via `tsx`/`node`.
         "scripts/*.mjs",
         "scripts/seeds/*.mjs",

@@ -101,7 +101,7 @@ export interface MembershipServices extends DartsServices {
  * (Resend, best-effort). Persist-then-send means a captured application is
  * never lost to an email failure.
  */
-export const handleMembership = (
+const handleMembership = (
   { projection, sanity, transport, http, cache }: MembershipServices,
   payload: MembershipRequest,
 ) =>

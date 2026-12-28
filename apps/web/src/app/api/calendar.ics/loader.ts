@@ -30,7 +30,7 @@ import { parsePsdId } from "@/lib/utils/psd-id";
 // cache (unstable_cache revalidate + Cache-Control) is aligned to the BFF
 // freshness window rather than holding fixtures for 12h.
 export const CACHE_MAX_AGE = 900;
-export const MAX_TEAM_IDS = 20;
+const MAX_TEAM_IDS = 20;
 
 export const parseSide = (raw: string | null): MatchSide => {
   if (raw === "home" || raw === "away") return raw;

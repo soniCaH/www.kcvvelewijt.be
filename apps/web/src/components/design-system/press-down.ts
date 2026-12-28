@@ -31,11 +31,7 @@
 export const PRESS_DOWN_TRANSITION =
   "transition-[translate,box-shadow] duration-300";
 
-/** `PRESS_DOWN_TRANSITION` for a press that also eases `opacity` (a dimmed card). */
-export const PRESS_DOWN_TRANSITION_FADE =
-  "transition-[translate,box-shadow,opacity] duration-300";
-
-export const PRESS_DOWN_HOVER =
+const PRESS_DOWN_HOVER =
   "hover:shadow-none motion-safe:hover:translate-x-1 motion-safe:hover:translate-y-1";
 
 export const PRESS_DOWN_CLASSES = `${PRESS_DOWN_TRANSITION} ${PRESS_DOWN_HOVER}`;

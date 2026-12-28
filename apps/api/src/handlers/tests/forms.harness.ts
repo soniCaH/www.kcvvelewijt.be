@@ -30,7 +30,7 @@ import { makeSanityProjectionStub } from "../../test-helpers/sanity-projection-s
 
 export const BEFORE_EVENT = new Date("2026-11-25T10:00:00Z");
 
-export const formsClient = HttpApiTest.groups(PsdApi, ["forms"]);
+const formsClient = HttpApiTest.groups(PsdApi, ["forms"]);
 export type FormsClient = Effect.Success<typeof formsClient>;
 
 export interface FormsWorld {

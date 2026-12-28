@@ -26,7 +26,7 @@ export interface Birthday {
   readonly date: string;
 }
 
-export class BirthdaySlackError extends S.TaggedError<BirthdaySlackError>()(
+class BirthdaySlackError extends S.TaggedError<BirthdaySlackError>()(
   "BirthdaySlackError",
   { message: S.String },
 ) {}
